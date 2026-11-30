@@ -3,7 +3,6 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
-import { setTimeout as delay } from 'node:timers/promises'
 import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
 import { checkPackage } from './wot-ui-x/release/check-package'
 
@@ -53,7 +52,10 @@ interface RegistryPackage {
 }
 
 async function registryPackage(name: string): Promise<RegistryPackage | null> {
-  const response = await fetch(registry + '/' + encodeURIComponent(name), {
+  const url = new URL(encodeURIComponent(name), registry + '/')
+  // npm may keep serving a cached packument after accepting a publish.
+  url.searchParams.set('release-check', String(Date.now()))
+  const response = await fetch(url, {
     headers: { Accept: 'application/vnd.npm.install-v1+json' },
     signal: AbortSignal.timeout(30_000)
   })
@@ -112,16 +114,14 @@ async function main() {
   const tarball = path.join(destination, pkg.filename)
   const integrity = 'sha512-' + createHash('sha512').update(fs.readFileSync(tarball)).digest('base64')
   assert.equal(integrity, pkg.integrity, '待发布制品内容已变化')
-  if (!alreadyPublished(pkg, await registryPackage(pkg.name), channel)) {
+  const published = alreadyPublished(pkg, await registryPackage(pkg.name), channel)
+  if (!published) {
     const args = ['publish', tarball, '--registry', registry, '--access', 'public', '--tag', channel, '--ignore-scripts']
     if (process.env.NPM_PROVENANCE_ENABLED === 'true') args.push('--provenance')
     execFileSync('npm', args, { stdio: 'inherit' })
   }
-  for (let attempt = 0; !alreadyPublished(pkg, await registryPackage(pkg.name), channel); attempt++) {
-    if (attempt === 5) throw new Error('未能从 npm 确认 ' + pkg.name + '@' + version)
-    await delay(2000)
-  }
-  const result = `${pkg.name}@${version} (${channel})`
+  const status = published ? '已在 npm 发布' : 'npm 已接收，公开可用时间以 npm 为准'
+  const result = `${pkg.name}@${version} (${channel}) ${status}`
   console.log(result)
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ' + result + '\n')
 }

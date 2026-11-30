@@ -24,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+      RELEASE_PUBLISHER: scripts/.workflow-publish-packages.ts
       NPM_PROVENANCE_ENABLED: ${{ github.event.repository.private && 'false' || 'true' }}
 
     steps:
@@ -44,6 +45,9 @@ jobs:
             exit 1
           fi
           printf 'Release source: `%s` at `%s`\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Load publisher from workflow revision
+        run: git show "$GITHUB_WORKFLOW_SHA:scripts/publish-packages.ts" > "$RELEASE_PUBLISHER"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -83,17 +87,16 @@ jobs:
         run: npm -v
 
       - name: Verify release tag and pack all npm artifacts
-        # Existing tags contain a publisher that reads GITHUB_REF_NAME.
-        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --prepare "$RUNNER_TEMP/wot-npm"
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno "$RELEASE_PUBLISHER" --prepare "$RUNNER_TEMP/wot-npm"
 
       - name: Publish @wot-ui/x
-        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/x
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno "$RELEASE_PUBLISHER" --publish "$RUNNER_TEMP/wot-npm" @wot-ui/x
 
       - name: Publish @wot-ui/ui
-        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/ui
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno "$RELEASE_PUBLISHER" --publish "$RUNNER_TEMP/wot-npm" @wot-ui/ui
 
       - name: Publish @wot-ui/vitepress-theme
-        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/vitepress-theme
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno "$RELEASE_PUBLISHER" --publish "$RUNNER_TEMP/wot-npm" @wot-ui/vitepress-theme
 
       - name: Generate GitHub changelog
         if: ${{ !contains(env.RELEASE_TAG, '-') }}
