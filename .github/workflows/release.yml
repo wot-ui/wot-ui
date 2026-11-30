@@ -4,6 +4,16 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag (e.g. v2.5.0)'
+        type: string
+        required: true
+
+concurrency:
+  group: npm-release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
 
 permissions:
   id-token: write
@@ -13,13 +23,27 @@ jobs:
   release:
     runs-on: ubuntu-latest
     env:
+      RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
       NPM_PROVENANCE_ENABLED: ${{ github.event.repository.private && 'false' || 'true' }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', env.RELEASE_TAG) || '' }}
+
+      - name: Check release tag
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\.(0|[1-9][0-9]*))?$ ]]; then
+            echo 'Expected a release tag such as v2.5.0 or v2.5.0-rc.1' >&2
+            exit 1
+          fi
+          if [[ "$(git cat-file -t "refs/tags/$RELEASE_TAG")" != tag ]]; then
+            echo "Expected an annotated tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          printf 'Release source: `%s` at `%s`\n' "$RELEASE_TAG" "$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -59,20 +83,21 @@ jobs:
         run: npm -v
 
       - name: Verify release tag and pack all npm artifacts
-        run: pnpm exec esno scripts/publish-packages.ts --prepare "$RUNNER_TEMP/wot-npm"
+        # Existing tags contain a publisher that reads GITHUB_REF_NAME.
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --prepare "$RUNNER_TEMP/wot-npm"
 
       - name: Publish @wot-ui/x
-        run: pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/x
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/x
 
       - name: Publish @wot-ui/ui
-        run: pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/ui
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/ui
 
       - name: Publish @wot-ui/vitepress-theme
-        run: pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/vitepress-theme
+        run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/vitepress-theme
 
       - name: Generate GitHub changelog
-        if: ${{ !contains(github.ref_name, '-') }}
-        run: pnpx changelogithub
+        if: ${{ !contains(env.RELEASE_TAG, '-') }}
+        run: pnpx changelogithub --to "$RELEASE_TAG"
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
