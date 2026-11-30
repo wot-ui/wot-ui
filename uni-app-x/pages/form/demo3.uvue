@@ -10,9 +10,11 @@
 
       <wd-form ref="form" :model="model" :schema="activeSchema" :title-width="100" :layout="formItemLayout" border asterisk-position="end">
         <wd-cell-group title="布局切换示例">
-          <wd-form-item title="表单项布局" value-align="left">
-            <wd-switch v-model="isVerticalLayout" size="20" />
-            <text class="page-form-demo3__layout-tip">{{ isVerticalLayout ? '上下布局' : '左右布局' }}</text>
+          <wd-form-item title="表单项布局" value-align="left" center>
+            <view class="page-form-demo3__inline">
+              <wd-switch v-model="isVerticalLayout" size="20" />
+              <text class="page-form-demo3__layout-tip">{{ isVerticalLayout ? '上下布局' : '左右布局' }}</text>
+            </view>
           </wd-form-item>
           <wd-form-item title="校验引擎" value-align="left">
             <wd-switch v-model="useZodSchema" size="20" active-text="Zod" inactive-text="自定义" />
