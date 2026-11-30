@@ -1,0 +1,219 @@
+<template>
+  <view class="page-form">
+    <scroll-view direction="vertical" class="page-form__scroll">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基础表单" no-padding>
+          <wd-form ref="form1" :model="model1" :schema="schema1" :title-width="100">
+            <wd-form-item title="歪比巴卜" prop="value1">
+              <wd-input v-model="model1.value1" type="text" placeholder="请输入歪比巴卜" />
+            </wd-form-item>
+            <wd-form-item title="沙卡拉卡" prop="value2">
+              <wd-input v-model="model1.value2" type="text" placeholder="请输入沙卡拉卡" />
+            </wd-form-item>
+            <view class="page-form__footer">
+              <wd-button type="primary" size="large" block @click="handleSubmit1">提交</wd-button>
+            </view>
+          </wd-form>
+        </demo-group-item>
+
+        <demo-group-item title="动态表单">
+          <view class="page-form__button-wrap">
+            <wd-button :round="false" block size="large" @click="handleClick1">动态表单</wd-button>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="复杂表单">
+          <view class="page-form__button-wrap">
+            <wd-button :round="false" block size="large" @click="handleClick3">复杂表单</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件配置" transparent>
+        <demo-group-item title="校验提示方式">
+          <view class="page-form__button-wrap">
+            <wd-button :round="false" block size="large" @click="handleClick4">校验提示方式</wd-button>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="禁用表单">
+          <view class="page-form__button-wrap">
+            <wd-button :round="false" block size="large" @click="handleClick5">禁用表单</wd-button>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="校验触发时机">
+          <view class="page-form__button-wrap">
+            <wd-button :round="false" block size="large" @click="handleClick2">校验触发时机</wd-button>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="隐藏字段校验" no-padding>
+          <wd-form ref="hiddenForm" :model="hiddenModel" :schema="hiddenSchema" :title-width="110">
+            <wd-form-item title="显示隐藏字段" value-align="left">
+              <wd-switch v-model="showHiddenField" size="20" />
+            </wd-form-item>
+            <wd-form-item title="可见字段" prop="visibleValue">
+              <wd-input v-model="hiddenModel.visibleValue" placeholder="请输入可见字段" />
+            </wd-form-item>
+            <wd-form-item v-if="showHiddenField" title="隐藏字段" prop="hiddenValue">
+              <wd-input v-model="hiddenModel.hiddenValue" placeholder="请输入隐藏字段" />
+            </wd-form-item>
+            <view class="page-form__footer">
+              <wd-button type="primary" size="large" block @click="handleHiddenSubmit">提交</wd-button>
+            </view>
+          </wd-form>
+        </demo-group-item>
+
+        <demo-group-item title="父路径校验" no-padding>
+          <wd-form ref="nestedForm" :model="nestedModel" :schema="nestedSchema" :title-width="110">
+            <wd-form-item title="用户名" prop="user">
+              <wd-input v-model="nestedModel.user.name" placeholder="请输入用户名" />
+            </wd-form-item>
+            <view class="page-form__footer">
+              <wd-button type="primary" size="large" block @click="handleNestedSubmit">提交</wd-button>
+            </view>
+          </wd-form>
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { z } from 'zod'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x'
+import { zodAdapter } from '../../uni_modules/wot-ui-x/components/wd-form'
+import type { FormExpose } from '../../uni_modules/wot-ui-x/components/wd-form/types'
+
+const toast = useToast()
+
+const model1 = reactive<{ value1: string; value2: string }>({
+  value1: '',
+  value2: ''
+})
+
+const hiddenModel = reactive<{ visibleValue: string; hiddenValue: string }>({
+  visibleValue: 'wot-ui',
+  hiddenValue: ''
+})
+
+const nestedModel = reactive<{ user: { name: string } }>({
+  user: { name: '' }
+})
+
+const form1 = ref<FormExpose | null>(null)
+const hiddenForm = ref<FormExpose | null>(null)
+const nestedForm = ref<FormExpose | null>(null)
+const showHiddenField = ref(false)
+
+const schema1 = zodAdapter(
+  z
+    .object({
+      value1: z.string().min(1, '请输入歪比巴卜'),
+      value2: z.string().min(1, '请输入沙卡拉卡')
+    })
+    .superRefine((data, ctx) => {
+      if (data.value1 === data.value2) return
+      const message = '两个输入框的内容必须一致'
+      ctx.addIssue({ code: 'custom', message, path: ['value1'] })
+      ctx.addIssue({ code: 'custom', message, path: ['value2'] })
+    })
+)
+
+const hiddenSchema = zodAdapter(
+  z.object({
+    visibleValue: z.string().min(1, '请输入可见字段'),
+    hiddenValue: z.string().min(1, '请输入隐藏字段')
+  })
+)
+
+/** 旧页用父路径 prop 接收嵌套字段错误；这里通过 schema 的 `user.name` 路径复现。 */
+const nestedSchema = zodAdapter(
+  z.object({
+    user: z.object({
+      name: z.string().min(1, '请输入用户名')
+    })
+  })
+)
+
+function handleSubmit1() {
+  form1.value
+    ?.validate()
+    .then(({ valid }) => {
+      if (valid) toast.success('提交成功')
+    })
+    .catch((error) => {
+      console.log(error, 'error')
+    })
+}
+
+function handleHiddenSubmit() {
+  hiddenForm.value?.validate().then(({ valid }) => {
+    if (valid) toast.success('校验通过')
+  })
+}
+
+function handleNestedSubmit() {
+  nestedForm.value?.validate().then(({ valid }) => {
+    if (valid) toast.success('校验通过')
+  })
+}
+
+function navigate(path: string) {
+  uni.navigateTo({ url: path })
+}
+
+function handleClick1() {
+  navigate('/pages/form/demo1')
+}
+
+function handleClick2() {
+  navigate('/pages/form/demo2')
+}
+
+function handleClick3() {
+  navigate('/pages/form/demo3')
+}
+
+function handleClick4() {
+  navigate('/pages/form/demo4')
+}
+
+function handleClick5() {
+  navigate('/pages/form/demo5')
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-form {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-form__scroll {
+  flex: 1;
+}
+
+.page-form__button-wrap {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0px $padding-loose;
+}
+
+.page-form__footer {
+  padding: $padding-main;
+}
+</style>

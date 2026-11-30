@@ -1,0 +1,21 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:checkbox</text>
+    <wd-checkbox v-model="value" :disabled="!changed" />
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCheckbox from '../../../uni_modules/wot-ui-x/components/wd-checkbox/wd-checkbox.vue'
+const changed = ref(false)
+const value = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

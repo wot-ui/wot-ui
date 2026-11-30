@@ -7,12 +7,12 @@ function kebabToCamelCase(value: string) {
   return value.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase())
 }
 
-export function mdComponentLinksPlugin(options: WotMdComponentLinksOptions): Plugin {
+export function mdComponentLinksPlugin(options: WotMdComponentLinksOptions, includePage?: (id: string) => boolean): Plugin {
   return {
     name: 'md-component-links',
     enforce: 'pre',
     async transform(code, id) {
-      if (!id.endsWith('.md')) return
+      if (!id.endsWith('.md') || (includePage && !includePage(id))) return
       if (!id.includes('/component')) return
       if (id.includes('/use-')) return
 

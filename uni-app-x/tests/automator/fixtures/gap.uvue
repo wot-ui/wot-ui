@@ -1,0 +1,59 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:gap</text>
+    <view class="stage">
+      <wd-gap
+        :height="height"
+        :bg-color="colored ? '#0f766e' : undefined"
+        :safe-area-bottom="safe"
+        :custom-class="mode === 'default' ? '' : 'subject'"
+        :custom-style="mode === 'custom' ? 'height:12px;width:150px;background:#dbeafe;' : ''"
+      />
+    </view>
+    <text id="state">{{ `mode:${mode};safe:${safe};colored:${colored}` }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="default" @click="mode = 'default'">恢复默认</button>
+    <button id="zero" @click="mode = 'zero'">零高度</button>
+    <button id="rpx" @click="mode = 'rpx'">响应单位</button>
+    <button id="custom" @click="mode = 'custom'">根样式覆盖</button>
+    <button id="color" @click="colored = !colored">切换背景</button>
+    <button id="safe" @click="toggleSafe">切换安全区</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdGap from '../../../uni_modules/wot-ui-x/components/wd-gap/wd-gap.vue'
+const changed = ref(false)
+const mode = ref('basic')
+const colored = ref(false)
+const safe = ref(false)
+const height = computed(() => {
+  if (mode.value === 'default') return undefined
+  if (mode.value === 'zero') return 0
+  if (mode.value === 'rpx') return '120rpx'
+  if (mode.value === 'safe') return 120
+  return changed.value ? 40 : 20
+})
+function toggleSafe() {
+  mode.value = 'safe'
+  safe.value = !safe.value
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.stage {
+  width: 300px;
+}
+.subject {
+  background-color: #fef3c7;
+}
+button {
+  height: 36px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+</style>

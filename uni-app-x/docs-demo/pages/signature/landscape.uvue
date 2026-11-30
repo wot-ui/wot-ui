@@ -1,0 +1,7 @@
+<template>
+  <signature-landscape />
+</template>
+
+<script setup lang="ts">
+import SignatureLandscape from '../../components/signature-landscape/signature-landscape.vue'
+</script>

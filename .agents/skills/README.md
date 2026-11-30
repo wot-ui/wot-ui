@@ -1,6 +1,6 @@
 # wot-ui Skills
 
-本目录用于存放 wot-ui 项目的专用 Skills。
+本目录存放 wot-ui 项目使用的 Skills。通用 uni-app x 迁移与业务侧 Wot UI X 换库 Skill 也可复用于外部项目，不依赖本仓库目录结构。
 
 这些 Skills 的目标不是替代通用编码能力，而是把组件开发、文档维护、Demo 组织、测试补齐、样式变量和主题生成等高频任务沉淀为稳定工作流，降低重复指令成本，并减少不同任务之间的职责混淆。
 
@@ -18,6 +18,8 @@
 | `wot-ui-component-baseline` | 提供组件相关任务的公共基线：目录结构、命名、事实来源、最小修改、验证收口 | 不直接替代具体工作流 |
 | `create-component` | 创建新组件骨架、基础文件和必要注册点 | Demo、测试、文档迁移 |
 | `create-demo-page` | 创建或重构 `src/subPages/<component>/Index.vue` 演示页 | 文档表结构迁移、纯 API 审计 |
+| `migrate-uni-app-to-x` | 通用 uni-app 应用/页面/组件的工程评估、运行时适配、行为对照与分平台验证 | 特定组件库内部流程、固定项目目录与多端门槛、仅改文档格式 |
+| `migrate-wot-ui-to-x` | 使用 Wot UI 的业务项目升级到 Wot UI X，适配公开 API、导入、主题样式、国际化和页面弹层 | 组件库内部源码迁移、主题生成、制品构建与发布 |
 | `check-doc-component-consistency` | 核对组件文档与源码 API 是否一致，并做最小修正 | 文档结构迁移、Demo 重排、新规范升级 |
 | `migrate-component-doc` | 将组件 Markdown 文档迁移到新规范，包括表结构、Demo 章节顺序、版本标记 | 仅做一致性核查 |
 | `vue-comment` | 统一组件源码中的命名与注释规范 | 组件骨架创建、Demo、文档迁移 |
@@ -105,6 +107,24 @@
 - 清理手写暗色模式覆盖并收口为语义变量方案
 - 批量整理页面中的 `custom-style`、局部演示区块样式和模板 class 对应关系
 
+### 7. uni-app x 工程迁移与业务换库
+
+- 通用工程、页面或自有组件迁移使用 `migrate-uni-app-to-x`。
+- 使用 Wot UI 的业务项目升级组件库使用 `migrate-wot-ui-to-x`。
+- 同时涉及框架迁移和 Wot 换库时按需组合；已就绪的 X 工程无需重做框架迁移。
+- Wot 专项只修改授权的业务代码、依赖和配置。缺失上游能力单列，不进入库内部实现。
+- 本仓库的组件库内部约定独立保留在 [库内部迁移维护](../../uni-app-x/MIGRATION-MAINTENANCE.md)，不作为业务项目换库流程。
+
+调用示例：
+
+```text
+使用 $migrate-uni-app-to-x 评估这个应用增加 Android uni-app x 支持的可行性，保留现有微信版本，本轮只分析。
+
+使用 $migrate-wot-ui-to-x 将订单页使用的 Wot UI 升级到指定版本 Wot UI X，保留表单、主题和弹层交互，先盘点实际用法再实施。
+```
+
+两个目录均包含可独立分发的 `SKILL.md`、`agents/openai.yaml` 与按需参考；第一份不依赖 Wot 专项，第二份仅在框架迁移也属于任务范围且通用 Skill 可用时组合。
+
 ## 当前职责边界
 
 为避免 Skill 相互覆盖，当前按以下规则区分：
@@ -115,12 +135,14 @@
 - 只改源码注释和命名：使用 `vue-comment`
 - 只建组件骨架：使用 `create-component`
 - 只改页面文件样式与模板 class，同步做 BEM 和语义变量收口：使用 `optimize-page-styles`
+- 通用 uni-app → uni-app x 工程与运行时迁移：使用 `migrate-uni-app-to-x`
+- 使用 Wot UI 的业务应用换库：使用 `migrate-wot-ui-to-x`，不扩展为组件库内部研发
 
 ## 维护约定
 
 维护本目录中的 Skill 时，建议遵循以下规则：
 
-1. 共享规则优先上收至 `wot-ui-component-baseline`，不要在多个 Skill 中重复维护。
+1. wot-ui 组件开发的共享规则优先上收至 `wot-ui-component-baseline`；通用迁移不引入本仓库专属目录，业务换库不引入库内部开发规则。
 2. 每个 Skill 的 description 必须写清楚触发场景和排除场景，避免命中冲突。
 3. 当两个 Skill 出现职责交叉时，优先收紧 description，而不是继续堆叠正文说明。
 4. 示例触发语句要与 description 一致，不能把别的 Skill 的场景写回来。

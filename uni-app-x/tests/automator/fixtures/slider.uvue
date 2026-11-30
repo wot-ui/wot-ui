@@ -1,0 +1,68 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:slider</text>
+    <wd-slider
+      ref="slider"
+      v-model="value"
+      :range="changed"
+      :vertical="vertical"
+      :custom-style="sliderStyle"
+      :disabled="disabled"
+      :step="10"
+      show-extreme-value
+      @dragstart="starts++"
+      @dragmove="moves++"
+      @dragend="ends++"
+      @change="onChange"
+    />
+    <text id="slider-value">{{ JSON.stringify(value) }}</text>
+    <text id="slider-events">{{ `starts:${starts};moves:${moves};ends:${ends};changes:${changes}` }}</text>
+    <text id="slider-last-change">{{ JSON.stringify(lastChange) }}</text>
+    <text id="slider-layout">{{ vertical ? 'vertical' : 'horizontal' }};{{ resized ? 'resized' : 'initial' }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="disable" @click="disabled = !disabled">切换禁用</button>
+    <button id="vertical" @click="setVertical">切换纵向</button>
+    <button id="resize" @click="resizeSlider">缩窄并重新测量</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import WdSlider from '../../../uni_modules/wot-ui-x/components/wd-slider/wd-slider.vue'
+import type { SliderExpose, SliderValue } from '../../../uni_modules/wot-ui-x/components/wd-slider/types'
+const slider = ref<SliderExpose | null>(null)
+const vertical = ref(false)
+const resized = ref(false)
+const sliderStyle = computed(() => `${resized.value ? 'width:240px;' : ''}${vertical.value ? 'height:300px;' : ''}`)
+async function setVertical() {
+  vertical.value = true
+  await nextTick()
+  slider.value?.initSlider()
+}
+async function resizeSlider() {
+  resized.value = true
+  await nextTick()
+  slider.value?.initSlider()
+}
+const changed = ref(false)
+const disabled = ref(false)
+const value = ref<SliderValue>(20)
+const lastChange = ref<SliderValue>(20)
+const starts = ref(0)
+const moves = ref(0)
+const ends = ref(0)
+const changes = ref(0)
+watch(changed, (range) => {
+  value.value = range ? [20, 80] : 20
+})
+function onChange(next: SliderValue) {
+  changes.value++
+  lastChange.value = next
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

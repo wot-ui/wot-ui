@@ -1,0 +1,32 @@
+<template>
+  <scroll-view direction="vertical" class="page-calendar-view">
+    <view class="page-calendar-view__content">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item no-padding title="单个日期">
+          <view class="page-calendar-view__panel">
+            <text class="page-calendar-view__panel-title">切换类型</text>
+            <wd-radio-group v-model="type1" type="button" direction="horizontal">
+              <wd-radio value="date">date</wd-radio>
+              <wd-radio value="week">week</wd-radio>
+              <wd-radio value="month">month</wd-radio>
+            </wd-radio-group>
+          </view>
+          <wd-calendar-view v-model="value1" :type="type1" />
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdCalendarView from '../../uni_modules/wot-ui-x/components/wd-calendar-view/wd-calendar-view.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import { createCalendarViewDemo } from './demo-state'
+
+const { type1, value1 } = createCalendarViewDemo()
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

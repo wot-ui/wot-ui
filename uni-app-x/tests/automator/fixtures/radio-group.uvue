@@ -1,0 +1,44 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:radio-group</text>
+    <wd-radio-group v-model="value" :disabled="!changed" :readonly="readonly" allow-uncheck @change="handleChange">
+      <wd-radio :value="typed ? 0 : 'a'" custom-class="option-a">A</wd-radio>
+      <wd-radio :value="typed ? '0' : 'b'" custom-class="option-b">B</wd-radio>
+      <wd-radio v-if="typed" :value="false" :disabled="false" :readonly="false">False</wd-radio>
+    </wd-radio-group>
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="typed">{{ value === null ? 'null' : `${typeof value}:${value}` }}</text>
+    <text id="events">changes:{{ changes }};last:{{ last }}</text>
+    <button id="typed-mode" @click="setupTyped">类型验收</button>
+    <button id="readonly" @click="readonly = !readonly">组只读</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdRadio from '../../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+const changed = ref(false)
+import type { RadioValue } from '../../../uni_modules/wot-ui-x/components/wd-radio/types'
+const value = ref<RadioValue | null>('a')
+const typed = ref(false)
+const readonly = ref(false)
+const changes = ref(0)
+const last = ref('')
+function setupTyped() {
+  value.value = 0
+  typed.value = true
+  changed.value = true
+}
+function handleChange(event: { value: RadioValue | null }) {
+  changes.value++
+  last.value = event.value === null ? 'null' : `${typeof event.value}:${event.value}`
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

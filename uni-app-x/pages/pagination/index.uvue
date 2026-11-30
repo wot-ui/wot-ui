@@ -1,0 +1,168 @@
+<template>
+  <scroll-view direction="vertical" class="page-pagination">
+    <view class="page-pagination__groups">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本用法" no-padding>
+          <wd-pagination v-model="page1" :total="total1" @change="handleChange1" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体" transparent>
+        <demo-group-item title="按钮风格" no-padding>
+          <!-- 旧版用 flex column + gap 垂直排列三种变体；原生端不使用 gap，改为后两项顶部间距。 -->
+          <view class="page-pagination__stack">
+            <view class="page-pagination__stack-item">
+              <wd-pagination v-model="page4" :total="total4" button-variant="plain" @change="handleChange4" />
+            </view>
+            <view class="page-pagination__stack-item page-pagination__stack-item--spaced">
+              <wd-pagination v-model="page5" :total="total5" button-variant="dashed" @change="handleChange5" />
+            </view>
+            <view class="page-pagination__stack-item page-pagination__stack-item--spaced">
+              <wd-pagination v-model="page6" :total="total6" button-variant="base" @change="handleChange6" />
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="Icon图标" no-padding>
+          <wd-pagination v-model="page2" :total="total2" show-icon @change="handleChange2" />
+        </demo-group-item>
+        <demo-group-item title="文字提示" no-padding>
+          <wd-pagination v-model="page3" :total="total3" :page-size="pageSize3" show-icon show-message @change="handleChange3" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态" transparent>
+        <demo-group-item title="自定义插槽" no-padding>
+          <!-- 自定义按钮直接改页面 v-model，不伪造组件 change；四个插槽参数与旧页面一致。 -->
+          <wd-pagination v-model="page7" :total="total7" show-message @change="handleChange7">
+            <template #prev="{ modelValue }">
+              <wd-button :disabled="modelValue <= 1" size="small" type="danger" text="上一页" @click="prevPage7" />
+            </template>
+            <template #next="{ modelValue, totalPageNum }">
+              <wd-button :disabled="modelValue >= totalPageNum" size="small" type="danger" text="下一页" @click="nextPage7" />
+            </template>
+            <template #size="{ modelValue, totalPageNum }">
+              <view class="page-pagination__custom-size">
+                <text class="page-pagination__custom-page">{{ modelValue }}</text>
+                <text class="page-pagination__custom-separator">/</text>
+                <text class="page-pagination__custom-total">{{ totalPageNum }}</text>
+              </view>
+            </template>
+            <template #message="{ total }">
+              <view class="page-pagination__custom-message">
+                <text class="page-pagination__custom-message-text">{{ formatCustomMessage(page7, total) }}</text>
+              </view>
+            </template>
+          </wd-pagination>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdPagination from '../../uni_modules/wot-ui-x/components/wd-pagination/wd-pagination.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import { createPaginationDemo, formatCustomMessage } from './demo-state'
+
+/** 初值、总数、page-size 与旧 src/subPages/pagination/Index.vue 的七个分页逐项一致。 */
+const {
+  page1,
+  total1,
+  page2,
+  total2,
+  page3,
+  total3,
+  pageSize3,
+  page4,
+  total4,
+  page5,
+  total5,
+  page6,
+  total6,
+  page7,
+  total7,
+  handleChange1,
+  handleChange2,
+  handleChange3,
+  handleChange4,
+  handleChange5,
+  handleChange6,
+  handleChange7,
+  prevPage7,
+  nextPage7
+} = createPaginationDemo()
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-pagination {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-pagination__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-pagination__stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-pagination__stack-item {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+
+.page-pagination__stack-item--spaced {
+  margin-top: $spacing-loose;
+}
+
+// 旧页面依赖继承字号；原生 text 需显式颜色与字号，这里与组件默认页码区一致。
+.page-pagination__custom-size {
+  display: flex;
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-pagination__custom-page {
+  color: $danger-main;
+  font-size: $typography-title-size-main;
+  line-height: $typography-title-line-height-size-main;
+}
+
+.page-pagination__custom-separator {
+  margin: 0 $spacing-super-tight;
+  color: $text-main;
+  font-size: $typography-title-size-main;
+  line-height: $typography-title-line-height-size-main;
+}
+
+.page-pagination__custom-total {
+  color: $primary-6;
+  font-size: $typography-title-size-main;
+  line-height: $typography-title-line-height-size-main;
+}
+
+.page-pagination__custom-message {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: $spacing-main;
+}
+
+.page-pagination__custom-message-text {
+  color: $text-placeholder;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

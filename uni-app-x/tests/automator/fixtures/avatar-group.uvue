@@ -1,0 +1,24 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:avatar-group</text>
+    <wd-avatar-group :max-count="changed ? 3 : 1" :collapse-avatar="changed ? '' : '更多'">
+      <wd-avatar text="A" />
+      <wd-avatar text="B" />
+      <wd-avatar text="C" />
+    </wd-avatar-group>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdAvatarGroup from '../../../uni_modules/wot-ui-x/components/wd-avatar-group/wd-avatar-group.vue'
+import WdAvatar from '../../../uni_modules/wot-ui-x/components/wd-avatar/wd-avatar.vue'
+const changed = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

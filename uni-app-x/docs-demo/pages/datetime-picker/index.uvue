@@ -1,0 +1,197 @@
+<template>
+  <view class="page-datetime-picker">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+      <demo-group title="组件类型">
+        <demo-group-item no-padding title="基本用法">
+          <wd-cell-group border>
+            <wd-cell title="日期选择" title-width="33%" value-align="left" placeholder="请选择" is-link :value="value1" @click="show1 = true" />
+            <wd-cell title="时间范围一年" is-link :value="formatDatetimeDemoValue(value17, 'datetime')" @click="show17 = true" />
+          </wd-cell-group>
+          <wd-datetime-picker v-model="value1" v-model:visible="show1" @confirm="handleConfirm1" />
+          <wd-datetime-picker :min-date="minDate" :max-date="maxDate" v-model="value17" v-model:visible="show17" @confirm="handleConfirm1" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item no-padding title="before-confirm">
+          <wd-cell-group border>
+            <wd-cell title="before-confirm" is-link :value="formatDatetimeDemoValue(value8, 'datetime')" @click="show8 = true" />
+          </wd-cell-group>
+          <wd-datetime-picker v-model="value8" v-model:visible="show8" :before-confirm="beforeConfirm" @confirm="handleConfirm8" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item no-padding title="日期类型">
+          <wd-cell-group border>
+            <wd-cell title="日期选择（带秒）" is-link :value="formatDatetimeDemoValue(value18, 'datetime', true)" @click="show18 = true" />
+            <wd-cell title="年月日" is-link :value="formatDatetimeDemoValue(value2, 'date')" @click="show2 = true" />
+            <wd-cell title="年月" is-link :value="formatDatetimeDemoValue(value3, 'year-month')" @click="show3 = true" />
+            <wd-cell title="年" is-link :value="formatDatetimeDemoValue(value16, 'year')" @click="show16 = true" />
+            <wd-cell title="时分" is-link :value="value4" @click="show4 = true" />
+            <wd-cell title="时间选择（带秒）" is-link :value="value19" @click="show19 = true" />
+          </wd-cell-group>
+          <wd-datetime-picker use-second v-model="value18" v-model:visible="show18" />
+          <wd-datetime-picker v-model="value2" type="date" v-model:visible="show2" @confirm="handleConfirm2" />
+          <wd-datetime-picker v-model="value3" type="year-month" v-model:visible="show3" @confirm="handleConfirm3" />
+          <wd-datetime-picker v-model="value16" type="year" v-model:visible="show16" @confirm="handleConfirm16" />
+          <wd-datetime-picker v-model="value4" type="time" v-model:visible="show4" @confirm="handleConfirm4" />
+          <wd-datetime-picker v-model="value19" type="time" use-second v-model:visible="show19" />
+        </demo-group-item>
+
+        <demo-group-item no-padding title="区域选择">
+          <wd-cell-group border>
+            <wd-cell title="日期选择" is-link :value="formatDatetimeRange(value14)" @click="show14 = true" />
+            <wd-cell title="日期选择" is-link :value="formatDatetimeRange(value15)" @click="show15 = true" />
+          </wd-cell-group>
+          <wd-datetime-picker title="请选择区间" v-model="value14" v-model:visible="show14" use-second @confirm="handleConfirm14" />
+          <wd-datetime-picker
+            v-model="value15"
+            v-model:visible="show15"
+            :display-format-tab-label="datetimeDisplayFormatTabLabel"
+            @confirm="handleConfirm15"
+          />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item no-padding title="展示格式与内部格式">
+          <wd-cell-group border>
+            <wd-cell title="展示格式" is-link :value="formatDatetimeDisplay(value5)" @click="show5 = true" />
+            <wd-cell title="内部格式" is-link :value="formatDatetimeDemoValue(value6, 'datetime')" @click="show6 = true" />
+            <wd-cell title="过滤选项" is-link :value="formatDatetimeDemoValue(value7, 'datetime')" @click="show7 = true" />
+          </wd-cell-group>
+          <wd-datetime-picker v-model="value5" v-model:visible="show5" @confirm="handleConfirm5" />
+          <wd-datetime-picker v-model="value6" v-model:visible="show6" :formatter="datetimeFormatter" @confirm="handleConfirm6" />
+          <wd-datetime-picker v-model="value7" v-model:visible="show7" :filter="datetimeMinuteFilter" @confirm="handleConfirm7" />
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <wd-toast />
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import { providePagePortal, useToast } from '../../uni_modules/wot-ui-x'
+import type { DatetimePickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-datetime-picker/types'
+import {
+  DATETIME_BEFORE_CONFIRM_DELAY,
+  createDatetimePickerDemo,
+  datetimeDisplayFormatTabLabel,
+  datetimeFormatter,
+  datetimeMinuteFilter,
+  formatDatetimeDemoValue,
+  formatDatetimeDisplay,
+  formatDatetimeRange,
+  isDatetimeBeforeConfirmRejected
+} from './demo-state'
+
+const toast = useToast()
+const { locked, setActive, dispose } = providePagePortal()
+
+const {
+  show1,
+  show2,
+  show3,
+  show4,
+  show5,
+  show6,
+  show7,
+  show8,
+  show14,
+  show15,
+  show16,
+  show17,
+  show18,
+  show19,
+  value1,
+  value2,
+  value3,
+  value4,
+  value5,
+  value6,
+  value7,
+  value8,
+  value14,
+  value15,
+  value16,
+  value17,
+  value18,
+  value19,
+  minDate,
+  maxDate
+} = createDatetimePickerDemo()
+
+/** 旧 Demo 的确定前校验：2 秒后判断是否大于今天，失败时 Toast 并保持弹窗打开。 */
+const beforeConfirm: DatetimePickerBeforeConfirm = (value) => {
+  toast.loading('处理中...')
+  return new Promise<boolean>((resolve) => {
+    setTimeout(() => {
+      if (isDatetimeBeforeConfirmRejected(value)) {
+        toast.close()
+        toast.error('不能选择大于今天的日期')
+        resolve(false)
+      } else {
+        toast.close()
+        resolve(true)
+      }
+    }, DATETIME_BEFORE_CONFIRM_DELAY)
+  })
+}
+
+/** 旧 Demo 的 confirm 处理器只打印结果，页面展示值由 v-model 回写。 */
+function handleConfirm1({ value }: { value: unknown }) {
+  console.log(new Date(value as number))
+}
+function handleConfirm2({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm3({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm4({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm5({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm6({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm7({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm8({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm14({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm15({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm16({ value }: { value: unknown }) {
+  console.log(value)
+}
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(() => {
+  dispose()
+  toast.close()
+})
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+/* 旧页 page-wraper 底色为 $filled-bottom；四组示例均为白底分组。 */
+.page-datetime-picker {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+</style>

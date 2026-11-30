@@ -1,0 +1,29 @@
+<template>
+  <wd-config-provider :theme="dark ? 'dark' : 'light'">
+    <scroll-view direction="vertical" class="order-page">
+      <button @click="dark = !dark">切换主题</button>
+      <wd-form-item title="收货人">
+        <wd-input v-model="name" />
+      </wd-form-item>
+      <wd-button text="提交订单" @click="submitOrder" />
+      <wd-popup v-model="visible" :root-portal="false"><text>订单已创建</text></wd-popup>
+      <wd-toast />
+    </scroll-view>
+  </wd-config-provider>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useToast } from '@/uni_modules/wot-ui'
+const toast = useToast()
+const name = ref('')
+const visible = ref(false)
+const dark = ref(false)
+function submitOrder() {
+  if (!name.value) { toast.show('请输入收货人'); return }
+  uni.request({ url: '/api/orders', method: 'POST', data: { recipient: name.value }, success() { visible.value = true } })
+}
+</script>
+<style lang="scss">
+.order-page { height: 100%; --wot-button-primary-bg: #0f766e; }
+.order-page :deep(.wd-input__inner) { font-size: 18px; }
+</style>

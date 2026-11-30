@@ -1,0 +1,84 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/*
+ * 普通视觉默认值来自生成的单层组件变量；未启用 CSS 的平台与落点
+ * 由逻辑层在同名平坦 BEM 修饰类上继续输出当前主题的具体值。
+ * 旧库的 `&:not(:last-child)` 底部外边距无法在原生端按兄弟关系表达，改由逻辑层对所有卡片下发。
+ */
+@include b(card) {
+  @include theme-use('bg');
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  box-sizing: border-box;
+  overflow: hidden;
+  @include theme-use(margin-left, 'margin-horizontal-left');
+  @include theme-use(margin-right, 'margin-horizontal-right');
+  @include theme-use('margin-bottom');
+  @include theme-use('radius');
+  @include theme-use('shadow');
+  @include theme-use('transition');
+  @include m(rectangle) {
+    margin-left: 0px;
+    margin-right: 0px;
+    border-radius: 0px;
+    box-shadow: none;
+  }
+  @include e(title) {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    box-sizing: border-box;
+    @include theme-use('title-padding');
+  }
+  @include e(title-text) {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include theme-use('title-color');
+    @include theme-use('title-font-size');
+    @include theme-use('title-line-height');
+    @include theme-use('title-font-weight');
+  }
+  @include e(content) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    // 只约束本容器的直接文本节点；任意 slot 文本的颜色能力仍以实际节点为准。
+    @include theme-use('content-color');
+    @include theme-use('content-font-size');
+    @include theme-use('content-line-height');
+    @include theme-use('content-padding');
+  }
+  @include e(content-border) {
+    position: absolute;
+    top: 0;
+    height: 1px;
+    transform: scaleY(0.5);
+    transform-origin: 0 0;
+    @include theme-use('content-border-color');
+  }
+  @include e(footer-border) {
+    position: absolute;
+    top: 0;
+    height: 1px;
+    transform: scaleY(0.5);
+    transform-origin: 0 0;
+    @include theme-use('footer-border-color');
+  }
+  @include e(footer) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    box-sizing: border-box;
+    @include theme-use('footer-padding');
+  }
+}

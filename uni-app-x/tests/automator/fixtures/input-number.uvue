@@ -1,0 +1,45 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:input-number</text>
+    <wd-input-number
+      v-model="value"
+      :min="0"
+      :max="decimal ? 0.3 : guarded ? 3 : changed ? 2 : 1"
+      :step="decimal ? 0.1 : 1"
+      :precision="decimal ? 1 : 0"
+      :before-change="guarded ? beforeChange : undefined"
+    />
+    <text id="value">value:{{ value }}</text>
+    <text id="attempts">attempts:{{ attempts }};target:{{ target }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="decimal" @click="prepareDecimal">小数步进</button>
+    <button id="guard" @click="guarded = true">异步数值拦截</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdInputNumber from '../../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
+const changed = ref(false)
+const value = ref<string | number>(0)
+const decimal = ref(false)
+const guarded = ref(false)
+const attempts = ref(0)
+const target = ref('')
+function prepareDecimal() {
+  decimal.value = true
+  value.value = 0.1
+}
+function beforeChange(next: string | number): Promise<boolean> {
+  attempts.value++
+  target.value = String(next)
+  const allowed = attempts.value > 1
+  return new Promise((resolve) => setTimeout(() => resolve(allowed), 100))
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

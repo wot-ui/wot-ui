@@ -1,0 +1,25 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:tabbar-item</text>
+    <wd-tabbar v-model="value" :fixed="false">
+      <wd-tabbar-item :title="changed ? '首页' : 'A'" name="a" custom-class="option-a" />
+      <wd-tabbar-item title="B" name="b" custom-class="option-b" />
+    </wd-tabbar>
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTabbar from '../../../uni_modules/wot-ui-x/components/wd-tabbar/wd-tabbar.vue'
+import WdTabbarItem from '../../../uni_modules/wot-ui-x/components/wd-tabbar-item/wd-tabbar-item.vue'
+const changed = ref(false)
+const value = ref('a')
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

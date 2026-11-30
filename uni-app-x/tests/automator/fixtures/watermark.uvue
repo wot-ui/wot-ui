@@ -1,0 +1,70 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:watermark</text>
+    <view id="watermark-area" style="height: 200px; width: 200px; position: relative">
+      <wd-watermark
+        v-if="visible"
+        :content="content"
+        :image="image"
+        :image-width="40"
+        :image-height="40"
+        :full-screen="false"
+        :opacity="pixels ? opacity : changed ? 0.8 : 0.4"
+        :color="pixels ? '#ed1122' : '#C9CBD4'"
+        :size="pixels ? 24 : 14"
+        :rotate="pixels ? rotate : -25"
+      />
+    </view>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <view class="controls">
+      <button id="pixels" class="control" @click="pixels = true">像素检查</button>
+      <button id="rotate" class="control" @click="rotate = 90">旋转90度</button>
+      <button id="transparent" class="control" @click="opacity = opacity === 0 ? 1 : 0">透明切换</button>
+      <button id="png" class="control" @click="image = '/static/logo.png'">PNG图片</button>
+      <button id="svg" class="control" @click="image = '/static/wot-logo.svg'">SVG图片</button>
+      <button id="invalid" class="control" @click="image = '/static/automation-missing.png'">坏图片</button>
+      <button id="clear" class="control" @click="clearContent">清空内容</button>
+      <button id="text" class="control" @click="restoreText">文字恢复</button>
+      <button id="visible" class="control" @click="visible = !visible">卸载重建</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdWatermark from '../../../uni_modules/wot-ui-x/components/wd-watermark/wd-watermark.vue'
+const changed = ref(false)
+const pixels = ref(false)
+const opacity = ref(1)
+const rotate = ref(0)
+const content = ref('WOT')
+const image = ref('')
+const visible = ref(true)
+function clearContent() {
+  image.value = ''
+  content.value = ''
+}
+function restoreText() {
+  image.value = ''
+  content.value = 'WOT'
+  rotate.value = 0
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  font-size: 12px;
+  line-height: 36px;
+  margin: 0;
+}
+</style>

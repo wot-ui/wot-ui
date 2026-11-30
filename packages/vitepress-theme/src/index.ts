@@ -1,6 +1,6 @@
 import type { EnhanceAppContext, Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
-import ElementPlus from 'element-plus'
+import { ElCard, ElCheckbox, ElImage, ElLink, ElTag } from 'element-plus'
 import 'element-plus/dist/index.css'
 import 'element-plus/theme-chalk/dark/css-vars.css'
 import Layout from './theme/Layout.vue'
@@ -49,7 +49,11 @@ function enhanceAppWithOptions(ctx: EnhanceAppContext, options: WotResolvedTheme
 
   app.component('SvgImage', SvgImage)
   app.component('ExternalLink', ExternalLink)
-  app.use(ElementPlus as any)
+  app.component('ElCard', ElCard)
+  app.component('ElCheckbox', ElCheckbox)
+  app.component('ElImage', ElImage)
+  app.component('ElLink', ElLink)
+  app.component('ElTag', ElTag)
   app.provide(wotThemeOptionsKey, options)
 
   if (!options.analytics.trackBaiduRoute || typeof window === 'undefined') {

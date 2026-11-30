@@ -1,0 +1,94 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明固定定位、flex 布局与真实背景节点；高度、transform、过渡与安全区 padding
+// 由逻辑层按数值令牌计算后内联，避免原生样式输出以 var 为值的计算表达式。
+// 根面板背景与顶部圆角、层级，以及背景层/头部/手柄条/内容区的背景、尺寸与圆角
+// 是普通视觉属性，走公共 Sass 消费入口：已验收平台编译为单层 var()，
+// 其余平台保留 Schema 生成的具体默认值，由逻辑层同一套开关回填内联具体值。
+@include b(floating-panel) {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: visible;
+  /* #ifdef WEB */
+  will-change: transform;
+  /* #endif */
+  @include m(bg) {
+    @include theme-use('bg-root');
+  }
+  @include m(border-top-left-radius) {
+    @include theme-use('radius-top-left');
+  }
+  @include m(border-top-right-radius) {
+    @include theme-use('radius-top-right');
+  }
+  @include m(z-index) {
+    @include theme-use('z-index');
+  }
+  @include e(background) {
+    // 旧版 ::after 的背景延长层：位于面板下方，传导到视口底部之外。
+    // 真实节点才能保证不拦截手柄/内容的点击与触摸。
+    position: absolute;
+    right: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 0;
+    @include m(bg) {
+      @include theme-use('bg-background');
+    }
+  }
+  @include e(header) {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    /* #ifndef APP */
+    touch-action: none;
+    /* #endif */
+    @include m(height) {
+      @include theme-use('header-height');
+    }
+  }
+  @include e(header-bar) {
+    flex-shrink: 0;
+    @include m(bg) {
+      @include theme-use('bar-bg');
+    }
+    @include m(height) {
+      @include theme-use('bar-height');
+    }
+    @include m(radius) {
+      @include theme-use('bar-radius');
+    }
+    @include m(width) {
+      @include theme-use('bar-width');
+    }
+  }
+  @include e(content) {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    box-sizing: border-box;
+    // direction=none 时内容仍可能溢出，显式裁剪避免盖出手柄或页面。
+    overflow: hidden;
+    @include m(bg) {
+      @include theme-use('content-bg');
+    }
+  }
+  @include e(content-inner) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+}

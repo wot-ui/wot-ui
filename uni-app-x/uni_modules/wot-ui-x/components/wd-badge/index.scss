@@ -1,0 +1,79 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 普通视觉默认值来自生成的单层组件变量；未启用 CSS 的平台与落点
+// 由逻辑层在同名平坦 BEM 类上继续输出当前主题的具体值。
+@include b(badge) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  overflow: visible;
+  @include e(content) {
+    // 独立使用留在文档流内；包裹内容时由 --wrapped 改为绝对定位。
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    // 描边不能改变盒模型尺寸。
+    box-sizing: border-box;
+    @include theme-use('border-radius');
+    @include theme-use('height');
+    @include theme-use('min-width');
+    @include theme-use('padding');
+    @include m(primary-bg) {
+      @include theme-use('primary-bg');
+    }
+    @include m(success-bg) {
+      @include theme-use('success-bg');
+    }
+    @include m(warning-bg) {
+      @include theme-use('warning-bg');
+    }
+    @include m(info-bg) {
+      @include theme-use('info-bg');
+    }
+    @include m(danger-bg) {
+      @include theme-use('danger-bg');
+    }
+    @include m(square-border-radius) {
+      @include theme-use('square-border-radius');
+    }
+    @include m(bubble-border-radius) {
+      @include theme-use('bubble-border-radius');
+    }
+    @include m(dot) {
+      padding: 0;
+      @include theme-use('dot-height');
+      @include theme-use('dot-width');
+      @include theme-use('dot-min-width');
+    }
+    @include m(border) {
+      border-width: 1px;
+      border-style: solid;
+      @include theme-use('border-color');
+    }
+    @include m(wrapped) {
+      position: absolute;
+      z-index: 1;
+      @include theme-use('transform');
+    }
+  }
+  @include e(text) {
+    flex-shrink: 0;
+    // 绝对定位徽标可能比挂载内容宽，禁止原生 text 在窄父容器中自动换行后被固定高度裁掉。
+    white-space: nowrap;
+    text-align: center;
+    @include theme-use('font-size');
+    @include theme-use('line-height');
+    @include theme-use('font-weight');
+    @include m(color) {
+      @include theme-use('color');
+    }
+    @include m(info-color) {
+      @include theme-use('info-color');
+    }
+  }
+}

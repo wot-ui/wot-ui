@@ -1,0 +1,16 @@
+@use '../../styles/bem' as *;
+
+@include b(root-portal) {
+  position: relative;
+  width: 100%;
+  min-height: 1px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+
+  @include m(page-root) {
+    position: fixed;
+    top: 0;
+    left: 0;
+  }
+}

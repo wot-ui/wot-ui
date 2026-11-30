@@ -1,0 +1,64 @@
+<template>
+  <view class="page-index-bar">
+    <view v-if="showList.length" class="page-index-bar__stage">
+      <wd-index-bar sticky>
+        <view v-for="item in showList" :key="item.index" class="page-index-bar__group">
+          <wd-index-anchor :index="item.index" />
+          <wd-cell v-for="city in item.data" :key="city" border clickable :title="city" @click="handleClick(item.index, city)" />
+        </view>
+      </wd-index-bar>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { nextTick, onMounted, ref } from 'vue'
+import WdIndexBar from '../../uni_modules/wot-ui-x/components/wd-index-bar/wd-index-bar.vue'
+import WdIndexAnchor from '../../uni_modules/wot-ui-x/components/wd-index-anchor/wd-index-anchor.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import { filterCityGroups, type CityGroup } from './demo-data'
+
+const showList = ref<CityGroup[]>([])
+
+onMounted(() => {
+  handleSearch()
+})
+
+/** 与旧页一致：先清空成员再 nextTick 恢复，覆盖空列表与锚点重新注册。 */
+function handleSearch() {
+  showList.value = []
+  nextTick(() => {
+    showList.value = filterCityGroups('')
+  })
+}
+
+function handleClick(index: string, city: string) {
+  uni.showToast({
+    title: `当前点击项：${index}，城市：${city}`,
+    icon: 'none'
+  })
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-index-bar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-index-bar__stage {
+  height: 0;
+  flex: 1;
+}
+
+.page-index-bar__group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+</style>

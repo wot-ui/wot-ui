@@ -1,0 +1,34 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局，以及内容区圆角/边框与页脚间距的单层组件变量消费；
+// 画布、背景旧入口与按钮间距仍由逻辑层输出具体值。
+@include b(signature) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(content) {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    @include theme-use('radius');
+    @include theme-use('border');
+  }
+  @include e(content-canvas) {
+    display: flex;
+  }
+  @include e(footer) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    @include theme-use('footer-margin-top');
+  }
+  @include e(footer-items) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+}

@@ -1,0 +1,151 @@
+<template>
+  <view class="page-dialog">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-dialog__scroll">
+      <view class="page-dialog__groups">
+        <demo-group v-for="group in groups" :key="group.title" :title="group.title">
+          <demo-group-item v-for="item in group.items" :key="item.title" :title="item.title">
+            <wd-button
+              v-for="(entry, index) in item.entries"
+              :key="entry.action"
+              :type="entry.type"
+              :plain="entry.plain"
+              block
+              :custom-style="index < item.entries.length - 1 ? 'margin-bottom:8px;' : ''"
+              @click="demo.run(entry.action)"
+            >
+              {{ entry.label }}
+            </wd-button>
+            <text v-if="item.note" class="page-dialog__note">{{ item.note }}</text>
+          </demo-group-item>
+        </demo-group>
+        <demo-group title="uni-app x 扩展与验证">
+          <demo-group-item title="App 隐私协议同意">
+            <text class="page-dialog__note">
+              用途：验证 App 原生隐私协议同意；仅适用于 App。点击按钮后选择同意或取消，结果以原生回调为准，其他平台不保证支持。
+            </text>
+            <wd-button
+              v-for="entry in extensionEntries"
+              :key="entry.action"
+              :type="entry.type"
+              :plain="entry.plain"
+              block
+              @click="demo.run(entry.action)"
+            >
+              {{ entry.label }}
+            </wd-button>
+          </demo-group-item>
+          <demo-group-item title="同路由页面">
+            <text class="page-dialog__note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+            <text class="page-dialog__note">用途：验证同一路由页面各自持有弹窗请求，页面栈切换后只恢复当前页面的弹窗。</text>
+            <text class="page-dialog__note">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-dialog__note">操作：点击弹窗后打开第二页，再返回上一页。</text>
+            <text class="page-dialog__note">预期：第二页打开自己的弹窗，返回后只显示上一页的弹窗请求，不串页。</text>
+            <wd-button text="弹窗后打开第二页" @click="openSamePage" />
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-toast />
+
+    <wd-dialog />
+    <wd-dialog selector="wd-dialog-slot">
+      <wd-rate v-model="rate" />
+    </wd-dialog>
+    <wd-dialog selector="wd-dialog-header-slot">
+      <template #header>
+        <image mode="widthFix" class="page-dialog__header-image" :src="blackMao" />
+      </template>
+    </wd-dialog>
+
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdRate from '../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
+import { providePagePortal } from '../../uni_modules/wot-ui-x'
+import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
+import { createDialogDemo, DIALOG_DEMO_GROUPS } from './demo-state'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x'
+import blackMao from '../../static/deepseek-round-4/01/black-mao.png'
+
+const page = providePagePortal()
+const { locked } = page
+const groups = DIALOG_DEMO_GROUPS.map((group) => ({
+  ...group,
+  items: group.items.map((item) => ({ ...item, entries: item.entries.filter((entry) => !entry.xOnly) }))
+}))
+const extensionEntries = DIALOG_DEMO_GROUPS.flatMap((group) => group.items.flatMap((item) => item.entries.filter((entry) => entry.xOnly)))
+const rate = ref<number>(1)
+
+const dialog = useDialog()
+const dialog1 = useDialog('wd-dialog-slot')
+const dialog2 = useDialog('wd-dialog-header-slot')
+
+const feedback = useToast()
+
+function openSamePage() {
+  dialog.alert({ title: '上一页的弹窗', msg: '返回时只恢复当前页面的请求' }).catch(() => {})
+  uni.navigateTo({ url: '/pages/dialog/index' })
+}
+
+const demo = createDialogDemo({
+  dialog,
+  dialog1,
+  dialog2,
+  feedback,
+  getRate: () => rate.value
+})
+
+onShow(() => page.setActive(true))
+onHide(() => page.setActive(false))
+onUnload(() => {
+  demo.dispose()
+  feedback.close()
+  page.dispose()
+})
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-dialog {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-oppo;
+}
+
+.page-dialog__scroll {
+  flex: 1;
+}
+
+.page-dialog__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: $padding-loose;
+}
+
+.page-dialog__header-image {
+  display: flex;
+  width: 100%;
+}
+
+.page-dialog__note {
+  width: 100%;
+  padding-top: $padding-loose;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

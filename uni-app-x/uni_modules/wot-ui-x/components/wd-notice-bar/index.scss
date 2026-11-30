@@ -1,0 +1,138 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+/*
+ * 布局、裁剪与动画容器是与主题无关的静态部分；内边距、字号、行高、圆角与类型色板是普通视觉属性，
+ * 走公共 Sass 消费入口：已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 移除原型期残留的 $notice-bar-*: var(--wot-*) !default 声明——它们不产生任何 CSS。
+ * info 背景仍由旧 51 背景入口下发（notice-bar-info-bg 不在消费表内）；
+ * 前置/关闭图标的尺寸与颜色是 wd-icon 的原生参数，由逻辑层给出具体令牌值；
+ * 滚动位移、过渡时长与竖向行高推进来自测量，也留在逻辑层。
+ */
+@include b(notice-bar) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  position: relative;
+  @include theme-use('padding');
+  @include theme-use('font-size');
+  @include theme-use('line-height');
+  @include theme-use('radius');
+  // 类型色板：同一节点按 type 只取一个令牌，所以每个令牌独立成平坦类。
+  @include m(info-bg) {
+    @include theme-use('info-bg');
+  }
+  @include m(danger-bg) {
+    @include theme-use('danger-bg');
+  }
+  @include m(warning-bg) {
+    @include theme-use('warning-bg');
+  }
+  @include m(info-color) {
+    @include theme-use('info-color');
+  }
+  @include m(warning-color) {
+    @include theme-use('warning-color');
+  }
+  @include m(danger-color) {
+    @include theme-use('danger-color');
+  }
+  @include e(prefix) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include theme-use('prefix-margin-right');
+  }
+  @include e(prefix-slot) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  @include e(prefix-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('prefix-size');
+  }
+  @include e(suffix) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include theme-use('suffix-margin-left');
+  }
+  /* 关闭按钮与 __suffix 共用节点：水平居中图标，保持命中区贴合图标范围。 */
+  @include e(close) {
+    flex-direction: row;
+    justify-content: center;
+  }
+  @include e(suffix-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('suffix-size');
+  }
+  @include e(wrap) {
+    @include theme-use('wrap-height');
+    position: relative;
+    flex: 1;
+    /* 与 wd-cell 一致：允许在横向 flex 中收缩，避免长文案把根节点撑宽。 */
+    min-width: 0;
+    overflow: hidden;
+    @include m(wrap) {
+      height: auto;
+    }
+  }
+  @include e(content) {
+    position: absolute;
+    left: 0px;
+    top: 0px;
+    display: flex;
+    flex-direction: row;
+    @include m(vertical) {
+      flex-direction: column;
+    }
+    @include m(wrap) {
+      position: relative;
+      width: 100%;
+      flex-direction: column;
+    }
+    @include m(ellipsis) {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+  }
+  @include e(row) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    @include theme-use('row-height');
+  }
+  @include e(text) {
+    flex-shrink: 0;
+    @include theme-use('text-font-size');
+    @include theme-use('text-line-height');
+    @include m(info-color) {
+      @include theme-use('text-info-color');
+    }
+    @include m(warning-color) {
+      @include theme-use('text-warning-color');
+    }
+    @include m(danger-color) {
+      @include theme-use('text-danger-color');
+    }
+    @include m(ellipsis) {
+      width: 100%;
+      flex-shrink: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "lib": ["ES2020", "DOM"],
+    "types": []
+  },
+  "vueCompilerOptions": { "extensions": [".vue", ".uvue"] },
+  "include": ["uni_modules/wot-ui-x/**/*.ts", "uni_modules/wot-ui-x/**/*.vue", "uni_modules/wot-ui-x/**/*.uvue"],
+  "exclude": ["unpackage"]
+}

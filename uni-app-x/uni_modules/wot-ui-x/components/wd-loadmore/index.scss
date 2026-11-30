@@ -1,0 +1,55 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/*
+ * 普通视觉默认值来自生成的单层组件变量；未启用 CSS 的平台与落点
+ * 由逻辑层在同名平坦 BEM 类上继续输出当前主题的具体值。
+ * 刷新图标尺寸/颜色与 loading 尺寸通过 props 传给子组件，仍是具体值。
+ */
+@include b(loadmore) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  @include theme-use('height');
+  @include theme-use('padding');
+  @include theme-use('color-root');
+  @include e(text) {
+    @include theme-use('color-text');
+    @include theme-use('font-size-text');
+    @include theme-use('line-height-text');
+  }
+  @include e(refresh-text) {
+    @include theme-use('refresh-color');
+    @include theme-use('font-size-refresh');
+    @include theme-use('line-height-refresh');
+    @include theme-use('retry-spacing');
+  }
+  @include e(loading-wrap) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    @include theme-use('loading-spacing');
+  }
+  @include e(refresh-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('refresh-font-size');
+  }
+  @include e(loading-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('loading-size-width');
+    @include theme-use('loading-size-height');
+  }
+  @include e(divider) {
+    width: 100%;
+    margin: 0;
+  }
+}

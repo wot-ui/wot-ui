@@ -1,0 +1,25 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:sidebar</text>
+    <wd-sidebar v-model="value">
+      <wd-sidebar-item label="A" value="a" />
+      <wd-sidebar-item :label="changed ? 'B2' : 'B'" value="b" :disabled="!changed" custom-class="option-b" />
+    </wd-sidebar>
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSidebar from '../../../uni_modules/wot-ui-x/components/wd-sidebar/wd-sidebar.vue'
+import WdSidebarItem from '../../../uni_modules/wot-ui-x/components/wd-sidebar-item/wd-sidebar-item.vue'
+const changed = ref(false)
+const value = ref('a')
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

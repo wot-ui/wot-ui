@@ -1,0 +1,210 @@
+<template>
+  <scroll-view direction="vertical" class="page-popover__scroll">
+    <view @click="closeOutside" class="page-popover">
+      <demo-group transparent overflow-visible :style="{ zIndex: show1 || show3 ? 2 : 0 }" title="组件类型">
+        <demo-group-item overflow-visible :style="{ zIndex: show1 ? 2 : 0 }" title="基本用法">
+          <view class="page-popover__center">
+            <wd-popover id="pop1" content="这是一段内容。" :placement="placement" v-model="show1">
+              <wd-button data-id="pop1" text="点击展示" />
+            </wd-popover>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible :style="{ zIndex: show3 ? 2 : 0 }" title="列表展示">
+          <view class="page-popover__center">
+            <wd-popover v-model="show3" mode="menu" :placement="placement" :content="menu" @menuclick="link">
+              <wd-button text="列表" />
+            </wd-popover>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent overflow-visible title="组件变体">
+        <demo-group-item overflow-visible title="位置">
+          <wd-radio-group v-model="placement" direction="horizontal" type="dot">
+            <wd-radio v-for="item in placementItems" :key="item" :value="item" custom-class="page-popover__radio">
+              <text class="page-popover__radio-text">{{ item }}</text>
+            </wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent overflow-visible :style="{ zIndex: show2 || show5 ? 2 : 0 }" title="组件样式">
+        <demo-group-item overflow-visible :style="{ zIndex: show2 ? 2 : 0 }" title="嵌套信息">
+          <view class="page-popover__center">
+            <wd-popover v-model="show2" :placement="placement">
+              <template #content>
+                <view class="page-popover__content">
+                  <text class="page-popover__content-text">这是一段自定义样式的内容。</text>
+                </view>
+              </template>
+              <wd-button text="点击展示" />
+            </wd-popover>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible :style="{ zIndex: show5 ? 2 : 0 }" title="显示关闭按钮">
+          <view class="page-popover__center">
+            <wd-popover v-model="show5" content="这是一段内容。" :placement="placement" show-close>
+              <wd-button text="显示关闭按钮" />
+            </wd-popover>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent overflow-visible :style="{ zIndex: show4 ? 2 : 0 }" title="特殊样式">
+        <demo-group-item overflow-visible title="动态内容与位置更新">
+          <view class="page-popover__center">
+            <wd-popover v-model="show4" ref="popoverRef" :placement="placement">
+              <template #content>
+                <view class="page-popover__content" :style="{ width: dynamicWidth + 'px' }">
+                  <text class="page-popover__status">{{ '当前宽度: ' + dynamicWidth + 'px' }}</text>
+                  <wd-button custom-class="page-popover__btn" size="small" @click="changeSize" text="改变大小并更新" />
+                </view>
+              </template>
+              <wd-button text="动态内容" />
+            </wd-popover>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+    <wd-toast />
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdPopover from '../../uni_modules/wot-ui-x/components/wd-popover/wd-popover.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { nextTick, ref } from 'vue'
+import { useFloatingQueue as useQueue } from '../../uni_modules/wot-ui-x/components/wd-popover/queue'
+import type { PlacementType, PopoverInstance, PopoverMenuItem } from '../../uni_modules/wot-ui-x/components/wd-popover/types'
+
+const { closeOutside } = useQueue()
+const toast = useToast()
+
+const placementItems = [
+  'bottom',
+  'bottom-start',
+  'bottom-end',
+  'top',
+  'top-start',
+  'top-end',
+  'left',
+  'left-start',
+  'left-end',
+  'right',
+  'right-start',
+  'right-end'
+] as const
+
+const placement = ref<PlacementType>('bottom')
+
+const show1 = ref<boolean>(false)
+const show2 = ref<boolean>(false)
+const show3 = ref<boolean>(false)
+const show4 = ref<boolean>(false)
+const show5 = ref<boolean>(false)
+const dynamicWidth = ref<number>(150)
+const popoverRef = ref<PopoverInstance | null>(null)
+
+const menu = ref<Array<PopoverMenuItem>>([
+  {
+    iconClass: 'check', // 替换了不存在的 'read' 图标
+    content: '全部标记已读'
+  },
+  {
+    iconClass: 'delete',
+    content: '清空最近会话'
+  },
+  {
+    iconClass: 'subscribe', // 原本使用的是不匹配且不存在的 'detection'，根据文案替换为 'subscribe'
+    content: '消息订阅设置'
+  },
+  {
+    iconClass: 'scan', // 原本使用的是 'subscribe'，根据异常检测文案替换为 'scan'
+    content: '消息异常检测'
+  }
+])
+
+function link(e: any) {
+  toast.show('选择了' + e.item.content)
+}
+
+function changeSize() {
+  dynamicWidth.value = dynamicWidth.value === 150 ? 250 : 150
+  nextTick(() => {
+    popoverRef.value?.updatePosition()
+  })
+}
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-popover__scroll {
+  flex: 1;
+  /* #ifndef APP */
+  height: 100vh;
+  /* #endif */
+  background-color: $filled-bottom;
+}
+
+.page-popover {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 100%;
+  padding-bottom: 160px;
+  overflow: visible;
+}
+
+.page-popover__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding-bottom: $spacing-super-loose;
+  overflow: visible;
+}
+
+.page-popover__content {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  width: 150px;
+  padding: $padding-main;
+  border-radius: $radius-main;
+  background-color: $filled-oppo;
+  overflow: visible;
+}
+
+.page-popover__content-text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  font-weight: $font-weight-semibold;
+}
+
+.page-popover__status {
+  margin-bottom: $spacing-main;
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-popover__radio {
+  height: $n-32;
+}
+
+.page-popover__radio-text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+}
+
+.page-popover__btn {
+  margin: 0px;
+}
+</style>

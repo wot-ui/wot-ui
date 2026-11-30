@@ -1,0 +1,143 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/* 布局、几何测量与派生计算保留在内联；颜色/背景/边框/透明度/尺寸等视觉属性由主题落点提供。 */
+@include b(input-number) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  /* #ifdef WEB */
+  user-select: none;
+  /* #endif */
+  @include e(action) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    /* #ifdef WEB */
+    -webkit-tap-highlight-color: transparent;
+    /* #endif */
+    @include m(bg) {
+      @include theme-use('action-bg');
+    }
+    @include m(primary-bg) {
+      @include theme-use('action-primary-bg');
+    }
+    @include m(border) {
+      @include theme-use('action-border');
+    }
+    @include m(primary-sub-border) {
+      @include theme-use('primary-sub-border');
+    }
+    @include m(opacity) {
+      @include theme-use('action-opacity');
+    }
+    @include m(radius-sub) {
+      @include theme-use('radius-sub-top-left');
+      @include theme-use('radius-sub-bottom-left');
+    }
+    @include m(radius-add) {
+      @include theme-use('radius-add-top-right');
+      @include theme-use('radius-add-bottom-right');
+    }
+    @include m(radius-full-sub) {
+      @include theme-use('radius-full-sub-top-left');
+      @include theme-use('radius-full-sub-bottom-left');
+    }
+    @include m(radius-full-add) {
+      @include theme-use('radius-full-add-top-right');
+      @include theme-use('radius-full-add-bottom-right');
+    }
+  }
+  @include e(glyph) {
+    position: relative;
+    flex-shrink: 0;
+  }
+  @include e(line-h) {
+    position: absolute;
+    @include m(color) {
+      @include theme-use('line-h-color');
+    }
+    @include m(disabled) {
+      @include theme-use('line-h-disabled');
+    }
+    @include m(primary) {
+      @include theme-use('line-h-primary');
+    }
+    @include m(primary-sub) {
+      @include theme-use('line-h-primary-sub');
+    }
+  }
+  @include e(line-v) {
+    position: absolute;
+    @include m(color) {
+      @include theme-use('line-v-color');
+    }
+    @include m(disabled) {
+      @include theme-use('line-v-disabled');
+    }
+    @include m(primary) {
+      @include theme-use('line-v-primary');
+    }
+  }
+  @include e(action-divider) {
+    position: absolute;
+    @include m(sub) {
+      right: 0;
+    }
+    @include m(add) {
+      left: 0;
+    }
+    @include m(width) {
+      @include theme-use('divider-width');
+    }
+    @include m(bg) {
+      @include theme-use('divider-bg');
+    }
+    @include m(split-bg) {
+      @include theme-use('divider-split-bg');
+    }
+  }
+  @include e(inner) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    @include m(height) {
+      @include theme-use('inner-height');
+    }
+    @include m(padding) {
+      @include theme-use('inner-padding');
+    }
+    @include m(bg) {
+      @include theme-use('inner-bg');
+    }
+    @include m(border) {
+      @include theme-use('inner-border');
+    }
+  }
+  @include e(input) {
+    display: flex;
+    box-sizing: border-box;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    /* #ifdef WEB */
+    outline: none;
+    -webkit-appearance: none;
+    -webkit-tap-highlight-color: transparent;
+    /* #endif */
+    @include m(font-size) {
+      @include theme-use('input-font-size');
+    }
+    @include m(color) {
+      @include theme-use('input-color');
+    }
+    @include m(width) {
+      @include theme-use('input-width');
+    }
+  }
+}

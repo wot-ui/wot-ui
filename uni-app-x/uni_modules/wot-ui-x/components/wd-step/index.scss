@@ -1,0 +1,194 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 四种状态（wait / process / finished / error）的普通视觉落成平坦 BEM 变体，变体后缀就是状态词：
+ * circle / dot / circle-text / title 各自消费自己的状态令牌。
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值；逻辑层未验收时仍内联同一令牌值。
+ * wait / finished 与基础态同色，仍显式声明，避免依赖继承顺序或书写顺序。
+ * 留在逻辑层：指示器与圆点尺寸（step-indicator-size / step-dot-size）、stroke-main 描边宽度、
+ * 连线几何（space 百分比、px 加法的 calc、scaleX 与 top/left/right/bottom）、图标尺寸与颜色
+ * （wd-icon 的 :size / :color 是原生参数）、背景类旧入口（step-circle-bg / step-process-bg）、
+ * 以及 order-pending / order-unavailable 状态。
+ */
+@include b(step) {
+  overflow: visible;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  @include e(header) {
+    overflow: visible;
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(vertical) {
+      /* 旧版 __header.is-vertical：纵向布局把头部绝对定位到左上角。 */
+      position: absolute;
+      left: 0px;
+      top: 0px;
+      width: auto;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    @include m(vertical-dot) {
+      /* 纵向 + 圆点：top 距离由令牌给出；声明在 --vertical 之后，同权重覆盖 top: 0px。 */
+      @include theme-use('header-vertical-dot-top');
+    }
+  }
+  @include e(indicator) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    box-sizing: border-box;
+  }
+  @include e(dot) {
+    box-sizing: border-box;
+    @include theme-use('dot-radius');
+    @include m(wait) {
+      @include theme-use('dot-wait-bg');
+    }
+    @include m(process) {
+      border-style: solid;
+      @include theme-use('dot-process-bg');
+      @include theme-use('dot-process-border-color');
+    }
+    @include m(finished) {
+      border-style: solid;
+      @include theme-use('dot-finished-bg');
+      @include theme-use('dot-finished-border-color');
+    }
+    @include m(error) {
+      @include theme-use('dot-error-bg');
+    }
+  }
+  @include e(circle) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    @include theme-use('circle-radius');
+    @include m(bg) {
+      @include theme-use('circle-bg');
+    }
+    @include m(finished) {
+      /* finished 的描边色与 process 的底色同源，按表消费 border-color。 */
+      border-style: solid;
+      @include theme-use('finished-bg');
+      @include theme-use('circle-process-border-color');
+    }
+    @include m(error) {
+      @include theme-use('error-bg');
+    }
+    @include m(process) {
+      /*
+       * process / wait 的圆圈底色属于旧背景入口 step-process-bg / step-circle-bg（逻辑层内联 var()），
+       * 表内没有对应 consumer，这里只保留状态变体本身，不重复声明颜色。
+       */
+      border-style: solid;
+      border-width: 0px;
+    }
+  }
+  @include e(circle-text) {
+    @include theme-use('circle-text-color');
+    @include theme-use('circle-text-font-size');
+    @include theme-use('circle-text-line-height');
+    @include theme-use('circle-text-font-weight');
+    @include m(wait) {
+      @include theme-use('circle-text-wait-color');
+    }
+    @include m(process) {
+      @include theme-use('circle-text-process-color');
+    }
+    @include m(finished) {
+      @include theme-use('circle-text-finished-color');
+    }
+    @include m(error) {
+      @include theme-use('circle-text-error-color');
+    }
+  }
+  @include e(icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include m(wait) {
+      @include theme-use('icon-color');
+    }
+    @include m(active) {
+      @include theme-use('icon-color-active');
+    }
+    @include m(error) {
+      @include theme-use('icon-error-color');
+    }
+    @include m(custom-size) {
+      @include theme-use('icon-size');
+    }
+    @include m(circle-size) {
+      @include theme-use('circle-icon-size');
+    }
+  }
+  @include e(line) {
+    position: absolute;
+    box-sizing: border-box;
+    @include theme-use('line-color');
+    @include m(active) {
+      /* finished 状态把连线置为已连接色；旧 is-active 标记仍由逻辑层保留。 */
+      @include theme-use('line-active-color');
+    }
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    @include m(horizontal) {
+      @include theme-use('content-margin-top');
+    }
+    @include m(vertical) {
+      @include theme-use('vertical-content-margin-left');
+      @include theme-use('vertical-content-padding-bottom');
+    }
+  }
+  @include e(title) {
+    @include theme-use('title-color');
+    @include theme-use('title-font-size');
+    @include theme-use('title-line-height');
+    @include theme-use('title-font-weight');
+    @include m(wait) {
+      @include theme-use('title-wait-color');
+    }
+    @include m(finished) {
+      @include theme-use('title-finished-color');
+    }
+    @include m(process) {
+      @include theme-use('title-process-color');
+    }
+    @include m(error) {
+      @include theme-use('title-error-color');
+    }
+  }
+  @include e(description) {
+    @include theme-use('description-color');
+    @include theme-use('description-font-size');
+    @include theme-use('description-line-height');
+    @include theme-use('description-font-weight');
+    @include theme-use('description-margin-top');
+    @include theme-use('description-padding');
+  }
+}
+/* 根节点纵向与内容区居中属于布局状态（不是普通视觉属性），保持原有平坦状态类。 */
+.wd-step.is-vertical {
+  width: 100%;
+}
+.wd-step__content.is-center {
+  align-items: center;
+}

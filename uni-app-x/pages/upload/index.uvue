@@ -1,0 +1,503 @@
+<template>
+  <view class="page-upload__root">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-upload__scroll">
+      <wd-dialog></wd-dialog>
+      <wd-toast></wd-toast>
+
+      <view class="page-upload">
+        <demo-group :title="'组件类型'">
+          <demo-group-item :title="'基本用法'">
+            <wd-upload accept="image" v-model:file-list="fileList" image-mode="aspectFill" :action="action" :success-status="[200, 201]"></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'上传视频'">
+            <wd-upload
+              accept="video"
+              multiple
+              :file-list="fileList1"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange1"
+            ></wd-upload>
+          </demo-group-item>
+
+          <!-- #ifdef MP-WEIXIN -->
+          <demo-group-item :title="'上传视频和图片'">
+            <wd-upload
+              accept="media"
+              multiple
+              :file-list="fileList11"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange11"
+            ></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'仅上传文件'">
+            <wd-upload
+              accept="file"
+              multiple
+              :file-list="fileList12"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange12"
+            ></wd-upload>
+          </demo-group-item>
+          <!-- #endif -->
+
+          <!-- #ifdef MP-WEIXIN || H5 -->
+          <demo-group-item :title="'上传视频图片和文件'">
+            <wd-upload
+              accept="all"
+              multiple
+              :file-list="fileList13"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange13"
+            ></wd-upload>
+          </demo-group-item>
+          <!-- #endif -->
+        </demo-group>
+
+        <demo-group :title="'组件状态'">
+          <demo-group-item :title="'上传状态钩子'">
+            <wd-upload
+              :file-list="fileList7"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange7"
+              @success="handleSuccess"
+              @fail="handleFail"
+              @progress="handleProgess"
+            ></wd-upload>
+            <text v-if="uploadStatusText" class="page-upload__status">{{ uploadStatusText }}</text>
+          </demo-group-item>
+          <demo-group-item :title="'禁用'">
+            <wd-upload :file-list="fileList8" disabled :action="action" :success-status="[200, 201]" @change="handleChange8"></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'手动触发上传'">
+            <view class="page-upload__action-row">
+              <wd-upload
+                ref="upload14"
+                :auto-upload="false"
+                :file-list="fileList14"
+                :action="action"
+                :success-status="[200, 201]"
+                @change="handleChange14"
+              ></wd-upload>
+              <wd-button @click="upload14?.submit()" :text="'开始上传'" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group :title="'组件变体'">
+          <demo-group-item :title="'最大上传数限制'">
+            <wd-upload :file-list="fileList3" :limit="3" :action="action" :success-status="[200, 201]" @change="handleChange3"></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'覆盖上传'">
+            <!-- #ifdef MP-WEIXIN || H5 -->
+            <wd-upload
+              accept="all"
+              reupload
+              v-model:file-list="fileList17"
+              image-mode="aspectFill"
+              :action="action"
+              :success-status="[200, 201]"
+            ></wd-upload>
+            <!-- #endif -->
+            <!-- #ifndef MP-WEIXIN -->
+            <!-- #ifndef H5 -->
+            <wd-upload
+              accept="image"
+              reupload
+              v-model:file-list="fileList17"
+              image-mode="aspectFill"
+              :action="action"
+              :success-status="[200, 201]"
+            ></wd-upload>
+            <!-- #endif -->
+            <!-- #endif -->
+          </demo-group-item>
+          <demo-group-item :title="'多选'">
+            <wd-upload :file-list="fileList2" multiple :action="action" :success-status="[200, 201]" @change="handleChange2"></wd-upload>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group :title="'组件样式'">
+          <demo-group-item :title="'自定义唤起上传样式并限制上传5张'">
+            <wd-upload :file-list="fileList9" :action="action" :success-status="[200, 201]" @change="handleChange9" :limit="5">
+              <wd-button :text="'自定义唤起样式'" />
+            </wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'自定义预览样式'">
+            <wd-upload v-model:file-list="fileList16" accept="image" image-mode="aspectFill" :action="action" :success-status="[200, 201]">
+              <template #preview-cover="{ file, index }">
+                <text class="page-upload__preview-cover">{{ file.name || `文件${index}` }}</text>
+              </template>
+            </wd-upload>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group :title="'特殊样式'">
+          <demo-group-item :title="'拦截预览图片操作'">
+            <wd-upload
+              :file-list="fileList4"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange4"
+              :before-preview="beforePreview"
+            ></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'上传前置处理'">
+            <wd-upload
+              :file-list="fileList5"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange5"
+              :before-upload="beforeUpload"
+            ></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'移除图片前置处理'">
+            <wd-upload
+              :file-list="fileList6"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange6"
+              :before-remove="beforeRemove"
+            ></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'选择文件前置处理'">
+            <wd-upload
+              :file-list="fileList10"
+              :action="action"
+              :success-status="[200, 201]"
+              @change="handleChange10"
+              :before-choose="beforeChoose"
+            ></wd-upload>
+          </demo-group-item>
+          <demo-group-item :title="'自定义上传方法'">
+            <wd-upload v-model:file-list="fileList15" :upload-method="customUpload" :success-status="[200, 201]"></wd-upload>
+          </demo-group-item>
+
+          <!-- #ifdef H5 || MP-WEIXIN -->
+          <demo-group-item :title="'根据扩展名过滤'">
+            <!-- #ifdef H5 -->
+            <wd-upload v-model:file-list="fileList18" :extension="['.jpg', '.png']" :action="action" :success-status="[200, 201]"></wd-upload>
+            <text class="page-upload__filter-tip">{{ '选择视频时过滤mp4' }}</text>
+            <wd-upload accept="video" v-model:file-list="fileList19" :extension="['.mp4']" :action="action" :success-status="[200, 201]"></wd-upload>
+            <text class="page-upload__filter-tip">{{ '上传所有类型文件时过滤.pdf和.docx' }}</text>
+            <wd-upload
+              accept="all"
+              v-model:file-list="fileList21"
+              :extension="['.pdf', '.docx']"
+              :action="action"
+              :success-status="[200, 201]"
+            ></wd-upload>
+            <!-- #endif -->
+            <!-- #ifdef MP-WEIXIN -->
+            <text class="page-upload__filter-tip">{{ '选择文件时过滤.txt文件' }}</text>
+            <wd-upload accept="file" v-model:file-list="fileList19" :extension="['.txt']" :action="action" :success-status="[200, 201]"></wd-upload>
+            <text class="page-upload__filter-tip">{{ '选择所有文件时过滤.jpg和.mp4' }}</text>
+            <wd-upload
+              accept="all"
+              v-model:file-list="fileList20"
+              :extension="['.jpg', '.mp4']"
+              :action="action"
+              :success-status="[200, 201]"
+            ></wd-upload>
+            <!-- #endif -->
+          </demo-group-item>
+          <!-- #endif -->
+        </demo-group>
+        <demo-group title="uni-app x 扩展与验证">
+          <text class="page-upload__status">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item title="Form 禁用继承">
+            <text class="page-upload__status">
+              用途：核验 Upload 在禁用 Form 内自动继承禁用，以及 FormItem 显式 false
+              覆盖。适用平台：H5、微信小程序、App。操作：点击两行上传区域。预期：第一行不唤起选择，第二行可正常选择。
+            </text>
+            <wd-form class="page-upload__inherit-form" :model="disabledForm" disabled>
+              <wd-form-item title="继承 Form 禁用" prop="inherit">
+                <wd-upload :file-list="fileList22" :action="action" :success-status="[200, 201]"></wd-upload>
+              </wd-form-item>
+              <wd-form-item title="显式 false 覆盖" prop="override" :disabled="false">
+                <wd-upload :file-list="fileList23" :action="action" :success-status="[200, 201]"></wd-upload>
+              </wd-form-item>
+            </wd-form>
+            <text class="page-upload__status">显式 disabled 之外，Form 禁用由第一行继承；第二行 FormItem 显式 false 覆盖 Form 禁用，恢复可用。</text>
+          </demo-group-item>
+          <demo-group-item title="本地接收端与中止上传">
+            <text class="page-upload__status">
+              用途：在没有公网测试接口时本地验证上传反馈与中止。适用平台：H5
+              本机与可连接测试服务的目标端。操作：启动本地接收服务（http://127.0.0.1:18720/upload）；App/真机须使用设备可达的测试地址，不能直接把电脑回环地址当作服务地址。连接成功后上传测试文件，点“中止手动上传”。预期：状态随上传进度更新，中止后不再继续。
+            </text>
+            <wd-button text="中止手动上传" @click="upload14?.abort()" />
+          </demo-group-item>
+          <demo-group-item title="尚未迁移的能力">
+            <text class="page-upload__status">
+              缺口：PrivacyPopup（旧工程 src/components/wd-privacy-popup，依赖微信 onNeedPrivacyAuthorization / openPrivacyContract）未迁移到
+              x；本页不提供假授权入口，等待公共侧迁移后再补。
+            </text>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+    <wd-portal-host />
+  </view>
+</template>
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import WdUpload from '../../uni_modules/wot-ui-x/components/wd-upload/wd-upload.vue'
+
+const page = providePagePortal()
+const { locked } = page
+onShow(() => page.setActive(true))
+onHide(() => page.setActive(false))
+onUnload(() => page.dispose())
+
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
+import type { UploadFile, UploadInstance, UploadMethod } from '../../uni_modules/wot-ui-x/components/wd-upload/types'
+import { ref } from 'vue'
+import { defaultUpload } from '../../uni_modules/wot-ui-x/components/wd-upload/platform'
+
+const action = 'http://127.0.0.1:18720/upload'
+const fileList = ref<UploadFile[]>([
+  {
+    url: 'https://wot-ui.cn/assets/panda.jpg'
+  }
+])
+
+const fileList1 = ref<UploadFile[]>([])
+const fileList2 = ref<UploadFile[]>([
+  {
+    url: 'https://img12.360buyimg.com//n0/jfs/t1/29118/6/4823/55969/5c35c16bE7c262192/c9fdecec4b419355.jpg'
+  }
+])
+const fileList3 = ref<UploadFile[]>([])
+const fileList4 = ref<UploadFile[]>([])
+const fileList5 = ref<UploadFile[]>([])
+const fileList6 = ref<UploadFile[]>([])
+const fileList7 = ref<UploadFile[]>([])
+const fileList8 = ref<UploadFile[]>([])
+const fileList9 = ref<UploadFile[]>([])
+const fileList10 = ref<UploadFile[]>([])
+const fileList11 = ref<UploadFile[]>([])
+const fileList12 = ref<UploadFile[]>([])
+const fileList13 = ref<UploadFile[]>([])
+const fileList14 = ref<UploadFile[]>([])
+const fileList15 = ref<UploadFile[]>([])
+const fileList16 = ref<UploadFile[]>([
+  {
+    url: 'https://wot-ui.cn/assets/panda.jpg',
+    name: 'panda'
+  }
+])
+const fileList17 = ref<UploadFile[]>([
+  {
+    url: 'https://wot-ui.cn/assets/panda.jpg'
+  }
+])
+const fileList18 = ref<UploadFile[]>([])
+const fileList19 = ref<UploadFile[]>([])
+const fileList20 = ref<UploadFile[]>([])
+const fileList21 = ref<UploadFile[]>([])
+const fileList22 = ref<UploadFile[]>([])
+const fileList23 = ref<UploadFile[]>([])
+
+/** Form 禁用继承示例的绑定模型；上传列表仍由各自 fileList 控制。 */
+const disabledForm = ref({
+  inherit: '',
+  override: ''
+})
+
+const upload14 = ref<UploadInstance>()
+const uploadStatusText = ref<string>('')
+
+const dialog = useDialog()
+const toast = useToast()
+
+const beforeChoose = () => {
+  return new Promise<boolean>((resolve) => {
+    dialog
+      .confirm({
+        msg: '是否选择',
+        title: '提示'
+      })
+      .then(() => {
+        resolve(true)
+      })
+      .catch(() => {
+        toast.show('取消选择操作')
+        resolve(false)
+      })
+  })
+}
+
+const beforePreview = () => {
+  return new Promise<boolean>((resolve) => {
+    dialog
+      .confirm({
+        msg: '是否预览图片',
+        title: '提示'
+      })
+      .then(() => {
+        resolve(true)
+      })
+      .catch(() => {
+        toast.show('取消预览操作')
+        resolve(false)
+      })
+  })
+}
+const beforeUpload = () => {
+  return new Promise<boolean>((resolve) => {
+    dialog
+      .confirm({
+        msg: '是否上传',
+        title: '提示'
+      })
+      .then(() => {
+        resolve(true)
+      })
+      .catch(() => {
+        toast.show('取消上传操作')
+        resolve(false)
+      })
+  })
+}
+const beforeRemove = () => {
+  return new Promise<boolean>((resolve) => {
+    dialog
+      .confirm({
+        msg: '是否删除',
+        title: '提示'
+      })
+      .then(() => {
+        toast.success('删除成功')
+        resolve(true)
+      })
+      .catch(() => {
+        toast.show('取消删除操作')
+        resolve(false)
+      })
+  })
+}
+
+function handleSuccess(event: any) {
+  uploadStatusText.value = '上传成功：' + (event.file.name || event.file.url)
+}
+function handleFail(event: any) {
+  uploadStatusText.value = '上传失败：' + (event.file.name || event.file.url)
+}
+function handleProgess(event: any) {
+  uploadStatusText.value = '上传中：' + event.response.progress + '%'
+}
+
+function handleChange1({ fileList }: { fileList: UploadFile[] }) {
+  // fileList.forEach((item) => {
+  //   if (!item.thumb) {
+  //     item.thumb = 'https://wot-ui.cn/assets/redpanda.jpg'
+  //   }
+  // })
+  fileList1.value = fileList
+}
+function handleChange2({ fileList }: any) {
+  fileList2.value = fileList
+}
+function handleChange3({ fileList }: any) {
+  fileList3.value = fileList
+}
+function handleChange4({ fileList }: any) {
+  fileList4.value = fileList
+}
+function handleChange5({ fileList }: any) {
+  fileList5.value = fileList
+}
+function handleChange6({ fileList }: any) {
+  fileList6.value = fileList
+}
+function handleChange7({ fileList }: any) {
+  fileList7.value = fileList
+}
+function handleChange8({ fileList }: any) {
+  fileList8.value = fileList
+}
+function handleChange9({ fileList }: any) {
+  fileList9.value = fileList
+}
+function handleChange10({ fileList }: any) {
+  fileList10.value = fileList
+}
+function handleChange11({ fileList }: any) {
+  fileList11.value = fileList
+}
+function handleChange12({ fileList }: any) {
+  fileList12.value = fileList
+}
+function handleChange13({ fileList }: any) {
+  fileList13.value = fileList
+}
+function handleChange14({ fileList }: any) {
+  fileList14.value = fileList
+}
+
+const customUpload: UploadMethod = (file, formData, options) => defaultUpload(file, formData, { ...options, action })
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-upload__root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* 旧页 page-wraper 底色为 $filled-bottom，示例分组为白底。 */
+  background-color: $filled-bottom;
+}
+.page-upload__scroll {
+  flex: 1;
+}
+.page-upload {
+  padding-bottom: 20px;
+}
+.page-upload__button-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.page-upload__status {
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  margin-top: $spacing-loose;
+}
+.page-upload__inherit-form {
+  margin-top: $spacing-tight;
+}
+.page-upload__action-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.page-upload__filter-tip {
+  margin: $spacing-main 0;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+}
+.page-upload__preview-cover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+  color: $text-white;
+  background-color: $opacfilled-main-cover;
+  font-size: $typography-label-size-main;
+}
+</style>

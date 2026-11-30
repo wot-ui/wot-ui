@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // 文档 Demo 构建时复制到 X 工程根目录。
+    "rootDirs": ["docs-demo", "."]
+  },
+  "include": [
+    "types/**/*.d.ts",
+    "uni_modules/wot-ui-x/**/*.ts",
+    "uni_modules/wot-ui-x/**/*.vue",
+    "uni_modules/wot-ui-x/**/*.uvue",
+    "components/**/*.vue",
+    "components/**/*.ts",
+    "docs-demo/pages/**/*.uvue",
+    "docs-demo/**/*.ts",
+    "pages/**/*.uvue",
+    "pages/**/*.ts",
+    "App.uvue",
+    "main.ts"
+  ]
+}

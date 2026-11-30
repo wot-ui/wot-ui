@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures/test'
 import { demoItem, openDemo, t } from '../helpers/demo'
-import en from '../../../src/locale/en-US.json'
+import en from '../../../uni-app/src/locale/en-US.json'
 
 test.beforeEach(async ({ page }) => {
   await openDemo(page, 'popover', '.page-popover .wd-button')

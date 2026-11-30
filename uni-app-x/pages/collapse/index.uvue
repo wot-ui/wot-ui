@@ -1,0 +1,351 @@
+<template>
+  <view class="page-collapse">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-collapse__scroll">
+      <view class="page-collapse__groups">
+        <demo-group transparent title="组件类型">
+          <demo-group-item title="手动切换">
+            <wd-button custom-class="page-collapse__action" type="info" @click="toggleAll()">全部切换</wd-button>
+            <wd-button custom-class="page-collapse__action" type="success" @click="toggleAll(true)">全部展开</wd-button>
+            <wd-button custom-class="page-collapse__action" type="primary" @click="toggleAll(false)">全部收起</wd-button>
+            <wd-button custom-class="page-collapse__action" type="warning" @click="toggleAll({ skipDisabled: true })">全部切换跳过禁用</wd-button>
+            <wd-button custom-class="page-collapse__action" type="danger" @click="toggleAll({ expanded: true, skipDisabled: true })">
+              全部选中跳过禁用
+            </wd-button>
+          </demo-group-item>
+
+          <demo-group-item title="基本用法" no-padding>
+            <wd-collapse ref="collapseRef" v-model="value1" @change="handleChange">
+              <wd-collapse-item
+                v-for="(item, index) in itemList"
+                :key="index"
+                :title="item.title"
+                :name="item.name"
+                :disabled="item.disabled"
+                :before-expend="index === 2 ? beforeExpend : undefined"
+              >
+                <text class="page-collapse__body-text">{{ item.body }}</text>
+              </wd-collapse-item>
+            </wd-collapse>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件状态">
+          <demo-group-item title="禁用" no-padding>
+            <wd-collapse v-model="value3" @change="handleChange">
+              <wd-collapse-item title="标签1" name="item1">
+                <text class="page-collapse__body-text">{{ longSentence }}</text>
+              </wd-collapse-item>
+              <wd-collapse-item title="标签2" name="item2" disabled>
+                <text class="page-collapse__body-text">{{ sentence }}</text>
+              </wd-collapse-item>
+              <wd-collapse-item title="标签3" name="item3">
+                <text class="page-collapse__body-text">{{ sentence }}</text>
+              </wd-collapse-item>
+            </wd-collapse>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件变体">
+          <demo-group-item title="非受控模式" no-padding>
+            <wd-collapse>
+              <wd-collapse-item title="标签1" name="item1">
+                <text class="page-collapse__body-text">{{ sentence }}</text>
+              </wd-collapse-item>
+              <wd-collapse-item title="标签2" name="item2">
+                <text class="page-collapse__body-text">{{ sentence }}</text>
+              </wd-collapse-item>
+            </wd-collapse>
+          </demo-group-item>
+
+          <demo-group-item title="手风琴" no-padding>
+            <wd-collapse v-model="value2" :accordion="accordion" @change="handleChange">
+              <wd-collapse-item title="标签1" name="item1">
+                <text class="page-collapse__body-text">{{ sentence }}</text>
+              </wd-collapse-item>
+              <wd-collapse-item title="标签2" name="item2">
+                <text class="page-collapse__body-text">{{ longSentence }}</text>
+              </wd-collapse-item>
+              <wd-collapse-item title="标签3" name="item3">
+                <text class="page-collapse__body-text">{{ sentence }}</text>
+              </wd-collapse-item>
+            </wd-collapse>
+          </demo-group-item>
+
+          <demo-group-item title="查看更多" no-padding>
+            <wd-collapse viewmore v-model="value4" @change="handleChange">
+              <text class="page-collapse__viewmore-text">{{ viewmoreText }}</text>
+            </wd-collapse>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件样式">
+          <demo-group-item title="自定义title" no-padding>
+            <wd-collapse v-model="value7">
+              <wd-collapse-item name="item1">
+                <template #title="{ expanded }">
+                  <view class="page-collapse__header">
+                    <text class="page-collapse__title-text page-collapse__title-text--accent">通过 slot 自定义标题</text>
+                    <text class="page-collapse__status-text">{{ expanded ? '我展开了' : '我已收起' }}</text>
+                  </view>
+                </template>
+                <text class="page-collapse__body-text">{{ desc7 }}</text>
+              </wd-collapse-item>
+              <wd-collapse-item name="item2" disabled>
+                <template #title="{ expanded, disabled }">
+                  <view class="page-collapse__header">
+                    <text v-if="disabled" class="page-collapse__status-text">被禁用</text>
+                    <text v-else class="page-collapse__title-text page-collapse__title-text--accent">通过 slot 自定义 title</text>
+                    <text class="page-collapse__status-text">{{ expanded ? '我展开了' : '我已收起' }}</text>
+                  </view>
+                </template>
+                <text class="page-collapse__body-text">{{ desc7 }}</text>
+              </wd-collapse-item>
+            </wd-collapse>
+          </demo-group-item>
+
+          <demo-group-item title="查看更多-行数显示设置">
+            <wd-collapse viewmore v-model="value5" :line-num="3" @change="handleChange">
+              <text class="page-collapse__viewmore-text">{{ lineNumText }}</text>
+            </wd-collapse>
+          </demo-group-item>
+
+          <demo-group-item title="查看更多-具名插槽" no-padding>
+            <wd-collapse viewmore v-model="value6" use-more-slot custom-more-slot-class="page-collapse__more-slot" @change="handleChange">
+              <text class="page-collapse__viewmore-text">{{ moreSlotText }}</text>
+              <template #more>
+                <text class="page-collapse__more-text">显示全部</text>
+              </template>
+            </wd-collapse>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="特殊样式">
+          <demo-group-item title="嵌套" no-padding>
+            <!-- 旧嵌套根初值 ['0'] 与子项名称 '1'..'5' 不匹配，保留为“初始全部收起”的现状。 -->
+            <wd-collapse v-model="collapseRoot" @change="handleChange">
+              <wd-collapse-item
+                v-for="item in 5"
+                :key="item"
+                custom-body-style="padding: 0px 0px 0px 14px;"
+                :title="'标签' + item"
+                :name="String(item)"
+              >
+                <wd-collapse :model-value="collapseList[item - 1]" @update:model-value="collapseList[item - 1] = $event">
+                  <wd-collapse-item v-for="(nested, index) in itemList" :key="index" :border="index !== 0" :title="nested.title" :name="nested.name">
+                    <text class="page-collapse__body-text">{{ nested.body }}</text>
+                  </wd-collapse-item>
+                </wd-collapse>
+              </wd-collapse-item>
+            </wd-collapse>
+          </demo-group-item>
+        </demo-group>
+        <demo-group transparent title="uni-app x 扩展与验证">
+          <text class="page-collapse__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item title="独立验收页入口">
+            <view class="page-collapse__entry">
+              <wd-button text="Collapse 动态状态与主题验收页" @click="openAcceptance" />
+              <text class="page-collapse__note">
+                用途：集中验证动态成员、before-expend
+                拦截、toggleAll、主题与事件次数。适用平台：App、Web、微信小程序。操作：点击按钮进入验收页，按页内控制项逐项切换。预期：各控制项按页内说明产生对应折叠状态，并在页面底部累计事件记录。
+              </text>
+            </view>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCollapse from '../../uni_modules/wot-ui-x/components/wd-collapse/wd-collapse.vue'
+import WdCollapseItem from '../../uni_modules/wot-ui-x/components/wd-collapse-item/wd-collapse-item.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x'
+import type { CollapseInstance, CollapseToggleAllOptions, CollapseValue } from '../../uni_modules/wot-ui-x/components/wd-collapse/types'
+
+const sentence = '这是一条简单的示例文字。'
+const longSentence = sentence.repeat(8)
+const returnPolicy = '七天无理由退换货制度，所有商品在不影响二次销售的情况下7天内（以快递单签收为准）均接受客户退换货。'
+const cancelOrder = '如订单处于暂停状态，进入“我的订单”页面，找到要取消的订单，点击“取消订单”按钮；选择订单取消原因后，点击“下一步”提交申请即可。'
+
+const viewmoreText = sentence.repeat(8)
+const lineNumText = `行数显示设置：${sentence.repeat(8)}`
+const moreSlotText = `具名插槽：${sentence.repeat(8)}`
+
+const collapseRef = ref<CollapseInstance | null>(null)
+const expandTimers = new Set<ReturnType<typeof setTimeout>>()
+
+/** 旧页展开前用 loading Toast 提示“加载中”，默认无限时长，500ms 后由 close 收起。 */
+const toast = useToast()
+/** loading Toast 带遮罩；沿用已验证页面的滚动锁宿主，遮罩期间真正停住页面滚动。 */
+const { locked, setActive, dispose } = providePageScrollLock()
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+
+onBeforeUnmount(() => {
+  expandTimers.forEach(clearTimeout)
+  expandTimers.clear()
+})
+
+const itemList = ref([
+  { title: '标签1', name: 'item1', body: cancelOrder },
+  {
+    title: '标签2',
+    name: 'item2',
+    body: '一般情况下，买家只能向商户申请退款，商户确认可以退款后，可以通过接口或者商户平台向微信支付发起退款申请。',
+    disabled: true
+  },
+  {
+    title: '标签3',
+    name: 'item3',
+    body: '将收到的有质量问题的商品照片或者订单截图上传到微信公众账号（微信关注联华华商公众号），我们的工作人员会尽快帮您处理。'
+  },
+  { title: '标签4', name: 'item4', body: returnPolicy },
+  { title: '标签5', name: 'item5', body: 'Q1:优惠券使用详情？详情页面【我的】-【我的优惠】-【优惠券规则说明】。' }
+])
+
+const value1 = ref<string[]>(['item1'])
+const value2 = ref<string>('item1')
+const value3 = ref<string[]>(['item1'])
+const value4 = ref<boolean>(false)
+const value5 = ref<boolean>(false)
+const value6 = ref<boolean>(false)
+const value7 = ref<string[]>(['item1'])
+const desc7 = cancelOrder
+const accordion = ref<boolean>(true)
+
+/** 旧初值保持不变：根值 '0' 不匹配任何子项 name，嵌套面板初始全部收起。 */
+const collapseRoot = ref<string[]>(['0'])
+/** 子面板各自受控；更新事件回传 CollapseValue，与 v-model 的双向绑定等价，只收敛类型声明。 */
+const collapseList = ref<CollapseValue[]>([['item1'], ['item2'], ['item3'], ['item4'], ['item5']])
+
+function openAcceptance() {
+  uni.navigateTo({ url: '/pages/collapse/acceptance' })
+}
+
+function handleChange({ value }: { value: CollapseValue }) {
+  console.log(value)
+}
+
+function toggleAll(options?: CollapseToggleAllOptions) {
+  collapseRef.value?.toggleAll(options)
+}
+
+/**
+ * 折叠面板展开前回调：替换被点击项的内容并延迟 500ms 放行。
+ * 反馈与旧版一致：期间展示“加载中”loading Toast，放行前关闭。
+ */
+function beforeExpend(name: string) {
+  const index = itemList.value.findIndex((item) => item.name === name)
+  if (index > -1) itemList.value[index].body = `Q1:${returnPolicy.repeat(6)}`
+  toast.loading('加载中')
+  return new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => {
+      expandTimers.delete(timer)
+      toast.close()
+      resolve(true)
+    }, 500)
+    expandTimers.add(timer)
+  })
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-collapse {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+/* Toast 是滚动内容的兄弟，固定层不随 scroll-view 滚动。 */
+.page-collapse__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-collapse__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-collapse__action {
+  margin-right: $spacing-extra-loose;
+  margin-bottom: $spacing-extra-loose;
+}
+
+.page-collapse__header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.page-collapse__title-text {
+  font-size: $typography-body-size-main;
+  color: $text-main;
+}
+
+.page-collapse__title-text--accent {
+  color: $danger-main;
+}
+
+.page-collapse__status-text {
+  font-size: $typography-body-size-main;
+  color: $text-main;
+}
+
+.page-collapse__more-text {
+  font-size: $typography-body-size-main;
+  color: $danger-main;
+}
+
+.page-collapse__more-slot {
+  color: $danger-main;
+}
+
+.page-collapse__body-text {
+  color: $text-auxiliary;
+  font-size: $typography-label-size-large;
+  line-height: $typography-label-line-height-size-large;
+}
+
+.page-collapse__viewmore-text {
+  color: $text-auxiliary;
+  font-size: $typography-label-size-large;
+  line-height: $typography-label-line-height-size-large;
+}
+
+.page-collapse__entry {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-collapse__note {
+  width: 100%;
+  margin-top: $spacing-main;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+}
+
+.page-collapse__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+}
+</style>

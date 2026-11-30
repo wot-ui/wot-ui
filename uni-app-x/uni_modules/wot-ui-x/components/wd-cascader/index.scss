@@ -1,0 +1,118 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局声明保留具体值；颜色、字号、行高、间距、不透明度由平坦 BEM 修饰类承载，
+// 逻辑层只在未启用 CSS 的落点回填当前主题的具体值。
+@include b(cascader) {
+  @include e(panel) {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    @include m(height) {
+      @include theme-use('list-height-panel');
+    }
+    @include m(bg) {
+      @include theme-use('bg');
+    }
+  }
+  @include e(list) {
+    position: relative;
+    z-index: 0;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(height) {
+      @include theme-use('list-height-list');
+    }
+    @include m(opacity) {
+      @include theme-use('loading-opacity');
+    }
+  }
+  @include e(list-item) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    @include m(padding) {
+      @include theme-use('list-item-padding');
+    }
+    @include m(opacity-disabled) {
+      @include theme-use('list-item-opacity-disabled');
+    }
+  }
+  @include e(list-item-content) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  @include e(list-item-label) {
+    @include m(color) {
+      @include theme-use('list-item-color');
+    }
+    @include m(color-checked) {
+      @include theme-use('list-item-color-checked');
+    }
+    @include m(font-size) {
+      @include theme-use('list-item-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('list-item-line-height');
+    }
+    @include m(font-weight-checked) {
+      @include theme-use('list-item-font-weight-checked');
+    }
+  }
+  @include e(list-item-tip) {
+    @include m(color) {
+      @include theme-use('list-tip-color');
+    }
+    @include m(font-size) {
+      @include theme-use('list-tip-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('list-tip-line-height');
+    }
+    @include m(margin-top) {
+      @include theme-use('list-tip-margin-top');
+    }
+  }
+  @include e(loading) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    @include m(height) {
+      @include theme-use('loading-height');
+    }
+  }
+  @include e(action) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+  @include e(action-confirm) {
+    @include m(color) {
+      @include theme-use('confirm-color');
+    }
+    @include m(font-size) {
+      @include theme-use('confirm-font-size');
+    }
+    @include m(font-weight) {
+      @include theme-use('confirm-font-weight');
+    }
+    @include m(line-height) {
+      @include theme-use('confirm-line-height');
+    }
+    @include m(opacity-disabled) {
+      @include theme-use('confirm-disabled-opacity');
+    }
+  }
+}

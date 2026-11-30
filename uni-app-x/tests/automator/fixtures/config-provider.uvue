@@ -1,0 +1,30 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:config-provider</text>
+    <wd-config-provider :theme-vars="{ avatarFontSize: changed ? '48px' : '24px' }" :button="{ type: 'success', size: changed ? 'large' : 'small' }">
+      <wd-avatar custom-class="outer-avatar" text="主题文字" />
+      <wd-button custom-class="outer-button" text="外层按钮" />
+      <wd-config-provider :theme-vars="override ? { avatarFontSize: '32px' } : {}" :button="override ? { type: 'danger' } : {}">
+        <wd-avatar custom-class="inner-avatar" text="内层主题" />
+        <wd-button custom-class="inner-button" text="内层按钮" />
+      </wd-config-provider>
+    </wd-config-provider>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="clear-override" @click="override = false">移除内层覆盖</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdConfigProvider from '../../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdAvatar from '../../../uni_modules/wot-ui-x/components/wd-avatar/wd-avatar.vue'
+import WdButton from '../../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+const changed = ref(false)
+const override = ref(true)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

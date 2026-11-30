@@ -1,0 +1,386 @@
+<template>
+  <!-- #ifdef MP-WEIXIN -->
+  <page-meta :page-style="locked ? 'overflow:hidden;' : 'overflow:visible;'" />
+  <!-- #endif -->
+  <view class="page-signature">
+    <!-- 微信实时 Canvas 在 scroll-view 中会滞留原生层，使用页面滚动并由 page-meta 执行弹层滚动锁。 -->
+    <!-- App/Web 保留原滚动容器；各平台共用下方正式示例与滚动锁状态。 -->
+    <!-- #ifndef MP-WEIXIN -->
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-signature__scroll">
+      <!-- #endif -->
+      <view class="page-signature__body">
+        <demo-group transparent title="组件类型">
+          <demo-group-item title="基础用法" no-padding>
+            <view class="page-signature__item">
+              <wd-signature :export-scale="2" background-color="#ffffff" @confirm="handleConfirm" @clear="handleClear" />
+            </view>
+          </demo-group-item>
+          <demo-group-item title="历史记录" no-padding>
+            <view class="page-signature__item">
+              <wd-signature enable-history background-color="#f5f5f5" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件变体">
+          <demo-group-item title="笔锋模式-基础" no-padding>
+            <view class="page-signature__item">
+              <wd-signature pressure :height="300" />
+            </view>
+          </demo-group-item>
+          <demo-group-item title="笔锋模式-自定义" no-padding>
+            <view class="page-signature__item">
+              <wd-signature pressure :height="300" :min-width="1" :max-width="6" :min-speed="1.5" background-color="#f5f5f5" />
+              <text class="page-signature__tip-text">快速书写产生细线条，慢速书写产生粗线条</text>
+            </view>
+          </demo-group-item>
+          <demo-group-item title="笔锋模式 + 历史记录" no-padding>
+            <view class="page-signature__item">
+              <wd-signature pressure enable-history :height="300" :min-width="1" :max-width="6" background-color="#f5f5f5" />
+              <text class="page-signature__tip-text">结合历史记录，支持笔锋效果的撤销与恢复</text>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件样式">
+          <demo-group-item title="自定义按钮" no-padding>
+            <view class="page-signature__item">
+              <wd-signature :disabled="disabled" enable-history :step="3">
+                <template #footer="{ clear, confirm, canUndo, canRedo, restore, revoke }">
+                  <view class="page-signature__custom-footer">
+                    <wd-button v-if="disabled" block @click="changeDisabled">开始签名</wd-button>
+                    <template v-if="!disabled">
+                      <wd-button size="small" variant="plain" :disabled="!canUndo" @click="revoke">撤回</wd-button>
+                      <wd-button size="small" variant="plain" custom-style="margin-left:12px;" :disabled="!canRedo" @click="restore">恢复</wd-button>
+                      <wd-button size="small" variant="plain" custom-style="margin-left:12px;" @click="clear">清除</wd-button>
+                      <wd-button size="small" custom-style="margin-left:12px;" @click="confirm">确定</wd-button>
+                    </template>
+                  </view>
+                </template>
+              </wd-signature>
+            </view>
+          </demo-group-item>
+          <demo-group-item title="自定义画笔" no-padding>
+            <view class="page-signature__item">
+              <wd-signature pen-color="#0083ff" :line-width="4" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="特殊样式">
+          <demo-group-item title="弹窗中使用">
+            <wd-button type="primary" @click="showPopup = true">打开签名板</wd-button>
+            <wd-popup
+              v-model="showPopup"
+              closable
+              round
+              position="bottom"
+              :custom-style="popupStyle"
+              @after-enter="handlePopupEnter"
+              @before-leave="handlePopupLeave"
+            >
+              <view v-if="!popupCanvasReady" style="height: 342px; width: 100%" />
+              <wd-signature
+                v-if="popupCanvasReady"
+                ref="signatureRef"
+                :height="300"
+                enable-history
+                pressure
+                background-color="#f5f5f5"
+                @confirm="handlePopupConfirm"
+              />
+            </wd-popup>
+          </demo-group-item>
+          <demo-group-item title="横屏签名">
+            <wd-button type="primary" @click="toSignatureLandscape">使用横屏签名</wd-button>
+          </demo-group-item>
+        </demo-group>
+
+        <!-- 诊断项位于旧版四组之后；不替代上面的正式示例。 -->
+        <demo-group transparent title="uni-app x 扩展与验证">
+          <text class="page-signature__note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item title="导出格式、质量与倍率" no-padding>
+            <view class="page-signature__item">
+              <text class="page-signature__note">
+                用途：核验 file-type / quality / export-scale
+                三个导出参数在真实画布上的产物差异。适用平台：H5、微信小程序、App。操作：切换格式、质量、倍率后书写并确认。预期：状态行给出
+                success、宽高与路径类型，成功时预览导出图片。
+              </text>
+              <wd-signature
+                :file-type="exportFileType"
+                :quality="exportQuality"
+                :export-scale="exportScale"
+                background-color="#ffffff"
+                @confirm="handleExportResult"
+              />
+              <view class="page-signature__actions">
+                <wd-button size="small" custom-style="margin-right:8px;" @click="toggleFileType">
+                  {{ exportFileType === 'png' ? 'PNG' : 'JPG' }}
+                </wd-button>
+                <wd-button size="small" custom-style="margin-right:8px;" @click="toggleQuality">质量 {{ exportQuality }}</wd-button>
+                <wd-button size="small" @click="toggleExportScale">倍率 {{ exportScale }}</wd-button>
+              </view>
+              <text class="page-signature__note">{{ exportStatus }}</text>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="禁用、事件与卸载重开" no-padding>
+            <view class="page-signature__item">
+              <text class="page-signature__note">
+                用途：核验禁用态忽略落笔、start/signing/end
+                触发次数与卸载后重新挂载可继续绘制。适用平台：H5、微信小程序、App。操作：点“禁用签名”后落笔，再“卸载实例 /
+                重新挂载”，再点“启用签名”并落笔。预期：禁用期间事件计数不增长，重新挂载保留禁用设置，启用后落笔才恢复计数。
+              </text>
+              <view v-if="boardMounted">
+                <wd-signature
+                  :disabled="boardDisabled"
+                  enable-history
+                  :height="180"
+                  background-color="#f5f5f5"
+                  @start="handleStart"
+                  @signing="handleSigning"
+                  @end="handleEnd"
+                  @clear="handleClear"
+                />
+              </view>
+              <view class="page-signature__actions">
+                <wd-button size="small" custom-style="margin-right:8px;" @click="boardDisabled = !boardDisabled">
+                  {{ boardDisabled ? '启用签名' : '禁用签名' }}
+                </wd-button>
+                <wd-button size="small" custom-style="margin-right:8px;" @click="boardMounted = !boardMounted">
+                  {{ boardMounted ? '卸载实例' : '重新挂载' }}
+                </wd-button>
+                <wd-button size="small" @click="resetCounters">清零事件计数</wd-button>
+              </view>
+              <text class="page-signature__note">
+                start {{ startCount }} / signing {{ signingCount }} / end {{ endCount }}；禁用时新的落笔应被忽略，重新挂载后画布可继续绘制。
+              </text>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="多实例隔离" no-padding>
+            <view class="page-signature__item">
+              <text class="page-signature__note">
+                用途：核验同页多个签名实例的 canvas
+                上下文相互隔离。适用平台：H5、微信小程序、App。操作：在上下两块画布分别书写与清除。预期：两块笔迹互不覆盖，清除与导出只影响各自实例。
+              </text>
+              <wd-signature :height="120" background-color="#ffffff" pen-color="#1C64FD" />
+              <view class="page-signature__gap" />
+              <wd-signature :height="120" background-color="#ffffff" pen-color="#F14646" />
+              <text class="page-signature__note">两个实例各自持有 canvas 上下文，笔迹、历史与导出互不影响。</text>
+            </view>
+          </demo-group-item>
+        </demo-group>
+      </view>
+      <!-- #ifndef MP-WEIXIN -->
+    </scroll-view>
+    <!-- #endif -->
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { nextTick, ref } from 'vue'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdPopup from '../../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
+import WdSignature from '../../uni_modules/wot-ui-x/components/wd-signature/wd-signature.vue'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x/composables/use-page-scroll-lock'
+import type { SignatureFileType, SignatureInstance, SignatureResult } from '../../uni_modules/wot-ui-x/components/wd-signature/types'
+
+/** 旧页初值：自定义操作区默认禁用，点“开始签名”后启用。 */
+const disabled = ref<boolean>(true)
+const showPopup = ref<boolean>(false)
+const signatureRef = ref<SignatureInstance>()
+let popupBottomPadding = 20
+// #ifdef MP-WEIXIN
+popupBottomPadding += Math.max(0, uni.getWindowInfo().safeAreaInsets?.bottom || 0)
+// #endif
+const popupStyle = `padding:48px 20px ${popupBottomPadding}px 20px;`
+// 微信在面板定位完成后再创建原生 Canvas；其余平台沿用直接挂载。
+const popupCanvasReady = ref(true)
+// #ifdef MP-WEIXIN
+popupCanvasReady.value = false
+// #endif
+
+/** 弹层打开时锁住页面滚动；关闭/隐藏页面时释放。 */
+const { locked, setActive } = providePageScrollLock()
+
+function changeDisabled() {
+  disabled.value = false
+}
+
+function handleConfirm(result: SignatureResult) {
+  if (!result.success) return
+  // 旧页确认后直接预览导出图片；失败时不做预览，避免空路径报错。
+  uni.previewImage({ urls: [result.tempFilePath] })
+}
+
+function handleClear() {
+  // 旧页 clear 时只重置本地图片状态；x 的导出结果由 confirm 回传，这里保持空实现。
+}
+
+async function handlePopupEnter() {
+  if (!showPopup.value) return
+  popupCanvasReady.value = true
+  await nextTick()
+  if (showPopup.value) signatureRef.value?.init()
+}
+
+function handlePopupLeave() {
+  // #ifdef MP-WEIXIN
+  popupCanvasReady.value = false
+  // #endif
+}
+
+function handlePopupConfirm(result: SignatureResult) {
+  showPopup.value = false
+  if (result.success) {
+    uni.previewImage({ urls: [result.tempFilePath] })
+  }
+}
+
+function toSignatureLandscape() {
+  uni.navigateTo({ url: '/pages/signature/landscape' })
+}
+
+/** 导出诊断：格式、质量与倍率按旧版 props 真实透传。 */
+const exportFileType = ref<SignatureFileType>('png')
+const exportQuality = ref<number>(1)
+const exportScale = ref<number>(1)
+const exportStatus = ref<string>('尚未导出；导出的文件/临时路径会在确认后显示尺寸与成功状态。')
+
+function toggleFileType() {
+  exportFileType.value = exportFileType.value === 'png' ? 'jpg' : 'png'
+}
+
+function toggleQuality() {
+  exportQuality.value = exportQuality.value === 1 ? 0.5 : 1
+}
+
+function toggleExportScale() {
+  exportScale.value = exportScale.value === 1 ? 2 : 1
+}
+
+function handleExportResult(result: SignatureResult) {
+  const pathKind = result.tempFilePath.startsWith('data:') ? 'data URL' : result.tempFilePath ? '本地/临时文件' : '无路径'
+  exportStatus.value = `success=${result.success}；${result.width}×${result.height}；${pathKind}；${exportFileType.value}/quality=${exportQuality.value}/scale=${exportScale.value}`
+  if (result.success) {
+    uni.previewImage({ urls: [result.tempFilePath] })
+  }
+}
+
+/** 事件顺序诊断。 */
+const startCount = ref(0)
+const signingCount = ref(0)
+const endCount = ref(0)
+const boardDisabled = ref(false)
+const boardMounted = ref(true)
+
+function handleStart() {
+  startCount.value += 1
+}
+
+function handleSigning() {
+  signingCount.value += 1
+}
+
+function handleEnd() {
+  endCount.value += 1
+}
+
+function resetCounters() {
+  startCount.value = 0
+  signingCount.value = 0
+  endCount.value = 0
+}
+
+onShow(() => {
+  setActive(true)
+})
+
+onHide(() => {
+  setActive(false)
+})
+
+onUnload(() => {
+  setActive(false)
+})
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+/* #ifdef MP-WEIXIN */
+page {
+  height: auto;
+  min-height: 100%;
+}
+/* #endif */
+
+.page-signature {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-signature__scroll {
+  flex: 1;
+}
+
+.page-signature__body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $padding-loose;
+}
+
+// 旧页 page-wraper 两侧留白在 x 由示例项自身提供；用 border-box 保证 100% 宽度 + padding 不溢出。
+.page-signature__item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-loose;
+  box-sizing: border-box;
+}
+
+.page-signature__tip-text {
+  display: flex;
+  margin-top: $spacing-tight;
+  text-align: center;
+  color: $text-placeholder;
+  font-size: $typography-label-size-main;
+}
+
+.page-signature__custom-footer {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+}
+
+.page-signature__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: $spacing-tight;
+}
+
+.page-signature__note {
+  display: flex;
+  width: 100%;
+  margin-top: $spacing-tight;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+
+.page-signature__gap {
+  display: flex;
+  height: $spacing-loose;
+}
+</style>

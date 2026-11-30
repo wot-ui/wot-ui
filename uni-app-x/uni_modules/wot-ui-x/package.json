@@ -1,0 +1,31 @@
+{
+  "id": "wot-ui-x",
+  "name": "@wot-ui/x",
+  "displayName": "Wot UI X",
+  "version": "2.4.0",
+  "description": "面向 uni-app x Vapor 的 Wot UI 组件库，首批原型",
+  "license": "MIT",
+  "keywords": ["wot-ui", "uni-app-x", "vue3", "vapor"],
+  "main": "index.ts",
+  "types": "index.ts",
+  "repository": { "type": "git", "url": "https://github.com/wot-ui/wot-ui.git" },
+  "engines": { "HBuilderX": "^5.31.0" },
+  "dcloudext": {
+    "type": "component-vue",
+    "sale": { "regular": { "price": "0.00" }, "sourcecode": { "price": "0.00" } },
+    "declaration": { "ads": "无", "data": "插件不采集任何数据", "permissions": "无" }
+  },
+  "uni_modules": {
+    "dependencies": [],
+    "encrypt": [],
+    "platforms": {
+      "client": {
+        "uni-app-x": {
+          "web": { "chrome": "-", "safari": "-" },
+          "app": { "android": "-", "ios": "-", "harmony": "-" },
+          "mp": { "weixin": "-" }
+        }
+      }
+    }
+  }
+}

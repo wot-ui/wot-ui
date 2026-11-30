@@ -1,0 +1,86 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局在此声明；颜色、字号、行高、高度由 theme-use 承载，未验收平台仍由逻辑层内联具体值。
+@include b(picker) {
+  position: relative;
+  @include e(wraper) {
+    width: 100%;
+    box-sizing: border-box;
+    @include m(bg) {
+      @include theme-use('bg');
+    }
+  }
+  @include e(toolbar) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    @include m(height) {
+      @include theme-use('toolbar-height');
+    }
+  }
+  @include e(action) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    @include m(height) {
+      @include theme-use('action-height');
+    }
+  }
+  @include e(action-text) {
+    display: flex;
+    @include m(cancel-color) {
+      @include theme-use('cancel-color');
+    }
+    @include m(cancel-font-size) {
+      @include theme-use('cancel-font-size');
+    }
+    @include m(cancel-line-height) {
+      @include theme-use('cancel-line-height');
+    }
+    @include m(confirm-color) {
+      @include theme-use('confirm-color');
+    }
+    @include m(confirm-font-size) {
+      @include theme-use('confirm-font-size');
+    }
+    @include m(confirm-line-height) {
+      @include theme-use('confirm-line-height');
+    }
+  }
+  @include e(title) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @include e(title-text) {
+    display: flex;
+    width: 100%;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @include m(color) {
+      @include theme-use('title-color');
+    }
+    @include m(font-size) {
+      @include theme-use('title-font-size');
+    }
+    @include m(font-weight) {
+      @include theme-use('title-font-weight');
+    }
+    @include m(line-height) {
+      @include theme-use('title-line-height');
+    }
+  }
+}

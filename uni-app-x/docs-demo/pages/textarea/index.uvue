@@ -1,0 +1,199 @@
+<template>
+  <scroll-view direction="vertical" class="page-textarea">
+    <view class="page-textarea__examples">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本使用" no-padding>
+          <wd-textarea v-model="value1" placeholder="请填写评价" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态" transparent>
+        <demo-group-item title="只读" no-padding>
+          <wd-textarea v-model="value8" readonly clearable />
+        </demo-group-item>
+        <demo-group-item title="禁用" no-padding>
+          <wd-textarea v-model="value11" disabled clearable />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体" transparent>
+        <demo-group-item title="清空按钮 和 字数限制" no-padding>
+          <wd-textarea v-model="value2" :maxlength="120" clearable show-word-limit />
+        </demo-group-item>
+        <demo-group-item title="有值且聚焦时展示清空按钮" no-padding>
+          <wd-textarea v-model="value14" clear-trigger="focus" :maxlength="120" clearable show-word-limit />
+        </demo-group-item>
+        <demo-group-item title="点击清除按钮时不自动聚焦" no-padding>
+          <wd-textarea v-model="value15" :focus-when-clear="false" :maxlength="120" clearable show-word-limit />
+        </demo-group-item>
+        <demo-group-item title="高度自适应" no-padding>
+          <wd-textarea v-model="value3" auto-height clearable />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="紧凑布局">
+          <wd-textarea v-model="value7" compact placeholder="请填写评价" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item title="结合表单使用" no-padding>
+          <wd-form :model="formData" border title-width="98px">
+            <wd-form-item title="基础用法" prop="basic">
+              <wd-textarea v-model="formData.basic" placeholder="请输入" compact />
+            </wd-form-item>
+            <wd-form-item title="禁用" prop="disabled">
+              <wd-textarea v-model="formData.disabled" disabled placeholder="请输入" compact />
+            </wd-form-item>
+            <wd-form-item title="清空按钮" prop="clearable">
+              <wd-textarea v-model="formData.clearable" clearable placeholder="请输入" compact />
+            </wd-form-item>
+            <wd-form-item title="高度自适应" prop="autoHeight">
+              <wd-textarea v-model="formData.autoHeight" auto-height clearable placeholder="请输入" compact />
+            </wd-form-item>
+            <wd-form-item title="字数限制" prop="limit">
+              <wd-textarea v-model="formData.limit" :maxlength="240" show-word-limit clearable placeholder="请输入" compact />
+            </wd-form-item>
+            <wd-form-item title="必填" prop="required" required>
+              <wd-textarea v-model="formData.required" placeholder="请输入" compact />
+            </wd-form-item>
+            <wd-form-item title="只读" prop="readonly">
+              <wd-textarea v-model="formData.readonly" readonly :maxlength="240" show-word-limit placeholder="请输入" compact />
+            </wd-form-item>
+          </wd-form>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证" transparent>
+        <text class="page-textarea__extra-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="受控值、焦点与事件计数">
+          <wd-textarea
+            v-model="probeValue"
+            :focus="probeFocus"
+            :disabled="probeDisabled"
+            :readonly="probeReadonly"
+            :maxlength="40"
+            clearable
+            show-word-limit
+            placeholder="用于观察事件顺序与清空/焦点行为"
+            @input="inputCount++"
+            @focus="focusCount++"
+            @blur="blurCount++"
+            @clear="clearCount++"
+            @linechange="lineChangeCount++"
+            @confirm="confirmCount++"
+          />
+          <text class="page-textarea__note">
+            值：{{ probeValue }}；input={{ inputCount }}；focus={{ focusCount }}；blur={{ blurCount }}；clear={{ clearCount }}；linechange={{
+              lineChangeCount
+            }}；confirm={{ confirmCount }}
+          </text>
+          <view class="page-textarea__actions">
+            <wd-button size="small" @click="probeValue = '外部更新'">外部赋值</wd-button>
+            <wd-button size="small" @click="requestFocus">请求焦点</wd-button>
+            <wd-button size="small" @click="probeDisabled = !probeDisabled">切换禁用</wd-button>
+            <wd-button size="small" @click="probeReadonly = !probeReadonly">切换只读</wd-button>
+            <wd-button size="small" @click="probeValue = ''">外部清空</wd-button>
+          </view>
+          <text class="page-textarea__note">用途：核验受控值与 input/focus/blur/clear/linechange/confirm；平台：App、H5、微信小程序。</text>
+          <text class="page-textarea__note">操作：手动输入并换行、点右侧清除图标、按完成键，再依次点下方五个按钮。</text>
+          <text class="page-textarea__note">预期：input 只随真实输入 +1；clear 只在点清除图标时 +1，「外部清空」按钮不触发 clear。</text>
+          <text class="page-textarea__note">预期：focus/blur 只在真实聚焦、失焦时 +1；linechange 由原生行数变化派发；confirm 只在完成键触发。</text>
+        </demo-group-item>
+        <demo-group-item title="光标位置与自动增高">
+          <wd-textarea v-model="cursorValue" :cursor="0" auto-height placeholder="cursor=0，auto-height 开启后不设置固定高度" />
+          <text class="page-textarea__note">cursor=0 是合法光标位置；本轮只在缺失时回传 null，不再把 0 判成缺失。</text>
+          <text class="page-textarea__note">用途：核验 cursor=0 的传入与 auto-height 高度增长；平台：App、H5、微信小程序。</text>
+          <text class="page-textarea__note">操作：聚焦后从开头输入多行文本。</text>
+          <text class="page-textarea__note">预期：cursor=0 作为合法值传给原生 textarea（不当作缺失），高度随行数增长、无固定高度裁切。</text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdTextarea from '../../uni_modules/wot-ui-x/components/wd-textarea/wd-textarea.vue'
+
+const value1 = ref<string>('')
+const value2 = ref<string>('支持清空和字数限制的文本域')
+const value3 = ref<string>('输入文字后，输入框高度跟随字数多少变化')
+const value7 = ref<string>('')
+const value8 = ref<string>('只读只读只度')
+const value11 = ref<string>('禁用禁用禁用')
+const value14 = ref<string>('')
+const value15 = ref<string>('')
+
+const formData = ref({
+  basic: '',
+  disabled: '该输入框禁用',
+  clearable: '',
+  autoHeight: '',
+  limit: '',
+  required: '',
+  readonly: '只读只读只度'
+})
+
+const probeValue = ref<string>('')
+const probeFocus = ref(false)
+const probeDisabled = ref(false)
+const probeReadonly = ref(false)
+const inputCount = ref(0)
+const focusCount = ref(0)
+const blurCount = ref(0)
+const clearCount = ref(0)
+const lineChangeCount = ref(0)
+const confirmCount = ref(0)
+const cursorValue = ref<string>('')
+
+async function requestFocus() {
+  probeFocus.value = false
+  await nextTick()
+  probeFocus.value = true
+}
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-textarea {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-textarea__examples {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-textarea__note {
+  width: 100%;
+  padding: $padding-tight $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+  white-space: normal;
+}
+
+.page-textarea__extra-note {
+  width: 100%;
+  padding: $padding-tight $padding-loose;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+  white-space: normal;
+}
+
+.page-textarea__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  padding: $padding-tight $padding-loose;
+}
+</style>

@@ -14,6 +14,8 @@ const { Layout } = DefaultTheme
 
 <template>
   <Layout>
+    <template #sidebar-nav-before><slot name="sidebar-nav-before" /></template>
+
     <!-- 全局顶部横幅（Banner 通知条） -->
     <template #layout-top>
       <Banner />

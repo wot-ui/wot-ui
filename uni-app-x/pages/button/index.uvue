@@ -1,0 +1,328 @@
+<template>
+  <scroll-view direction="vertical" style="flex: 1">
+    <view class="page-button">
+      <demo-group title="组件类型">
+        <demo-group-item title="类型">
+          <wd-button v-for="item in typeItems" :key="`base-${item.type}`" :type="item.type" custom-style="margin-right:10px;margin-bottom:10px;">
+            {{ item.text }}
+          </wd-button>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用">
+          <wd-button
+            v-for="item in typeItems"
+            :key="`disabled-${item.type}`"
+            :type="item.type"
+            disabled
+            custom-style="margin-right:10px;margin-bottom:10px;"
+          >
+            {{ item.text }}
+          </wd-button>
+        </demo-group-item>
+        <demo-group-item title="加载">
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`loading-${item.type}`"
+              :type="item.type"
+              loading
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            >
+              加载中
+            </wd-button>
+          </view>
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in plainLoadingItems"
+              :key="`loading-plain-${item.type}`"
+              :type="item.type"
+              variant="plain"
+              loading
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            >
+              加载中
+            </wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="变体禁用">
+          <wd-button variant="plain" disabled custom-style="margin-right:10px;margin-bottom:10px;">主要按钮</wd-button>
+          <wd-button type="success" variant="plain" disabled custom-style="margin-right:10px;margin-bottom:10px;">成功按钮</wd-button>
+          <wd-button type="info" variant="dashed" disabled custom-style="margin-right:10px;margin-bottom:10px;">信息按钮</wd-button>
+          <wd-button type="warning" variant="dashed" disabled custom-style="margin-right:10px;margin-bottom:10px;">警告按钮</wd-button>
+          <wd-button type="danger" variant="text" disabled custom-style="margin-right:10px;margin-bottom:10px;">危险按钮</wd-button>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item v-for="variant in variantItems" :key="variant.variant" :title="variant.title">
+          <wd-button
+            v-for="item in typeItems"
+            :key="`${variant.variant}-${item.type}`"
+            :type="item.type"
+            :variant="variant.variant"
+            custom-style="margin-right:10px;margin-bottom:10px;"
+          >
+            {{ variant.variant === 'text' ? '按钮' : item.text }}
+          </wd-button>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="尺寸">
+          <wd-button v-for="item in sizeItems" :key="item.size" :size="item.size" custom-style="margin-right:10px;margin-bottom:10px;">
+            {{ item.text }}
+          </wd-button>
+        </demo-group-item>
+        <demo-group-item title="细边框与圆角">
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`hairline-${item.type}`"
+              :type="item.type"
+              variant="plain"
+              hairline
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            >
+              {{ item.text }}
+            </wd-button>
+          </view>
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`hairline-round-${item.type}`"
+              :type="item.type"
+              variant="plain"
+              hairline
+              round
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            >
+              {{ item.text }}
+            </wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="圆角对比">
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`plain-round-${item.type}`"
+              :type="item.type"
+              variant="plain"
+              round
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            >
+              {{ item.text }}
+            </wd-button>
+          </view>
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`dashed-round-${item.type}`"
+              :type="item.type"
+              variant="dashed"
+              round
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            >
+              {{ item.text }}
+            </wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="custom-style 阴影">
+          <wd-button
+            v-for="item in typeItems"
+            :key="`shadow-${item.type}`"
+            :type="item.type"
+            custom-style="margin-right:10px;margin-bottom:10px;box-shadow:0px 2px 5px rgba(0,0,0,0.18);"
+          >
+            {{ item.text }}
+          </wd-button>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态">
+        <demo-group-item title="text 属性">
+          <wd-button text="默认按钮" custom-style="margin-right:10px;margin-bottom:10px;"></wd-button>
+          <wd-button type="success" text="成功按钮" custom-style="margin-right:10px;margin-bottom:10px;"></wd-button>
+        </demo-group-item>
+        <demo-group-item title="纯图标按钮">
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`icon-base-${item.type}`"
+              icon="delete"
+              :type="item.type"
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            ></wd-button>
+          </view>
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`icon-plain-${item.type}`"
+              icon="delete"
+              :type="item.type"
+              variant="plain"
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            ></wd-button>
+          </view>
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`icon-round-${item.type}`"
+              icon="delete"
+              :type="item.type"
+              variant="plain"
+              round
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            ></wd-button>
+          </view>
+          <view class="page-button__row">
+            <wd-button
+              v-for="item in typeItems"
+              :key="`icon-round-${item.type}`"
+              icon="delete"
+              :type="item.type"
+              :size="item.size"
+              round
+              custom-style="margin-right:10px;margin-bottom:10px;"
+            ></wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="图文按钮">
+          <wd-button icon="download" custom-style="margin-right:10px;margin-bottom:10px;">下载</wd-button>
+          <wd-button icon="settings" custom-style="margin-right:10px;margin-bottom:10px;">设置</wd-button>
+
+          <wd-button icon="download" size="small" custom-style="margin-right:10px;margin-bottom:10px;">下载</wd-button>
+          <wd-button icon="settings" size="small" custom-style="margin-right:10px;margin-bottom:10px;">设置</wd-button>
+          <wd-button icon="download" size="large" custom-style="margin-right:10px;margin-bottom:10px;">下载</wd-button>
+          <wd-button icon="settings" size="large" custom-style="margin-right:10px;margin-bottom:10px;">设置</wd-button>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="布局能力">
+        <demo-group-item title="块级按钮">
+          <wd-button v-for="item in typeItems" :key="`block-${item.type}`" :type="item.type" block size="large" custom-style="margin-bottom:10px;">
+            {{ item.text }}
+          </wd-button>
+        </demo-group-item>
+        <demo-group-item title="块级圆角组合">
+          <wd-button block size="large" round disabled custom-style="margin-bottom:10px;">主要按钮</wd-button>
+          <wd-button block size="large" round custom-style="margin-bottom:10px;">主要按钮</wd-button>
+          <wd-button block size="large" round loading custom-style="margin-bottom:10px;">主要按钮</wd-button>
+          <wd-button type="info" block round size="large" disabled custom-style="margin-bottom:10px;">信息按钮</wd-button>
+          <wd-button type="info" block round size="large" custom-style="margin-bottom:10px;">信息按钮</wd-button>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-button__ext-note">
+          <text class="page-button__ext-note-text">{{ EXT_GROUP_NOTE }}</text>
+        </view>
+        <demo-group-item title="自定义加载指示器">
+          <text class="page-button__ext-desc">{{ EXT_DESC_LOADING }}</text>
+          <view class="page-button__row">
+            <wd-button text="圆点加载" loading :loading-props="{ type: 'dots', size: 20 }" custom-style="margin-right:10px;margin-bottom:10px;" />
+            <wd-button
+              text="波形加载"
+              type="info"
+              loading
+              :loading-props="{ type: 'wave', size: 24, color: '#1677ff' }"
+              custom-style="margin-bottom:10px;"
+            />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="点击反馈">
+          <text class="page-button__ext-desc">{{ EXT_DESC_CLICK }}</text>
+          <wd-button text="正常" custom-style="margin-right:10px;margin-bottom:10px;" @click="count++" />
+          <wd-button text="禁用" disabled custom-style="margin-right:10px;margin-bottom:10px;" @click="count++" />
+          <wd-button text="加载中" loading custom-style="margin-bottom:10px;" @click="count++" />
+          <text class="page-button__count">有效点击：{{ count }}</text>
+        </demo-group-item>
+        <demo-group-item title="表单与开放能力">
+          <text class="page-button__ext-desc">{{ EXT_DESC_NATIVE }}</text>
+          <wd-button text="原生能力验证" variant="plain" @click="openNativeDemo" />
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { ButtonType, ButtonSize, ButtonVariant } from '../../uni_modules/wot-ui-x'
+const count = ref(0)
+/** 扩展与验证分组的固定说明，与其他批次保持同一口径。 */
+const EXT_GROUP_NOTE = '以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。'
+const EXT_DESC_LOADING =
+  '用途：验证 loading-props 覆盖默认加载指示器；适用平台：App、Web、微信小程序；操作：观察两个按钮的加载图标形态；预期：分别渲染圆点与波形指示器，按钮尺寸与禁用态不变。'
+const EXT_DESC_CLICK =
+  '用途：验证禁用态与加载态是否阻止新的点击事件；适用平台：App、Web、微信小程序；操作：依次点击“正常”“禁用”“加载中”；预期：仅“正常”使有效点击加一，禁用与加载中不累加计数。'
+const EXT_DESC_NATIVE =
+  '用途：进入原生 button 的表单提交、App 隐私授权与微信开放能力验证；适用平台：原生表单全平台，隐私授权仅 App，chooseAvatar 仅微信小程序；操作：点击下方按钮进入验证页；预期：按当前平台显示对应分组，事件计数随操作变化。'
+const typeItems: Array<{ type: ButtonType; text: string; size: ButtonSize }> = [
+  { type: 'primary', text: '主要按钮', size: 'large' },
+  { type: 'success', text: '成功按钮', size: 'medium' },
+  { type: 'info', text: '信息按钮', size: 'small' },
+  { type: 'warning', text: '警告按钮', size: 'mini' },
+  { type: 'danger', text: '危险按钮', size: 'small' }
+]
+const plainLoadingItems: Array<{ type: ButtonType }> = [{ type: 'success' }, { type: 'warning' }, { type: 'danger' }, { type: 'info' }]
+const variantItems: Array<{ title: string; variant: ButtonVariant }> = [
+  { title: '镂空', variant: 'plain' },
+  { title: '虚线', variant: 'dashed' },
+  { title: '柔和', variant: 'soft' },
+  { title: '柔和描边', variant: 'subtle' },
+  { title: '文字', variant: 'text' }
+]
+const sizeItems: Array<{ size: ButtonSize; text: string }> = [
+  { size: 'mini', text: '迷你按钮' },
+  { size: 'small', text: '小型按钮' },
+  { size: 'medium', text: '普通按钮' },
+  { size: 'large', text: '大型按钮' }
+]
+function openNativeDemo() {
+  uni.navigateTo({ url: '/pages/button/native' })
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-button {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $padding-loose;
+  background-color: $filled-bottom;
+}
+.page-button__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-bottom: $n-12;
+}
+.page-button__count {
+  width: 100%;
+  font-size: $n-14;
+  color: $text-secondary;
+  line-height: $n-20;
+}
+.page-button__ext-note {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-loose;
+}
+.page-button__ext-note-text {
+  width: 100%;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+.page-button__ext-desc {
+  width: 100%;
+  margin-bottom: $spacing-tight;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-auxiliary;
+}
+</style>

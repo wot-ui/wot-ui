@@ -1,0 +1,53 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:keyboard</text>
+    <button id="show" @click="open = true">打开键盘</button>
+    <wd-keyboard
+      v-model="value"
+      v-model:visible="open"
+      :mode="car ? 'car' : changed ? 'custom' : 'default'"
+      :auto-switch-lang="car"
+      :maxlength="3"
+      extra-key="00"
+      title="安全键盘"
+      close-text="完成"
+      delete-text="删除"
+      @input="onInput"
+      @delete="deletes++"
+      @close="closed++"
+    />
+    <text id="result">closed:{{ closed }}</text>
+    <text id="value">{{ value }}</text>
+    <text id="events">inputs:{{ inputs }};deletes:{{ deletes }};last:{{ lastInput }}</text>
+    <text id="visible">visible:{{ open }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="car" @click="car = true">车牌模式</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdKeyboard from '../../../uni_modules/wot-ui-x/components/wd-keyboard/wd-keyboard.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+const value = ref('')
+const open = ref(false)
+const closed = ref(0)
+const car = ref(false)
+const inputs = ref(0)
+const deletes = ref(0)
+const lastInput = ref('')
+function onInput(input: string | number) {
+  inputs.value++
+  lastInput.value = String(input)
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

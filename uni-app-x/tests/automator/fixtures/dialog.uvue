@@ -1,0 +1,58 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:dialog</text>
+    <button id="show" @click="show">打开确认框</button>
+    <button id="show-guarded" @click="showGuarded">异步确认拦截</button>
+    <wd-dialog>
+      <template #actions="{ confirm, cancel }">
+        <button id="confirm" @click="confirm">确认</button>
+        <button id="cancel" @click="cancel">取消</button>
+        <button v-if="guarded" id="allow" @click="allowed = true">允许确认</button>
+        <text id="attempts">attempts:{{ attempts }};allowed:{{ allowed }}</text>
+      </template>
+    </wd-dialog>
+    <text id="result">{{ result }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdDialog from '../../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+import { useDialog } from '../../../uni_modules/wot-ui-x/components/wd-dialog'
+const dialog = useDialog()
+const result = ref('')
+const guarded = ref(false)
+const allowed = ref(false)
+const attempts = ref(0)
+async function beforeConfirm() {
+  attempts.value++
+  return new Promise<boolean>((resolve) => setTimeout(() => resolve(allowed.value), 100))
+}
+function showGuarded() {
+  guarded.value = true
+  show()
+}
+function show() {
+  result.value = ''
+  dialog
+    .confirm({ title: '确认标题', msg: '确认内容', beforeConfirm: guarded.value ? beforeConfirm : undefined })
+    .then(() => {
+      result.value = 'confirm'
+    })
+    .catch(() => {
+      result.value = 'cancel'
+    })
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

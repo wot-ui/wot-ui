@@ -1,0 +1,21 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:sort-button</text>
+    <wd-sort-button v-model="value" :title="changed ? '价格' : '排序'" />
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSortButton from '../../../uni_modules/wot-ui-x/components/wd-sort-button/wd-sort-button.vue'
+const changed = ref(false)
+const value = ref<-1 | 0 | 1>(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

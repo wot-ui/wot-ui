@@ -1,0 +1,164 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:row</text>
+
+    <view v-if="panel === 'base'" class="edge-panel">
+      <wd-row :gutter="0">
+        <wd-col :span="changed ? 24 : 12" custom-style="height:30px;" custom-class="subject"><text>列</text></wd-col>
+      </wd-row>
+      <button id="change" @click="changed = !changed">切换状态</button>
+    </view>
+
+    <view class="edge-actions">
+      <button id="show-span-edges" class="edge-action" size="mini" @click="panel = 'span'">栅格</button>
+      <button id="show-gutter-edges" class="edge-action" size="mini" @click="panel = 'gutter'">间距</button>
+      <button id="show-align-edges" class="edge-action" size="mini" @click="panel = 'align'">对齐</button>
+    </view>
+
+    <view v-if="panel === 'span'" class="edge-panel">
+      <view class="edge-frame">
+        <wd-row custom-class="edge-wrap-row">
+          <wd-col :span="23" custom-class="edge-wrap-a">
+            <view class="edge-short"><text>A</text></view>
+          </wd-col>
+          <wd-col :span="wrapped ? 2 : 1" custom-class="edge-wrap-b">
+            <view class="edge-short"><text>B</text></view>
+          </wd-col>
+        </wd-row>
+      </view>
+      <view class="edge-frame">
+        <wd-row custom-class="edge-offset-row">
+          <wd-col :span="1" :offset="shifted ? 23 : 0" custom-class="edge-offset-col">
+            <view class="edge-short"><text>C</text></view>
+          </wd-col>
+        </wd-row>
+      </view>
+      <view class="edge-actions">
+        <button id="toggle-edge-offset" class="edge-action" size="mini" @click="shifted = !shifted">切换偏移</button>
+        <button id="toggle-edge-wrap" class="edge-action" size="mini" @click="wrapped = !wrapped">切换列宽</button>
+      </view>
+    </view>
+
+    <view v-if="panel === 'gutter'" class="edge-panel">
+      <view id="edge-outer-frame" class="edge-frame">
+        <wd-row :gutter="outerGutter" custom-class="edge-outer-row">
+          <wd-col v-for="member in members" :key="member" :span="6" :custom-class="'edge-gutter-' + member">
+            <view :id="'edge-fill-' + member" class="edge-fill edge-short">
+              <text :id="'edge-text-' + member">{{ member === 'direct' ? '直接列' : '新增列' }}</text>
+            </view>
+          </wd-col>
+          <wd-col :span="12">
+            <view id="edge-inner-frame" class="edge-fill">
+              <wd-row :gutter="24" custom-class="edge-inner-row">
+                <wd-col custom-class="edge-gutter-nested">
+                  <view id="edge-fill-nested" class="edge-fill edge-short"><text id="edge-text-nested">内层列</text></view>
+                </wd-col>
+              </wd-row>
+            </view>
+          </wd-col>
+        </wd-row>
+      </view>
+      <view class="edge-actions">
+        <button id="toggle-edge-member" class="edge-action" size="mini" @click="hasExtra = !hasExtra">增删列</button>
+        <button id="toggle-edge-gutter" class="edge-action" size="mini" @click="outerGutter = outerGutter === 0 ? 15 : 0">切换间距</button>
+      </view>
+    </view>
+
+    <view v-if="panel === 'align'" class="edge-panel">
+      <view class="edge-frame">
+        <wd-row
+          :justify="defaultAlign ? 'start' : 'space-evenly'"
+          :align="defaultAlign ? 'top' : 'middle'"
+          :custom-style="overrideStyle ? 'justify-content:flex-end;' : ''"
+          custom-class="edge-align-row"
+        >
+          <wd-col :span="6" custom-class="edge-align-a">
+            <view class="edge-tall"><text>A</text></view>
+          </wd-col>
+          <wd-col :span="6" :custom-style="overrideStyle ? 'width:80px;' : ''" custom-class="edge-align-b">
+            <view class="edge-short"><text>B</text></view>
+          </wd-col>
+        </wd-row>
+      </view>
+      <view class="edge-frame">
+        <wd-row custom-class="edge-default-row">
+          <wd-col :span="6" custom-class="edge-default-a">
+            <view class="edge-tall"><text>A</text></view>
+          </wd-col>
+          <wd-col :span="6" custom-class="edge-default-b">
+            <view class="edge-short"><text>B</text></view>
+          </wd-col>
+        </wd-row>
+      </view>
+      <view class="edge-actions">
+        <button id="reset-edge-align" class="edge-action" size="mini" @click="defaultAlign = true">默认对齐</button>
+        <button id="toggle-edge-style" class="edge-action" size="mini" @click="overrideStyle = !overrideStyle">覆盖／还原样式</button>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdRow from '../../../uni_modules/wot-ui-x/components/wd-row/wd-row.vue'
+import WdCol from '../../../uni_modules/wot-ui-x/components/wd-col/wd-col.vue'
+
+const panel = ref('base')
+const changed = ref(false)
+const shifted = ref(true)
+const wrapped = ref(false)
+const outerGutter = ref(15)
+const hasExtra = ref(false)
+const members = computed(() => (hasExtra.value ? ['direct', 'extra'] : ['direct']))
+const defaultAlign = ref(false)
+const overrideStyle = ref(false)
+</script>
+
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+
+.edge-panel {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.edge-actions {
+  display: flex;
+  flex-direction: row;
+  margin-top: 8px;
+}
+
+.edge-action {
+  margin-left: 0;
+  margin-right: 6px;
+}
+
+.edge-frame,
+.edge-fill {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.edge-frame {
+  width: 240px;
+  margin-bottom: 6px;
+}
+
+.edge-fill {
+  width: 100%;
+}
+
+.edge-short {
+  height: 20px;
+}
+
+.edge-tall {
+  height: 40px;
+}
+</style>

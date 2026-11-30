@@ -3,7 +3,7 @@
 In `V2` version, the component theme system is built based on [CSS Variables](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascading_variables/Using_custom_properties). By overriding these CSS variables, you can achieve theme customization, dynamic theme switching, local customization, and component-level overrides.
 
 ## Theme Variables
-`Design Token` is the smallest entity in design that carries design decisions, which is the theme variable. Our `Design Token` adopts a three-layer architecture: basic variables, semantic variables, and component variables. By modifying `Design Token`, different component styles can be achieved. Here [theme](https://github.com/wot-ui/wot-ui/tree/main/src/uni_modules/wot-ui/styles/theme) you can see all `Design Tokens` of the component library.
+`Design Token` is the smallest entity in design that carries design decisions, which is the theme variable. Our `Design Token` adopts a three-layer architecture: basic variables, semantic variables, and component variables. By modifying `Design Token`, different component styles can be achieved. Here [theme](https://github.com/wot-ui/wot-ui/tree/main/uni-app/src/uni_modules/wot-ui/styles/theme) you can see all `Design Tokens` of the component library.
 
 ### Basic Variables
 
@@ -25,7 +25,7 @@ Component variables are the top layer of the `Design Token` three-layer architec
 ```
 
 ## Global Customization
-When you want the entire application to use the same brand visual, it is recommended to achieve this through global coverage of [semantic variables](https://github.com/wot-ui/wot-ui/tree/main/src/uni_modules/wot-ui/styles/theme/light.scss). If you want to implement complete theme customization, it is recommended to use [preset themes](#preset-themes).
+When you want the entire application to use the same brand visual, it is recommended to achieve this through global coverage of [semantic variables](https://github.com/wot-ui/wot-ui/tree/main/uni-app/src/uni_modules/wot-ui/styles/theme/light.scss). If you want to implement complete theme customization, it is recommended to use [preset themes](#preset-themes).
 
 ```scss
 /* App.vue */
@@ -72,7 +72,7 @@ If you only want to adjust a specific component, you can also directly override 
 
 If you need to maintain multiple reusable themes, such as Brand A, Brand B, or want to dynamically switch themes, it is recommended to organize them using independent SCSS theme files.
 
-Currently, we provide examples of multiple themes in [src/theme/presets.scss](https://github.com/wot-ui/wot-ui/tree/main/src/theme/presets.scss), including `shadcn`, `cartoon`, `illustration`, `nutui`, `vant`, `tdesign` and other themes.
+Currently, we provide examples of multiple themes in [src/theme/presets.scss](https://github.com/wot-ui/wot-ui/tree/main/uni-app/src/theme/presets.scss), including `shadcn`, `cartoon`, `illustration`, `nutui`, `vant`, `tdesign` and other themes.
 ::: code-group
 ```scss [css]
 /* src/theme/brand-a.scss */

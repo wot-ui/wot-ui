@@ -1,3 +1,8 @@
-babel.config.js
-src/uni_modules/mp-html/*
+uni-app/babel.config.js
+uni-app/src/uni_modules/mp-html/*
 docs/public/*
+uni-app-x/unpackage/
+/uni-app-x/verification/
+/uni-app-x/.automator/
+/uni-app-x/tasks/2026-11-10-precompiled-theme/evidence/
+/uni-app-x/tasks/2026-11-10-precompiled-theme/checkpoints/

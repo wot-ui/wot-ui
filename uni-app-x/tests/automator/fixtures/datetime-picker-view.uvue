@@ -1,0 +1,52 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:datetime-picker-view</text>
+    <wd-datetime-picker-view
+      v-model="value"
+      type="time"
+      :min-hour="10"
+      :max-hour="10"
+      :min-minute="30"
+      :max-minute="31"
+      :min-second="15"
+      :max-second="16"
+      :use-second="changed"
+      @change="onChange"
+    />
+    <text id="value">{{ value }}</text>
+    <text id="payload">{{ payload }}</text>
+    <text id="changes">changes:{{ changes }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import WdDatetimePickerView from '../../../uni_modules/wot-ui-x/components/wd-datetime-picker-view/wd-datetime-picker-view.vue'
+import type { DatetimePickerViewChangePayload } from '../../../uni_modules/wot-ui-x/components/wd-datetime-picker-view/types'
+const changed = ref(false)
+const value = ref<string | number>('10:30')
+const payload = ref('')
+const changes = ref(0)
+watch(changed, (withSecond) => {
+  value.value = withSecond ? '10:31:15' : '10:30'
+})
+function onChange(event: DatetimePickerViewChangePayload) {
+  changes.value++
+  payload.value = `${event.value};${event.columns.map((column) => `${column.type}:${column.values.join(',')}`).join(';')}`
+}
+function wheel(deltaY: number, columnIndex: number) {
+  // #ifdef WEB
+  const column = document.querySelectorAll('.wd-picker-view__column .uni-picker-view-group')[columnIndex]
+  if (!column) throw new Error('缺少时间选择滚轮容器')
+  column.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY }))
+  // #endif
+}
+defineExpose({ wheel })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

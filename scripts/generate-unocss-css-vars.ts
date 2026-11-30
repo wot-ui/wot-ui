@@ -7,7 +7,7 @@
 import fs from 'fs'
 import path from 'path'
 
-const THEME_DIR = path.resolve(__dirname, '../src/uni_modules/wot-ui/styles/theme')
+const THEME_DIR = path.resolve(__dirname, '../uni-app/src/uni_modules/wot-ui/styles/theme')
 const OUTPUT_FILE = path.resolve(__dirname, '../unocss-preset/src/generated/css-vars.ts')
 
 function extractCssVars(content: string): string[] {

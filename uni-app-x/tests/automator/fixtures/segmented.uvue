@@ -1,0 +1,70 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:segmented</text>
+    <wd-segmented
+      v-model:value="value"
+      :options="objects ? options : changed ? ['C', 'D'] : ['A', 'B']"
+      :disabled="disabled"
+      :theme="outline ? 'outline' : 'card'"
+      @change="recordChange"
+      @click="clicks++"
+    />
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="events">changes:{{ changes }};clicks:{{ clicks }};last:{{ payload }}</text>
+    <view class="controls">
+      <button id="objects" class="control" @click="setupObjects">对象选项</button>
+      <button id="enable" class="control" @click="options[1].disabled = false">启用第二项</button>
+      <button id="disabled" class="control" @click="disabled = !disabled">全局禁用</button>
+      <button id="remove" class="control" @click="options = options.slice(0, 1)">移除第二项</button>
+      <button id="outline" class="control" @click="outline = true">线框主题</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSegmented from '../../../uni_modules/wot-ui-x/components/wd-segmented/wd-segmented.vue'
+import type { SegmentedOption } from '../../../uni_modules/wot-ui-x/components/wd-segmented/types'
+const changed = ref(false)
+const value = ref<string | number>('A')
+const objects = ref(false)
+const disabled = ref(false)
+const outline = ref(false)
+const options = ref<SegmentedOption[]>([
+  { value: 0, payload: { label: '零' } },
+  { value: 1, disabled: true, payload: { label: '一' } }
+])
+const changes = ref(0)
+const clicks = ref(0)
+const payload = ref('')
+function setupObjects() {
+  value.value = 0
+  objects.value = true
+  changes.value = 0
+  clicks.value = 0
+  payload.value = ''
+}
+function recordChange(option: SegmentedOption) {
+  changes.value++
+  payload.value = `${typeof option.value}:${option.value}:${option.payload?.label || ''}`
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

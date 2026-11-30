@@ -1,0 +1,81 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/*
+ * 普通视觉默认值来自生成的单层组件变量；未启用 CSS 的平台与落点
+ * 由逻辑层在同名平坦 BEM 类上继续输出当前主题的具体值。
+ * 图标尺寸与颜色通过 props 交给 wd-icon，仍为具体值。
+ */
+@include b(grid-item) {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  @include e(content) {
+    position: relative;
+    height: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    @include theme-use('padding');
+    @include theme-use('bg');
+    @include m(hover) {
+      /* 内容 view 的 hover-class 平坦修饰类：按压态替换常态背景。 */
+      @include theme-use('hover-bg');
+    }
+    @include m(around) {
+      /* 有 gutter 时环绕边框画在同一内容 view 上。 */
+      @include theme-use('border-width');
+      @include theme-use('border-color');
+    }
+  }
+  @include e(wrapper) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    overflow: visible;
+    flex-shrink: 0;
+  }
+  @include e(badge) {
+    display: flex;
+  }
+  @include e(text) {
+    @include theme-use('text-color');
+    @include theme-use('font-size');
+    @include theme-use('line-height');
+    @include m(ellipsis) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    /* 图标与文字间距按 direction/reverse 落在单侧，四侧各自平坦修饰类。 */
+    @include m(spacing-left) {
+      @include theme-use('spacing-left');
+    }
+    @include m(spacing-right) {
+      @include theme-use('spacing-right');
+    }
+    @include m(spacing-top) {
+      @include theme-use('spacing-top');
+    }
+    @include m(spacing-bottom) {
+      @include theme-use('spacing-bottom');
+    }
+  }
+  @include e(border) {
+    /* 分隔线是内容的直接兄弟节点：绝对定位覆盖边线，不参与内容盒计算。 */
+    position: absolute;
+    z-index: 1;
+    @include theme-use('border-bg');
+    @include m(top) {
+      @include theme-use('border-height');
+    }
+    @include m(right) {
+      @include theme-use('border-thickness');
+    }
+  }
+}

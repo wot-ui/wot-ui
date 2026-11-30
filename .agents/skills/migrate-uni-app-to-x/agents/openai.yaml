@@ -1,0 +1,4 @@
+interface:
+  display_name: "uni-app x 迁移"
+  short_description: "评估并迁移 uni-app 工程与组件，保留既有行为并按目标平台验收"
+  default_prompt: "使用 $migrate-uni-app-to-x 评估或迁移指定应用、页面或组件，先识别目标工程与模式，保留既有行为并验证约定平台。"

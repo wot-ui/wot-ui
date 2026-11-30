@@ -1,0 +1,186 @@
+<template>
+  <view class="page-overlay">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-overlay__scroll" @scroll="scrollCount++">
+      <view class="page-overlay__groups">
+        <demo-group title="组件类型">
+          <demo-group-item title="基本用法">
+            <wd-button type="primary" text="显示遮罩层" @click="show = true" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="嵌入内容">
+            <wd-button type="primary" text="嵌入内容" @click="showContent = true" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="uni-app x 扩展与验证">
+          <demo-group-item title="事件与背景滚动观测">
+            <text class="page-overlay__hint">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+            <text class="page-overlay__hint">用途：观测遮罩对背景页面滚动的锁定与滚动事件计数。</text>
+            <text class="page-overlay__hint">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-overlay__hint">操作：先滚动背景区域，再打开遮罩并尝试继续滚动。</text>
+            <text class="page-overlay__hint">预期：遮罩显示期间背景不再滚动，滚动事件计数停止增长。</text>
+            <text class="page-overlay__status">背景滚动：{{ locked ? '锁定' : '可滚动' }}；滚动事件：{{ scrollCount }}</text>
+          </demo-group-item>
+          <demo-group-item title="同层层级与多遮罩滚动锁">
+            <text class="page-overlay__hint">用途：验证两个同层遮罩叠加时的层级与滚动锁计数。</text>
+            <text class="page-overlay__hint">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-overlay__hint">操作：点击同时打开两个遮罩，然后逐个关闭。</text>
+            <text class="page-overlay__hint">预期：上层遮罩盖住底层，逐个关闭后背景恢复可滚动。</text>
+            <wd-button text="同时打开两个遮罩" @click="openBoth" />
+          </demo-group-item>
+          <demo-group-item title="独立验证页">
+            <text class="page-overlay__hint">用途：进入独立 probe 页验证跨组件 Teleport 到页面宿主的能力。</text>
+            <text class="page-overlay__hint">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-overlay__hint">操作：点击按钮进入验证页，再在验证页显示 / 移除外移内容。</text>
+            <text class="page-overlay__hint">预期：外移内容脱离声明处的裁剪区域，在页面宿主内可见并可点击。</text>
+            <wd-button text="Teleport 跨组件验证" @click="openProbe" />
+          </demo-group-item>
+          <view v-for="index in 12" :key="index" class="page-overlay__row">
+            <text class="page-overlay__text">背景滚动区域 {{ index }}</text>
+          </view>
+        </demo-group>
+      </view>
+    </scroll-view>
+    <!-- 遮罩和滚动容器位于页面根布局的同一层；不放入裁剪容器。 -->
+    <wd-overlay :show="show" @click="show = false" />
+    <wd-overlay :show="showContent" :lock-scroll="lockScroll" :z-index="20" @click="showContent = false">
+      <view class="page-overlay__wrapper">
+        <view class="page-overlay__content" @click.stop="noop">
+          <view class="page-overlay__lock-scroll-row">
+            <text class="page-overlay__lock-scroll-text">是否锁定背景滚动，锁定时蒙层里的内容也将无法滚动</text>
+            <wd-switch v-model="lockScroll" size="22px" />
+          </view>
+          <scroll-view :direction="lockScroll ? 'none' : 'vertical'" class="page-overlay__inner-scroll" :style="{ height: `${innerScrollHeight}px` }">
+            <view v-for="index in 10" :key="index" class="page-overlay__block" @click.stop="noop">
+              <text class="page-overlay__text">{{ index }}</text>
+            </view>
+          </scroll-view>
+        </view>
+      </view>
+    </wd-overlay>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onHide, onResize, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x'
+
+const show = ref(false)
+const showContent = ref(false)
+const lockScroll = ref(true)
+const scrollCount = ref(0)
+// 原生样式不支持 vh，以窗口高度保留半屏滚动区域并响应窗口变化。
+const innerScrollHeight = ref(uni.getWindowInfo().windowHeight / 2)
+const { locked, setActive, dispose } = providePageScrollLock()
+
+onHide(() => setActive(false))
+onShow(() => {
+  innerScrollHeight.value = uni.getWindowInfo().windowHeight / 2
+  setActive(true)
+})
+onResize(({ size }) => {
+  innerScrollHeight.value = (size?.windowHeight ?? uni.getWindowInfo().windowHeight) / 2
+})
+onUnload(dispose)
+
+function openBoth() {
+  show.value = true
+  showContent.value = true
+  lockScroll.value = true
+}
+
+function openProbe() {
+  uni.navigateTo({ url: '/pages/overlay/probe' })
+}
+
+function noop() {}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-overlay {
+  flex: 1;
+}
+
+.page-overlay__scroll {
+  flex: 1;
+}
+
+.page-overlay__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-overlay__status {
+  padding: 4px 12px;
+  color: $text-secondary;
+  font-size: $n-14;
+}
+
+.page-overlay__hint {
+  padding: 2px 12px;
+  color: $text-auxiliary;
+  font-size: $n-12;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-overlay__wrapper {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.page-overlay__content {
+  padding: $padding-extra-loose;
+  border-radius: $radius-super-large;
+  background-color: $filled-oppo;
+}
+
+.page-overlay__lock-scroll-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page-overlay__lock-scroll-text {
+  flex: 1;
+  margin-right: $spacing-loose;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-large;
+}
+
+.page-overlay__inner-scroll {
+  width: 300px;
+  margin-top: $spacing-loose;
+}
+
+.page-overlay__block {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 120px;
+}
+
+.page-overlay__row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100px;
+  padding: 0px $n-12;
+}
+
+.page-overlay__text {
+  color: $text-main;
+  font-size: $n-16;
+  line-height: $n-22;
+}
+</style>

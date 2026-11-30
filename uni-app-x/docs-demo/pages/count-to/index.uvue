@@ -1,0 +1,106 @@
+<template>
+  <scroll-view direction="vertical" class="page-count-to">
+    <view class="page-count-to__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <view class="page-count-to__row">
+            <wd-count-to :end-val="endVal" suffix="年" :color="colors.success" />
+          </view>
+          <view class="page-count-to__row">
+            <wd-count-to prefix="￥" :decimals="2" :end-val="186.321" suffix="%" :color="colors.primary" />
+          </view>
+          <view class="page-count-to__row">
+            <wd-count-to prefix="￥" :decimals="2" :end-val="21286.321" suffix="%" :color="colors.danger" />
+          </view>
+          <!-- 与上一条同值，仅颜色和时长不同：旧 Demo 用 warning 色 + 2000ms 做对照。 -->
+          <view class="page-count-to__row">
+            <wd-count-to prefix="￥" :decimals="2" :end-val="21286.321" suffix="%" :color="colors.warning" :duration="2000" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="设置主题">
+          <view v-for="item in typeItems" :key="item" class="page-count-to__row">
+            <wd-count-to :type="item" prefix="￥" :start-val="0" :end-val="888888" suffix="%" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="手动控制">
+          <view class="page-count-to__row">
+            <wd-count-to
+              ref="countToRef"
+              :auto-start="false"
+              prefix="￥"
+              :start-val="1000"
+              :decimals="3"
+              :end-val="9999.32"
+              suffix="%"
+              :color="colors.primary"
+            />
+          </view>
+          <wd-grid clickable border>
+            <wd-grid-item text="开始" icon="play-circle" @click="start" />
+            <wd-grid-item text="暂停" icon="pause-circle" @click="pause" />
+            <wd-grid-item text="重置" icon="refresh" @click="reset" />
+          </wd-grid>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdCountTo from '../../uni_modules/wot-ui-x/components/wd-count-to/wd-count-to.vue'
+import WdGrid from '../../uni_modules/wot-ui-x/components/wd-grid/wd-grid.vue'
+import WdGridItem from '../../uni_modules/wot-ui-x/components/wd-grid-item/wd-grid-item.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import type { CountToInstance, CountToType } from '../../uni_modules/wot-ui-x/components/wd-count-to/types'
+
+/** 旧 Demo 的初值与主题顺序：2024 年、186.321、21286.321、同值 warning。 */
+const endVal = ref<number>(2024)
+const typeItems: CountToType[] = ['primary', 'error', 'success', 'warning', 'default']
+const countToRef = ref<CountToInstance | null>(null)
+
+// 旧页用 var(--wot-*) 跟随主题；原生样式不支持嵌套 var，这里读取当前主题解析后的具体值。
+const { tokens } = useGlobalConfig()
+const colors = computed(() => ({
+  success: tokens.value['success-main'],
+  primary: tokens.value['primary-6'],
+  danger: tokens.value['danger-main'],
+  warning: tokens.value['warning-main']
+}))
+
+function start() {
+  countToRef.value?.start()
+}
+
+function pause() {
+  countToRef.value?.pause()
+}
+
+function reset() {
+  countToRef.value?.reset()
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-count-to {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-count-to__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+/* 旧页每个 CountTo 是块级元素、逐条纵向排列；原生用全宽 row 还原同样的堆叠。 */
+.page-count-to__row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+</style>

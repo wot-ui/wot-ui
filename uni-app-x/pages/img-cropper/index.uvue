@@ -1,0 +1,380 @@
+<template>
+  <view class="page-img-cropper">
+    <scroll-view :show-scrollbar="false" :direction="locked ? 'none' : 'vertical'" class="page-img-cropper__scroll">
+      <view class="page-img-cropper__groups">
+        <demo-group title="组件类型">
+          <demo-group-item title="基本用法">
+            <view class="page-img-cropper__profile">
+              <view
+                v-if="!mainCropper.imageResult"
+                class="page-img-cropper__placeholder page-img-cropper__placeholder--circular"
+                @click="chooseCropperImage(mainCropper)"
+              >
+                <wd-icon name="camera-fill" size="60px" color="#FFFFFF" />
+              </view>
+              <view v-else class="page-img-cropper__avatar" @click="chooseCropperImage(mainCropper)">
+                <wd-img round width="200px" height="200px" :src="mainCropper.imageResult" mode="aspectFit" />
+              </view>
+              <text class="page-img-cropper__label">点击上传头像</text>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件配置">
+          <demo-group-item title="自定义裁剪比例">
+            <view class="page-img-cropper__grid">
+              <view v-for="state in ratioCroppers" :key="state.aspectRatio" class="page-img-cropper__grid-item">
+                <!-- 保留旧版初始占位：3:2 为 200px，其余均为 16:9；结果图再按实际比例展示。 -->
+                <view
+                  v-if="!state.imageResult"
+                  class="page-img-cropper__placeholder page-img-cropper__placeholder--rectangular"
+                  :style="{ height: state.aspectRatio === '3:2' ? '200px' : '168.75px' }"
+                  @click="chooseCropperImage(state)"
+                >
+                  <wd-icon name="camera-fill" size="60px" color="#FFFFFF" />
+                </view>
+                <view v-else class="page-img-cropper__rect-result" @click="chooseCropperImage(state)">
+                  <wd-img width="300px" :height="ratioHeight(state.aspectRatio)" :src="state.imageResult" mode="aspectFit" />
+                </view>
+                <text class="page-img-cropper__label">{{ state.aspectRatio }}比例裁剪</text>
+              </view>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊用法">
+          <demo-group-item title="裁剪后上传">
+            <view class="page-img-cropper__profile">
+              <view
+                v-if="!uploadCropper.imageResult"
+                class="page-img-cropper__placeholder page-img-cropper__placeholder--circular"
+                @click="chooseCropperImage(uploadCropper)"
+              >
+                <wd-icon name="camera-fill" size="60px" color="#FFFFFF" />
+              </view>
+              <view v-else class="page-img-cropper__avatar" @click="chooseCropperImage(uploadCropper)">
+                <wd-img round width="200px" height="200px" :src="uploadCropper.imageResult" mode="aspectFit" />
+              </view>
+              <text class="page-img-cropper__label">点击上传裁剪后的头像</text>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <!-- 扩展与验证放在正式示例之后：内置测试图 + 真实导出字节校验。 -->
+        <demo-group title="uni-app x 扩展与验证">
+          <view class="page-img-cropper__extension">
+            <text class="page-img-cropper__extension-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          </view>
+          <demo-group-item title="独立测试图导出">
+            <view class="page-img-cropper__extension">
+              <text class="page-img-cropper__extension-text">
+                用途：用内置测试图核对 file-type / quality / export-scale 的真实导出格式、像素与字节数。
+              </text>
+              <text class="page-img-cropper__extension-text">适用平台：H5、微信小程序、App（iOS/Android）；导出返回种类按平台不同。</text>
+              <text class="page-img-cropper__extension-text">操作：点「PNG 3:2 ×2」或「JPEG 3:2 ×2 q0.8」打开裁剪层，直接确认。</text>
+              <text class="page-img-cropper__extension-text">预期：状态行显示「通过」并给出实际格式与像素，期望 3:2 两倍导出。</text>
+              <text class="page-img-cropper__extension-text">失败时显示具体原因。</text>
+            </view>
+            <view class="page-img-cropper__actions">
+              <wd-button size="small" text="PNG 3:2 ×2" @click="startDiagnostic('png')" />
+              <wd-button size="small" text="JPEG 3:2 ×2 q0.8" custom-style="margin-left:8px;" @click="startDiagnostic('jpg')" />
+            </view>
+            <text class="page-img-cropper__note">{{ diagnosticStatus }}</text>
+            <text class="page-img-cropper__note">{{ diagnosticDetail }}</text>
+            <view v-if="diagnosticCropper.imageResult" class="page-img-cropper__rect-result">
+              <wd-img width="300px" height="200px" :src="diagnosticCropper.imageResult" mode="aspectFit" />
+            </view>
+          </demo-group-item>
+          <demo-group-item title="三端待测手势">
+            <view class="page-img-cropper__extension">
+              <text class="page-img-cropper__extension-text">用途：手工覆盖内置测试图之外的连续手势与取消路径。</text>
+              <text class="page-img-cropper__extension-text">适用平台：触摸端优先（App 与微信小程序）；H5 用鼠标与触控板模拟。</text>
+              <text class="page-img-cropper__extension-text">操作：单指拖动、双指缩放、双指切单指、旋转、重置、取消、确认。</text>
+              <text class="page-img-cropper__extension-text">预期：拖动与缩放受组件缩放上限（max-scale，默认 3）约束。</text>
+              <text class="page-img-cropper__extension-text">取消只触发 cancel、不产生结果图；确认后回填上方的格式、尺寸与字节数。</text>
+            </view>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <!-- 裁剪层必须是页面根布局的直接子节点：App 的 z-index 只比较直接兄弟。 -->
+    <wd-img-cropper
+      v-model="mainCropper.show"
+      :img-src="mainCropper.imageSrc"
+      @confirm="handleMainConfirm"
+      @cancel="handleCancel"
+      @imgloaded="handleImageLoaded"
+      @imgloaderror="handleImageLoadError"
+      @error="handleCropperError"
+    />
+    <wd-img-cropper
+      v-for="state in ratioCroppers"
+      :key="`cropper-${state.aspectRatio}`"
+      v-model="state.show"
+      :img-src="state.imageSrc"
+      :aspect-ratio="state.aspectRatio"
+      @confirm="handleRatioConfirm(state, $event)"
+      @cancel="handleCancel"
+      @error="handleCropperError"
+    />
+    <wd-img-cropper
+      v-model="uploadCropper.show"
+      :img-src="uploadCropper.imageSrc"
+      @confirm="handleUploadConfirm"
+      @cancel="handleCancel"
+      @error="handleCropperError"
+    />
+    <wd-img-cropper
+      v-model="diagnosticCropper.show"
+      :img-src="diagnosticCropper.imageSrc"
+      aspect-ratio="3:2"
+      :file-type="diagnosticFileType"
+      :quality="diagnosticQuality"
+      :export-scale="2"
+      @confirm="handleDiagnosticConfirm"
+      @cancel="handleCancel"
+      @error="handleCropperError"
+    />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { ref } from 'vue'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x'
+import type { ImgCropperErrorPayload, ImgCropperResult } from '../../uni_modules/wot-ui-x/components/wd-img-cropper/types'
+import { createTestImageSource, inspectExportValue, isSizeClose, resolveExpectedPixels } from './test-image'
+
+defineOptions({ name: 'page-img-cropper' })
+
+interface CropperState {
+  show: boolean
+  imageSrc: string
+  imageResult: string
+  aspectRatio: string
+}
+
+const MOCK_UPLOAD_URL = 'https://69bd04402bc2a25b22ad0a49.mockapi.io/upload'
+
+function createState(aspectRatio: string): CropperState {
+  return { show: false, imageSrc: '', imageResult: '', aspectRatio }
+}
+
+const mainCropper = ref<CropperState>(createState('1:1'))
+const ratioCroppers = ref<CropperState[]>([createState('3:2'), createState('16:9'), createState('16:10')])
+const uploadCropper = ref<CropperState>(createState('1:1'))
+const diagnosticCropper = ref<CropperState>(createState('3:2'))
+
+const diagnosticFileType = ref<'png' | 'jpg'>('png')
+const diagnosticQuality = ref(1)
+const diagnosticStatus = ref('尚未执行：点击上面的按钮会打开内置测试图并裁剪。')
+const diagnosticDetail = ref('')
+
+const { locked, setActive, dispose } = providePageScrollLock()
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+
+/** 旧版用 `$t('dian-ji-shang-chuan-tou-xiang')`；x 未迁移 i18n，直接使用中文文案。 */
+function chooseCropperImage(state: CropperState) {
+  uni.chooseImage({
+    count: 1,
+    success: (res) => {
+      const paths = res.tempFilePaths as string[]
+      state.imageSrc = paths[0]
+      state.show = true
+    }
+  })
+}
+
+function handleMainConfirm(result: ImgCropperResult) {
+  mainCropper.value.imageResult = result.tempFilePath
+}
+
+function handleRatioConfirm(state: CropperState, result: ImgCropperResult) {
+  state.imageResult = result.tempFilePath
+}
+
+/** 旧版 3:2 的展示高度为 200px；其余按 300 × h / w 计算。 */
+function ratioHeight(aspectRatio: string): string {
+  const [width, height] = aspectRatio.split(':').map((item) => Number(item))
+  if (!width || !height) return '200px'
+  return `${(300 * height) / width}px`
+}
+
+/**
+ * 旧版「裁剪后上传」组合 useUpload；x 没有该组合式（只有 wd-upload 组件），
+ * 这里直接用宿主 `uni.uploadFile` 完成同样的真实上传，不用假按钮冒充。
+ */
+function handleUploadConfirm(result: ImgCropperResult) {
+  const filePath = result.tempFilePath
+  uni.showLoading({ title: '上传中' })
+  uni.uploadFile({
+    url: MOCK_UPLOAD_URL,
+    filePath,
+    name: 'file',
+    success: () => {
+      uploadCropper.value.imageResult = filePath
+      uni.hideLoading()
+      uni.showToast({ title: '上传成功', icon: 'none' })
+    },
+    fail: () => {
+      uni.hideLoading()
+      uni.showToast({ title: '上传失败', icon: 'none' })
+    }
+  })
+}
+
+function handleImageLoadError(res: unknown) {
+  console.log('加载失败', res)
+}
+
+function handleImageLoaded(res: unknown) {
+  console.log('加载成功', res)
+}
+
+function handleCancel() {
+  console.log('取消裁剪')
+}
+
+function handleCropperError(payload: ImgCropperErrorPayload) {
+  console.log('裁剪失败', payload.stage, payload.code, payload.message)
+  if (payload.stage === 'export') uni.showToast({ title: `导出失败：${payload.code}`, icon: 'none' })
+}
+
+async function startDiagnostic(fileType: 'png' | 'jpg') {
+  diagnosticFileType.value = fileType
+  diagnosticQuality.value = fileType === 'jpg' ? 0.8 : 1
+  diagnosticCropper.value.imageResult = ''
+  diagnosticStatus.value = '准备内置测试图…'
+  diagnosticDetail.value = ''
+  const source = await createTestImageSource()
+  diagnosticCropper.value.imageSrc = source.src
+  diagnosticCropper.value.show = true
+  const expected = resolveExpectedPixels('3:2', 2)
+  diagnosticStatus.value = `测试图 ${source.kind === 'file' ? '本地文件' : 'data URL'}；期望 ${expected.width}×${
+    expected.height
+  } ${fileType.toUpperCase()}`
+  diagnosticDetail.value = source.note
+}
+
+async function handleDiagnosticConfirm(result: ImgCropperResult) {
+  diagnosticCropper.value.imageResult = result.tempFilePath
+  try {
+    const inspected = await inspectExportValue(result.tempFilePath)
+    const expected = resolveExpectedPixels('3:2', 2)
+    const expectedFormat = diagnosticFileType.value === 'jpg' ? 'jpeg' : 'png'
+    const formatOk = inspected.info.type === expectedFormat
+    const sizeOk = isSizeClose({ width: inspected.info.width, height: inspected.info.height }, expected)
+    const reportedOk = result.width === inspected.info.width && result.height === inspected.info.height
+    diagnosticStatus.value = `${formatOk && sizeOk && reportedOk ? '通过' : '失败'}：${inspected.info.type.toUpperCase()} ${inspected.info.width}×${
+      inspected.info.height
+    }，期望 ${expected.width}×${expected.height}`
+    diagnosticDetail.value = `来源 ${inspected.kind}，${inspected.info.byteLength} 字节；confirm 上报 ${result.width}×${result.height}`
+  } catch (error) {
+    diagnosticStatus.value = `校验失败：${String(error)}`
+    diagnosticDetail.value = result.tempFilePath
+  }
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-img-cropper {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-img-cropper__scroll {
+  flex: 1;
+}
+.page-img-cropper__groups {
+  width: 100%;
+}
+.page-img-cropper__profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 100%;
+  height: 300px;
+}
+.page-img-cropper__grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: $padding-loose;
+  box-sizing: border-box;
+}
+.page-img-cropper__grid-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: $spacing-super-loose;
+}
+.page-img-cropper__placeholder {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  background-color: $filled-bottom;
+  border: $stroke-main solid $border-light;
+}
+.page-img-cropper__placeholder--circular {
+  width: 200px;
+  height: 200px;
+  border-radius: $radius-full;
+}
+.page-img-cropper__placeholder--rectangular {
+  width: 300px;
+  border-radius: $radius-large;
+}
+.page-img-cropper__avatar {
+  width: 200px;
+  height: 200px;
+  border: $stroke-main solid $border-light;
+  border-radius: $radius-full;
+  overflow: hidden;
+}
+.page-img-cropper__rect-result {
+  border: $stroke-main solid $border-light;
+  border-radius: $radius-large;
+  overflow: hidden;
+}
+.page-img-cropper__label {
+  margin-top: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-extra-small;
+  color: $text-auxiliary;
+  text-align: center;
+}
+.page-img-cropper__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+.page-img-cropper__note {
+  width: 100%;
+  margin-top: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+.page-img-cropper__extension {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+}
+.page-img-cropper__extension-text {
+  width: 100%;
+  margin-bottom: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+</style>

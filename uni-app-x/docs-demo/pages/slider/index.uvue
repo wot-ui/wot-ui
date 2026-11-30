@@ -1,0 +1,227 @@
+<template>
+  <scroll-view direction="vertical" class="page-slider">
+    <view class="page-slider__groups">
+      <demo-group title="组件类型">
+        <demo-group-item overflow-visible title="基础用法">
+          <wd-slider v-model="basicValue" />
+        </demo-group-item>
+        <demo-group-item overflow-visible title="双向滑块">
+          <wd-slider v-model="rangeValue" range />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item overflow-visible title="禁用状态">
+          <wd-slider v-model="disabledValue" disabled />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item overflow-visible title="显示极值">
+          <wd-slider v-model="extremeValue" show-extreme-value />
+        </demo-group-item>
+        <demo-group-item overflow-visible title="管道样式">
+          <wd-slider v-model="capsuleValue" theme="capsule" />
+        </demo-group-item>
+        <demo-group-item overflow-visible title="指定步长">
+          <wd-slider v-model="stepValue" :step="10" />
+        </demo-group-item>
+        <demo-group-item overflow-visible title="指定选择范围">
+          <wd-slider v-model="limitValue" :min="-10" :max="10" show-extreme-value />
+        </demo-group-item>
+        <demo-group-item overflow-visible title="刻度标记">
+          <wd-slider v-model="marksValue" :marks="SLIDER_MARKS" :step="25" />
+        </demo-group-item>
+        <demo-group-item overflow-visible title="刻度标记（管道）">
+          <wd-slider v-model="marksCapsuleValue" :marks="SLIDER_MARKS" :step="25" theme="capsule" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="布局能力">
+        <demo-group-item overflow-visible title="垂直方向">
+          <view class="page-slider__vertical-demo">
+            <view class="page-slider__vertical-item">
+              <wd-slider v-model="verticalValue" vertical />
+            </view>
+            <view class="page-slider__vertical-item">
+              <wd-slider v-model="verticalExtremeValue" vertical show-extreme-value />
+            </view>
+            <view class="page-slider__vertical-item">
+              <wd-slider v-model="verticalRangeValue" vertical range />
+            </view>
+            <view class="page-slider__vertical-item page-slider__vertical-item--last">
+              <wd-slider v-model="verticalMarksValue" vertical :marks="SLIDER_MARKS" :step="25" />
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="垂直 + 管道">
+          <view class="page-slider__vertical-demo">
+            <view class="page-slider__vertical-item">
+              <wd-slider v-model="verticalCapsuleValue" vertical theme="capsule" />
+            </view>
+            <view class="page-slider__vertical-item">
+              <wd-slider v-model="verticalCapsuleRangeValue" vertical theme="capsule" range show-extreme-value />
+            </view>
+            <view class="page-slider__vertical-item page-slider__vertical-item--last">
+              <wd-slider v-model="verticalCapsuleMarksValue" vertical theme="capsule" :marks="SLIDER_MARKS" :step="25" />
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <!-- 旧版无此分组：uni-app x 额外能力与平台专项验证，统一置底。 -->
+      <demo-group title="uni-app x 扩展与验证">
+        <text class="page-slider__extra-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item overflow-visible title="对象刻度标记">
+          <wd-slider v-model="objectMarksValue" :marks="SLIDER_OBJECT_MARKS" :step="10" />
+          <text class="page-slider__note">用途：核验对象形式 marks（value→label）；平台：App、H5、微信小程序。</text>
+          <text class="page-slider__note">操作：点击轨道或拖动滑块。</text>
+          <text class="page-slider__note">预期：刻度文案取对象 label（0%…100%），位置按 value 百分比分布，取值对齐 step=10。</text>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="小数步长">
+          <wd-slider v-model="decimalValue" :min="0" :max="1" :step="0.1" />
+          <text class="page-slider__note">用途：核验小数步长与四舍五入；平台：App、H5、微信小程序。</text>
+          <text class="page-slider__note">操作：拖动滑块，观察拖动中气泡的数值。</text>
+          <text class="page-slider__note">预期：气泡显示 0.1 的整数倍（如 0.3、0.7），不出现 0.30000000000000004 之类浮点尾差。</text>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="零尺寸与显式重测">
+          <view class="page-slider__probe" :style="`width:${probeWidth};`">
+            <wd-slider ref="probeRef" v-model="probeValue" :step="10" />
+          </view>
+          <text class="page-slider__note">{{ probeNote }}</text>
+          <view class="page-slider__actions">
+            <view class="page-slider__action">
+              <wd-button size="small" text="切换宽度" @click="toggleProbeWidth" />
+            </view>
+            <wd-button size="small" text="显式重测" @click="handleProbeInit" />
+          </view>
+          <text class="page-slider__note">用途：核验 0 宽度下的测量与显式重测；平台：App、H5、微信小程序。</text>
+          <text class="page-slider__note">操作：点「切换宽度」置 0 后点「显式重测」，再把宽度切回 100% 并重测。</text>
+          <text class="page-slider__note">预期：0 宽度时轨道尺寸为 0，点击/拖动只请求重测、不改值、不发 change。</text>
+          <text class="page-slider__note">预期：宽度变化本身不会自动重测，重测成功后才能正常拖动。</text>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="取消手势">
+          <wd-slider v-model="cancelValue" :step="10" />
+          <text class="page-slider__note">拖动中触发 touchcancel 会以一次 dragend/change 收尾；随后的重复 touchend 不再触发。</text>
+          <text class="page-slider__note">用途：核验真实 touchcancel 的收尾；平台：App 真机、H5（触摸模拟）。</text>
+          <text class="page-slider__note">操作：仅在收到取消事件时观察（由系统或手势中断触发，拖出边界不保证触发）。</text>
+          <text class="page-slider__note">预期：一次 dragend 与一次 change 收尾，随后重复 touchend 不再触发。</text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdSlider from '../../uni_modules/wot-ui-x/components/wd-slider/wd-slider.vue'
+import type { SliderInstance } from '../../uni_modules/wot-ui-x/components/wd-slider/types'
+import { SLIDER_MARKS, SLIDER_OBJECT_MARKS, createSliderDemo } from './demo-state'
+
+const {
+  basicValue,
+  rangeValue,
+  disabledValue,
+  extremeValue,
+  capsuleValue,
+  stepValue,
+  limitValue,
+  marksValue,
+  marksCapsuleValue,
+  verticalValue,
+  verticalExtremeValue,
+  verticalRangeValue,
+  verticalMarksValue,
+  verticalCapsuleValue,
+  verticalCapsuleRangeValue,
+  verticalCapsuleMarksValue,
+  objectMarksValue,
+  decimalValue,
+  probeValue,
+  probeWidth,
+  cancelValue,
+  toggleProbeWidth
+} = createSliderDemo()
+
+const probeRef = ref<SliderInstance | null>(null)
+const probeNote = ref<string>('初始为正常宽度；切成 0 宽度后组件保留旧尺寸，需要显式重测（initSlider）。')
+
+function handleProbeInit() {
+  probeRef.value?.initSlider()
+  probeNote.value =
+    probeWidth.value === '0%'
+      ? '已调用 initSlider()；0 宽度时不更新、不做除法，也不会伪造拖动。'
+      : '已调用 initSlider()；正常宽度下轨道尺寸已重新测量。'
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-slider {
+  flex: 1;
+  background-color: $filled-oppo;
+}
+
+.page-slider__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+/* 旧页面：height 250px、padding 20px、列间距 40px；x 不依赖 gap，改用子项右间距。 */
+.page-slider__vertical-demo {
+  display: flex;
+  overflow: visible;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+  height: 250px;
+  padding: $padding-super-loose;
+  box-sizing: border-box;
+}
+
+.page-slider__vertical-item {
+  display: flex;
+  overflow: visible;
+  flex-direction: row;
+  margin-right: 40px;
+}
+
+.page-slider__vertical-item--last {
+  margin-right: 0;
+}
+
+.page-slider__probe {
+  overflow: hidden;
+}
+
+.page-slider__note {
+  width: 100%;
+  padding-top: $padding-tight;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-slider__extra-note {
+  width: 100%;
+  padding: $padding-tight $padding-loose;
+  color: $text-secondary;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  white-space: normal;
+}
+
+.page-slider__actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  padding-top: $padding-main;
+}
+
+.page-slider__action {
+  margin-right: $spacing-loose;
+}
+</style>

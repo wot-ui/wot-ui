@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "mode": "production",
+  "schemaSHA256": "90e5c2f798b9b441e28c3314a9de40b2cdf1ef5a23131c895f2cbd91da554b07",
+  "iconSourceSHA256": "3e2bcc574a7da82ddb79283f7891e861105789c31b906f9bd3c884fba4fd9dd0",
+  "fontSHA256": "6f53c728860bfde061c5ccfb031ea6e901b7bacd8048d6880e1c1be9ca5d46ea",
+  "files": {
+    "components/wd-icon/icons.generated.ts": "914b93eff53e0588f8a9aa3c545d06870de388872899b606a1fca23cab42efb2",
+    "css-variables.md": "5014535feb396afc329d95c4ecdfbe60b0a12758c980545493d385e911f6f517",
+    "styles/generated/_theme-style.generated.scss": "a0d4f4bbaf93cc95ab2f0124e081325121d13c788fc06281f82356d43af03741",
+    "styles/generated/theme-resolver.generated.ts": "c2b87d6b6ffe41470e212fedd34f6b38b3dae5af8a9e12349ac50c5620fe5401",
+    "styles/generated/theme-style.generated.ts": "ac753019399e21cc3ef96005b7a4e2ee5700e0627def413044007b09d1494bdc",
+    "styles/generated/tokens.generated.ts": "386c401abeac8cb141d7465677e48665397b80d93f149f17c94237e8683dfe44",
+    "styles/generated/variable.scss": "ddf8bdaff438ca5d305f090003e3b31136b5d3147e535c543271fd71329d8f59"
+  }
+}

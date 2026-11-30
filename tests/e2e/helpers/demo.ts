@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test'
-import messages from '../../../src/locale/zh-CN.json'
+import messages from '../../../uni-app/src/locale/zh-CN.json'
 
 export function t(key: keyof typeof messages): string {
   return messages[key]

@@ -1,0 +1,136 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@use '../../styles/generated/variable.scss' as *;
+// 布局保留在样式表；普通视觉默认值来自生成的单层组件变量，
+// 未启用 CSS 的平台与落点由逻辑层在同名平坦 BEM 类上继续输出当前主题的具体值。
+@include b(img-cropper) {
+  position: fixed;
+  left: 0;
+  top: 0;
+  // 宽高由 rootStyle 提供窗口像素值，避免原生不支持的 viewport 单位。
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  @include e(wrapper) {
+    // 触摸舞台：图片与裁剪框都在这层，事件统一由这一层接收。
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    @include theme-use('wrapper-bg');
+  }
+  @include e(img) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: center center;
+  }
+  @include e(cut) {
+    // 裁剪框层：全屏列布局，上/中/下三段遮罩夹出裁剪框。
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  @include e(overlay) {
+    width: 100%;
+    @include theme-use('overlay-bg');
+    // 拖动图片时的透明遮罩；运行时按 moving 状态挂载该修饰类。
+    @include m(highlight) {
+      @include theme-use('overlay-bg-highlight');
+    }
+  }
+  @include e(cut-middle) {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+  }
+  @include e(cut-body) {
+    position: relative;
+  }
+  @include e(cut-border) {
+    // 裁剪框外边框（旧版用 ::before 的 0.5px 细线，原生端不支持伪元素，改用真实 view）。
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+  }
+  @include e(grid-line) {
+    // 网格线：旧版每个方向两条（1/3、2/3），原生端用四个 1px view 表达。
+    position: absolute;
+    // 偏移量随裁剪框尺寸计算，颜色落在这里。
+    @include theme-use('gridline-color');
+    @include m(vertical) {
+      top: 0;
+      width: 1px;
+      height: 100%;
+    }
+    @include m(horizontal) {
+      left: 0;
+      width: 100%;
+      height: 1px;
+    }
+  }
+  @include e(corner) {
+    position: absolute;
+    box-sizing: border-box;
+    // 角标两条边的长度；描边宽度与颜色按角位置内联组合成 border 简写。
+    @include theme-use('corner-width');
+    @include theme-use('corner-height');
+  }
+  @include e(footer) {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  @include e(rotate) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(cancel) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: $n-44;
+    padding: 0 $padding-super-loose;
+    box-sizing: border-box;
+  }
+  @include e(cancel-text) {
+    text-align: center;
+    @include theme-use('cancel-color');
+    @include theme-use('cancel-font-size');
+  }
+  @include e(footer-btn) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+    @include theme-use('footer-btn-margin');
+  }
+  @include e(canvas) {
+    // 离屏导出画布：App 位图随布局尺寸生成，因此 CSS 尺寸按 期望像素 / DPR 设置。
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}

@@ -1,0 +1,107 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:select-picker</text>
+    <view class="fixture__controls">
+      <button id="show" class="fixture__control" @click="open = true">打开多选</button>
+      <button id="change" class="fixture__control" @click="changed = !changed">切换状态</button>
+      <button id="multiple" class="fixture__control" @click="multiple = true">多选上限</button>
+      <button id="radio" class="fixture__control" @click="prepareRadio">单选零值</button>
+      <button id="guard" class="fixture__control" @click="prepareGuard('reject')">首次拒绝</button>
+      <button id="deferred" class="fixture__control" @click="prepareGuard('deferred')">延迟确认</button>
+      <button id="release" class="fixture__control" @click="releaseConfirm">允许旧确认</button>
+    </view>
+    <wd-select-picker
+      v-model="value"
+      v-model:visible="open"
+      :columns="columns"
+      :type="radio ? 'radio' : 'checkbox'"
+      :max="multiple ? 2 : 0"
+      :before-confirm="guardMode ? beforeConfirm : undefined"
+      @confirm="onConfirm"
+    />
+    <text id="result">value:{{ String(value) }};confirmed:{{ confirmed }}</text>
+    <text id="payload">{{ payload }}</text>
+    <text id="visible">visible:{{ open }}</text>
+    <text id="attempts">attempts:{{ attempts }};released:{{ released }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdSelectPicker from '../../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+import type { SelectPickerValue, SelectPickerConfirmPayload } from '../../../uni_modules/wot-ui-x/components/wd-select-picker/types'
+const open = ref(false)
+const value = ref<SelectPickerValue>([])
+const confirmed = ref(0)
+const multiple = ref(false)
+const radio = ref(false)
+const payload = ref('')
+const guardMode = ref('')
+const attempts = ref(0)
+const released = ref(0)
+let pendingConfirm: ((allowed: boolean) => void) | undefined
+const columns = computed(() => {
+  if (radio.value)
+    return [
+      { value: 0, label: '零值' },
+      { value: false, label: '否值' }
+    ]
+  if (multiple.value)
+    return [
+      { value: 'a', label: '项目甲' },
+      { value: 'b', label: '项目乙' },
+      { value: 'c', label: '项目丙' }
+    ]
+  return [{ value: 'a', label: '项目甲', disabled: !changed.value }]
+})
+function prepareRadio() {
+  radio.value = true
+  value.value = 0
+}
+function onConfirm(event: SelectPickerConfirmPayload) {
+  confirmed.value++
+  const selected = Array.isArray(event.selectedItems) ? event.selectedItems : [event.selectedItems]
+  payload.value = `${JSON.stringify(event.value)};${selected.map((item) => item.label).join(',')}`
+}
+function prepareGuard(mode: string) {
+  multiple.value = true
+  guardMode.value = mode
+}
+function beforeConfirm(): Promise<boolean> {
+  attempts.value++
+  if (guardMode.value === 'deferred' && attempts.value === 1)
+    return new Promise((resolve) => {
+      pendingConfirm = resolve
+    })
+  const allowed = guardMode.value !== 'reject' || attempts.value > 1
+  return new Promise((resolve) => setTimeout(() => resolve(allowed), 100))
+}
+function releaseConfirm() {
+  pendingConfirm?.(true)
+  released.value++
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.fixture__control {
+  width: 100px;
+  height: 28px;
+  font-size: 12px;
+  line-height: 28px;
+  margin: 2px;
+  padding: 0;
+}
+</style>

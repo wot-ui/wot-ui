@@ -1,0 +1,43 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@font-face {
+  font-family: 'wd-icons-x';
+  /* #ifdef APP || WEB || H5 */
+  src: url('../../static/wd-icons.ttf') format('truetype');
+  /* #endif */
+  /* #ifndef APP || WEB || H5 */
+  src: url('https://at.alicdn.com/t/c/font_5024693_esasb18zrbp.ttf?t=1773909649753') format('truetype');
+  /* #endif */
+}
+// 默认尺寸来自生成的单层组件变量；显式 size 仍由 props 内联覆盖。
+@include b(icon) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  @include m(size) {
+    @include theme-use('size-width');
+    @include theme-use('size-height');
+  }
+  @include e(glyph) {
+    font-family: 'wd-icons-x';
+    text-align: center;
+    @include m(size) {
+      @include theme-use('glyph-font-size');
+      @include theme-use('glyph-line-height');
+      /* #ifdef APP */
+      // 原生 text 会按行高裁剪字形，使用字体自身度量，避免大尺寸图标顶部缺失。
+      line-height: normal;
+      /* #endif */
+    }
+  }
+  @include e(image) {
+    flex-shrink: 0;
+    @include m(size) {
+      @include theme-use('image-width');
+      @include theme-use('image-height');
+    }
+  }
+}

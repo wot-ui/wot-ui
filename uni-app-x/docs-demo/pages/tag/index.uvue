@@ -1,0 +1,228 @@
+<template>
+  <scroll-view direction="vertical" class="page-tag">
+    <view class="page-tag__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-tag custom-class="page-tag__space">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="danger">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="warning">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="success">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="volcano">火山</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="lightblue">亮蓝</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="cyan">青色</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="pink">粉色</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="purple">紫色</wd-tag>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="标签尺寸">
+          <wd-tag custom-class="page-tag__space" type="primary" size="small">小标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" size="medium">中标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary">默认标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" size="large">较大标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" size="extra-large">特大标签</wd-tag>
+        </demo-group-item>
+        <demo-group-item title="浅色标签">
+          <wd-tag custom-class="page-tag__space" variant="light">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" variant="light">常用标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="danger" variant="light">危险标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="warning" variant="light">警告标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="success" variant="light">成功标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="volcano" variant="light">火山</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="lightblue" variant="light">亮蓝</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="cyan" variant="light">青色</wd-tag>
+        </demo-group-item>
+        <demo-group-item title="镂空变体">
+          <wd-tag custom-class="page-tag__space" variant="plain">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" variant="plain" type="primary">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" variant="plain" type="danger">危险标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" variant="plain" type="warning">警告标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" variant="plain" type="success">成功标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" variant="plain" type="pink">粉色</wd-tag>
+          <wd-tag custom-class="page-tag__space" variant="plain" type="purple">紫色</wd-tag>
+        </demo-group-item>
+        <demo-group-item title="虚线标签">
+          <wd-tag custom-class="page-tag__space" variant="dashed">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" variant="dashed">常用标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="danger" variant="dashed">危险标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="warning" variant="dashed">警告标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="success" variant="dashed">成功标签</wd-tag>
+        </demo-group-item>
+        <demo-group-item title="纯文本标签">
+          <wd-tag custom-class="page-tag__space" variant="text">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" variant="text">常用标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="danger" variant="text">危险标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="warning" variant="text">警告标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="success" variant="text">成功标签</wd-tag>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="标记标签">
+          <wd-tag custom-class="page-tag__space" mark>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" mark>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="danger" mark>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="warning" mark>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="success" mark>标签</wd-tag>
+        </demo-group-item>
+        <demo-group-item title="幽灵标记标签">
+          <wd-tag custom-class="page-tag__space" mark variant="plain">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" mark variant="plain">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="danger" mark variant="plain">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="warning" mark variant="plain">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="success" mark variant="plain">标签</wd-tag>
+        </demo-group-item>
+        <demo-group-item title="圆角标签">
+          <wd-tag custom-class="page-tag__space" round>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" round>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="danger" round>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="warning" round>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="success" round>标签</wd-tag>
+        </demo-group-item>
+        <demo-group-item title="设置图标">
+          <wd-tag custom-class="page-tag__space" icon="clock-circle" type="primary" mark>标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" type="primary" mark>
+            插槽
+            <template #icon>
+              <wd-icon name="thunderbolt" :size="12" color="#FFFFFF" />
+            </template>
+          </wd-tag>
+        </demo-group-item>
+        <demo-group-item title="自定义颜色">
+          <wd-tag custom-class="page-tag__space" color="#1C64FD" bg-color="#F5F8FF">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" color="#F57F00" bg-color="#F57F00" variant="plain">标签</wd-tag>
+          <wd-tag custom-class="page-tag__space" color="#8059F3" bg-color="#22B8CF" variant="dashed">标签</wd-tag>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="可关闭">
+          <wd-tag
+            v-for="(tag, index) in closableStrongTags"
+            :key="'dark-' + index"
+            custom-class="page-tag__space"
+            :type="tag.type"
+            closable
+            @close="handleCloseStrongTag(index)"
+          >
+            {{ tag.value }}
+          </wd-tag>
+        </demo-group-item>
+        <demo-group-item title="新增标签">
+          <wd-tag
+            v-for="(tag, index) in dynamicTags"
+            :key="'dynamic-' + index"
+            type="primary"
+            custom-class="page-tag__space"
+            closable
+            @close="handleCloseDynamicTag(index)"
+          >
+            {{ tag }}
+          </wd-tag>
+          <wd-tag type="primary" custom-class="page-tag__space" dynamic @confirm="handleConfirm" />
+          <wd-tag type="primary" custom-class="page-tag__space" dynamic @confirm="handleConfirm">
+            <template #add>
+              <wd-icon name="pushpin" :size="12" color="#FFFFFF" />
+              <text class="page-tag__add-text">自定义</text>
+            </template>
+          </wd-tag>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <text class="page-tag__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="关闭 / 添加 / 确认">
+          <wd-tag type="primary" custom-class="page-tag__space" closable @close="closeCount++">可关闭标签</wd-tag>
+          <wd-tag type="primary" custom-class="page-tag__space" dynamic @confirm="handleConfirmProbe" />
+          <text class="page-tag__note">close={{ closeCount }}；confirm={{ confirmCount }}；最近一次={{ lastConfirm }}</text>
+          <text class="page-tag__note">
+            用途：统计 close 与 confirm
+            的事件次数与载荷。本探针只累计事件，不删除控件。适用平台：App、Web、微信小程序。操作：重复点击“可关闭标签”的关闭按钮，再点击右侧 dynamic
+            标签输入内容并回车。预期：每次关闭都让 close 计数加一，标签本身保留（组件 handleClose 只 emit，删除由使用方处理，见页面“特殊样式 /
+            可关闭”示例）；回车确认后 confirm 计数加一、最近一次显示输入值，空输入显示“（空值）”。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="动态输入焦点">
+          <text class="page-tag__note">
+            用途：说明动态标签在原生输入态下的焦点与失焦差异。本项只有说明，可操作控件是上方“特殊样式 / 新增标签”里的 dynamic
+            标签。适用平台：App、Web、微信小程序（软键盘仅移动端）。操作：在上方“新增标签”示例点击 dynamic
+            标签进入输入态并输入中文后回车；再次进入输入态后点击页面空白处。预期：回车走 confirm
+            分支，页面把输入值追加为新标签；失焦只退出输入态（handleBlur 不提交、不新增），两种结束方式结果不同。
+          </text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { TagType } from '../../uni_modules/wot-ui-x/components/wd-tag/types'
+
+const closableStrongTags = ref<Array<{ type: TagType; value: string }>>([
+  { type: 'default', value: '标签' },
+  { type: 'primary', value: '常用' },
+  { type: 'danger', value: '危险' },
+  { type: 'warning', value: '警告' },
+  { type: 'success', value: '成功' }
+])
+const dynamicTags = ref<string[]>(['标签一', '标签二'])
+const closeCount = ref(0)
+const confirmCount = ref(0)
+const lastConfirm = ref('')
+
+function handleCloseStrongTag(order: number) {
+  closeCount.value++
+  closableStrongTags.value = closableStrongTags.value.filter((_, index) => index !== order)
+}
+function handleCloseDynamicTag(order: number) {
+  closeCount.value++
+  dynamicTags.value = dynamicTags.value.filter((_, index) => index !== order)
+}
+function handleConfirm(payload: { value: string }) {
+  if (!payload.value) return
+  dynamicTags.value = [...dynamicTags.value, payload.value]
+}
+function handleConfirmProbe(payload: { value: string }) {
+  confirmCount.value++
+  lastConfirm.value = payload.value === '' ? '（空值）' : payload.value
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-tag {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-tag__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-tag__space {
+  margin: 0px $spacing-main $spacing-main;
+}
+.page-tag__add-text {
+  margin-left: $spacing-super-tight;
+  font-size: $tag-default-font-size;
+  line-height: $tag-default-line-height;
+  color: $tag-color;
+}
+.page-tag__note {
+  width: 100%;
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-secondary;
+  white-space: normal;
+}
+.page-tag__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+  white-space: normal;
+}
+</style>

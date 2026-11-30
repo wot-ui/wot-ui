@@ -1,0 +1,57 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(toast-root) {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+@include b(toast) {
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include m(border-radius) {
+    @include theme-use('border-radius');
+  }
+  @include m(color) {
+    @include theme-use('color');
+  }
+  @include m(font-size) {
+    @include theme-use('font-size');
+  }
+  @include m(max-width) {
+    @include theme-use('max-width');
+  }
+  @include m(padding) {
+    @include theme-use('padding');
+  }
+  @include m(loading-padding) {
+    @include theme-use('loading-padding');
+  }
+  @include e(icon) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @include m(margin-bottom) {
+      @include theme-use('icon-margin-bottom');
+    }
+  }
+  @include e(msg) {
+    flex-shrink: 1;
+    @include m(color) {
+      @include theme-use('msg-color');
+    }
+    @include m(font-size) {
+      @include theme-use('msg-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('line-height');
+    }
+    @include m(margin-left) {
+      @include theme-use('msg-margin-left');
+    }
+  }
+}

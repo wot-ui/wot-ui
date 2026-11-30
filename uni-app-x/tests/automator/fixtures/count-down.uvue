@@ -1,0 +1,41 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:count-down</text>
+    <wd-count-down
+      ref="counter"
+      :time="kinetic ? 5000 : changed ? 90000 : 65000"
+      :auto-start="false"
+      format="mm:ss"
+      @change="onChange"
+      @finish="finishes++"
+    />
+    <text id="remaining">{{ remaining }}</text>
+    <text id="finishes">finishes:{{ finishes }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="kinetic" @click="kinetic = true">五秒计时</button>
+    <button id="start" @click="counter?.start()">开始或恢复</button>
+    <button id="pause" @click="counter?.pause()">暂停</button>
+    <button id="reset" @click="counter?.reset()">重置</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCountDown from '../../../uni_modules/wot-ui-x/components/wd-count-down/wd-count-down.vue'
+import type { CountDownExpose } from '../../../uni_modules/wot-ui-x/components/wd-count-down/types'
+import type { CountdownCurrent } from '../../../uni_modules/wot-ui-x/components/wd-count-down/countdown-timer'
+const changed = ref(false)
+const kinetic = ref(false)
+const counter = ref<CountDownExpose | null>(null)
+const remaining = ref(0)
+const finishes = ref(0)
+function onChange(current: CountdownCurrent) {
+  remaining.value = current.total
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

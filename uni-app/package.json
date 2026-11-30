@@ -1,0 +1,105 @@
+{
+  "name": "@wot-ui/uni-app-demo",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "dev:app": "node scripts/uni.cjs -p app",
+    "dev:app-android": "node scripts/uni.cjs -p app-android",
+    "dev:app-ios": "node scripts/uni.cjs -p app-ios",
+    "dev:custom": "node scripts/uni.cjs -p",
+    "dev:h5": "node scripts/uni.cjs",
+    "dev:h5:ssr": "node scripts/uni.cjs --ssr",
+    "dev:mp-alipay": "node scripts/uni.cjs -p mp-alipay",
+    "dev:mp-baidu": "node scripts/uni.cjs -p mp-baidu",
+    "dev:mp-kuaishou": "node scripts/uni.cjs -p mp-kuaishou",
+    "dev:mp-lark": "node scripts/uni.cjs -p mp-lark",
+    "dev:mp-qq": "node scripts/uni.cjs -p mp-qq",
+    "dev:mp-toutiao": "node scripts/uni.cjs -p mp-toutiao",
+    "dev:mp-weixin": "node scripts/uni.cjs -p mp-weixin",
+    "dev:quickapp-webview": "node scripts/uni.cjs -p quickapp-webview",
+    "dev:quickapp-webview-huawei": "node scripts/uni.cjs -p quickapp-webview-huawei",
+    "dev:quickapp-webview-union": "node scripts/uni.cjs -p quickapp-webview-union",
+    "build:app": "node scripts/uni.cjs build -p app",
+    "build:app-android": "node scripts/uni.cjs build -p app-android",
+    "build:app-ios": "node scripts/uni.cjs build -p app-ios",
+    "build:custom": "node scripts/uni.cjs build -p",
+    "dev:mp-dingtalk": "node scripts/uni.cjs -p mp-dingtalk",
+    "build:h5": "node scripts/uni.cjs build",
+    "build:h5:ssr": "node scripts/uni.cjs build --ssr",
+    "build:mp-alipay": "node scripts/uni.cjs build -p mp-alipay",
+    "build:mp-baidu": "node scripts/uni.cjs build -p mp-baidu",
+    "build:mp-kuaishou": "node scripts/uni.cjs build -p mp-kuaishou",
+    "build:mp-lark": "node scripts/uni.cjs build -p mp-lark",
+    "build:mp-qq": "node scripts/uni.cjs build -p mp-qq",
+    "build:mp-toutiao": "node scripts/uni.cjs build -p mp-toutiao",
+    "build:mp-weixin": "node scripts/uni.cjs build -p mp-weixin",
+    "build:quickapp-webview": "node scripts/uni.cjs build -p quickapp-webview",
+    "build:quickapp-webview-huawei": "node scripts/uni.cjs build -p quickapp-webview-huawei",
+    "build:quickapp-webview-union": "node scripts/uni.cjs build -p quickapp-webview-union",
+    "build:web-types": "cd .. && esno ./scripts/build-web-types.ts",
+    "build:lib": "cd .. && esno ./scripts/build-lib.ts",
+    "build:theme-vars": "cd .. && esno ./scripts/buildThemeVars.ts",
+    "test": "cd .. && vitest",
+    "test:h5": "cd .. && cross-env UNI_PLATFORM=h5 vitest",
+    "test:mp-weixin": "cd .. && cross-env UNI_PLATFORM=mp-weixin vitest",
+    "test:all": "pnpm run test:h5 && pnpm run test:mp-weixin",
+    "coverage": "cd .. && vitest run --coverage",
+    "coverage:h5": "cd .. && cross-env UNI_PLATFORM=h5 vitest run --coverage",
+    "test:component": "cd .. && esno ./scripts/test-component.ts",
+    "test:workflow": "cd .. && esno ./scripts/test-workflow.ts",
+    "test:e2e:h5": "cd .. && playwright test --project=chromium-mobile",
+    "test:e2e:h5:ui": "cd .. && playwright test --project=chromium-mobile --ui",
+    "test:e2e:h5:headed": "cd .. && playwright test --project=chromium-mobile --headed",
+    "test:e2e:h5:preview": "cd .. && pnpm build:h5 && cross-env E2E_SERVER=preview playwright test --project=chromium-mobile",
+    "test:e2e:h5:all": "cd .. && playwright test",
+    "test:e2e:h5:visual": "cd .. && cross-env E2E_VISUAL=1 playwright test visual --project=chromium-mobile --project=webkit-mobile --project=chromium-desktop",
+    "test:e2e:h5:report": "cd .. && playwright show-report playwright-report",
+    "type-check:e2e": "cd .. && tsc -p tests/e2e/tsconfig.json",
+    "lint:e2e": "cd .. && eslint playwright.config.ts tests/e2e --ext .ts,.mjs",
+    "build:mp-dingtalk": "node scripts/uni.cjs build -p mp-dingtalk"
+  },
+  "uni-app": {
+    "scripts": {
+      "mp-dingtalk": {
+        "title": "钉钉小程序",
+        "env": {
+          "UNI_PLATFORM": "mp-alipay"
+        },
+        "define": {
+          "MP-DINGTALK": true
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "@dcloudio/uni-app": "3.0.0-4080720251210001",
+    "@dcloudio/uni-app-harmony": "3.0.0-4080720251210001",
+    "@dcloudio/uni-app-plus": "3.0.0-4080720251210001",
+    "@dcloudio/uni-components": "3.0.0-4080720251210001",
+    "@dcloudio/uni-h5": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-alipay": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-baidu": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-harmony": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-jd": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-kuaishou": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-lark": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-qq": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-toutiao": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-weixin": "3.0.0-4080720251210001",
+    "@dcloudio/uni-mp-xhs": "3.0.0-4080720251210001",
+    "@dcloudio/uni-quickapp-webview": "3.0.0-4080720251210001",
+    "dayjs": "^1.11.19",
+    "vue": "^3.4.38",
+    "vue-i18n": "9.1.9"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "^3.4.12",
+    "@dcloudio/uni-automator": "3.0.0-4080720251210001",
+    "@dcloudio/uni-stacktracey": "3.0.0-4080720251210001",
+    "@dcloudio/vite-plugin-uni": "3.0.0-4080720251210001"
+  },
+  "browserslist": [
+    "Android >= 4.4",
+    "ios >= 9"
+  ]
+}

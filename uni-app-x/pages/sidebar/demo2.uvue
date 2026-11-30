@@ -1,0 +1,82 @@
+<template>
+  <view class="page-sidebar-demo2">
+    <wd-sidebar v-model="active" @change="handleChange">
+      <wd-sidebar-item
+        v-for="(item, index) in categories"
+        :key="index"
+        :value="index"
+        :label="item.label"
+        :icon="item.icon"
+        :disabled="item.disabled"
+      />
+    </wd-sidebar>
+    <view class="page-sidebar-demo2__content" :style="contentStyle">
+      <scroll-view
+        v-for="(item, index) in categories"
+        :key="index"
+        direction="vertical"
+        class="page-sidebar-demo2__category"
+        scroll-with-animation
+        :show-scrollbar="false"
+        :scroll-top="scrollTop"
+      >
+        <wd-cell-group :title="item.title" border>
+          <wd-cell v-for="(cell, cellIndex) in item.items" :key="cellIndex" :title="cell.title" :label="cell.label">
+            <wd-icon name="code" size="24px" />
+          </wd-cell>
+        </wd-cell-group>
+      </scroll-view>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed } from 'vue'
+import WdSidebar from '../../uni_modules/wot-ui-x/components/wd-sidebar/wd-sidebar.vue'
+import WdSidebarItem from '../../uni_modules/wot-ui-x/components/wd-sidebar-item/wd-sidebar-item.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import { createSidebarDemoCategories, SIDEBAR_DEMO_PAGE_ICON } from './demo-data'
+import { createSidebarPageSwitch } from './demo-state'
+
+interface SidebarChangePayload {
+  value: number | string
+  label: string
+}
+
+const categories = createSidebarDemoCategories({ icons: SIDEBAR_DEMO_PAGE_ICON, disableLast: true })
+const { active, scrollTop, select } = createSidebarPageSwitch(1)
+
+/** 整页内容按选中项上移；百分比与旧版一致，切换时长由页面 transition 控制。 */
+const contentStyle = computed(() => `transform:translateY(-${active.value * 100}%);transition:transform 300ms ease;`)
+
+function handleChange(payload: SidebarChangePayload) {
+  void select(Number(payload.value))
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-sidebar-demo2 {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.page-sidebar-demo2__content {
+  flex: 1;
+  height: 100%;
+  // 后续面板位于容器边界外，由页面根裁剪；需覆盖 uni-view 默认 hidden。
+  overflow: visible;
+  background-color: $filled-oppo;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-sidebar-demo2__category {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: 100%;
+}
+</style>

@@ -13,7 +13,7 @@ hero:
     alt: Wot UI
   actions:
     - theme: brand
-      text: 起步 🚀
+      text: 开始使用
       link: /guide/introduction
     - theme: alt
       text: 常见问题

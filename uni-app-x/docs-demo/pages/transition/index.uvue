@@ -1,0 +1,192 @@
+<template>
+  <view class="page-transition">
+    <!-- 旧页用 position:fixed 居中承载动画块；原生改为固定高度的舞台，滚动示例时动画块始终可见。 -->
+    <view class="page-transition__stage">
+      <wd-transition
+        v-if="attached"
+        :show="show"
+        :name="name"
+        :duration="slow ? 2000 : { enter: 300, leave: 500 }"
+        lazy-render
+        custom-style="width:100px;height:100px;background-color:#4D80F0;border-radius:8px;align-items:center;justify-content:center;"
+        @before-enter="lastEvent = 'before-enter'"
+        @enter="lastEvent = 'enter'"
+        @after-enter="handleEntered"
+        @before-leave="lastEvent = 'before-leave'"
+        @leave="lastEvent = 'leave'"
+        @after-leave="handleLeft"
+        @click="clicks++"
+      >
+        <text class="page-transition__block-text">{{ name }}</text>
+      </wd-transition>
+    </view>
+
+    <scroll-view direction="vertical" style="flex: 1">
+      <demo-group title="组件类型">
+        <demo-group-item v-for="group in typeItems" :key="group.title" :title="group.title">
+          <view class="page-transition__actions">
+            <wd-button
+              custom-style="margin-right:8px;margin-bottom:8px;"
+              v-for="item in group.items"
+              :key="item"
+              :text="item"
+              size="small"
+              @click="run(item)"
+            />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="未迁移能力提示">
+        <demo-group-item title="自定义动画">
+          <text class="page-transition__ext-desc">旧版自定义动画依赖自定义阶段类与组合动画名称，x Transition 尚未支持，本页暂不提供对应操作。</text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-transition__ext-note">
+          <text class="page-transition__ext-note-text">{{ EXT_GROUP_NOTE }}</text>
+        </view>
+        <demo-group-item title="显隐与快速反向">
+          <text class="page-transition__ext-desc">{{ EXT_DESC_TOGGLE }}</text>
+          <view class="page-transition__actions">
+            <wd-button custom-style="margin-right:8px;margin-bottom:8px;" size="small" text="切换显隐" @click="toggle" />
+            <wd-button custom-style="margin-bottom:8px;" size="small" text="快速反向" @click="reverse" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="时长与卸载重建">
+          <text class="page-transition__ext-desc">{{ EXT_DESC_ATTACH }}</text>
+          <view class="page-transition__actions">
+            <wd-button custom-style="margin-right:8px;margin-bottom:8px;" size="small" :text="slow ? '恢复常速' : '切换慢速'" @click="slow = !slow" />
+            <wd-button custom-style="margin-bottom:8px;" size="small" :text="attached ? '卸载' : '重建'" @click="toggleAttached" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="渲染与离场状态">
+          <text class="page-transition__status">{{ name }} · {{ show ? '显示' : '隐藏' }} · enter {{ entered }} / leave {{ left }}</text>
+          <text class="page-transition__status">{{ lastEvent }} · 点击 {{ clicks }} · {{ slow ? '2000ms' : '300/500ms' }}</text>
+          <text class="page-transition__ext-desc">{{ EXT_DESC_STATE }}</text>
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import type { TransitionName } from '../../uni_modules/wot-ui-x'
+/** 扩展与验证分组的固定说明，与其他批次保持同一口径。 */
+const EXT_GROUP_NOTE = '以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。'
+const EXT_DESC_TOGGLE =
+  '用途：验证受控显隐与进行中动画的反向处理；适用平台：App、Web、微信小程序；操作：点击“切换显隐”，再在动画未结束时点击“快速反向”；预期：显示或隐藏按点击切换，反向时取消上一段完成事件，只结算最终终态。'
+const EXT_DESC_ATTACH =
+  '用途：验证时长配置和实例卸载后的重建；适用平台：App、Web、微信小程序；操作：点击“切换慢速”后再播放动画，点击“卸载/重建”切换实例；预期：慢速为单值 2000ms，卸载后舞台上不再有动画块，重建后首次播放正常。'
+const EXT_DESC_STATE = '离场后 display:none，保留插槽实例；快速反向取消旧完成事件，点击动画块可计数；页面隐藏时卸载动画块，恢复后重建。'
+const name = ref<TransitionName>('fade')
+const show = ref(false)
+const attached = ref(true)
+const slow = ref(false)
+const entered = ref(0)
+const left = ref(0)
+const clicks = ref(0)
+const lastEvent = ref('等待操作')
+let timer: ReturnType<typeof setTimeout> | undefined
+const typeItems: { title: string; items: TransitionName[] }[] = [
+  { title: 'fade 动画', items: ['fade', 'fade-up', 'fade-down', 'fade-left', 'fade-right'] },
+  { title: 'slide 动画', items: ['slide-up', 'slide-down', 'slide-left', 'slide-right'] },
+  { title: 'zoom 动画', items: ['zoom-in', 'zoom-out'] }
+]
+function clearTimer() {
+  if (timer !== undefined) clearTimeout(timer)
+  timer = undefined
+}
+/** 旧页每个动画按钮从点击起 500ms 收起；这里保留同样的自动收起。 */
+function run(value: TransitionName) {
+  clearTimer()
+  attached.value = true
+  name.value = value
+  show.value = true
+  timer = setTimeout(() => {
+    timer = undefined
+    show.value = false
+  }, 500)
+}
+function toggle() {
+  clearTimer()
+  show.value = !show.value
+}
+function reverse() {
+  clearTimer()
+  show.value = !show.value
+  timer = setTimeout(() => {
+    timer = undefined
+    show.value = !show.value
+  }, 100)
+}
+function toggleAttached() {
+  clearTimer()
+  attached.value = !attached.value
+}
+function handleEntered() {
+  entered.value++
+  lastEvent.value = 'after-enter'
+}
+function handleLeft() {
+  left.value++
+  lastEvent.value = 'after-leave'
+}
+onHide(() => {
+  clearTimer()
+  attached.value = false
+})
+onShow(() => {
+  attached.value = true
+})
+onUnload(clearTimer)
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-transition {
+  flex: 1;
+}
+.page-transition__status {
+  color: $text-secondary;
+  font-size: $n-14;
+  padding: 4px 12px;
+}
+.page-transition__stage {
+  height: 150px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: $filled-bottom;
+}
+.page-transition__block-text {
+  color: $text-white;
+  font-size: $n-14;
+}
+.page-transition__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.page-transition__ext-note {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-loose;
+}
+.page-transition__ext-note-text {
+  width: 100%;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+.page-transition__ext-desc {
+  width: 100%;
+  padding: $padding-zero $n-12;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-auxiliary;
+}
+</style>

@@ -71,7 +71,7 @@
   ],
   "common-intellisense.ui": [],
   "i18n-ally.localesPaths": [
-    "src/locale"
+    "uni-app/src/locale"
   ],
   "i18n-ally.extract.ignored": [
     "不如摸鱼去",
@@ -173,7 +173,7 @@
     "Español"
   ],
   "i18n-ally.extract.ignoredByFiles": {
-    "src/subPages/watermark/Index.vue": [
+    "uni-app/src/subPages/watermark/Index.vue": [
       "简体中文"
     ]
   }

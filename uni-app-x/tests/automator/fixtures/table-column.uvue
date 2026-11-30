@@ -1,0 +1,22 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:table-column</text>
+    <wd-table :data="changed ? [{ name: '李四' }] : [{ name: '张三' }, { name: '王五' }]">
+      <wd-table-column prop="name" :label="changed ? '新姓名' : '姓名'" :width="160" />
+    </wd-table>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTable from '../../../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../../../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+const changed = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

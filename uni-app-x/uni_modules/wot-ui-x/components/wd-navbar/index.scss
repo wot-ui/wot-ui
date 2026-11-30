@@ -1,0 +1,33 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 原生布局与结构，以及标题/描述文字与固定态层级的单层组件变量消费；
+// 图标入参、左边距四侧内联、禁用透明度、旧背景入口与测量高度仍输出具体值。
+@include b(navbar-root) {
+  width: 100%;
+}
+@include b(navbar) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(content) {
+    flex: 1;
+  }
+  @include e(title) {
+    flex-shrink: 0;
+  }
+  @include e(title-text) {
+    flex-shrink: 0;
+    @include theme-use('title-color');
+    @include theme-use('title-font-size');
+    @include theme-use('title-font-weight');
+  }
+  @include e(text) {
+    flex-shrink: 0;
+    @include theme-use('desc-color');
+    @include theme-use('desc-font-size');
+  }
+  @include m(fixed) {
+    @include theme-use('bar-z-index');
+  }
+}

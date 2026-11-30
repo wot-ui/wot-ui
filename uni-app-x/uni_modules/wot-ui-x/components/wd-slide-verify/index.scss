@@ -1,0 +1,156 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明布局与原生节点复位；尺寸、颜色、圆角、阴影与过渡的普通视觉属性由下面的
+// 令牌修饰类提供，未验收平台仍由逻辑层输出同值内联回退。
+@include b(slide-verify) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+  @include m(bg) {
+    @include theme-use('root-background');
+  }
+  /* #ifdef WEB */
+  user-select: none;
+  /* #endif */
+}
+/* #ifdef WEB */
+.wd-slide-verify.is-disabled {
+  cursor: not-allowed;
+}
+/* #endif */
+@include b(slide-verify) {
+  @include e(text) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  @include e(text-inner) {
+    flex-shrink: 0;
+  }
+  @include e(track) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+  }
+  @include e(track-text) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  @include e(track-text-inner) {
+    flex-shrink: 0;
+    /* #ifdef WEB */
+    word-break: keep-all;
+    /* #endif */
+  }
+  @include e(button) {
+    position: absolute;
+    right: 0;
+    top: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+}
+/* #ifdef WEB */
+@include b(slide-verify) {
+  @include e(button) {
+    cursor: grab;
+    user-select: none;
+  }
+}
+/* #endif */
+@include b(slide-verify) {
+  @include e(button-icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+}
+// 令牌修饰类：每个 `--` 修饰类都与其基础 BEM 类落在同一节点，选择器全部平坦且归属于 .wd-slide-verify。
+@include b(slide-verify) {
+  @include m(radius) {
+    @include theme-use('radius');
+  }
+  @include m(disabled) {
+    @include theme-use('disabled-opacity');
+  }
+  @include e(text-inner) {
+    @include m(color) {
+      @include theme-use('text-color');
+    }
+    @include m(font-size) {
+      @include theme-use('text-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('text-line-height');
+    }
+  }
+  @include e(track) {
+    @include m(bg) {
+      @include theme-use('track-bg');
+    }
+    @include m(radius) {
+      @include theme-use('track-radius');
+    }
+  }
+  @include e(track-text-inner) {
+    @include m(color) {
+      @include theme-use('success-text-color');
+    }
+  }
+  @include e(button) {
+    @include m(bg) {
+      @include theme-use('button-bg');
+    }
+    @include m(border-color) {
+      @include theme-use('button-border-color');
+    }
+    @include m(shadow) {
+      @include theme-use('button-shadow');
+    }
+    @include m(size) {
+      @include theme-use('button-width');
+      @include theme-use('button-height');
+    }
+    @include m(radius) {
+      @include theme-use('button-radius');
+    }
+  }
+  @include e(button-icon) {
+    @include m(color) {
+      @include theme-use('button-color');
+    }
+    @include m(success-color) {
+      @include theme-use('button-success-color');
+    }
+    @include m(success-size) {
+      @include theme-use('success-size-font-size');
+      @include theme-use('success-size-width');
+      @include theme-use('success-size-height');
+    }
+  }
+}

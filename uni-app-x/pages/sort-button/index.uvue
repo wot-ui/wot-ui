@@ -1,0 +1,238 @@
+<template>
+  <scroll-view direction="vertical" class="page-sort-button">
+    <view class="page-sort-button__groups">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基础用法">
+          <wd-sort-button v-model="value1" :title="SORT_BUTTON_PRICE" @change="recordChange" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体" transparent>
+        <demo-group-item title="设置 allow-reset 允许重置按钮">
+          <wd-sort-button v-model="value2" :title="SORT_BUTTON_PRICE" allow-reset @change="recordChange" />
+        </demo-group-item>
+        <demo-group-item title="设置 desc-first 优先切换为降序">
+          <wd-sort-button v-model="value3" :title="SORT_BUTTON_PRICE" desc-first @change="recordChange" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式" transparent>
+        <demo-group-item title="显示下划线">
+          <wd-sort-button v-model="value4" :title="SORT_BUTTON_PRICE" line @change="recordChange" />
+        </demo-group-item>
+      </demo-group>
+
+      <!-- 旧页四个正式示例保持原顺序、原初值 0；以下诊断统一排在正式示例之后。 -->
+      <demo-group title="uni-app x 扩展与验证" transparent>
+        <text class="page-sort-button__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="事件值">
+          <view class="page-sort-button__panel">
+            <text class="page-sort-button__event-text">
+              基础：{{ value1 }}；allow-reset：{{ value2 }}；desc-first：{{ value3 }}；line：{{ value4 }}；最近 change：{{ lastChange }}
+            </text>
+          </view>
+          <text class="page-sort-button__note">
+            用途：把四个正式示例的 change 值集中读出（旧页只
+            console.log）；适用平台：App、H5、微信小程序；操作：依次点击上方四个排序按钮；预期：面板值与按钮状态一一对应（1 升序、-1 降序、0
+            重置），最近 change 显示最后一次的值。
+          </text>
+        </demo-group-item>
+
+        <demo-group-item title="同时开启 allow-reset 与 desc-first">
+          <wd-sort-button
+            v-model="bothValue"
+            :title="SORT_BUTTON_PRICE"
+            allow-reset
+            desc-first
+            line
+            custom-class="page-sort-button__both-button"
+            @change="recordChange"
+          />
+          <text class="page-sort-button__note page-sort-button__both-note">当前值：{{ bothValue }}，循环 0 → -1 → 1 → 0。</text>
+          <text class="page-sort-button__note">
+            用途：验证 allow-reset 与 desc-first 同时开启时的状态循环；适用平台：App、H5、微信小程序；操作：连续点击该按钮 4 次；预期：按 0 → -1 → 1 →
+            0 循环，回到 0 时去掉文字高亮与下划线，不出现跳变或未定义值。
+          </text>
+        </demo-group-item>
+
+        <demo-group-item title="外部重置与父级拒绝更新">
+          <view class="page-sort-button__row">
+            <wd-sort-button
+              v-model="externalValue"
+              :title="SORT_BUTTON_PRICE"
+              line
+              custom-class="page-sort-button__external-button"
+              @change="recordChange"
+            />
+            <wd-button size="small" text="重置为 0" custom-style="margin-left:12px;" @click="resetExternal" />
+          </view>
+          <text class="page-sort-button__note page-sort-button__external-note">外部重置：当前值 {{ externalValue }}。</text>
+          <view class="page-sort-button__row page-sort-button__row--spaced">
+            <wd-sort-button
+              :model-value="rejectedValue"
+              :title="SORT_BUTTON_PRICE"
+              line
+              custom-class="page-sort-button__reject-button"
+              @update:model-value="handleRejectUpdate"
+            />
+            <text class="page-sort-button__note page-sort-button__reject-note">
+              父级拒绝更新：仍显示 {{ rejectedValue }}，拒绝 {{ rejectCount }} 次，最近请求 {{ rejectedNext }}。
+            </text>
+          </view>
+          <text class="page-sort-button__note">
+            用途：验证外部重置写回与父级拒绝更新时的受控表现；适用平台：App、H5、微信小程序；操作：先点排序按钮切换状态，再点“重置为
+            0”；然后点第二个按钮（父级不回写）；预期：重置后立即回到 0 态，被拒绝时按钮保持原值且拒绝次数递增。
+          </text>
+        </demo-group-item>
+
+        <demo-group-item title="长标题与点击区">
+          <wd-sort-button
+            v-model="longValue"
+            :title="SORT_BUTTON_LONG_TITLE"
+            line
+            custom-class="page-sort-button__long-button"
+            @change="recordChange"
+          />
+          <text class="page-sort-button__note page-sort-button__long-note">长标题保持不换行，48px 高度内整块可点击。</text>
+          <text class="page-sort-button__note">
+            用途：验证长标题不换行、下划线与点击区不被裁切；适用平台：App、H5、微信小程序；操作：点击该长标题按钮切换状态，并点击文字两端区域；预期：标题单行显示，箭头与下划线位置正常，48px
+            高度内整块都能触发切换。
+          </text>
+        </demo-group-item>
+
+        <demo-group-item title="局部主题与暗色">
+          <wd-config-provider theme="dark" custom-style="width:100%;">
+            <view class="page-sort-button__themed-row page-sort-button__themed-row--dark">
+              <wd-sort-button
+                v-model="darkValue"
+                :title="SORT_BUTTON_PRICE"
+                line
+                custom-class="page-sort-button__dark-button"
+                @change="recordChange"
+              />
+              <text class="page-sort-button__note page-sort-button__note--dark">暗色主题</text>
+            </view>
+          </wd-config-provider>
+          <wd-config-provider :theme-vars="SORT_BUTTON_LOCAL_THEME_VARS" custom-style="width:100%;margin-top:12px;">
+            <view class="page-sort-button__themed-row">
+              <wd-sort-button
+                v-model="themedValue"
+                :title="SORT_BUTTON_PRICE"
+                line
+                custom-class="page-sort-button__themed-button"
+                @change="recordChange"
+              />
+              <text class="page-sort-button__note">局部主色覆盖</text>
+            </view>
+          </wd-config-provider>
+          <text class="page-sort-button__note">
+            用途：验证 ConfigProvider
+            局部主题（暗色与主色覆盖）只作用于声明范围；适用平台：App、H5、微信小程序；操作：分别点击两类按钮内的排序按钮；预期：暗色块内文字与箭头按暗色令牌显示，主色块内被激活的箭头与下划线变为覆盖后的
+            #7C3AED（文字仍是 text-main），块外按钮不受影响。
+          </text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdSortButton from '../../uni_modules/wot-ui-x/components/wd-sort-button/wd-sort-button.vue'
+import { SORT_BUTTON_LOCAL_THEME_VARS, SORT_BUTTON_LONG_TITLE, SORT_BUTTON_PRICE, createSortButtonDemo } from './demo-state'
+
+const {
+  value1,
+  value2,
+  value3,
+  value4,
+  bothValue,
+  externalValue,
+  rejectedValue,
+  rejectedNext,
+  rejectCount,
+  longValue,
+  darkValue,
+  themedValue,
+  lastChange,
+  recordChange,
+  handleRejectUpdate,
+  resetExternal
+} = createSortButtonDemo()
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-sort-button {
+  flex: 1;
+  background-color: $filled-bottom;
+  padding-bottom: $padding-loose;
+}
+
+.page-sort-button__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-sort-button__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-main;
+  background-color: $filled-oppo;
+  border-radius: $radius-main;
+}
+
+.page-sort-button__event-text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-sort-button__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+.page-sort-button__row--spaced {
+  margin-top: $spacing-loose;
+}
+
+.page-sort-button__note {
+  color: $text-auxiliary;
+  font-size: $typography-label-size-large;
+  line-height: $typography-label-line-height-size-large;
+}
+
+.page-sort-button__themed-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  padding: $padding-main;
+  background-color: $filled-oppo;
+  border-radius: $radius-main;
+}
+
+.page-sort-button__themed-row--dark {
+  background-color: $coolgrey-10;
+}
+
+.page-sort-button__note--dark {
+  color: $text-white;
+}
+
+.page-sort-button__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+</style>

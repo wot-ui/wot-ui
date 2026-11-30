@@ -1,0 +1,36 @@
+<template>
+  <wd-config-provider :theme="dark ? 'dark' : 'light'" :theme-vars="orderThemeVars">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="order-page">
+      <button @click="dark = !dark">切换主题</button>
+      <wd-form-item title="收货人">
+        <wd-input v-model="name" />
+      </wd-form-item>
+      <wd-button text="提交订单" @click="submitOrder" />
+      <wd-popup v-model="visible" :lock-scroll="true" :root-portal="false"><text>订单已创建</text></wd-popup>
+      <wd-toast />
+    </scroll-view>
+  </wd-config-provider>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePageScrollLock, useToast } from '@/uni_modules/wot-ui-x'
+import type { ConfigProviderThemeVars } from '@/uni_modules/wot-ui-x'
+const orderThemeVars: ConfigProviderThemeVars = { buttonPrimaryBg: '#0f766e', inputInnerFontSize: '18px' }
+const pageScroll = providePageScrollLock()
+const { locked } = pageScroll
+onHide(() => pageScroll.setActive(false))
+onShow(() => pageScroll.setActive(true))
+onUnload(() => pageScroll.dispose())
+const toast = useToast()
+const name = ref('')
+const visible = ref(false)
+const dark = ref(false)
+function submitOrder() {
+  if (!name.value) { toast.show('请输入收货人'); return }
+  uni.request({ url: '/api/orders', method: 'POST', data: { recipient: name.value }, success() { visible.value = true } })
+}
+</script>
+<style lang="scss">
+.order-page { height: 100%; }
+</style>

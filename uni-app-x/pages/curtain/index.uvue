@@ -1,0 +1,515 @@
+<template>
+  <view class="page-curtain">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-curtain__scroll">
+      <demo-group v-for="group in groups" :key="group.title" :title="group.title">
+        <demo-group-item v-for="item in group.items" :key="item.title" :title="item.title">
+          <wd-button
+            v-for="entry in item.entries"
+            :key="entry.index"
+            :text="entry.label"
+            size="small"
+            custom-style="margin:0px 10px 10px 0px;"
+            @click="open(entry.index)"
+          />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-curtain__extension">
+          <text class="page-curtain__extension-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        </view>
+        <demo-group-item title="生命周期与图片事件计数">
+          <view class="page-curtain__extension">
+            <text class="page-curtain__extension-text">用途：说明下面这组共享计数分别由哪些实例累加，避免把正式示例的交互误读成诊断数据。</text>
+            <text class="page-curtain__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-curtain__extension-text">操作：先执行下面任意诊断项，再回到这里读取计数变化。</text>
+            <text class="page-curtain__extension-text">计数来源（按页面实际绑定）：</text>
+            <text class="page-curtain__extension-text">生命周期事件（beforeenter / enter / afterenter / beforeleave / leave / afterleave）</text>
+            <text class="page-curtain__extension-text">只来自「组件类型 · 基本用法」幕帘。</text>
+            <text class="page-curtain__extension-text">close / closed：由「基本用法」幕帘与「事件与图片点击顺序」两个诊断幕帘共同累加。</text>
+            <text class="page-curtain__extension-text">click：只来自诊断幕帘；load / error：只来自「图片尺寸与换图」诊断幕帘。</text>
+            <text class="page-curtain__extension-text">update:modelValue：只来自「value 别名」诊断实例。</text>
+            <text class="page-curtain__extension-text">
+              预期：各计数只在上述来源被触发时 +1；因此打开或关闭「基本用法」幕帘时，生命周期计数与 close / closed 会变化，其余计数不动。
+            </text>
+          </view>
+          <text class="page-curtain__status">
+            生命周期：beforeenter {{ beforeEnterCount }} / enter {{ enterCount }} / afterenter {{ afterEnterCount }} / beforeleave
+            {{ beforeLeaveCount }} / leave {{ leaveCount }} / afterleave {{ afterLeaveCount }} / close {{ closeCount }} / closed {{ closedCount }}
+          </text>
+          <text class="page-curtain__status">
+            图片：click {{ clickCount }} / load {{ loadCount }} / error {{ errorCount }}；value 别名 update:modelValue {{ legacyUpdateCount }}
+          </text>
+          <text class="page-curtain__status">{{ diagText }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="事件与图片点击顺序">
+          <view class="page-curtain__extension">
+            <text class="page-curtain__extension-text">用途：确认图片 click 与 close / closed 的触发顺序，以及 closeOnClick 的真实效果。</text>
+            <text class="page-curtain__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-curtain__extension-text">
+              操作：分别点击「打开（closeOnClick=false）」与「打开（默认 closeOnClick）」后点击图片，再「关闭诊断幕帘」。
+            </text>
+            <text class="page-curtain__extension-text">预期：两个诊断幕帘都没有绑定 to，点击图片只发 click、不跳转。</text>
+            <text class="page-curtain__extension-text">（源码：只有 to 存在才会 navigateTo。）</text>
+            <text class="page-curtain__extension-text">closeOnClick=false 时停在打开态。</text>
+            <text class="page-curtain__extension-text">默认时 handleImageClick 在 click 之后 close，关闭动画结束再触发 afterleave 与 closed。</text>
+          </view>
+          <view class="page-curtain__row">
+            <wd-button size="small" text="打开（closeOnClick=false）" custom-style="margin:0px 10px 10px 0px;" @click="openDiagClickThrough" />
+            <wd-button size="small" text="打开（默认 closeOnClick）" custom-style="margin:0px 10px 10px 0px;" @click="openDiagClickClose" />
+            <wd-button size="small" text="关闭诊断幕帘" custom-style="margin:0px 10px 10px 0px;" @click="closeDiagnostics" />
+          </view>
+          <text class="page-curtain__note">
+            诊断幕帘未绑定 to，点击图片只发 click 不跳转：closeOnClick=false 时保持打开，默认时在 click 之后关闭。
+          </text>
+          <text class="page-curtain__note">诊断幕帘 click {{ diagClickCount }} / close {{ diagCloseCount }} / closed {{ diagClosedCount }}</text>
+          <text class="page-curtain__note">最近顺序：{{ diagSequence }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="图片尺寸与换图">
+          <view class="page-curtain__extension">
+            <text class="page-curtain__extension-text">用途：确认 width 变化、横竖图切换与无效地址下的图片加载反馈。</text>
+            <text class="page-curtain__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-curtain__extension-text">操作：点击「宽度 280 / 宽度 360」「换横图 / 恢复竖图」「无效地址」后打开尺寸幕帘。</text>
+            <text class="page-curtain__extension-text">预期：宽度由 width 与当前图片比例实时计算，改 width 立即生效。</text>
+            <text class="page-curtain__extension-text">换 src 会重置比例并重建图片请求，加载成功触发 load。</text>
+            <text class="page-curtain__extension-text">无效地址只触发 error，组件不提供占位替换，破图外观由平台 image 决定。</text>
+          </view>
+          <view class="page-curtain__row">
+            <wd-button size="small" text="宽度 280" custom-style="margin:0px 10px 10px 0px;" @click="setDiagWidth(280)" />
+            <wd-button size="small" text="宽度 360" custom-style="margin:0px 10px 10px 0px;" @click="setDiagWidth(360)" />
+            <wd-button size="small" text="换横图" custom-style="margin:0px 10px 10px 0px;" @click="setDiagSrc(CURTAIN_IMAGE_SRC_LANDSCAPE)" />
+            <wd-button size="small" text="恢复竖图" custom-style="margin:0px 10px 10px 0px;" @click="setDiagSrc(CURTAIN_IMAGE_SRC)" />
+            <wd-button
+              size="small"
+              text="无效地址"
+              custom-style="margin:0px 10px 10px 0px;"
+              @click="setDiagSrc('/static/demo/curtain/not-found.png')"
+            />
+            <wd-button size="small" text="打开尺寸幕帘" custom-style="margin:0px 10px 10px 0px;" @click="diagSizeVisible = true" />
+            <wd-button size="small" text="关闭尺寸幕帘" custom-style="margin:0px 10px 10px 0px;" @click="diagSizeVisible = false" />
+          </view>
+          <text class="page-curtain__note">宽度 {{ diagWidth }}；load {{ diagLoadCount }} / error {{ diagErrorCount }}；src {{ diagSrcLabel }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="value 别名">
+          <view class="page-curtain__extension">
+            <text class="page-curtain__extension-text">用途：验证旧 value 别名与 modelValue 并存时的同步与事件语义。</text>
+            <text class="page-curtain__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-curtain__extension-text">
+              操作：交替点击「用 value 打开 / 用 value 关闭」，再点「重挂载（value=true / modelValue=false）」。
+            </text>
+            <text class="page-curtain__extension-text">预期：value 与 modelValue 各自 watch 覆盖内部值。</text>
+            <text class="page-curtain__extension-text">同时传入时不做优先级合并，以最后一次变更生效。</text>
+            <text class="page-curtain__extension-text">内部值变为 false 时回写 update:modelValue 并 emit close。</text>
+          </view>
+          <view class="page-curtain__row">
+            <wd-button size="small" text="用 value 打开" custom-style="margin:0px 10px 10px 0px;" @click="legacyValue = true" />
+            <wd-button size="small" text="用 value 关闭" custom-style="margin:0px 10px 10px 0px;" @click="legacyValue = false" />
+            <wd-button size="small" text="重挂载（value=true / modelValue=false）" custom-style="margin:0px 10px 10px 0px;" @click="remountBoth" />
+          </view>
+          <text class="page-curtain__note">
+            value={{ legacyValue }}；update:modelValue {{ legacyUpdateCount }}；最后一个 emit 值 {{ legacyLastValue ? 'true' : 'false' }}
+          </text>
+          <text class="page-curtain__note">同时传值：value={{ bothValue }} / modelValue={{ bothModel }}；挂载后 afterenter {{ bothEnterCount }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="hideWhenClose 与会话事件">
+          <view class="page-curtain__extension">
+            <text class="page-curtain__extension-text">用途：确认 hideWhenClose=false 时关闭后保留内容、不重复触发 load。</text>
+            <text class="page-curtain__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-curtain__extension-text">操作：点击「显示（保留内容）」，关闭幕帘后再次点击「显示」。</text>
+            <text class="page-curtain__extension-text">预期：hideWhenClose=false 时弹层内容不销毁（popup transition 不做 destroy）。</text>
+            <text class="page-curtain__extension-text">每次关闭动画结束 afterleave 加一。</text>
+            <text class="page-curtain__extension-text">再次打开沿用同一图片节点，不重新加载，keepLoad 不增加。</text>
+          </view>
+          <view class="page-curtain__row">
+            <wd-button size="small" text="显示（保留内容）" custom-style="margin:0px 10px 10px 0px;" @click="keepVisible = true" />
+            <wd-button size="small" text="隐藏" custom-style="margin:0px 10px 10px 0px;" @click="keepVisible = false" />
+          </view>
+          <text class="page-curtain__note">
+            hideWhenClose=false；afterleave {{ keepAfterLeaveCount }}；再打开不会重新触发 load：{{ keepLoadCount }}
+          </text>
+        </demo-group-item>
+
+        <demo-group-item title="局部主题与 rootPortal">
+          <view class="page-curtain__extension">
+            <text class="page-curtain__extension-text">用途：确认外移（rootPortal）成功后仍消费局部主题令牌。</text>
+            <text class="page-curtain__extension-text">
+              适用平台：H5、微信小程序、App（iOS/Android）；微信端 teleport 编译到页面根 root-portal，不进入 to 指定宿主。
+            </text>
+            <text class="page-curtain__extension-text">操作：点击「打开外移幕帘」，观察圆角与间距，再关闭。</text>
+            <text class="page-curtain__extension-text">
+              预期：探测通过后内容外移至页面层（微信使用原生 root-portal，其余端使用 wd-portal-host），圆角 24px、间距 8px 生效。
+            </text>
+            <text class="page-curtain__extension-text">限制：外移要求页面已调用 providePagePortal，且页面上存在 wd-portal-host。</text>
+            <text class="page-curtain__extension-text">未提供、无宿主或测量失败时，组件只 emit error 并取消内容挂载，不回退页内。</text>
+            <text class="page-curtain__extension-text">（源码：只有 rootPortal=false 才走 inline 分支；本页已挂载宿主。）</text>
+          </view>
+          <view class="page-curtain__row">
+            <wd-button size="small" text="打开外移幕帘" custom-style="margin:0px 10px 10px 0px;" @click="themeVisible = true" />
+            <wd-button size="small" text="关闭外移幕帘" custom-style="margin:0px 10px 10px 0px;" @click="themeVisible = false" />
+          </view>
+          <text class="page-curtain__note">局部主题：radius-large=24px、spacing-extra-loose=8px；rootPortal 打开后仍消费局部令牌。</text>
+        </demo-group-item>
+
+        <demo-group-item title="隐藏恢复、卸载与迟到加载">
+          <view class="page-curtain__extension">
+            <text class="page-curtain__extension-text">用途：验证页面隐藏/恢复、组件卸载与迟到加载回调的生命周期收口。</text>
+            <text class="page-curtain__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-curtain__extension-text">操作：依次点击「模拟页面隐藏」「模拟页面恢复」「卸载幕帘」「重挂载并打开」。</text>
+            <text class="page-curtain__extension-text">预期：页面隐藏后弹层子树随页面 active 卸载。</text>
+            <text class="page-curtain__extension-text">组件用 active 标记与图片请求代次守卫，迟到的 load / error 不再派发，也不回写新实例状态。</text>
+            <text class="page-curtain__extension-text">重挂载后重新打开可正常加载。</text>
+          </view>
+          <view class="page-curtain__row">
+            <wd-button size="small" text="模拟页面隐藏" custom-style="margin:0px 10px 10px 0px;" @click="setPageActive(false)" />
+            <wd-button size="small" text="模拟页面恢复" custom-style="margin:0px 10px 10px 0px;" @click="setPageActive(true)" />
+            <wd-button size="small" text="卸载幕帘" custom-style="margin:0px 10px 10px 0px;" @click="mountAlive = false" />
+            <wd-button size="small" text="重挂载并打开" custom-style="margin:0px 10px 10px 0px;" @click="remountCurtain" />
+          </view>
+          <text class="page-curtain__note">
+            页面 {{ pageActive ? '可见' : '隐藏' }}；滚动锁 {{ locked }}；挂载 {{ mountAlive }}；load {{ mountLoadCount }}；卸载后迟到的 load/error
+            不再派发。
+          </text>
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <!-- 旧 Demo 九个实例：初始全部 false、宽度 280、本地图片；顺序与旧页一致。 -->
+    <wd-curtain
+      v-model="v1"
+      :src="img"
+      :to="link"
+      :width="width"
+      @beforeenter="handleBeforeEnter"
+      @enter="handleEnter"
+      @afterenter="handleAfterEnter"
+      @beforeleave="handleBeforeLeave"
+      @leave="handleLeave"
+      @afterleave="handleAfterLeave"
+      @close="handleClose"
+      @closed="handleClosed"
+    />
+    <wd-curtain v-model="v2" :src="img" :to="link" :width="width" close-position="top-left" />
+    <wd-curtain v-model="v3" :src="img" :to="link" :width="width" close-position="top" />
+    <wd-curtain v-model="v4" :src="img" :to="link" :width="width" close-position="top-right" />
+    <wd-curtain v-model="v5" :src="img" :to="link" :width="width" close-position="bottom-left" />
+    <wd-curtain v-model="v6" :src="img" :to="link" :width="width" close-position="bottom" />
+    <wd-curtain v-model="v7" :src="img" :to="link" :width="width" close-position="bottom-right" />
+    <wd-curtain v-model="v8" :src="img" :to="link" :width="width" close-position="bottom-right" :close-on-click-modal="true" />
+    <wd-curtain v-model="v9" :src="img" :width="width">
+      <template #close>
+        <view class="page-curtain__close" @click="handleCustomClose">
+          <text class="page-curtain__close-text">关闭</text>
+        </view>
+      </template>
+    </wd-curtain>
+
+    <!-- 诊断实例：真实组件，不是探针替代正式 Demo。 -->
+    <wd-curtain
+      v-model="diagClickThroughVisible"
+      :src="img"
+      :width="width"
+      :close-on-click="false"
+      @click="handleDiagClick"
+      @close="handleDiagClose"
+      @closed="handleDiagClosed"
+    />
+    <wd-curtain
+      v-model="diagClickCloseVisible"
+      :src="img"
+      :width="width"
+      @click="handleDiagClick"
+      @close="handleDiagClose"
+      @closed="handleDiagClosed"
+    />
+    <wd-curtain v-model="diagSizeVisible" :src="diagSrc" :width="diagWidth" :close-on-click="false" @load="handleDiagLoad" @error="handleDiagError" />
+    <wd-curtain :value="legacyValue" :src="img" :width="width" @update:model-value="handleLegacyUpdate" />
+    <wd-curtain v-if="bothMounted" v-model="bothModel" :value="bothValue" :src="img" :width="width" @afterenter="handleBothEnter" />
+    <wd-curtain v-model="keepVisible" :src="img" :width="width" :hide-when-close="false" @afterleave="handleKeepAfterLeave" @load="handleKeepLoad" />
+    <wd-config-provider :theme-vars="themeVars">
+      <wd-curtain v-model="themeVisible" :src="img" :width="width" close-position="bottom-right" root-portal />
+    </wd-config-provider>
+    <wd-curtain v-if="mountAlive" v-model="mountVisible" :src="img" :width="width" @load="handleMountLoad" />
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCurtain from '../../uni_modules/wot-ui-x/components/wd-curtain/wd-curtain.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import { providePagePortal } from '../../uni_modules/wot-ui-x'
+import { CURTAIN_DEMO_GROUPS, CURTAIN_DEMO_LINK, CURTAIN_DEMO_WIDTH, CURTAIN_IMAGE_SRC, CURTAIN_IMAGE_SRC_LANDSCAPE } from './demo-state'
+
+const page = providePagePortal()
+const { locked, setActive, dispose } = page
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+
+const groups = CURTAIN_DEMO_GROUPS
+const img = CURTAIN_IMAGE_SRC
+const link = CURTAIN_DEMO_LINK
+const width = CURTAIN_DEMO_WIDTH
+
+/** 旧页九个实例的显隐状态，初始全部 false。 */
+const v1 = ref<boolean>(false)
+const v2 = ref<boolean>(false)
+const v3 = ref<boolean>(false)
+const v4 = ref<boolean>(false)
+const v5 = ref<boolean>(false)
+const v6 = ref<boolean>(false)
+const v7 = ref<boolean>(false)
+const v8 = ref<boolean>(false)
+const v9 = ref<boolean>(false)
+
+function handleCustomClose() {
+  v9.value = false
+}
+
+function open(index: number) {
+  if (index === 1) v1.value = true
+  else if (index === 2) v2.value = true
+  else if (index === 3) v3.value = true
+  else if (index === 4) v4.value = true
+  else if (index === 5) v5.value = true
+  else if (index === 6) v6.value = true
+  else if (index === 7) v7.value = true
+  else if (index === 8) v8.value = true
+  else if (index === 9) v9.value = true
+}
+
+/** 生命周期计数来自基础用法 v1；close/closed 含诊断实例，各计数来源见扩展分组。 */
+const beforeEnterCount = ref<number>(0)
+const enterCount = ref<number>(0)
+const afterEnterCount = ref<number>(0)
+const beforeLeaveCount = ref<number>(0)
+const leaveCount = ref<number>(0)
+const afterLeaveCount = ref<number>(0)
+const closeCount = ref<number>(0)
+const closedCount = ref<number>(0)
+const clickCount = ref<number>(0)
+const loadCount = ref<number>(0)
+const errorCount = ref<number>(0)
+
+function handleBeforeEnter() {
+  beforeEnterCount.value++
+}
+function handleEnter() {
+  enterCount.value++
+}
+function handleAfterEnter() {
+  afterEnterCount.value++
+}
+function handleBeforeLeave() {
+  beforeLeaveCount.value++
+}
+function handleLeave() {
+  leaveCount.value++
+}
+function handleAfterLeave() {
+  afterLeaveCount.value++
+}
+function handleClose() {
+  closeCount.value++
+}
+function handleClosed() {
+  closedCount.value++
+}
+
+const diagClickThroughVisible = ref<boolean>(false)
+const diagClickCloseVisible = ref<boolean>(false)
+const diagClickCount = ref<number>(0)
+const diagCloseCount = ref<number>(0)
+const diagClosedCount = ref<number>(0)
+const diagSequence = ref<string>('')
+
+function appendSequence(name: string) {
+  diagSequence.value = diagSequence.value ? diagSequence.value + ' → ' + name : name
+}
+function handleDiagClick() {
+  diagClickCount.value++
+  clickCount.value++
+  appendSequence('click')
+}
+function handleDiagClose() {
+  diagCloseCount.value++
+  closeCount.value++
+  appendSequence('close')
+}
+function handleDiagClosed() {
+  diagClosedCount.value++
+  closedCount.value++
+  appendSequence('closed')
+}
+function openDiagClickThrough() {
+  diagSequence.value = ''
+  diagClickThroughVisible.value = true
+}
+function openDiagClickClose() {
+  diagSequence.value = ''
+  diagClickCloseVisible.value = true
+}
+function closeDiagnostics() {
+  diagClickThroughVisible.value = false
+  diagClickCloseVisible.value = false
+}
+
+const diagSizeVisible = ref<boolean>(false)
+const diagWidth = ref<number>(CURTAIN_DEMO_WIDTH)
+const diagSrc = ref<string>(CURTAIN_IMAGE_SRC)
+const diagSrcLabel = ref<string>('竖图')
+const diagLoadCount = ref<number>(0)
+const diagErrorCount = ref<number>(0)
+
+function setDiagWidth(value: number) {
+  diagWidth.value = value
+}
+function setDiagSrc(src: string) {
+  diagSrc.value = src
+  diagSrcLabel.value = src === CURTAIN_IMAGE_SRC ? '竖图' : src === CURTAIN_IMAGE_SRC_LANDSCAPE ? '横图' : '无效地址'
+}
+function handleDiagLoad() {
+  diagLoadCount.value++
+  loadCount.value++
+}
+function handleDiagError() {
+  diagErrorCount.value++
+  errorCount.value++
+}
+
+const legacyValue = ref<boolean>(false)
+const legacyUpdateCount = ref<number>(0)
+const legacyLastValue = ref<boolean>(false)
+function handleLegacyUpdate(value: boolean) {
+  legacyUpdateCount.value++
+  legacyLastValue.value = value
+}
+
+const bothMounted = ref<boolean>(true)
+const bothValue = ref<boolean>(false)
+const bothModel = ref<boolean>(false)
+const bothEnterCount = ref<number>(0)
+function handleBothEnter() {
+  bothEnterCount.value++
+}
+function remountBoth() {
+  bothMounted.value = false
+  bothModel.value = false
+  bothValue.value = true
+  nextTick(() => {
+    bothMounted.value = true
+  })
+}
+
+const keepVisible = ref<boolean>(false)
+const keepAfterLeaveCount = ref<number>(0)
+const keepLoadCount = ref<number>(0)
+function handleKeepAfterLeave() {
+  keepAfterLeaveCount.value++
+}
+function handleKeepLoad() {
+  keepLoadCount.value++
+}
+
+const themeVisible = ref<boolean>(false)
+const themeVars = { radiusLarge: '24px', spacingExtraLoose: '8px' }
+
+const diagText = computed(
+  () =>
+    '诊断：clickOnClose ' +
+    diagClickCount.value +
+    ' / 尺寸 load ' +
+    diagLoadCount.value +
+    ' / error ' +
+    diagErrorCount.value +
+    ' / keepAfterLeave ' +
+    keepAfterLeaveCount.value
+)
+
+const pageActive = ref<boolean>(true)
+function setPageActive(value: boolean) {
+  pageActive.value = value
+  setActive(value)
+}
+
+const mountAlive = ref<boolean>(true)
+const mountVisible = ref<boolean>(false)
+const mountLoadCount = ref<number>(0)
+function handleMountLoad() {
+  mountLoadCount.value++
+}
+function remountCurtain() {
+  mountAlive.value = false
+  mountVisible.value = false
+  nextTick(() => {
+    mountAlive.value = true
+    mountVisible.value = true
+  })
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-curtain {
+  flex: 1;
+}
+
+.page-curtain__status {
+  color: $text-secondary;
+  font-size: $n-14;
+  padding: 4px 12px;
+}
+
+.page-curtain__scroll {
+  flex: 1;
+}
+
+.page-curtain__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.page-curtain__note {
+  color: $text-auxiliary;
+  font-size: $n-12;
+  line-height: $n-20;
+  padding: 4px 12px;
+}
+
+.page-curtain__close {
+  position: absolute;
+  top: $spacing-main;
+  right: $spacing-main;
+}
+
+.page-curtain__close-text {
+  color: $text-white;
+  font-size: $n-16;
+  line-height: $n-24;
+}
+
+.page-curtain__extension {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0px $padding-loose $padding-tight;
+}
+
+.page-curtain__extension-text {
+  color: $text-auxiliary;
+  font-size: $n-12;
+  line-height: $n-20;
+}
+</style>

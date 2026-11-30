@@ -1,0 +1,99 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 布局与原生节点复位保留结构样式，不依赖伪元素与关系选择器。
+ * 字号、行高、最小高度、颜色、内边距、邻接圆角与指示条尺寸是普通视觉属性，走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * - 状态色用平坦 BEM modifier：--color-active / --color-disabled / --font-weight-active，
+ *   后缀等于令牌名去掉 sidebar-item- 前缀，与逻辑层 themeStyleClass 的 selector 一一对应；
+ * - 邻接圆角沿用既有 --prefix / --suffix 标识：前缀项只取右下，后缀项只取右上。
+ * 背景 sidebar-item-bg(-active)、图标尺寸/颜色与图标右边距是旧背景入口与 wd-icon 的原生参数/内部节点，
+ * 继续由逻辑层按具体值下发。顺序与选中判定属于逻辑层，不在此表达。
+ */
+@include b(sidebar-item) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  @include theme-use('font-size');
+  @include theme-use('line-height');
+  @include theme-use('min-height');
+  @include theme-use('color');
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include m(bg-active) {
+    @include theme-use('bg-active');
+  }
+  /* 状态色覆盖常态色：禁用优先于选中，与逻辑层取值顺序一致。 */
+  @include m(color-active) {
+    @include theme-use('color-active');
+  }
+  @include m(color-disabled) {
+    @include theme-use('color-disabled');
+  }
+  @include m(prefix) {
+    @include theme-use('prefix-radius');
+  }
+  @include m(suffix) {
+    @include theme-use('suffix-radius');
+  }
+  @include e(badge) {
+    z-index: 2;
+    word-break: break-all;
+  }
+  @include e(label) {
+    word-break: break-all;
+    @include theme-use('label-color');
+    @include theme-use('label-font-size');
+    @include theme-use('label-line-height');
+    @include m(color-active) {
+      @include theme-use('label-color-active');
+    }
+    @include m(color-disabled) {
+      @include theme-use('label-color-disabled');
+    }
+    @include m(font-weight-active) {
+      @include theme-use('font-weight-active');
+    }
+  }
+  @include e(indicator) {
+    /* 激活指示条使用真实 view：App 不支持伪元素，尺寸/颜色/圆角由组件令牌给出。 */
+    position: absolute;
+    left: 0px;
+    top: 50%;
+    transform: translateY(-50%);
+    @include theme-use('indicator-width');
+    @include theme-use('indicator-radius');
+    @include theme-use('indicator-height');
+    @include theme-use('indicator-color');
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    box-sizing: border-box;
+    @include theme-use('padding');
+  }
+  @include e(icon-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-size');
+  }
+  @include e(icon-margin-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-margin-right');
+  }
+}

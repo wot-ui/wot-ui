@@ -1,0 +1,199 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(upload) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  @include e(preview) {
+    position: relative;
+    overflow: hidden;
+    border-width: 1px;
+    border-style: solid;
+    @include m(margin) {
+      @include theme-use('preview-margin');
+    }
+  }
+  /* 预览块与上传入口共用同一格尺寸令牌。 */
+  @include e(tile) {
+    @include m(width) {
+      @include theme-use('tile-width');
+    }
+    @include m(height) {
+      @include theme-use('tile-height');
+    }
+    @include m(radius) {
+      @include theme-use('tile-radius');
+    }
+    @include m(border-color) {
+      @include theme-use('tile-border-color');
+    }
+  }
+  @include e(picture) {
+    width: 100%;
+    height: 100%;
+  }
+  @include e(media) {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    @include m(bg) {
+      @include theme-use('evoke-bg');
+    }
+  }
+  @include e(file-name) {
+    width: 100%;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    @include m(color) {
+      @include theme-use('file-color');
+    }
+    @include m(font-size) {
+      @include theme-use('file-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('file-line-height');
+    }
+    @include m(padding) {
+      @include theme-use('file-padding');
+    }
+  }
+  @include e(mask) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    @include m(bg) {
+      @include theme-use('mask-bg');
+    }
+  }
+  @include e(progress) {
+    text-align: center;
+    @include m(color) {
+      @include theme-use('progress-color');
+    }
+    @include m(font-size) {
+      @include theme-use('progress-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('progress-line-height');
+    }
+  }
+  @include e(close) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    @include m(padding) {
+      @include theme-use('close-padding');
+    }
+    @include m(radius) {
+      @include theme-use('close-radius');
+    }
+    @include m(bg) {
+      @include theme-use('close-bg');
+    }
+  }
+  @include e(play) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(evoke) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-style: dashed;
+    overflow: hidden;
+    /* 模板中一直存在的禁用态修饰类；旧版只切换图标与文字色，这里承接同样的文字色。 */
+    @include m(disabled) {
+      @include theme-use('evoke-disabled-color');
+    }
+    @include m(row-spacing) {
+      @include theme-use('row-spacing');
+    }
+  }
+  @include e(count) {
+    @include m(normal) {
+      @include theme-use('evoke-color');
+    }
+    @include m(disabled) {
+      @include theme-use('count-disabled-color');
+    }
+    @include m(font-size) {
+      @include theme-use('evoke-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('evoke-line-height');
+    }
+  }
+  @include e(file-icon) {
+    @include m(color) {
+      @include theme-use('file-icon-color');
+    }
+  }
+  @include e(cover-icon) {
+    @include m(font-size) {
+      @include theme-use('cover-icon-size');
+    }
+  }
+  @include e(video-icon) {
+    @include m(color) {
+      @include theme-use('video-icon-color');
+    }
+    @include m(font-size) {
+      @include theme-use('video-icon-size');
+    }
+  }
+  @include e(preview-icon) {
+    @include m(color) {
+      @include theme-use('preview-icon-color');
+    }
+    @include m(font-size) {
+      @include theme-use('preview-icon-size');
+    }
+  }
+  @include e(close-icon) {
+    @include m(color) {
+      @include theme-use('close-icon-color');
+    }
+    @include m(font-size) {
+      @include theme-use('close-icon-size');
+    }
+  }
+  @include e(evoke-icon) {
+    @include m(normal) {
+      @include theme-use('evoke-icon-color');
+    }
+    @include m(disabled) {
+      @include theme-use('evoke-icon-disabled-color');
+    }
+    @include m(font-size) {
+      @include theme-use('evoke-icon-size');
+    }
+  }
+}
+/* #ifdef WEB */
+@include b(upload) {
+  @include e(file-name) {
+    white-space: nowrap;
+  }
+}
+/* #endif */

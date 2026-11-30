@@ -1,0 +1,304 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明布局与原生节点基础复位；颜色、尺寸、圆角、间距、阴影与过渡的普通视觉属性
+// 由下面的令牌修饰类提供，未验收平台仍由逻辑层输出同值内联回退。
+@include b(slider) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  @include m(vertical) {
+    flex-direction: column;
+    width: auto;
+  }
+  @include m(horizontal) {
+    width: 100%;
+  }
+  @include e(value) {
+    flex-shrink: 0;
+  }
+  @include e(bar) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+    box-sizing: border-box;
+    @include m(vertical) {
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+  }
+  @include e(track) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+  @include e(dots) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+  @include e(track) {
+    z-index: 1;
+  }
+  @include e(dots) {
+    z-index: 2;
+  }
+  @include e(line) {
+    position: relative;
+    z-index: 0;
+    box-sizing: border-box;
+  }
+  @include e(dot) {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(dot-slider) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
+  @include e(dot-popover) {
+    position: absolute;
+    display: flex;
+    align-items: center;
+  }
+  @include e(dot-popover-arrow-clip) {
+    position: relative;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  @include e(dot-popover-arrow) {
+    position: absolute;
+  }
+  @include e(scale-item) {
+    position: absolute;
+  }
+  @include e(scale-desc) {
+    position: absolute;
+  }
+}
+// uni-app x 的微信基础样式默认裁剪 view；轨道比拇指细，需要显式保留外溢节点。
+@include b(slider) {
+  overflow: visible;
+  @include e(bar) {
+    overflow: visible;
+  }
+  @include e(track) {
+    overflow: visible;
+  }
+  @include e(dots) {
+    overflow: visible;
+  }
+  @include e(dot) {
+    overflow: visible;
+  }
+  @include e(dot-popover) {
+    overflow: visible;
+  }
+  @include e(scale-item) {
+    overflow: visible;
+  }
+  @include e(scale-desc) {
+    overflow: visible;
+  }
+}
+// 令牌修饰类：每个 `--` 修饰类都与其基础 BEM 类落在同一节点，选择器全部平坦且归属于 .wd-slider。
+@include b(slider) {
+  @include m(disabled) {
+    @include theme-use('root-disabled-opacity');
+  }
+  @include e(enter-duration-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('dot-popover-duration-enter');
+  }
+  @include e(exit-duration-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('dot-popover-duration-exit');
+  }
+  @include e(enter-easing-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('dot-popover-easing-enter');
+  }
+  @include e(exit-easing-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('dot-popover-easing-exit');
+  }
+  // 刻度预留空间：默认主题与胶囊主题、横向与纵向分别落在独立修饰类上。
+  @include m(marks-padding) {
+    @include theme-use('marks-extra-padding');
+  }
+  @include m(marks-padding-vertical) {
+    @include theme-use('marks-padding-vertical');
+  }
+  @include m(marks-capsule-padding) {
+    @include theme-use('marks-extra-capsule-padding');
+  }
+  @include m(marks-capsule-padding-vertical) {
+    @include theme-use('marks-capsule-padding-vertical');
+  }
+  @include e(value) {
+    @include m(color) {
+      @include theme-use('value-color');
+    }
+    @include m(font-size) {
+      @include theme-use('value-font-size');
+    }
+  }
+  @include e(bar) {
+    @include m(bg) {
+      @include theme-use('bar-bg');
+    }
+    @include m(radius) {
+      @include theme-use('bar-radius');
+    }
+    // 胶囊主题的轨道粗细：横向取 height，纵向取 width。
+    @include m(capsule) {
+      @include theme-use('bar-height-capsule');
+    }
+    @include m(capsule-vertical) {
+      @include theme-use('bar-height-capsule-vertical');
+    }
+    // 极值文本与轨道的外部间距：横向左右、纵向上下。
+    @include m(extreme) {
+      @include theme-use('extreme-left');
+      @include theme-use('extreme-right');
+    }
+    @include m(extreme-vertical) {
+      @include theme-use('extreme-top');
+      @include theme-use('extreme-bottom');
+    }
+  }
+  @include e(line) {
+    @include m(bg) {
+      @include theme-use('line-bg');
+    }
+    @include m(radius) {
+      @include theme-use('line-radius');
+    }
+    @include m(capsule) {
+      @include theme-use('line-height-capsule');
+    }
+    @include m(capsule-vertical) {
+      @include theme-use('line-height-capsule-vertical');
+    }
+    @include m(disabled) {
+      @include theme-use('line-disabled-opacity');
+    }
+  }
+  @include e(dot-slider) {
+    @include m(bg) {
+      @include theme-use('dot-bg');
+    }
+    @include m(shadow) {
+      @include theme-use('dot-shadow');
+    }
+  }
+  @include e(dot-popover-text) {
+    @include m(bg) {
+      @include theme-use('popover-text-bg');
+    }
+    @include m(color) {
+      @include theme-use('dot-popover-color');
+    }
+    @include m(padding) {
+      @include theme-use('dot-popover-padding');
+    }
+    @include m(radius) {
+      @include theme-use('dot-popover-radius');
+    }
+    @include m(font-size) {
+      @include theme-use('dot-popover-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('dot-popover-line-height');
+    }
+  }
+  @include e(dot-popover-arrow) {
+    @include m(bg) {
+      @include theme-use('popover-arrow-bg');
+    }
+  }
+  @include e(scale-item) {
+    @include m(bg) {
+      @include theme-use('scale-bg');
+    }
+    @include m(bg-active) {
+      @include theme-use('scale-bg-active');
+    }
+    @include m(capsule-bg) {
+      @include theme-use('scale-capsule-bg');
+    }
+    @include m(size) {
+      @include theme-use('scale-size-width');
+      @include theme-use('scale-size-height');
+    }
+    @include m(capsule-width) {
+      @include theme-use('scale-capsule-width');
+    }
+    @include m(capsule-width-vertical) {
+      @include theme-use('scale-capsule-width-vertical');
+    }
+    @include m(radius) {
+      @include theme-use('scale-border-radius');
+    }
+    @include m(capsule-radius) {
+      @include theme-use('scale-capsule-border-radius');
+    }
+    @include m(disabled) {
+      @include theme-use('scale-disabled-opacity');
+    }
+  }
+  @include e(scale-desc) {
+    @include m(spacing) {
+      @include theme-use('marks-desc-spacing');
+    }
+    @include m(spacing-vertical) {
+      @include theme-use('marks-desc-spacing-vertical');
+    }
+    @include m(capsule-spacing) {
+      @include theme-use('marks-desc-capsule-spacing');
+    }
+    @include m(capsule-spacing-vertical) {
+      @include theme-use('marks-desc-capsule-spacing-vertical');
+    }
+  }
+  @include e(scale-desc-text) {
+    @include m(color) {
+      @include theme-use('scale-desc-color');
+    }
+    @include m(font-size) {
+      @include theme-use('scale-desc-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('scale-desc-line-height');
+    }
+  }
+}

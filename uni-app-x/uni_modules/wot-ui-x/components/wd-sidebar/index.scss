@@ -1,0 +1,33 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 布局与滚动容器复位是结构样式，保留具体字面量。
+ * 宽度、高度与底部占位背景是普通视觉属性，走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 根节点背景 sidebar-bg 属旧 51 背景入口，不在普通视觉消费表内，仍由逻辑层下发。
+ * 顺序测量、滚动与相邻项判定属于逻辑层，不在此表达。
+ */
+@include b(sidebar) {
+  @include theme-use('bg');
+  box-sizing: border-box;
+  @include theme-use('width');
+  @include theme-use('height');
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  @include e(padding) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex-grow: 1;
+    flex-shrink: 0;
+    min-height: 0px;
+    box-sizing: border-box;
+    @include theme-use('padding-bg');
+  }
+}

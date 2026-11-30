@@ -1,0 +1,22 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:card</text>
+    <wd-card :title="changed ? '新标题' : '初始标题'" :type="changed ? 'rectangle' : undefined">
+      <text id="body">正文</text>
+      <template #footer><text id="footer">底部</text></template>
+    </wd-card>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCard from '../../../uni_modules/wot-ui-x/components/wd-card/wd-card.vue'
+const changed = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

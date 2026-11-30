@@ -1,4 +1,6 @@
 {
+  "buildCommand": "pnpm build:docs:vercel",
+  "outputDirectory": "docs/.vitepress/dist",
   "redirects": [
   ]
 }

@@ -1,0 +1,39 @@
+<template>
+  <scroll-view direction="vertical" class="page-table">
+    <view class="page-table__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="虚拟滚动">
+          <view class="page-table__hint">
+            <text class="page-table__hint-text">共 {{ virtualData.length }} 行，可持续滚动至最后一行。</text>
+          </view>
+          <wd-table :data="virtualData" :height="400" virtual :row-height="50">
+            <wd-table-column prop="index" label="序号" width="80px" align="center" />
+            <wd-table-column prop="name" label="姓名" width="120px" align="center" />
+            <wd-table-column prop="score" label="分数" width="100px" align="center" />
+            <wd-table-column prop="remark" label="备注" width="200px" />
+          </wd-table>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import WdTable from '../../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+
+/** 万行虚拟数据；只在进入当前示例页时生成。 */
+const virtualData = computed(() =>
+  Array.from({ length: 10000 }, (_, index) => ({
+    index: index + 1,
+    name: `蜀兵${index + 1}号`,
+    score: Math.floor(Math.random() * 100),
+    remark: `这是蜀兵${index + 1}号的备注信息`
+  }))
+)
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

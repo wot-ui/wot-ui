@@ -1,0 +1,217 @@
+<template>
+  <view class="page-watermark">
+    <!-- 全局水印：与页面滚动容器是直接兄弟，fixed 覆盖页面视口，不参与文档流。 -->
+    <template v-if="showGlobalWatermark">
+      <wd-watermark v-if="globalType === 'text'" :width="130" :height="140" content="wot-ui" :layout="globalLayout" />
+      <wd-watermark v-else :image="WATERMARK_IMAGE_URL" :width="130" :height="140" :image-width="38" :image-height="38" :layout="globalLayout" />
+    </template>
+
+    <scroll-view direction="vertical" class="page-watermark__scroll">
+      <view class="page-watermark__body">
+        <demo-group title="组件类型">
+          <demo-group-item title="局部文字水印">
+            <view class="page-watermark__wrap">
+              <wd-watermark :full-screen="false" content="wot-ui" />
+              <wd-cell-group border>
+                <wd-cell title="消息通知" center>
+                  <wd-switch v-model="switchVal1" />
+                </wd-cell>
+                <wd-cell title="声音提醒" center>
+                  <wd-switch v-model="switchVal2" />
+                </wd-cell>
+                <wd-cell title="震动反馈" center>
+                  <wd-switch v-model="switchVal3" />
+                </wd-cell>
+                <wd-cell title="深色模式" center>
+                  <wd-switch v-model="switchVal4" />
+                </wd-cell>
+                <wd-cell title="自动更新" center>
+                  <wd-switch v-model="switchVal5" />
+                </wd-cell>
+                <wd-cell title="定位服务" center>
+                  <wd-switch v-model="switchVal6" />
+                </wd-cell>
+                <wd-cell title="省电模式" center>
+                  <wd-switch v-model="switchVal7" />
+                </wd-cell>
+              </wd-cell-group>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="局部图片水印">
+            <view class="page-watermark__wrap">
+              <wd-watermark :full-screen="false" :image="WATERMARK_IMAGE_URL" :image-width="38" :image-height="38" />
+              <wd-checkbox-group custom-class="page-watermark__group" v-model="checkVal" type="square" placement="right">
+                <wd-checkbox v-for="(label, index) in CHECKBOX_LABELS" :key="label" :name="String(index + 1)" custom-class="page-watermark__option">
+                  {{ label }}
+                </wd-checkbox>
+              </wd-checkbox-group>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="局部多行文字水印">
+            <view class="page-watermark__wrap">
+              <wd-watermark :full-screen="false" :width="150" :height="150" :content="MULTI_LINE_CONTENT" />
+              <wd-radio-group custom-class="page-watermark__group" v-model="radioVal" type="dot" placement="right">
+                <wd-radio v-for="(label, index) in RADIO_LABELS" :key="label" :value="String(index + 1)" custom-class="page-watermark__option">
+                  {{ label }}
+                </wd-radio>
+              </wd-radio-group>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="全局水印">
+            <view class="page-watermark__global-action-row">
+              <wd-button custom-class="page-watermark__action" @click="toggleGlobalWatermark" size="small" type="primary">
+                {{ showGlobalWatermark ? '关闭全局水印' : '开启全局水印' }}
+              </wd-button>
+
+              <template v-if="showGlobalWatermark">
+                <wd-button custom-class="page-watermark__action" @click="toggleGlobalType" size="small" type="info">
+                  切换为{{ globalType === 'text' ? '图片' : '文字' }}
+                </wd-button>
+                <wd-button custom-class="page-watermark__action" @click="toggleGlobalLayout" size="small" type="warning">
+                  {{ globalLayout === 'grid' ? '错位布局' : '网格布局' }}
+                </wd-button>
+              </template>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="uni-app x 扩展与验证">
+          <view class="page-watermark__extension">
+            <text class="page-watermark__extension-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          </view>
+          <demo-group-item title="Canvas 与图片来源">
+            <view class="page-watermark__extension">
+              <text class="page-watermark__extension-text">用途：说明本组件在各端的绘制路径，便于对照上方水印在目标端的真实呈现。</text>
+              <text class="page-watermark__extension-text">适用平台：H5、微信小程序、App（iOS/Android），差异见下两段。</text>
+              <text class="page-watermark__extension-text">操作：开启上方「全局水印」并切换文字/图片与网格/错位布局，观察铺满范围与密度。</text>
+              <text class="page-watermark__extension-text">
+                预期：图片水印按平台走原生 SVG 平铺或 Canvas；加载或绘制失败时保持透明，不复用上一帧，也不显示破图块。
+              </text>
+            </view>
+            <text class="page-watermark__extension-text">
+              图片水印沿用旧页的远程 SVG 地址。App 对 .svg 地址（含查询参数）和 SVG data URL 使用原生 image 平铺，其余图片走
+              Canvas；加载失败保持透明。原生平铺最多 256 块 / 512 张图片，过密的小尺寸可能无法覆盖整个区域。App 的 Canvas
+              字体只保证字号、字族与字重，italic/oblique 可能被忽略。
+            </text>
+            <text class="page-watermark__extension-text">
+              微信使用 PNG 快照参与布局，避免原生 Canvas 滚动位置滞留，快照失败保持透明。水印是视觉叠加，不提供内容保护或防篡改能力。
+            </text>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import {
+  WATERMARK_CHECKBOX_LABELS as CHECKBOX_LABELS,
+  WATERMARK_IMAGE_URL,
+  WATERMARK_MULTI_LINE_CONTENT as MULTI_LINE_CONTENT,
+  WATERMARK_RADIO_LABELS as RADIO_LABELS,
+  createWatermarkDemo
+} from './demo-state'
+
+const {
+  showGlobalWatermark,
+  globalType,
+  globalLayout,
+  switchVal1,
+  switchVal2,
+  switchVal3,
+  switchVal4,
+  switchVal5,
+  switchVal6,
+  switchVal7,
+  checkVal,
+  radioVal,
+  toggleGlobalWatermark,
+  toggleGlobalType,
+  toggleGlobalLayout
+} = createWatermarkDemo()
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-watermark {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  background-color: $filled-oppo;
+}
+
+.page-watermark__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-watermark__body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding-bottom: $n-40;
+}
+
+/* 局部水印的作用域：relative 提供定位上下文，overflow hidden 负责裁切。 */
+.page-watermark__wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.page-watermark__group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-watermark__option {
+  margin-bottom: $spacing-loose;
+}
+
+.page-watermark__global-action-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+.page-watermark__action {
+  margin-right: $spacing-loose;
+  margin-bottom: $spacing-loose;
+}
+
+.page-watermark__note {
+  width: 100%;
+  padding: $padding-zero $padding-loose $padding-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.page-watermark__extension {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding: $padding-zero $padding-loose $padding-tight;
+}
+
+.page-watermark__extension-text {
+  width: 100%;
+  margin-bottom: $padding-super-tight;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+}
+</style>

@@ -1,0 +1,14 @@
+@use '../../styles/bem' as *;
+
+@include b(gap) {
+  width: 100%;
+  flex-shrink: 0;
+  background-color: transparent;
+  @include m(safe) {
+    /*
+     * 安全区沿用旧库只追加 padding-bottom 的做法，不再叠加固定像素；
+     * 旧库的第二条 constant() 兼容声明已去掉，仅在目标端验证 env() 取值。
+     */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

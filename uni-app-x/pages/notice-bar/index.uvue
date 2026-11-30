@@ -1,0 +1,207 @@
+<template>
+  <scroll-view direction="vertical" class="page-notice-bar">
+    <view class="page-notice-bar__groups">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本用法" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar :text="basicText" prefix="exclamation-circle-fill" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体" transparent>
+        <demo-group-item title="类型修改" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar type="danger" :text="dangerText" prefix="close-circle-fill" custom-class="page-notice-bar__space" />
+            <wd-notice-bar type="info" :text="infoText" prefix="info-circle-fill" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="可关闭的" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar :text="closableText" closable prefix="sound" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态" transparent>
+        <demo-group-item title="禁止滚动" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar :scrollable="false" :text="noScrollText" prefix="stop" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="插槽" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar :scrollable="false">
+              <template #prefix>
+                <view class="page-notice-bar__prefix">
+                  <wd-icon name="stop" :size="slotIconSize" :color="slotIconColor" />
+                </view>
+              </template>
+              <text class="page-notice-bar__slot-text" :style="slotTextStyle">{{ slotText }}</text>
+              <template #suffix>
+                <text class="page-notice-bar__suffix">查看</text>
+              </template>
+            </wd-notice-bar>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="多行展示" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar :text="wrapText" wrapable :scrollable="false" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式" transparent>
+        <demo-group-item title="自定义颜色" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar :text="colorText" prefix="robot" :color="customColor" :background-color="customBackground" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊用法" transparent>
+        <demo-group-item title="多文本轮播" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar :text="textArray" prefix="thunderbolt" @next="handleNext" @click="handleClick" />
+            <text v-if="lastNextIndex >= 0" class="page-notice-bar__feedback">最近 next：{{ lastNextIndex }} / {{ lastNextText }}</text>
+            <text v-if="lastClickIndex >= 0" class="page-notice-bar__feedback">最近 click：{{ lastClickIndex }} / {{ lastClickText }}</text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="垂直滚动" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar
+              @click="handleClick"
+              prefix="experiment"
+              direction="vertical"
+              :text="textArray"
+              :delay="3"
+              custom-class="page-notice-bar__space"
+            />
+            <wd-notice-bar
+              @click="handleClick"
+              prefix="experiment"
+              direction="vertical"
+              :text="singleVerticalText"
+              :delay="3"
+              custom-class="page-notice-bar__space"
+            />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="重置播放动画" no-padding>
+          <view class="page-notice-bar__stack">
+            <wd-notice-bar ref="notice" prefix="wifi" direction="vertical" :text="textArray" :delay="3" custom-class="page-notice-bar__space" />
+            <view class="page-notice-bar__button">
+              <wd-button text="重置播放动画" @click="handleReset" />
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x'
+import type { NoticeBarClickPayload, NoticeBarInstance } from '../../uni_modules/wot-ui-x/components/wd-notice-bar/types'
+
+const { tokens, config } = useGlobalConfig()
+
+/** 旧页文案逐条取自 src/locale/zh-CN.json，不重新断句或改写。 */
+const basicText = '这是一条消息提示信息这是一条消息提示信息这是一条消息提示信息'
+const dangerText = '当前网络不可用，请检查你的网络设置。当前网络不可用，请检查你的网络设置。'
+const infoText = '点击查看信息详情，点击查看信息详情，点击查看信息详情，点击查看信息详情，点击查看信息详情。'
+const closableText = '这是一条消息提示信息，这是一条消息提示信息，这是一条消息提示信息。'
+const noScrollText = '欲买桂花同载酒，终不似少年游…'
+const slotText = '通知被禁或时段内消息屏蔽可能造成消…'
+const wrapText = '这是一条消息提示信息，这是一条消息提示信息，这是一条消息提示信息这是一条消息提示信息，这是一条消息提示信息，这是一条消息提示信息'
+const colorText = '这是一条消息提示信息，这是一条消息提示信息，这是一条消息提示信息'
+const singleVerticalText = '只有一条消息不会滚动'
+
+const textArray = ref(['芦叶满汀洲', '寒沙带浅流', '二十年重过南楼', '柳下系船犹未稳', '能几日', '又中秋'])
+
+const notice = ref<NoticeBarInstance | null>(null)
+
+/** 旧版用 CSS 变量 --wot-success-hover / --wot-success-surface；x 尚无 success-hover 令牌。
+ * 浅色 hover 为 green-5、暗色为 green-6（与旧主题文件一致），surface 直接用语义令牌跟踪主题。 */
+const customColor = computed(() => tokens.value[config.value.theme === 'dark' ? 'green-6' : 'green-5'])
+const customBackground = computed(() => tokens.value['success-surface'])
+
+const slotIconSize = computed(() => tokens.value['n-20'])
+const slotIconColor = computed(() => tokens.value['warning-main'])
+const slotTextStyle = computed(
+  () =>
+    `color:${tokens.value['warning-main']};font-size:${tokens.value['typography-body-size-main']};` +
+    `line-height:${tokens.value['typography-body-line-height-size-main']};white-space:nowrap;`
+)
+
+/** 旧页只 console.log；x 页在组件下方显示最近一次 next/click 的可观察反馈。 */
+const lastNextIndex = ref(-1)
+const lastNextText = ref('')
+const lastClickIndex = ref(-1)
+const lastClickText = ref('')
+
+function handleNext(index: number) {
+  lastNextIndex.value = index
+  lastNextText.value = textArray.value[index] ?? ''
+}
+
+function handleClick(payload: NoticeBarClickPayload) {
+  lastClickIndex.value = payload.index
+  lastClickText.value = payload.text ?? ''
+}
+
+function handleReset() {
+  notice.value?.reset()
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-notice-bar {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-notice-bar__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-notice-bar__stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+/* demo-group-item 内容区是横向 flex-wrap；此处按旧页把多行公告栏纵向排列。 */
+.page-notice-bar__space {
+  margin-bottom: $spacing-main;
+}
+.page-notice-bar__prefix {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-right: $spacing-tight;
+}
+.page-notice-bar__suffix {
+  color: $primary-5;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-notice-bar__slot-text {
+  color: $warning-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  white-space: nowrap;
+}
+.page-notice-bar__feedback {
+  padding: $padding-tight $padding-loose 0;
+  color: $text-auxiliary;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+}
+.page-notice-bar__button {
+  display: flex;
+  flex-direction: row;
+  padding: $spacing-main $padding-loose 0;
+}
+</style>

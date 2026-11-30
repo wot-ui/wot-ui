@@ -1,0 +1,167 @@
+<template>
+  <view class="page-sidebar">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-sidebar__scroll">
+      <view class="page-sidebar__groups">
+        <demo-group title="组件类型">
+          <demo-group-item title="基础用法">
+            <view class="page-sidebar__row">
+              <wd-sidebar v-model="active1">
+                <wd-sidebar-item :value="0" label="标签名称" />
+                <wd-sidebar-item :value="1" label="标签名称" />
+                <wd-sidebar-item :value="2" label="标签名称" />
+              </wd-sidebar>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态">
+          <demo-group-item title="徽标与禁用">
+            <view class="page-sidebar__grid">
+              <wd-sidebar v-model="active2" custom-class="page-sidebar__grid-gap">
+                <wd-sidebar-item :value="0" label="标签名称" is-dot />
+                <wd-sidebar-item :value="1" label="标签名称" badge="5" />
+                <wd-sidebar-item :value="2" label="标签名称" :badge-props="{ type: 'warning', value: 55, max: 99 }" />
+              </wd-sidebar>
+              <wd-sidebar v-model="active3" :before-change="beforeChange">
+                <wd-sidebar-item :value="0" label="标签名称" />
+                <wd-sidebar-item :value="1" label="标签名称" disabled />
+                <wd-sidebar-item :value="2" label="标签名称" />
+              </wd-sidebar>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="锚点用法示例">
+            <view class="page-sidebar__button">
+              <wd-button :round="false" block size="large" @click="handleClick1">锚点用法</wd-button>
+            </view>
+          </demo-group-item>
+          <demo-group-item title="切换页面用法示例">
+            <view class="page-sidebar__button">
+              <wd-button :round="false" block size="large" @click="handleClick2">切换页面</wd-button>
+            </view>
+          </demo-group-item>
+          <demo-group-item title="自定义图标示例">
+            <view class="page-sidebar__button">
+              <wd-button :round="false" block size="large" @click="handleClick3">自定义图标</wd-button>
+            </view>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-toast />
+  </view>
+</template>
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdSidebar from '../../uni_modules/wot-ui-x/components/wd-sidebar/wd-sidebar.vue'
+import WdSidebarItem from '../../uni_modules/wot-ui-x/components/wd-sidebar-item/wd-sidebar-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x'
+
+const SIDEBAR_BEFORE_CHANGE_DELAY = 2000
+
+const active1 = ref<number>(0)
+const active2 = ref<number>(0)
+const active3 = ref<number>(0)
+const changeTimers = new Set<ReturnType<typeof setTimeout>>()
+let changeSequence = 0
+
+/** 旧页拦截期间展示“切换中”loading Toast，2000ms 后 close 再提交选中。 */
+const toast = useToast()
+/** loading Toast 带遮罩；沿用已验证页面的滚动锁宿主，遮罩期间真正停住页面滚动。 */
+const { locked, setActive, dispose } = providePageScrollLock()
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+
+/**
+ * 旧版 2000ms 异步拦截；成功后在 Sidebar 侧才提交选中。
+ * 连续点击会各自计时：只有最新一次完成才收起“切换中”，旧结果由 Sidebar 的代次丢弃。
+ */
+function beforeChange(): Promise<boolean> {
+  const ticket = ++changeSequence
+  toast.loading('切换中')
+  return new Promise<boolean>((resolve) => {
+    const timer = setTimeout(() => {
+      changeTimers.delete(timer)
+      if (ticket === changeSequence) toast.close()
+      resolve(true)
+    }, SIDEBAR_BEFORE_CHANGE_DELAY)
+    changeTimers.add(timer)
+  })
+}
+
+function clearChangeTimers() {
+  changeTimers.forEach((timer) => clearTimeout(timer))
+  changeTimers.clear()
+  toast.close()
+}
+
+onBeforeUnmount(clearChangeTimers)
+
+function handleClick1() {
+  uni.navigateTo({ url: '/pages/sidebar/demo1' })
+}
+function handleClick2() {
+  uni.navigateTo({ url: '/pages/sidebar/demo2' })
+}
+function handleClick3() {
+  uni.navigateTo({ url: '/pages/sidebar/demo3' })
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+/* Toast 是滚动内容的兄弟，固定层不随 scroll-view 滚动。 */
+.page-sidebar__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-sidebar__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+/* 旧版侧边栏高度为 100%，在 auto 父级下按三项内容高度显示；这里给原生 scroll-view 一个确定高度。 */
+.page-sidebar__row {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+  height: 156px;
+}
+
+.page-sidebar__grid {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-around;
+  align-items: flex-start;
+  width: 100%;
+  height: 156px;
+}
+
+.page-sidebar__grid-gap {
+  margin-right: $spacing-tight;
+}
+
+.page-sidebar__button {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 $padding-super-loose;
+}
+</style>

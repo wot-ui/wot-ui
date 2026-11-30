@@ -1,0 +1,521 @@
+<template>
+  <scroll-view direction="vertical" class="page-home">
+    <view class="page-home__header">
+      <view class="page-home__title">
+        <image src="/static/wot-logo.svg" mode="aspectFit" class="page-home__logo" />
+        <text class="page-home__name">Wot UI X</text>
+        <text class="page-home__separator">@</text>
+        <text class="page-home__version">{{ moduleInfo.version }}</text>
+      </view>
+      <text class="page-home__description">面向 uni-app x 的 Wot UI 组件库，支持暗黑模式和自定义主题。</text>
+    </view>
+    <view class="page-home__body">
+      <view v-for="category in categories" :key="category.id" class="page-home__category">
+        <view class="page-home__category-header" hover-class="page-home__pressed" @click="toggleCategory(category.id)">
+          <wd-icon :name="category.icon" :size="20" :color="expanded.includes(category.id) ? primaryColor : secondaryColor" />
+          <text class="page-home__category-title" :style="expanded.includes(category.id) ? activeTitleStyle : ''">{{ category.name }}</text>
+        </view>
+        <view v-if="keepCategoryEntries || expanded.includes(category.id)" v-show="expanded.includes(category.id)" class="page-home__entries">
+          <view
+            v-for="page in category.pages"
+            :key="page.path"
+            class="page-home__entry"
+            hover-class="page-home__pressed"
+            @click="openPage(page.path)"
+          >
+            <text class="page-home__entry-title">{{ page.name }}</text>
+            <wd-icon name="right" :size="16" :color="secondaryColor" />
+          </view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import moduleInfo from '../../uni_modules/wot-ui-x/package.json'
+import { resolveTheme } from '../../uni_modules/wot-ui-x/styles/theme'
+const tokens = resolveTheme()
+const primaryColor = tokens['primary-6']
+const secondaryColor = tokens['text-secondary']
+const activeTitleStyle = `color:${primaryColor};`
+const expanded = ref<string[]>([])
+// Harmony Vapor 动态插入分类菜单时可能保持零尺寸，预先挂载后切换显示。
+let keepCategoryEntries = false
+// #ifdef APP-HARMONY
+keepCategoryEntries = true
+// #endif
+// 分类、顺序与中文入口沿用旧版 component-catalog；路由指向独立 x 工程。
+const categories = [
+  {
+    id: 'basic',
+    name: '基础',
+    icon: 'common',
+    pages: [
+      {
+        name: 'Button 按钮',
+        path: '/pages/button/index'
+      },
+      {
+        name: 'Icon 图标',
+        path: '/pages/icon/index'
+      },
+      {
+        name: 'Text 文本',
+        path: '/pages/text/index'
+      },
+      {
+        name: 'Layout 布局',
+        path: '/pages/layout/index'
+      },
+      {
+        name: 'Cell 单元格',
+        path: '/pages/cell/index'
+      },
+      {
+        name: 'Fab 悬浮按钮',
+        path: '/pages/fab/index'
+      },
+      {
+        name: 'Transition 动画',
+        path: '/pages/transition/index'
+      },
+      {
+        name: 'Resize 监听元素尺寸变化',
+        path: '/pages/resize/index'
+      },
+      {
+        name: 'ConfigProvider 全局配置',
+        path: '/pages/config-provider/index'
+      },
+      {
+        name: 'Root Portal 根节点传送门',
+        path: '/pages/root-portal/index'
+      }
+    ]
+  },
+  {
+    id: 'navigation',
+    name: '导航',
+    icon: 'mind-mapping',
+    pages: [
+      {
+        name: 'Navbar 导航栏',
+        path: '/pages/navbar/index'
+      },
+      {
+        name: 'Tabbar 标签栏',
+        path: '/pages/tabbar/index'
+      },
+      {
+        name: 'Tabs 标签页',
+        path: '/pages/tabs/index'
+      },
+      {
+        name: 'Segmented 分段器',
+        path: '/pages/segmented/index'
+      },
+      {
+        name: 'Sidebar 侧边栏',
+        path: '/pages/sidebar/index'
+      },
+      {
+        name: 'Pagination 分页',
+        path: '/pages/pagination/index'
+      },
+      {
+        name: 'IndexBar 索引栏',
+        path: '/pages/index-bar/index'
+      },
+      {
+        name: 'Backtop 回到顶部',
+        path: '/pages/backtop/index'
+      },
+      {
+        name: 'Tour 漫游',
+        path: '/pages/tour/index'
+      }
+    ]
+  },
+  {
+    id: 'form',
+    name: '录入',
+    icon: 'unordered-list',
+    pages: [
+      {
+        name: 'Form 表单',
+        path: '/pages/form/index'
+      },
+      {
+        name: 'Input 输入框',
+        path: '/pages/input/index'
+      },
+      {
+        name: 'Textarea 文本域',
+        path: '/pages/textarea/index'
+      },
+      {
+        name: 'PasswordInput 密码输入框',
+        path: '/pages/password-input/index'
+      },
+      {
+        name: 'Keyboard 虚拟键盘',
+        path: '/pages/keyboard/index'
+      },
+      {
+        name: 'InputNumber 计数器',
+        path: '/pages/input-number/index'
+      },
+      {
+        name: 'Search 搜索',
+        path: '/pages/search/index'
+      },
+      {
+        name: 'Checkbox 复选框',
+        path: '/pages/checkbox/index'
+      },
+      {
+        name: 'Radio 单选框',
+        path: '/pages/radio/index'
+      },
+      {
+        name: 'Switch 开关',
+        path: '/pages/switch/index'
+      },
+      {
+        name: 'Rate 评分',
+        path: '/pages/rate/index'
+      },
+      {
+        name: 'Slider 滑块',
+        path: '/pages/slider/index'
+      },
+      {
+        name: 'Picker 选择器',
+        path: '/pages/picker/index'
+      },
+      {
+        name: 'PickerView 选择器视图',
+        path: '/pages/picker-view/index'
+      },
+      {
+        name: 'SelectPicker 单复选选择器',
+        path: '/pages/select-picker/index'
+      },
+      {
+        name: 'Cascader 级联选择器',
+        path: '/pages/cascader/index'
+      },
+      {
+        name: 'Calendar 日历选择器',
+        path: '/pages/calendar/index'
+      },
+      {
+        name: 'CalendarView 日历面板',
+        path: '/pages/calendar-view/index'
+      },
+      {
+        name: 'DatetimePicker 时间选择器',
+        path: '/pages/datetime-picker/index'
+      },
+      {
+        name: 'DatetimePickerView 时间选择器视图',
+        path: '/pages/datetime-picker-view/index'
+      },
+      {
+        name: 'Upload 上传',
+        path: '/pages/upload/index'
+      },
+      {
+        name: 'Signature 签名',
+        path: '/pages/signature/index'
+      },
+      {
+        name: 'SlideVerify 滑动验证',
+        path: '/pages/slide-verify/index'
+      }
+    ]
+  },
+  {
+    id: 'feedback',
+    name: '反馈',
+    icon: 'message',
+    pages: [
+      {
+        name: 'Popup 弹出层',
+        path: '/pages/popup/index'
+      },
+      {
+        name: 'Overlay 遮罩层',
+        path: '/pages/overlay/index'
+      },
+      {
+        name: 'Dialog 弹框',
+        path: '/pages/dialog/index'
+      },
+      {
+        name: 'ActionSheet 上拉菜单',
+        path: '/pages/action-sheet/index'
+      },
+      {
+        name: 'DropMenu 下拉菜单',
+        path: '/pages/drop-menu/index'
+      },
+      {
+        name: 'Popover 气泡',
+        path: '/pages/popover/index'
+      },
+      {
+        name: 'Tooltip 文字提示',
+        path: '/pages/tooltip/index'
+      },
+      {
+        name: 'FloatingPanel 浮动面板',
+        path: '/pages/floating-panel/index'
+      },
+      {
+        name: 'Loading 加载指示器',
+        path: '/pages/loading/index'
+      },
+      {
+        name: 'Progress 进度条',
+        path: '/pages/progress/index'
+      },
+      {
+        name: 'Circle 环形进度条',
+        path: '/pages/circle/index'
+      },
+      {
+        name: 'Toast 轻提示',
+        path: '/pages/toast/index'
+      },
+      {
+        name: 'Notify 消息通知',
+        path: '/pages/notify/index'
+      },
+      {
+        name: 'NoticeBar 通知栏',
+        path: '/pages/notice-bar/index'
+      },
+      {
+        name: 'SwipeAction 滑动操作',
+        path: '/pages/swipe-action/index'
+      },
+      {
+        name: 'SortButton 排序按钮',
+        path: '/pages/sort-button/index'
+      },
+      {
+        name: 'Empty 缺省提示',
+        path: '/pages/empty/index'
+      },
+      {
+        name: 'CountDown 倒计时',
+        path: '/pages/count-down/index'
+      },
+      {
+        name: 'CountTo 数字滚动',
+        path: '/pages/count-to/index'
+      }
+    ]
+  },
+  {
+    id: 'display',
+    name: '数据展示',
+    icon: 'image',
+    pages: [
+      {
+        name: 'Avatar 头像',
+        path: '/pages/avatar/index'
+      },
+      {
+        name: 'Badge 徽标',
+        path: '/pages/badge/index'
+      },
+      {
+        name: 'Tag 标签',
+        path: '/pages/tag/index'
+      },
+      {
+        name: 'Card 卡片',
+        path: '/pages/card/index'
+      },
+      {
+        name: 'Divider 分割线',
+        path: '/pages/divider/index'
+      },
+      {
+        name: 'Gap 间隔槽',
+        path: '/pages/gap/index'
+      },
+      {
+        name: 'Grid 宫格',
+        path: '/pages/grid/index'
+      },
+      {
+        name: 'Collapse 折叠面板',
+        path: '/pages/collapse/index'
+      },
+      {
+        name: 'Steps 步骤条',
+        path: '/pages/steps/index'
+      },
+      {
+        name: 'Sticky 吸顶布局',
+        path: '/pages/sticky/index'
+      },
+      {
+        name: 'Skeleton 骨架屏',
+        path: '/pages/skeleton/index'
+      },
+      {
+        name: 'Loadmore 加载更多',
+        path: '/pages/loadmore/index'
+      },
+      {
+        name: 'RichText 富文本',
+        path: '/pages/rich-text/index'
+      },
+      {
+        name: 'Img 图片',
+        path: '/pages/img/index'
+      },
+      {
+        name: 'ImagePreview 图片预览',
+        path: '/pages/image-preview/index'
+      },
+      {
+        name: 'VideoPreview 视频预览',
+        path: '/pages/video-preview/index'
+      },
+      {
+        name: 'imgCropper 图片裁剪',
+        path: '/pages/img-cropper/index'
+      },
+      {
+        name: 'Swiper 轮播图',
+        path: '/pages/swiper/index'
+      },
+      {
+        name: 'Table 表格',
+        path: '/pages/table/index'
+      },
+      {
+        name: 'Watermark 水印',
+        path: '/pages/watermark/index'
+      },
+      {
+        name: 'BarCode 条形码',
+        path: '/pages/bar-code/index'
+      },
+      {
+        name: 'QRCode 二维码',
+        path: '/pages/qr-code/index'
+      },
+      {
+        name: 'Curtain 幕帘',
+        path: '/pages/curtain/index'
+      }
+    ]
+  }
+]
+function toggleCategory(id: string) {
+  expanded.value = expanded.value.includes(id) ? expanded.value.filter((item) => item !== id) : [...expanded.value, id]
+}
+function openPage(url: string) {
+  uni.navigateTo({ url })
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-home {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-home__header {
+  display: flex;
+  flex-direction: column;
+  padding: $padding-ultra-loose $padding-extra-loose;
+  background-color: $filled-oppo;
+}
+.page-home__title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: $n-16;
+}
+.page-home__logo {
+  width: $n-32;
+  height: $n-32;
+  margin-right: $spacing-tight;
+}
+.page-home__name {
+  font-size: $n-20;
+  line-height: $n-28;
+  font-weight: $font-weight-medium;
+  color: $primary-6;
+}
+.page-home__separator {
+  margin: 0 $spacing-super-tight;
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $primary-6;
+  font-weight: $font-weight-medium;
+}
+.page-home__version {
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $primary-6;
+  font-weight: $font-weight-medium;
+}
+.page-home__description {
+  font-size: $n-14;
+  line-height: $n-20;
+  font-weight: $font-weight-medium;
+  color: $text-secondary;
+}
+.page-home__body {
+  padding: $n-16;
+}
+.page-home__category {
+  display: flex;
+  flex-direction: column;
+  background-color: $filled-oppo;
+  border-radius: $n-8;
+  overflow: hidden;
+  margin-bottom: $n-12;
+}
+.page-home__category-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: $n-16;
+}
+.page-home__category-title {
+  flex: 1;
+  margin-left: $spacing-tight;
+  font-size: $n-16;
+  line-height: $n-22;
+  font-weight: $font-weight-medium;
+  color: $text-main;
+}
+.page-home__entries {
+  display: flex;
+  flex-direction: column;
+}
+.page-home__entry {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: $n-16;
+}
+.page-home__entry-title {
+  font-size: $n-16;
+  line-height: $n-22;
+  color: $text-main;
+}
+.page-home__pressed {
+  background-color: $filled-bottom;
+}
+</style>

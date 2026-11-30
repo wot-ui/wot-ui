@@ -1,0 +1,11 @@
+@use '../../styles/bem' as *;
+
+/*
+ * 旧库只声明 box-sizing:border-box。宽度来自百分比，这里显式禁止 flex 收缩，
+ * 避免内容宽度参与分配后 24 栅格比例被压缩；该防缩策略与旧库默认 shrink=1 不同，
+ * 需在目标端复核长内容溢出表现。
+ */
+@include b(col) {
+  box-sizing: border-box;
+  flex-shrink: 0;
+}

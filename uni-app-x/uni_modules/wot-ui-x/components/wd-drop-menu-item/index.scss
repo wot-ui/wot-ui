@@ -1,0 +1,104 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 既有 wd-drop-item__* 类名保持不动（对外可见的视觉类名与测试锚点），布局继续留在结构样式里；
+// 台账归属为 wd-drop-menu-item，因此普通视觉的令牌消费统一写在以 .wd-drop-menu-item 为根的
+// 平坦 BEM 修饰类上，模板节点同时挂这两套类。选项内边距、标题/描述的字色、字号、行高与间距，
+// 以及面板顶部边线走公共 Sass 消费入口：已验收平台编译为单层 var()，其余平台保留 Schema 默认值。
+// 选中标记尺寸/颜色是 wd-icon 的 :size / :color 原生参数，遮罩背景属于父级 wd-drop-menu 的
+// overlay 节点，都不在本组件消费。
+@include b(drop-item) {
+  @include e(anchor) {
+    display: flex;
+    flex-shrink: 0;
+  }
+  @include e(transition) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(popup) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(scroll) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  @include e(option) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    box-sizing: border-box;
+    transition-property: color;
+    transition-duration: 0.2s;
+  }
+  @include e(title) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 1;
+    text-align: left;
+  }
+  @include e(title-text) {
+    text-align: left;
+  }
+  @include e(tip) {
+    flex-shrink: 1;
+  }
+}
+
+@include b(drop-menu-item) {
+  @include e(option) {
+    @include m(padding) {
+      @include theme-use('option-padding');
+    }
+  }
+  @include e(popup) {
+    @include m(border-top) {
+      @include theme-use('popup-border-top');
+    }
+  }
+  @include e(title-text) {
+    @include m(color) {
+      @include theme-use('text-color');
+    }
+    @include m(color-active) {
+      @include theme-use('text-color-active');
+    }
+    @include m(font-size) {
+      @include theme-use('text-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('text-line-height');
+    }
+  }
+  @include e(tip) {
+    @include m(color) {
+      @include theme-use('tip-color');
+    }
+    @include m(color-active) {
+      @include theme-use('tip-color-active');
+    }
+    @include m(font-size) {
+      @include theme-use('tip-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('tip-line-height');
+    }
+    @include m(spacing) {
+      @include theme-use('tip-spacing');
+    }
+  }
+}

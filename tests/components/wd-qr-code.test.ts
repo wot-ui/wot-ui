@@ -1,40 +1,15 @@
 import { mount } from '@vue/test-utils'
+import { createCanvasContextMock } from '../mocks/canvas-context'
 import jsQR from 'jsqr'
 import { createCipheriv, createDecipheriv, createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import WdQrCode from '@/uni_modules/wot-ui/components/wd-qr-code/wd-qr-code.vue'
 import { generateQRCode, QRErrorCorrectLevel } from '@/uni_modules/wot-ui/components/wd-qr-code/qrcode'
 
-const drawMock = vi.fn()
-const createLinearGradientMock = vi.fn(() => ({
-  addColorStop: vi.fn()
-}))
-
-function createCanvasContextMock() {
-  return {
-    clearRect: vi.fn(),
-    fillRect: vi.fn(),
-    beginPath: vi.fn(),
-    arc: vi.fn(),
-    fill: vi.fn(),
-    moveTo: vi.fn(),
-    lineTo: vi.fn(),
-    closePath: vi.fn(),
-    stroke: vi.fn(),
-    save: vi.fn(),
-    restore: vi.fn(),
-    clip: vi.fn(),
-    drawImage: vi.fn(),
-    createLinearGradient: createLinearGradientMock,
-    draw: drawMock,
-    scale: vi.fn(),
-    setFillStyle: vi.fn(),
-    setStrokeStyle: vi.fn(),
-    setLineWidth: vi.fn()
-  }
-}
+const isWechat = process.env.UNI_PLATFORM === 'mp-weixin'
+let context: ReturnType<typeof createCanvasContextMock>
 
 function getExpectedCanvasSize(size: number) {
   const shouldUsePixelRatio = process.env.UNI_PLATFORM === 'mp-alipay'
@@ -209,7 +184,7 @@ const lengthRoundTripCases = [
 beforeAll(() => {
   ;(globalThis as any).uni = {
     ...(globalThis as any).uni,
-    createCanvasContext: vi.fn(() => createCanvasContextMock()),
+    createCanvasContext: vi.fn(() => context),
     canvasToTempFilePath: vi.fn((options: Record<string, any>) => {
       options.success?.({ tempFilePath: '/tmp/wd-qr-code.png', filePath: '/tmp/wd-qr-code.png' })
     }),
@@ -221,6 +196,14 @@ beforeAll(() => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  context = createCanvasContextMock()
+  if (isWechat) {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(context as unknown as CanvasRenderingContext2D)
+  }
+})
+
+afterEach(() => {
+  if (isWechat) vi.mocked(HTMLCanvasElement.prototype.getContext).mockRestore()
 })
 
 describe('WdQrCode', () => {
@@ -283,7 +266,7 @@ describe('WdQrCode', () => {
   })
 
   test('二维码算法不包含 CommonJS 导出', () => {
-    const source = readFileSync(resolve('src/uni_modules/wot-ui/components/wd-qr-code/qrcode.ts'), 'utf8')
+    const source = readFileSync(resolve('uni-app/src/uni_modules/wot-ui/components/wd-qr-code/qrcode.ts'), 'utf8')
 
     expect(source).not.toMatch(/\bmodule\.exports\b/)
   })
@@ -302,15 +285,23 @@ describe('WdQrCode', () => {
     const canvas = wrapper.find('canvas')
     expect(canvas.exists()).toBe(true)
     expect(canvas.attributes('id')).toBeTruthy()
-    expect(canvas.attributes('canvas-id')).toBe(canvas.attributes('id'))
-    const expectedCanvasSize = String(getExpectedCanvasSize(200))
-    expect(canvas.attributes('width')).toBe(expectedCanvasSize)
-    expect(canvas.attributes('height')).toBe(expectedCanvasSize)
-    expect(vi.mocked(uni.createCanvasContext).mock.calls[0][0]).toBe(canvas.attributes('id'))
-    expect(drawMock).toHaveBeenCalledWith(false, expect.any(Function))
+    if (isWechat) {
+      expect(canvas.attributes('type')).toBe('2d')
+      expect(canvas.element.getContext).toHaveBeenCalledWith('2d')
+      expect(canvas.element.width).toBe(400)
+      expect(canvas.element.height).toBe(400)
+      expect(context.scale).toHaveBeenCalledWith(2, 2)
+    } else {
+      expect(canvas.attributes('canvas-id')).toBe(canvas.attributes('id'))
+      const expectedCanvasSize = String(getExpectedCanvasSize(200))
+      expect(canvas.attributes('width')).toBe(expectedCanvasSize)
+      expect(canvas.attributes('height')).toBe(expectedCanvasSize)
+      expect(vi.mocked(uni.createCanvasContext).mock.calls[0][0]).toBe(canvas.attributes('id'))
+      expect(context.draw).toHaveBeenCalledWith(false, expect.any(Function))
+    }
 
-    const context = vi.mocked(uni.createCanvasContext).mock.results[0].value as ReturnType<typeof createCanvasContextMock>
     // 默认方块按连续区间合并绘制，避免支付宝模拟器逐码点传递 Canvas 指令。
+    expect(context.fillRect.mock.calls.length).toBeGreaterThan(1)
     expect(context.fillRect.mock.calls.length).toBeLessThan(300)
   })
 
@@ -325,7 +316,6 @@ describe('WdQrCode', () => {
     await Promise.resolve()
     await Promise.resolve()
 
-    const context = vi.mocked(uni.createCanvasContext).mock.results[0].value as ReturnType<typeof createCanvasContextMock>
     expect(context.beginPath).toHaveBeenCalledTimes(1)
     expect(context.fill).toHaveBeenCalledTimes(1)
   })
@@ -357,11 +347,12 @@ describe('WdQrCode', () => {
     expect(tempFilePath).toBe('/tmp/wd-qr-code.png')
     expect(uni.canvasToTempFilePath).toHaveBeenCalled()
     expect(exportOptions).toMatchObject({
-      width: 200,
-      height: 200,
+      width: isWechat ? 400 : 200,
+      height: isWechat ? 400 : 200,
       destWidth: 400,
       destHeight: 400
     })
-    expect(createLinearGradientMock).toHaveBeenCalled()
+    if (isWechat) expect(exportOptions.canvas).toBe(wrapper.get('canvas').element)
+    expect(context.createLinearGradient).toHaveBeenCalled()
   })
 })

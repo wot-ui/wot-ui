@@ -1,0 +1,78 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:swiper</text>
+    <view
+      v-if="probe"
+      id="native-probe"
+      style="height: 180px; background-color: #ddeeff"
+      @touchstart="touchStarts++"
+      @touchmove="touchMoves++"
+      @touchend="touchEnds++"
+      @touchcancel="touchCancels++"
+    >
+      <text>无 Wot 纵向触摸参照</text>
+    </view>
+    <wd-swiper
+      v-else
+      :key="revision"
+      v-model:current="current"
+      :direction="vertical ? 'vertical' : 'horizontal'"
+      :list="['/static/logo.png', '/static/logo.png']"
+      :autoplay="false"
+      :duration="0"
+      :indicator="{ type: 'fraction' }"
+      :height="180"
+      @change="onChange"
+      @animationfinish="onFinish"
+    />
+    <text id="current">current:{{ current }}</text>
+    <text id="direction">{{ vertical ? 'vertical' : 'horizontal' }}</text>
+    <text id="change-event">{{ changeEvent }}</text>
+    <text id="finish-event">{{ finishEvent }}</text>
+    <text id="touches">starts:{{ touchStarts }};moves:{{ touchMoves }};ends:{{ touchEnds }};cancels:{{ touchCancels }}</text>
+    <button id="change" @click="current = current === 0 ? 1 : 0">切换状态</button>
+    <button id="vertical" @click="vertical = true">切换纵向</button>
+    <button id="initial-vertical" @click="mountVertical">重新挂载纵向</button>
+    <button id="probe" @click="probe = true">原生触摸参照</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSwiper from '../../../uni_modules/wot-ui-x/components/wd-swiper/wd-swiper.vue'
+const current = ref(0)
+const vertical = ref(false)
+const changeEvent = ref('')
+const finishEvent = ref('')
+const revision = ref(0)
+const probe = ref(false)
+const touchStarts = ref(0)
+const touchMoves = ref(0)
+const touchEnds = ref(0)
+const touchCancels = ref(0)
+function mountVertical() {
+  vertical.value = true
+  revision.value++
+}
+function onChange(event: { current: number; source: string }) {
+  changeEvent.value = `${event.current}:${event.source}`
+}
+function onFinish(event: { current: number; source: string }) {
+  finishEvent.value = `${event.current}:${event.source}`
+}
+function dispatchTrackMouse(type: string, clientX: number, clientY: number) {
+  // #ifdef WEB
+  const frame = document.querySelector('.wd-swiper__track .uni-swiper-slide-frame')
+  if (!frame) throw new Error('缺少 SDK 轮播滑动框架')
+  const target = type === 'mousedown' ? frame : document
+  target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: type === 'mouseup' ? 0 : 1 }))
+  // #endif
+}
+defineExpose({ dispatchTrackMouse })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

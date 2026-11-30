@@ -1,0 +1,127 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:calendar-view</text>
+    <view class="extra-actions">
+      <button id="leap-month" class="extra-action" size="mini" @click="prepareExtra('leap')">闰日跨月</button>
+      <button id="date-bounds" class="extra-action" size="mini" @click="prepareExtra('bounds')">日期边界</button>
+    </view>
+
+    <view v-if="extraMode === ''">
+      <wd-calendar-view v-model="value" :min-date="min" :max-date="max" :type="selectionType || (changed ? 'month' : 'date')" @change="onChange" />
+      <text id="selected">{{ selected }}</text>
+      <text id="events">changes:{{ changes }}</text>
+      <button id="change" @click="changed = !changed">切换状态</button>
+      <button id="range" @click="prepareSelection('daterange')">日期范围</button>
+      <button id="dates" @click="prepareSelection('dates')">多个日期</button>
+    </view>
+
+    <view v-else>
+      <text id="extra-model">model:{{ extraModelText }}</text>
+      <text id="extra-events">updates:{{ extraUpdates }};changes:{{ extraChanges }}</text>
+      <text id="extra-last-change">change:{{ extraLastChange }}</text>
+      <wd-calendar-view
+        :key="extraMode"
+        :model-value="extraValue"
+        :min-date="extraMin"
+        :max-date="extraMax"
+        type="date"
+        :switch-mode="extraMode === 'leap' ? 'month' : 'none'"
+        :panel-height="360"
+        @update:model-value="onExtraUpdate"
+        @change="onExtraChange"
+      />
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onUnload } from '@dcloudio/uni-app'
+import { computed, ref } from 'vue'
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import WdCalendarView from '../../../uni_modules/wot-ui-x/components/wd-calendar-view/wd-calendar-view.vue'
+import type { CalendarFormatValue, CalendarType } from '../../../uni_modules/wot-ui-x/components/wd-calendar-view/types'
+
+const portal = providePagePortal()
+onUnload(portal.dispose)
+
+const min = new Date(2026, 10, 1).getTime()
+const max = new Date(2026, 10, 30).getTime()
+const value = ref<CalendarFormatValue>(min)
+const changed = ref(false)
+const selectionType = ref<CalendarType | ''>('')
+const changes = ref(0)
+const selected = computed(() => {
+  const dates = Array.isArray(value.value) ? value.value : [value.value]
+  return dates.map((date) => (date === null ? 'null' : String(new Date(date).getDate()))).join(',')
+})
+function prepareSelection(type: CalendarType) {
+  value.value = []
+  selectionType.value = type
+}
+function onChange() {
+  changes.value++
+}
+
+type ExtraMode = 'leap' | 'bounds'
+const extraMode = ref<ExtraMode | ''>('')
+const leapMin = new Date(2024, 1, 1).getTime()
+const leapMax = new Date(2024, 2, 31, 23, 59, 59, 999).getTime()
+const boundsMin = new Date(2024, 3, 10).getTime()
+const boundsMax = new Date(2024, 3, 20, 23, 59, 59, 999).getTime()
+const extraMin = computed(() => (extraMode.value === 'leap' ? leapMin : boundsMin))
+const extraMax = computed(() => (extraMode.value === 'leap' ? leapMax : boundsMax))
+const extraValue = ref<CalendarFormatValue>(null)
+const extraModelText = computed(() => formatValue(extraValue.value))
+const extraUpdates = ref(0)
+const extraChanges = ref(0)
+const extraLastChange = ref('-')
+
+function dateText(timestamp: number | null): string {
+  if (timestamp === null) return 'null'
+  const date = new Date(timestamp)
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+  return `${date.getFullYear()}-${month < 10 ? '0' : ''}${month}-${day < 10 ? '0' : ''}${day}`
+}
+
+function formatValue(value: CalendarFormatValue): string {
+  return Array.isArray(value) ? `[${value.map(dateText).join(',')}]` : dateText(value)
+}
+
+function prepareExtra(mode: ExtraMode) {
+  extraValue.value = mode === 'leap' ? new Date(2024, 1, 28).getTime() : new Date(2024, 3, 17).getTime()
+  extraUpdates.value = 0
+  extraChanges.value = 0
+  extraLastChange.value = '-'
+  extraMode.value = mode
+}
+
+function onExtraUpdate(value: CalendarFormatValue) {
+  extraValue.value = value
+  extraUpdates.value++
+}
+
+function onExtraChange(payload: { value: CalendarFormatValue }) {
+  extraLastChange.value = formatValue(payload.value)
+  extraChanges.value++
+}
+</script>
+
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+
+.extra-actions {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: 8px;
+}
+
+.extra-action {
+  margin-left: 0;
+  margin-right: 8px;
+}
+</style>

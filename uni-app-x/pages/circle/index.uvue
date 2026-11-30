@@ -1,0 +1,262 @@
+<template>
+  <view class="page-circle">
+    <scroll-view direction="vertical" class="page-circle__scroll">
+      <view class="page-circle__body">
+        <demo-group title="组件类型">
+          <demo-group-item title="基本用法">
+            <wd-circle custom-class="page-circle__circle" v-model="current" :text="current + '%'" />
+            <wd-circle custom-class="page-circle__circle" color="#F57F00" v-model="current" :text="current + '%'" />
+            <wd-circle custom-class="page-circle__circle" color="#F14646" v-model="current" :text="current + '%'" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式">
+          <demo-group-item title="样式定制">
+            <wd-circle custom-class="page-circle__circle" v-model="current" :stroke-width="6" text="宽度定制" />
+            <wd-circle custom-class="page-circle__circle" v-model="current" layer-color="#F2F3F5" color="#F14646" text="颜色定制" />
+            <wd-circle custom-class="page-circle__circle" v-model="current" :color="gradientColor" text="渐变色" />
+            <wd-circle custom-class="page-circle__circle" v-model="current" color="#12B886" :clockwise="false" text="逆时针" />
+            <wd-circle custom-class="page-circle__circle" v-model="current" :size="120" text="大小定制" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="内容形态">
+          <demo-group-item title="使用slot">
+            <wd-circle custom-class="page-circle__circle" v-model="current" :stroke-width="6">
+              <text class="page-circle__value">{{ current }}%</text>
+            </wd-circle>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="进度控制">
+            <wd-button custom-style="margin-right:12px;" type="primary" size="small" @click="doAdd">增加</wd-button>
+            <wd-button type="danger" size="small" @click="doDecre">减少</wd-button>
+          </demo-group-item>
+          <demo-group-item title="alert 验证层级">
+            <wd-button @click="alert">alert</wd-button>
+          </demo-group-item>
+        </demo-group>
+
+        <!-- 诊断项位于正式 Demo 之后；不替代上面的旧版四组示例。 -->
+        <demo-group title="uni-app x 扩展与验证">
+          <text class="page-circle__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item title="动态属性与快速反向">
+            <wd-circle
+              custom-class="page-circle__circle"
+              v-model="diagnosticValue"
+              :size="diagnosticSize"
+              :color="diagnosticColor"
+              :layer-color="diagnosticLayerColor"
+              :fill="diagnosticFill"
+              :stroke-width="diagnosticStrokeWidth"
+              :stroke-linecap="diagnosticLinecap"
+              :clockwise="diagnosticClockwise"
+              :speed="50"
+              :text="diagnosticValue + '%'"
+            />
+            <view class="page-circle__actions">
+              <wd-button custom-style="margin-right:8px;" size="small" @click="toggleSize">尺寸 120/160</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="toggleColor">纯色/渐变</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="toggleLayerColor">轨道色</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="toggleFill">填充</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="toggleStrokeWidth">宽度 6/18</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="toggleLinecap">端点 round/butt</wd-button>
+              <wd-button size="small" @click="toggleClockwise">方向</wd-button>
+            </view>
+            <view class="page-circle__actions">
+              <wd-button custom-style="margin-right:8px;" size="small" @click="diagnosticValue = 100">到 100</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="diagnosticValue = 0">到 0</wd-button>
+              <wd-button size="small" @click="reverseBurst">快速反向</wd-button>
+            </view>
+            <text class="page-circle__note">
+              用途：验证动态修改 size/color/渐变/layerColor/fill/strokeWidth/strokeLinecap/clockwise
+              后立即按最新值重绘，以及动画快速反向；适用平台：App、H5、微信小程序；操作：逐项点击上方按钮切换属性，再点“快速反向”；预期：圆环按最新属性重绘，快速反向立即折返并最终落在目标值。
+            </text>
+          </demo-group-item>
+
+          <demo-group-item title="边界、隐藏恢复与卸载">
+            <view v-if="showDiagnosticInstance">
+              <wd-circle custom-class="page-circle__circle" v-model="edgeValue" :text="edgeValue + '%'" />
+            </view>
+            <view class="page-circle__actions">
+              <wd-button custom-style="margin-right:8px;" size="small" @click="edgeValue = -20">-20</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="edgeValue = 150">150</wd-button>
+              <wd-button custom-style="margin-right:8px;" size="small" @click="edgeValue = 80">80</wd-button>
+              <wd-button size="small" @click="showDiagnosticInstance = !showDiagnosticInstance">
+                {{ showDiagnosticInstance ? '卸载实例' : '重新挂载' }}
+              </wd-button>
+            </view>
+            <text class="page-circle__note">
+              用途：验证进度边界钳制、实例卸载与页面隐藏后的恢复；适用平台：App、H5、微信小程序；操作：点 -20 / 150 / 80
+              观察钳制，再点“卸载实例/重新挂载”，并将页面切后台后返回；预期：-20 显示 0 的圆点、150
+              显示满圈，卸载后无迟到绘制，回到页面直接显示最新目标值。
+            </text>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <!-- 旧版把 wd-dialog 放在页面容器开头；x 放在滚动容器之后的同级，确保 App 上弹层与 canvas 处于可比较的直接兄弟层级。 -->
+    <wd-dialog selector="circle"></wd-dialog>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onUnload } from '@dcloudio/uni-app'
+import { ref } from 'vue'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCircle from '../../uni_modules/wot-ui-x/components/wd-circle/wd-circle.vue'
+import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
+import type { CircleColor, StrokeLinecapType } from '../../uni_modules/wot-ui-x/components/wd-circle/types'
+
+/** 旧页初值与步长：20 起步，每次 ±10，限制 0–100。 */
+const current = ref<number>(20)
+const gradientColor: Record<string, string> = {
+  '0': '#F14646',
+  '100': '#FFFFFF'
+}
+
+function doAdd() {
+  if (current.value < 100) {
+    current.value += 10
+  }
+}
+
+function doDecre() {
+  if (current.value > 0) {
+    current.value -= 10
+  }
+}
+
+const dialog = useDialog('circle')
+
+function alert() {
+  // 旧页 `dialog.alert(t('cao-zuo-cheng-gong'))` 只传消息；x 保持同一调用形态并吞掉关闭时的 reject。
+  dialog.alert('操作成功').catch(() => {})
+}
+
+const diagnosticValue = ref<number>(20)
+const diagnosticSize = ref<number>(120)
+const diagnosticLayerColor = ref<string>('#F2F3F5')
+const diagnosticFill = ref<string>('')
+const diagnosticStrokeWidth = ref<number>(18)
+const diagnosticLinecap = ref<StrokeLinecapType>('round')
+const diagnosticClockwise = ref<boolean>(true)
+const diagnosticColor = ref<CircleColor>('#1C64FD')
+
+const edgeValue = ref<number>(0)
+const showDiagnosticInstance = ref<boolean>(true)
+let reverseTimers: ReturnType<typeof setTimeout>[] = []
+
+function toggleSize() {
+  diagnosticSize.value = diagnosticSize.value === 120 ? 160 : 120
+}
+
+function toggleColor() {
+  diagnosticColor.value = typeof diagnosticColor.value === 'string' ? { '0': '#12B886', '100': '#1C64FD' } : '#1C64FD'
+}
+
+function toggleLayerColor() {
+  diagnosticLayerColor.value = diagnosticLayerColor.value === '#F2F3F5' ? '#E8F3FF' : '#F2F3F5'
+}
+
+function toggleFill() {
+  diagnosticFill.value = diagnosticFill.value ? '' : '#FFF7E8'
+}
+
+function toggleStrokeWidth() {
+  diagnosticStrokeWidth.value = diagnosticStrokeWidth.value === 18 ? 6 : 18
+}
+
+function toggleLinecap() {
+  diagnosticLinecap.value = diagnosticLinecap.value === 'round' ? 'butt' : 'round'
+}
+
+function toggleClockwise() {
+  diagnosticClockwise.value = !diagnosticClockwise.value
+}
+
+/** 连续快速反向：100 → 0 → 100，观察是否立即折返且最终收敛。 */
+function reverseBurst() {
+  clearReverseTimers()
+  diagnosticValue.value = 100
+  reverseTimers.push(
+    setTimeout(() => {
+      diagnosticValue.value = 0
+    }, 150),
+    setTimeout(() => {
+      diagnosticValue.value = 100
+    }, 300)
+  )
+}
+
+function clearReverseTimers() {
+  for (const timer of reverseTimers) clearTimeout(timer)
+  reverseTimers = []
+}
+
+onUnload(() => {
+  clearReverseTimers()
+})
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-circle {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-circle__scroll {
+  flex: 1;
+}
+
+.page-circle__body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $padding-loose;
+}
+
+.page-circle__circle {
+  margin-left: $spacing-ultra-loose;
+}
+
+.page-circle__value {
+  color: $danger-main;
+  font-size: $typography-title-size-large;
+  line-height: $typography-title-line-height-size-large;
+}
+
+.page-circle__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  margin-top: $spacing-tight;
+}
+
+.page-circle__note {
+  display: flex;
+  width: 100%;
+  margin-top: $spacing-tight;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+
+.page-circle__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+</style>

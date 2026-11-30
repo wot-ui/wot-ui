@@ -115,17 +115,23 @@ export function createWotVitePressConfig(options: WotVitePressConfigOptions) {
   const internalPlugins: WotVitePlugin[] = [
     createLlmsPlugin(options.features?.llms),
     options.markdown.scssVars !== false
-      ? mdScssVarsPlugin({
-          componentScssRoot: options.markdown.scssVars?.componentScssRoot ?? '',
-          componentMap: options.markdown.scssVars?.componentMap
-        })
+      ? mdScssVarsPlugin(
+          {
+            componentScssRoot: options.markdown.scssVars?.componentScssRoot ?? '',
+            componentMap: options.markdown.scssVars?.componentMap
+          },
+          options.markdown.includeComponentPage
+        )
       : null,
     options.markdown.componentLinks !== false
-      ? mdComponentLinksPlugin({
-          repoUrl: options.markdown.componentLinks?.repoUrl ?? '',
-          demoSourceRoot: options.markdown.componentLinks?.demoSourceRoot ?? '',
-          componentSourceRoot: options.markdown.componentLinks?.componentSourceRoot ?? ''
-        })
+      ? mdComponentLinksPlugin(
+          {
+            repoUrl: options.markdown.componentLinks?.repoUrl ?? '',
+            demoSourceRoot: options.markdown.componentLinks?.demoSourceRoot ?? '',
+            componentSourceRoot: options.markdown.componentLinks?.componentSourceRoot ?? ''
+          },
+          options.markdown.includeComponentPage
+        )
       : null,
     options.markdown.versionBadge !== false ? mdVersionBadgePlugin() : null,
     options.markdown.virtualVersionData !== false

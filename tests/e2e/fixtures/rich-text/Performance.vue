@@ -12,8 +12,8 @@
 </template>
 <script setup lang="ts">
 import { getCurrentInstance, nextTick, onBeforeUnmount, ref, type VNode } from 'vue'
-import WdRichText from '../../../../src/uni_modules/wot-ui/components/wd-rich-text/wd-rich-text.vue'
-import type { RichTextExpose } from '../../../../src/uni_modules/wot-ui/components/wd-rich-text/types'
+import WdRichText from '../../../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/wd-rich-text.vue'
+import type { RichTextExpose } from '../../../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/types'
 import { performanceSamples, replacementContent } from '../../../fixtures/rich-text-performance'
 
 const instance = getCurrentInstance()!

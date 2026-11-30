@@ -8,15 +8,12 @@ config.global.components = { WdLoading }
 const TOP_PERCENT = 0.85
 const CUT_OFFSET = 20
 const originalSystemInfo = uni.getSystemInfoSync()
+const originalWindowInfo = uni.getWindowInfo()
 
 function setWindowSize(windowWidth: number, windowHeight: number) {
-  vi.mocked(uni.getSystemInfoSync).mockReturnValue({
-    ...originalSystemInfo,
-    screenWidth: windowWidth,
-    screenHeight: windowHeight,
-    windowWidth,
-    windowHeight
-  })
+  const viewport = { screenWidth: windowWidth, screenHeight: windowHeight, windowWidth, windowHeight }
+  vi.mocked(uni.getSystemInfoSync).mockReturnValue({ ...originalSystemInfo, ...viewport })
+  vi.mocked(uni.getWindowInfo).mockReturnValue({ ...originalWindowInfo, ...viewport })
 }
 
 function readStylePx(style: string | undefined, prop: string) {
@@ -32,6 +29,7 @@ describe('WdImgCropper 图片裁剪组件', () => {
 
   afterEach(() => {
     vi.mocked(uni.getSystemInfoSync).mockReturnValue(originalSystemInfo)
+    vi.mocked(uni.getWindowInfo).mockReturnValue(originalWindowInfo)
   })
 
   test('基本渲染', async () => {

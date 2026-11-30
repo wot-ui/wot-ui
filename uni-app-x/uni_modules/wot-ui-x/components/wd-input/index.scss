@@ -1,0 +1,103 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(input) {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  align-items: center;
+  @include m(padding) {
+    @include theme-use('padding');
+  }
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include e(icon) {
+    @include m(color) {
+      @include theme-use('icon-color');
+    }
+    @include m(font-size) {
+      @include theme-use('icon-font-size');
+    }
+  }
+  @include e(placeholder) {
+    @include m(normal) {
+      @include theme-use('inner-placeholder-color');
+    }
+    @include m(disabled) {
+      @include theme-use('placeholder-disabled-color');
+    }
+  }
+  @include e(prefix) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    @include m(margin) {
+      @include theme-use('prefix-margin');
+    }
+  }
+  @include e(action) {
+    @include m(margin) {
+      @include theme-use('action-margin');
+    }
+  }
+  @include e(suffix) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  @include e(inner) {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    @include m(height) {
+      @include theme-use('inner-height');
+    }
+    @include m(font-size) {
+      @include theme-use('inner-font-size');
+    }
+    @include m(normal) {
+      @include theme-use('inner-color');
+    }
+    @include m(disabled) {
+      @include theme-use('inner-disabled-color');
+    }
+    @include m(error) {
+      @include theme-use('inner-error-color');
+    }
+    /* #ifdef WEB */
+    outline: none;
+    /* #endif */
+  }
+  @include e(count) {
+    flex-shrink: 0;
+    @include m(margin) {
+      @include theme-use('count-margin');
+    }
+    @include m(color) {
+      @include theme-use('count-color');
+    }
+    @include m(font-size) {
+      @include theme-use('count-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('count-line-height');
+    }
+  }
+  @include e(readonly-mask) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+  }
+}

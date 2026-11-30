@@ -1,0 +1,35 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:button-slot-control</text>
+    <button id="toggle" @click="shown = !shown">切换条件内容</button>
+    <text id="state">shown:{{ shown }}</text>
+    <view id="conditional-probe">
+      <button-slot-probe>
+        <template v-if="shown" #default><text id="conditional-slot">原生条件插槽</text></template>
+      </button-slot-probe>
+    </view>
+    <view id="content-probe">
+      <button-slot-probe><text v-if="shown" id="inner-slot">固定插槽内的条件内容</text></button-slot-probe>
+    </view>
+    <view id="button-target">
+      <wd-button button-id="slot-control-button" text="属性文本" @click="clicks++">
+        <text v-if="shown" id="button-inner-slot">按钮固定插槽内容</text>
+      </wd-button>
+    </view>
+    <text id="clicks">clicks:{{ clicks }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdButton from '../../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import ButtonSlotProbe from './button-slot-probe.vue'
+const shown = ref(false)
+const clicks = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,67 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 布局保留结构样式；内边距、页码/分隔符/提示文案的颜色与字号行高、提示上边距与导航按钮最小宽度
+ * 是普通视觉属性，走公共 Sass 消费入口：已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * - 分隔符多值外边距直接使用 margin 简写，不将整串值写进单边属性；
+ * - 只在真实 text 节点与带本组件类的按钮根节点消费，不给容器声明不存在的文字颜色能力。
+ * 背景 pagination-bg 属旧 51 背景入口，按钮的局部图标尺寸变量属于逻辑层桥接，均不在此表达。
+ */
+@include b(pagination) {
+  @include theme-use('bg');
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  @include theme-use('padding');
+  @include e(content) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+  }
+  @include e(nav) {
+    @include theme-use('nav-width');
+  }
+  @include e(size) {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(current) {
+    @include theme-use('size-current-color');
+    @include theme-use('size-font-size-current');
+    @include theme-use('size-line-height-current');
+  }
+  @include e(separator) {
+    @include theme-use('size-separator-margin');
+    @include theme-use('size-color-separator');
+    @include theme-use('size-font-size-separator');
+    @include theme-use('size-line-height-separator');
+  }
+  @include e(total) {
+    @include theme-use('size-color-total');
+    @include theme-use('size-font-size-total');
+    @include theme-use('size-line-height-total');
+  }
+  @include e(message) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    @include theme-use('message-margin-top');
+  }
+  @include e(message-text) {
+    @include theme-use('message-color');
+    @include theme-use('message-font-size');
+    @include theme-use('message-line-height');
+  }
+}

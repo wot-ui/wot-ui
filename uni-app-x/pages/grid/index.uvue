@@ -1,0 +1,234 @@
+<template>
+  <view class="page-grid">
+    <scroll-view direction="vertical" class="page-grid__scroll">
+      <view class="page-grid__groups">
+        <demo-group title="组件类型" transparent>
+          <demo-group-item title="基本用法" no-padding>
+            <wd-grid clickable>
+              <wd-grid-item v-for="(text, index) in texts4" :key="index" icon="image" :text="text" />
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="内容插槽" no-padding>
+            <wd-grid>
+              <wd-grid-item v-for="index in 3" :key="index">
+                <image class="page-grid__image" :src="blackMao" mode="aspectFill" />
+              </wd-grid-item>
+            </wd-grid>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件变体" transparent>
+          <demo-group-item title="自定义列数" no-padding>
+            <wd-grid :column="3">
+              <wd-grid-item v-for="(text, index) in texts6" :key="index" icon="image" :text="text" />
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="正方形格子" no-padding>
+            <wd-grid square :column="4" border :gutter="10">
+              <wd-grid-item v-for="(text, index) in texts8" :key="index" icon="image" :text="text" />
+            </wd-grid>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式" transparent>
+          <demo-group-item title="自定义背景颜色" no-padding>
+            <wd-grid :bg-color="customBgColor">
+              <wd-grid-item v-for="(text, index) in texts4" :key="index" icon="image" :text="text" />
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="显示border">
+            <wd-grid :column="3" border>
+              <wd-grid-item v-for="(text, index) in texts6" :key="index" icon="image" :text="text" />
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="设定格间隙" no-padding>
+            <wd-grid :gutter="10" :column="4">
+              <wd-grid-item v-for="(text, index) in texts8" :key="index" icon="image" :text="text" />
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="提示信息" no-padding>
+            <wd-grid>
+              <wd-grid-item is-dot icon="gift" text="文字" />
+              <wd-grid-item :value="100" :max="99" icon="desktop" text="文字" />
+            </wd-grid>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="布局能力" transparent>
+          <demo-group-item title="横向布局" no-padding>
+            <wd-grid direction="horizontal" :column="2">
+              <wd-grid-item v-for="item in horizontalItems" :key="item.icon" :icon="item.icon" :text="item.text" />
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="横向布局 + 图标调换" no-padding>
+            <wd-grid direction="horizontal" reverse :column="2" border>
+              <wd-grid-item v-for="item in horizontalReverseItems" :key="item.icon" :icon="item.icon" :text="item.text" />
+            </wd-grid>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式" transparent>
+          <demo-group-item title="图标插槽" no-padding>
+            <wd-grid>
+              <wd-grid-item v-for="index in 3" :key="index" text="文字">
+                <template #icon>
+                  <image class="page-grid__slot-image" :src="blackMao" mode="aspectFill" />
+                </template>
+              </wd-grid-item>
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="文字插槽" no-padding>
+            <wd-grid>
+              <wd-grid-item v-for="index in 3" :key="index" icon="image">
+                <template #text>
+                  <text class="page-grid__text">自定义文字插槽</text>
+                </template>
+              </wd-grid-item>
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="自定义样式" no-padding>
+            <wd-grid>
+              <wd-grid-item ellipsis :custom-style="customItemStyle" icon="search-line" :text="longTextA">
+                <template #text>
+                  <text class="page-grid__custom-text" :style="customTextStyle">{{ longTextA }}</text>
+                </template>
+              </wd-grid-item>
+              <wd-grid-item ellipsis :custom-style="customItemStyle" icon="settings" :text="longTextB">
+                <template #text>
+                  <text class="page-grid__custom-text" :style="customTextStyle">{{ longTextB }}</text>
+                </template>
+              </wd-grid-item>
+            </wd-grid>
+          </demo-group-item>
+
+          <demo-group-item title="页面导航" no-padding>
+            <wd-grid clickable>
+              <wd-grid-item link-type="redirectTo" url="/pages/button/index" icon="edit" text="Redirect to ..." @click="handleClick" />
+              <wd-grid-item link-type="navigateTo" url="/pages/button/index" icon="edit" text="Navigate to ..." @click="handleClick" />
+            </wd-grid>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <!-- Toast 是滚动内容的兄弟，固定层不随 scroll-view 滚动；只反馈点击，不宣称导航成功。 -->
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import WdGrid from '../../uni_modules/wot-ui-x/components/wd-grid/wd-grid.vue'
+import WdGridItem from '../../uni_modules/wot-ui-x/components/wd-grid-item/wd-grid-item.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import { styleToString } from '../../uni_modules/wot-ui-x/common/props'
+
+const toast = useToast()
+
+const { tokens } = useGlobalConfig()
+/** 旧 Demo 用 deep 把内容背景改成 filled-bottom；x 原生无 deep，改用 Grid.bgColor 的同义具体值。 */
+const customBgColor = computed(() => tokens.value['filled-bottom'])
+const customItemStyle = computed(() =>
+  styleToString({ padding: `0 ${tokens.value['padding-main']}`, 'background-color': tokens.value['filled-oppo'] })
+)
+const customTextStyle = computed(() =>
+  styleToString({
+    color: tokens.value['danger-main'],
+    'font-size': tokens.value['grid-item-font-size'],
+    'line-height': tokens.value['grid-item-line-height'],
+    'margin-top': tokens.value['grid-item-text-spacing']
+  })
+)
+/** 旧 Demo 图片的唯一来源，副本随任务落在本轮静态目录。 */
+const blackMao = '/static/deepseek-round-4/01/black-mao.png'
+
+const texts4 = Array.from({ length: 4 }, () => '文字')
+const texts6 = Array.from({ length: 6 }, () => '文字')
+const texts8 = Array.from({ length: 8 }, () => '文字')
+
+/** 旧 Demo 横向布局四项：正常态图标居左，反转态图标居右。 */
+const horizontalItems = [
+  { icon: 'image', text: '图标居左' },
+  { icon: 'settings', text: '设置选项' },
+  { icon: 'tag', text: '卡券中心' },
+  { icon: 'list', text: '订单列表' }
+]
+
+const horizontalReverseItems = [
+  { icon: 'image', text: '图标居右' },
+  { icon: 'settings', text: '设置选项' },
+  { icon: 'tag', text: '卡券中心' },
+  { icon: 'list', text: '订单列表' }
+]
+
+/** 旧 Demo 两条长文保留当前 zh-CN 翻译。 */
+const longTextA = 'AI 友好的设计系统，提供 80+ 高质量组件，支持暗黑模式、国际化和自定义主题。'
+const longTextB = '基于Vue3+TS开发，提供80+高质量组件，支持暗黑模式、国际化和自定义主题。'
+
+/**
+ * 旧 Demo 声明的是 `@itemclick`，而 GridItem 只 emit `click`，因此旧版提示从未触发（旧版事件缺陷）。
+ * 这里绑定已声明的 click，只反馈"已点击"这一确定事实：提示先于导航出现，导航成败不在本回调内，
+ * 因此不再沿用旧文案"成功跳转"，避免导航失败时误报成功。
+ */
+function handleClick() {
+  toast.show('已点击')
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-grid {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-grid__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-grid__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-grid__image {
+  width: 100%;
+  height: 90px;
+}
+
+.page-grid__slot-image {
+  width: $n-36;
+  height: $n-36;
+  border-radius: $radius-main;
+}
+
+.page-grid__text {
+  margin-top: $spacing-tight;
+  font-size: $typography-body-size-extra-large;
+  line-height: $typography-body-line-height-size-extra-large;
+  color: $warning-main;
+}
+
+/* 插槽文字直接设置外观，不依赖跨组件继承或 deep。 */
+.page-grid__custom-text {
+  width: 100%;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

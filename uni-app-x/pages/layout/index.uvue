@@ -1,0 +1,302 @@
+<template>
+  <scroll-view direction="vertical" class="page-layout">
+    <view class="page-layout__groups">
+      <demo-group title="布局能力">
+        <demo-group-item title="基础用法">
+          <view class="page-layout__rows">
+            <wd-row>
+              <wd-col :span="24">
+                <view class="page-layout__cell" :style="cellStyle('primary')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('primary')">span: 24</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row>
+              <wd-col :span="12">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 12</text>
+                </view>
+              </wd-col>
+              <wd-col :span="12">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">span: 12</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 8</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">span: 8</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 8</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 6</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">span: 6</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 6</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">span: 6</text>
+                </view>
+              </wd-col>
+            </wd-row>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="分栏偏移">
+          <view class="page-layout__rows">
+            <wd-row>
+              <wd-col :span="4">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 4</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8" :offset="4">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">span: 8 offset: 4</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row>
+              <wd-col :span="8" :offset="4">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 8 offset: 4</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8" :offset="4">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">span: 8 offset: 4</text>
+                </view>
+              </wd-col>
+            </wd-row>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="分栏间隔">
+          <view class="page-layout__rows">
+            <wd-row :gutter="20">
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 8</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">span: 8</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">span: 8</text>
+                </view>
+              </wd-col>
+            </wd-row>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="Justify 对齐">
+          <view class="page-layout__rows">
+            <wd-row justify="center">
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">center</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">center</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">center</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row justify="end">
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">end</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">end</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">end</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row justify="space-between">
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">between</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">between</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">between</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row justify="space-around">
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">around</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">around</text>
+                </view>
+              </wd-col>
+              <wd-col :span="6">
+                <view class="page-layout__cell" :style="cellStyle('strong')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong')">around</text>
+                </view>
+              </wd-col>
+            </wd-row>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="Align 对齐">
+          <view class="page-layout__rows">
+            <wd-row align="middle">
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong', 60)">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong', 60)">middle</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">middle</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong', 50)">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong', 50)">middle</text>
+                </view>
+              </wd-col>
+            </wd-row>
+            <wd-row align="bottom">
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong', 60)">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong', 60)">bottom</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('light')">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('light')">bottom</text>
+                </view>
+              </wd-col>
+              <wd-col :span="8">
+                <view class="page-layout__cell" :style="cellStyle('strong', 50)">
+                  <text class="page-layout__cell-text" :style="cellTextStyle('strong', 50)">bottom</text>
+                </view>
+              </wd-col>
+            </wd-row>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdRow from '../../uni_modules/wot-ui-x/components/wd-row/wd-row.vue'
+import WdCol from '../../uni_modules/wot-ui-x/components/wd-col/wd-col.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import { styleToString } from '../../uni_modules/wot-ui-x/common/props'
+
+type CellVariant = 'primary' | 'strong' | 'light'
+
+const { tokens } = useGlobalConfig()
+
+/** 单元格背景：主色、强背景、弱背景沿用旧版布局示例的三种填充。 */
+function variantBackground(variant: CellVariant): string {
+  if (variant === 'primary') return tokens.value['primary-6']
+  if (variant === 'strong') return tokens.value['filled-strong']
+  return tokens.value['filled-content']
+}
+
+/** 单元格容器：间距、圆角与背景取最近 Provider 的令牌；高度保留旧版 30/50/60px。 */
+function cellStyle(variant: CellVariant, height = 30): string {
+  return styleToString({
+    'min-height': `${height}px`,
+    'margin-bottom': tokens.value['spacing-main'],
+    'border-radius': tokens.value['radius-main'],
+    'background-color': variantBackground(variant)
+  })
+}
+
+/** 单元格文字：主色格用 text-white，其余用 text-secondary，字号取标签级令牌。 */
+function cellTextStyle(variant: CellVariant, height = 30): string {
+  return styleToString({
+    color: variant === 'primary' ? tokens.value['text-white'] : tokens.value['text-secondary'],
+    'font-size': tokens.value['typography-label-size-main'],
+    'line-height': `${height}px`
+  })
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-layout {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-layout__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+/* demo-group-item 的内容容器是横向 flex，这里用纵向容器保证每行独占一行。 */
+.page-layout__rows {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-layout__cell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-layout__cell-text {
+  text-align: center;
+}
+</style>

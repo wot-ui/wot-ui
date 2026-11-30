@@ -1,0 +1,285 @@
+<template>
+  <scroll-view direction="vertical" class="page-checkbox">
+    <view class="page-checkbox__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value1">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="3" type="square">多选 3</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="4" type="square">多选 4</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="5" type="dot">多选 5</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="6" type="dot">多选 6</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="7">{{ longText }}</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="单独使用">
+          <wd-checkbox v-model="standaloneCheck">多选 1</wd-checkbox>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用状态">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value8" disabled>
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+          </wd-checkbox-group>
+          <wd-divider dashed />
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value9">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2" disabled>多选 2</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="半选状态">
+          <wd-checkbox v-model="check" :indeterminate="indeterminate" @change="handleIndeterminateChange">半选状态</wd-checkbox>
+        </demo-group-item>
+
+        <demo-group-item title="只读状态">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value10" readonly>
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="勾选在右侧">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value2" placement="right">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="3" type="square">多选 3</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="4" type="square">多选 4</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="5" type="dot">多选 5</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="6" type="dot">多选 6</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="7">{{ longText }}</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="修改形状: button">
+          <wd-checkbox-group custom-class="page-checkbox__group" v-model="value4" type="button">
+            <wd-checkbox :name="1">多选 1</wd-checkbox>
+            <wd-checkbox :name="2">多选 2</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="同行展示">
+          <wd-checkbox-group custom-class="page-checkbox__group" v-model="value5" direction="horizontal">
+            <wd-checkbox :name="1">多选 1</wd-checkbox>
+            <wd-checkbox :name="2">多选 2</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="设置最小选中数量和最大选中数量">
+          <wd-checkbox-group custom-class="page-checkbox__group" v-model="value11" :min="1" :max="3">
+            <wd-checkbox :custom-style="boundedItemStyle" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox :custom-style="boundedItemStyle" :name="2">多选 2</wd-checkbox>
+            <wd-checkbox :custom-style="boundedItemStyle" :name="3">多选 3</wd-checkbox>
+            <wd-checkbox :name="4">多选 4</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="自定义选中/非选中值">
+          <wd-checkbox v-model="standaloneTrueValue" true-value="yes" false-value="no">多选 1</wd-checkbox>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="修改选中颜色">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value6" :checked-color="dangerColor">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="修改未选中颜色">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value7" :unchecked-color="dangerColor">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="自定义图标">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value12">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">
+              自定义图标
+              <template #icon="{ isChecked }">
+                <wd-icon :name="isChecked ? 'star-fill' : 'star'" size="22px" :color="isChecked ? dangerColor : placeholderColor" />
+              </template>
+            </wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">
+              自定义图标
+              <template #icon="{ isChecked }">
+                <wd-icon :name="isChecked ? 'star-fill' : 'star'" size="22px" :color="isChecked ? dangerColor : placeholderColor" />
+              </template>
+            </wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="大尺寸">
+          <wd-checkbox-group custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value13" size="large">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item title="结合Cell使用" no-padding>
+          <wd-checkbox-group custom-class="page-checkbox__group" v-model="value14" direction="horizontal">
+            <view class="page-checkbox__cells">
+              <wd-cell-group border value-align="right">
+                <wd-cell title="点赞" clickable @click="toggleCell(1)">
+                  <wd-checkbox :name="1" />
+                </wd-cell>
+                <wd-cell title="投币" clickable @click="toggleCell(2)">
+                  <wd-checkbox :name="2" />
+                </wd-cell>
+                <wd-cell title="一键三连" clickable @click="toggleCell(3)">
+                  <wd-checkbox :name="3" />
+                </wd-cell>
+              </wd-cell-group>
+            </view>
+          </wd-checkbox-group>
+        </demo-group-item>
+
+        <demo-group-item title="全选切换">
+          <wd-button custom-class="page-checkbox__action" size="small" type="info" @click="toggleAll()">全部切换</wd-button>
+          <wd-button custom-class="page-checkbox__action" size="small" type="success" @click="toggleAll(true)">全选</wd-button>
+          <wd-button custom-class="page-checkbox__action" size="small" type="primary" @click="toggleAll(false)">全不选</wd-button>
+          <wd-button custom-class="page-checkbox__action" size="small" type="warning" @click="toggleAll({ skipDisabled: true })">
+            全部切换跳过禁用
+          </wd-button>
+          <wd-button custom-class="page-checkbox__action" size="small" type="danger" @click="toggleAll({ checked: true, skipDisabled: true })">
+            全部选中跳过禁用
+          </wd-button>
+
+          <wd-checkbox-group ref="groupRef" custom-class="page-checkbox__group" :custom-style="spacedGroupStyle" v-model="value15">
+            <wd-checkbox custom-class="page-checkbox__item" :name="1">多选 1</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="2">多选 2</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="3" disabled>多选 3(Disabled)</wd-checkbox>
+            <wd-checkbox custom-class="page-checkbox__item" :name="4">多选 4</wd-checkbox>
+          </wd-checkbox-group>
+        </demo-group-item>
+      </demo-group>
+      <!-- 旧版无此分组：uni-app x 额外能力与平台专项验证，统一置底。 -->
+      <demo-group title="uni-app x 扩展与验证" transparent>
+        <text class="page-checkbox__extra-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="关系与主题验证页">
+          <text class="page-checkbox__extra-note">用途：核验注册顺序、插入删除重排、显式 false/0 与局部主题；平台：App、H5、微信小程序。</text>
+          <text class="page-checkbox__extra-note">操作：进入验证页，按页内按钮逐项操作。</text>
+          <text class="page-checkbox__extra-note">预期：输出顺序按平台（微信注册顺序，App/Web 渲染顺序）；Radio 的 false 与 0 可分别选中。</text>
+          <text class="page-checkbox__extra-note">预期：局部主题切换后 Checkbox/Radio/Textarea 配色跟随。</text>
+          <view class="page-checkbox__probe-entry">
+            <wd-button size="small" type="primary" text="打开关系与主题验证页" @click="openProbe" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdCheckbox from '../../uni_modules/wot-ui-x/components/wd-checkbox/wd-checkbox.vue'
+import WdCheckboxGroup from '../../uni_modules/wot-ui-x/components/wd-checkbox-group/wd-checkbox-group.vue'
+import WdDivider from '../../uni_modules/wot-ui-x/components/wd-divider/wd-divider.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import { createCheckboxDemo } from './demo-state'
+
+const {
+  value1,
+  value2,
+  value4,
+  value5,
+  value6,
+  value7,
+  value8,
+  value9,
+  value10,
+  value11,
+  value12,
+  value13,
+  value14,
+  value15,
+  standaloneCheck,
+  standaloneTrueValue,
+  check,
+  indeterminate,
+  groupRef,
+  longText,
+  toggleCell,
+  handleIndeterminateChange,
+  toggleAll
+} = createCheckboxDemo()
+
+const { tokens } = useGlobalConfig()
+/** 旧页用 var(--wot-danger-main)/var(--wot-text-placeholder)；x 原生不消费 CSS 变量，改读已解析主题值。 */
+const dangerColor = computed(() => tokens.value['danger-main'])
+const placeholderColor = computed(() => tokens.value['text-placeholder'])
+const boundedItemStyle = computed(() => `margin-bottom:${tokens.value['spacing-extra-loose']};`)
+/**
+ * 旧页用 :not(:last-child) 给成员加 16px 下间距；x 不允许关系选择器，改为所有成员都加下间距，
+ * 再用等量负外边距抵消末项多出的 16px。这里与页面 SCSS 的 $spacing-extra-loose 保持同值。
+ */
+const spacedGroupStyle = 'margin-bottom:-16px;'
+function openProbe() {
+  uni.navigateTo({ url: '/pages/checkbox/probe' })
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-checkbox {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $n-12;
+  background-color: $filled-bottom;
+}
+
+.page-checkbox__groups {
+  display: flex;
+  flex-direction: column;
+}
+
+.page-checkbox__group {
+  width: 100%;
+}
+
+.page-checkbox__item {
+  margin-bottom: $spacing-extra-loose;
+}
+
+.page-checkbox__action {
+  margin-right: $spacing-extra-loose;
+  margin-bottom: $spacing-extra-loose;
+}
+
+.page-checkbox__cells {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-checkbox__extra-note {
+  width: 100%;
+  padding: $padding-tight $padding-loose;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+  white-space: normal;
+}
+
+.page-checkbox__probe-entry {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  padding: $padding-tight $padding-loose;
+}
+</style>

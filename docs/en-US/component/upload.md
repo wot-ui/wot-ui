@@ -79,7 +79,7 @@ Upload status feedback can be displayed through `success`, `fail` and `progress`
 
 ### Manual Trigger Upload
 
-After setting `auto-upload="false"`, you can manually start upload through the component instance's `submit` method.
+After setting `:auto-upload="false"`, you can manually start upload through the component instance's `submit` method.
 
 ::: code-group
 

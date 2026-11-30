@@ -1,0 +1,114 @@
+<template>
+  <scroll-view direction="vertical" class="page-button">
+    <view class="page-button__content">
+      <demo-group title="组件类型">
+        <demo-group-item title="类型">
+          <wd-button custom-class="page-button__item" text="主要按钮" @click="save" />
+          <wd-button custom-class="page-button__item" type="success" text="成功按钮" />
+          <wd-button custom-class="page-button__item" type="info" text="信息按钮" />
+          <wd-button custom-class="page-button__item" type="warning" text="警告按钮" />
+          <wd-button custom-class="page-button__item" type="danger" text="危险按钮" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用">
+          <wd-button custom-class="page-button__item" disabled text="禁用" />
+        </demo-group-item>
+        <demo-group-item title="加载">
+          <wd-button custom-class="page-button__item" loading text="加载中" />
+          <wd-button custom-class="page-button__item" loading :loading-props="{ type: 'dots', size: 20 }" text="圆点加载" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="变体">
+          <wd-button custom-class="page-button__item" variant="plain" text="镂空" />
+          <wd-button custom-class="page-button__item" variant="dashed" text="虚线" />
+          <wd-button custom-class="page-button__item" variant="soft" text="柔和" />
+          <wd-button custom-class="page-button__item" variant="subtle" text="柔和描边" />
+          <wd-button custom-class="page-button__item" variant="text" text="文字" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="尺寸">
+          <wd-button custom-class="page-button__item" size="mini" text="迷你按钮" />
+          <wd-button custom-class="page-button__item" size="small" text="小型按钮" />
+          <wd-button custom-class="page-button__item" size="medium" text="普通按钮" />
+          <wd-button custom-class="page-button__item" size="large" text="大型按钮" />
+        </demo-group-item>
+        <demo-group-item title="细边框与圆角">
+          <wd-button custom-class="page-button__item" variant="plain" hairline text="细边框" />
+          <wd-button custom-class="page-button__item" variant="plain" hairline round text="细边框圆角" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="自定义样式">
+          <wd-button custom-style="box-shadow:0px 2px 5px rgba(0,0,0,0.18);" text="阴影按钮" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态">
+        <demo-group-item title="文本按钮">
+          <wd-button custom-class="page-button__item" text="默认按钮" />
+        </demo-group-item>
+        <demo-group-item title="纯图标按钮">
+          <wd-button custom-class="page-button__item" icon="delete" />
+        </demo-group-item>
+        <demo-group-item title="图文按钮">
+          <wd-button custom-class="page-button__item" icon="download" text="下载" />
+        </demo-group-item>
+        <demo-group-item title="默认插槽">
+          <wd-button custom-class="page-button__item" icon="settings">设置</wd-button>
+        </demo-group-item>
+        <demo-group-item title="动态插槽内容">
+          <wd-button custom-class="page-button__item" text="动态插槽" @click="toggleSlotText">
+            <text v-if="showSlotText">第一段文案</text>
+            <text v-else>第二段文案</text>
+          </wd-button>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="布局能力">
+        <demo-group-item title="块状按钮">
+          <wd-button block round text="保存" @click="save" />
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const showSlotText = ref(true)
+
+function toggleSlotText() {
+  showSlotText.value = !showSlotText.value
+}
+
+function save() {
+  uni.showToast({ title: '已保存', icon: 'none' })
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-button {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-button__content {
+  width: 100%;
+  padding-bottom: $padding-loose;
+}
+
+.page-button__item {
+  margin-right: $spacing-tight;
+  margin-bottom: $spacing-tight;
+}
+</style>

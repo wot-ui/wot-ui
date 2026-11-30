@@ -1,0 +1,105 @@
+@use '../../../styles/bem' as *;
+@use '../../../styles/theme-role' as *;
+
+// 归属组件仍是 wd-keyboard（token 归属 .wd-keyboard），因此选择器统一落在 wd-keyboard 的平坦 BEM 类上。
+@include b(keyboard) {
+  @include e(key-wrapper) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    box-sizing: border-box;
+    @include m(padding) {
+      @include theme-use('key-wrapper-padding');
+      // 旧版只让出右侧与底部间距，上/左保持 0。
+      padding-top: 0;
+      padding-left: 0;
+    }
+  }
+  @include e(key) {
+    @include m(font-size) {
+      @include theme-use('key-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('key-line-height');
+    }
+    @include m(font-weight) {
+      @include theme-use('key-font-weight');
+    }
+    @include m(car-font-size) {
+      @include theme-use('key-car-font-size');
+    }
+    @include m(car-line-height) {
+      @include theme-use('key-car-line-height');
+    }
+    @include m(delete-font-size) {
+      @include theme-use('key-delete-font-size');
+    }
+    @include m(delete-line-height) {
+      @include theme-use('key-delete-line-height');
+    }
+    @include m(delete-font-weight) {
+      @include theme-use('key-delete-font-weight');
+    }
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    @include m(bg) {
+      @include theme-use('key-bg');
+    }
+    @include m(bg-active) {
+      @include theme-use('key-bg-active');
+    }
+    @include m(primary-bg) {
+      @include theme-use('key-primary-bg');
+    }
+    @include m(primary-bg-active) {
+      @include theme-use('key-primary-bg-active');
+    }
+    @include m(radius) {
+      @include theme-use('key-radius');
+    }
+    @include m(height) {
+      @include theme-use('key-height');
+    }
+  }
+  @include e(key-text) {
+    @include m(font-size) {
+      @include theme-use('key-text-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('key-text-line-height');
+    }
+    @include m(font-weight) {
+      @include theme-use('key-text-font-weight');
+    }
+    @include m(car-font-size) {
+      @include theme-use('key-text-car-font-size');
+    }
+    @include m(car-line-height) {
+      @include theme-use('key-text-car-line-height');
+    }
+    @include m(delete-font-size) {
+      @include theme-use('key-text-delete-font-size');
+    }
+    @include m(delete-line-height) {
+      @include theme-use('key-text-delete-line-height');
+    }
+    @include m(delete-font-weight) {
+      @include theme-use('key-text-delete-font-weight');
+    }
+  }
+  @include e(key-icon) {
+    @include m(font-size) {
+      @include theme-use('key-icon-font-size');
+    }
+  }
+  @include e(key-loading) {
+    @include m(color) {
+      @include theme-use('key-loading-color');
+    }
+  }
+}

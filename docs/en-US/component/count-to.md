@@ -33,7 +33,7 @@ Set the text theme via `type`. Optional values are `default`, `primary`, `succes
 
 ### Manual Control
 
-After setting `auto-start="false"`, you can manually start, pause, and reset via instance methods.
+After setting `:auto-start="false"`, you can manually start, pause, and reset via instance methods.
 
 ```html
 <wd-count-to ref="countTo" :auto-start="false" prefix="￥" :start-val="1000" :decimals="3" :end-val="9999.32" suffix="%" color="#1e9fff" />

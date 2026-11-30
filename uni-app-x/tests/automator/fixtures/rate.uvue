@@ -1,0 +1,32 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:rate</text>
+    <wd-rate v-model="value" :readonly="!changed" :disabled="disabled" :allow-half="half" clearable @change="recordChange" />
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="events">changes:{{ changes }};last:{{ last }}</text>
+    <button id="half" @click="half = true">半星模式</button>
+    <button id="disabled" @click="disabled = !disabled">禁用切换</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdRate from '../../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
+const changed = ref(false)
+const value = ref(0)
+const disabled = ref(false)
+const half = ref(false)
+const changes = ref(0)
+const last = ref(0)
+function recordChange(event: { value: number }) {
+  changes.value++
+  last.value = event.value
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

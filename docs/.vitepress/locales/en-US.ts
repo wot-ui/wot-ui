@@ -1,9 +1,46 @@
 import { defineConfig } from 'vitepress'
-import { getDocsComponentNavItems, getDocsComponentSidebar } from '../../../src/config/component-catalog'
+import { getDocsComponentNavItems, getDocsComponentSidebar } from '../../../uni-app/src/config/component-catalog'
 import packageJson from '../../../package.json'
 
 const componentNavItems = getDocsComponentNavItems('en-US')
 const componentSidebar = getDocsComponentSidebar('en-US')
+const xComponentSidebar = componentSidebar
+  .map((group) => ({
+    ...group,
+    items: group.items
+      .filter((item) => !item.link.includes('/use-'))
+      .map((item) => ({
+        ...item,
+        link: item.link.replace('/component/', '/x/component/')
+      }))
+  }))
+  .filter((group) => group.items.length > 0)
+const xGuideGroups = [
+  {
+    text: 'Getting Started',
+    items: [
+      { text: 'Introduction', link: '/en-US/x/guide/introduction' },
+      { text: 'Quick Start', link: '/en-US/x/guide/quick-use' },
+      { text: 'Common Problems', link: '/en-US/x/guide/common-problems' }
+    ]
+  },
+  {
+    text: 'Design System',
+    items: [
+      { text: 'Design', link: '/en-US/x/guide/design' },
+      { text: 'Custom Theme', link: '/en-US/x/guide/custom-theme' },
+      { text: 'Dark Mode', link: '/en-US/x/guide/dark-mode' },
+      { text: 'Custom Style', link: '/en-US/x/guide/custom-style' }
+    ]
+  },
+  {
+    text: 'Engineering',
+    items: [
+      { text: 'Internationalization', link: '/en-US/x/guide/locale' },
+      { text: 'Migration from uni-app', link: '/en-US/x/guide/migration' }
+    ]
+  }
+]
 const gettingStartedNavItems = [
   {
     text: 'Introduction',
@@ -165,7 +202,7 @@ export default defineConfig({
     nav: [
       {
         text: 'Guide',
-        activeMatch: '/en-US/guide/(introduction|quick-use|common-problems|locale|templates|migration-v2|changelog|cases|join-group)',
+        activeMatch: '/en-US/(x/)?guide/(introduction|quick-use|common-problems|locale|templates|migration|migration-v2|changelog|cases|join-group)',
         items: [
           {
             text: 'Getting Started',
@@ -183,7 +220,7 @@ export default defineConfig({
       },
       {
         text: 'Design System',
-        activeMatch: '/en-US/guide/(design|custom-theme|dark-mode|unocss-preset|custom-style)',
+        activeMatch: '/en-US/(x/)?guide/(design|custom-theme|dark-mode|unocss-preset|custom-style)',
         items: designSystemNavItems
       },
       {
@@ -193,7 +230,7 @@ export default defineConfig({
       },
       {
         text: 'Components',
-        activeMatch: '/en-US/component/',
+        activeMatch: '/en-US/(x/)?component/',
         items: componentNavItems
       },
       {
@@ -211,6 +248,8 @@ export default defineConfig({
       },
     ],
     sidebar: {
+      '/en-US/x/guide/': xGuideGroups,
+      '/en-US/x/component/': xComponentSidebar,
       '/en-US/guide/': guideGroups,
       '/en-US/reward/': [
         {

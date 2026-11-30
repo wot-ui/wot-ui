@@ -1,0 +1,978 @@
+<template>
+  <view class="page-config-provider">
+    <wd-config-provider
+      :theme="theme"
+      custom-class="page-config-provider__provider"
+      custom-style="display:flex;flex-direction:column;width:100%;flex:1;"
+    >
+      <!-- 旧页由 page-wraper 的 show-dark-mode 提供主题切换；x 用同一 ConfigProvider 的 theme 显式控制。 -->
+      <view class="page-config-provider__theme-row" :style="themeRowStyle">
+        <text class="page-config-provider__theme-label" :style="themeLabelStyle">调整主题</text>
+        <view class="page-config-provider__theme-options">
+          <wd-button text="Default" size="small" :variant="theme === 'light' ? 'soft' : 'text'" @click="theme = 'light'" />
+          <wd-button text="Dark" size="small" :variant="theme === 'dark' ? 'soft' : 'text'" @click="theme = 'dark'" />
+        </view>
+      </view>
+
+      <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-config-provider__scroll">
+        <view class="page-config-provider__groups">
+          <demo-group title="全局配置 Playground">
+            <demo-group-item title="控制面板">
+              <wd-cell-group title-width="100rpx" border>
+                <wd-cell title="Button.size" title-width="140rpx" center>
+                  <wd-radio-group v-model="playgroundState.buttonSize" type="button" direction="horizontal">
+                    <wd-radio v-for="option in buttonSizeOptions" :key="option" :value="option">{{ option }}</wd-radio>
+                  </wd-radio-group>
+                </wd-cell>
+                <wd-cell title="Button.variant" title-width="140rpx" center>
+                  <wd-radio-group v-model="playgroundState.buttonVariant" type="button" direction="horizontal">
+                    <wd-radio v-for="option in buttonVariantOptions" :key="option" :value="option">{{ option }}</wd-radio>
+                  </wd-radio-group>
+                </wd-cell>
+                <wd-cell title="Button.type" title-width="140rpx" center>
+                  <wd-radio-group v-model="playgroundState.buttonType" type="button" direction="horizontal">
+                    <wd-radio v-for="option in buttonTypeOptions" :key="option" :value="option">{{ option }}</wd-radio>
+                  </wd-radio-group>
+                </wd-cell>
+                <wd-cell title="Button.round" title-width="140rpx" center>
+                  <wd-switch v-model="playgroundState.buttonRound" size="20" />
+                </wd-cell>
+                <wd-cell title="Tag.size" title-width="140rpx" center>
+                  <wd-radio-group v-model="playgroundState.tagSize" type="button" direction="horizontal">
+                    <wd-radio v-for="option in tagSizeOptions" :key="option" :value="option">{{ option }}</wd-radio>
+                  </wd-radio-group>
+                </wd-cell>
+                <wd-cell title="Tag.variant" title-width="140rpx" center>
+                  <wd-radio-group v-model="playgroundState.tagVariant" type="button" direction="horizontal">
+                    <wd-radio v-for="option in tagVariantOptions" :key="option" :value="option">{{ option }}</wd-radio>
+                  </wd-radio-group>
+                </wd-cell>
+                <wd-cell title="Tag.round" title-width="140rpx" center>
+                  <wd-switch v-model="playgroundState.tagRound" size="20" />
+                </wd-cell>
+              </wd-cell-group>
+            </demo-group-item>
+
+            <demo-group-item title="实时预览">
+              <wd-config-provider v-bind="playgroundConfigBindings" custom-class="page-config-provider__playground" custom-style="width:100%;">
+                <wd-cell-group border>
+                  <wd-cell title="按钮" title-width="140rpx" center>
+                    <view class="page-config-provider__preview-items">
+                      <wd-button type="primary" custom-style="margin-right:8px;margin-bottom:8px;">primary</wd-button>
+                      <wd-button type="success" custom-style="margin-right:8px;margin-bottom:8px;">success</wd-button>
+                      <wd-button type="info" custom-style="margin-bottom:8px;">info</wd-button>
+                    </view>
+                  </wd-cell>
+                  <wd-cell title="标签" title-width="140rpx" center>
+                    <view class="page-config-provider__preview-items">
+                      <wd-tag custom-style="margin-right:8px;margin-bottom:8px;">default</wd-tag>
+                      <wd-tag type="primary" custom-style="margin-right:8px;margin-bottom:8px;">primary</wd-tag>
+                      <wd-tag type="success" custom-style="margin-bottom:8px;">success</wd-tag>
+                    </view>
+                  </wd-cell>
+                  <wd-cell title="root-portal 穿透测试" title-width="140rpx" center>
+                    <view class="page-config-provider__preview-items">
+                      <wd-button type="primary" @click="showRootPortalPopup = true">打开 popup</wd-button>
+                    </view>
+                  </wd-cell>
+                </wd-cell-group>
+
+                <!-- 旧页保留 root-portal popup：内容必须外移到页面宿主，继续继承当前 Provider。 -->
+                <wd-popup v-model="showRootPortalPopup" position="bottom" root-portal closable custom-class="page-config-provider__popup">
+                  <view class="page-config-provider__popup-content">
+                    <text class="page-config-provider__popup-label">popup 内</text>
+                    <view class="page-config-provider__preview-items">
+                      <wd-button type="primary" custom-style="margin-right:8px;margin-bottom:8px;">button</wd-button>
+                      <wd-tag type="primary" custom-style="margin-bottom:8px;">tag</wd-tag>
+                    </view>
+                    <wd-button type="info" variant="plain" block @click="showRootPortalPopup = false">关闭</wd-button>
+                  </view>
+                </wd-popup>
+              </wd-config-provider>
+            </demo-group-item>
+
+            <demo-group-item title="当前生效配置">
+              <text class="page-config-provider__config-preview">{{ playgroundConfigPreview }}</text>
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="表单示例">
+            <wd-form ref="form" :model="model" :schema="activeSchema" :title-width="100" :layout="formItemLayout" border asterisk-position="end">
+              <wd-cell-group title="布局切换示例">
+                <wd-form-item title="表单项布局" value-align="left">
+                  <wd-switch v-model="isVerticalLayout" size="20" />
+                  <text class="page-config-provider__layout-tip">{{ isVerticalLayout ? '上下布局' : '左右布局' }}</text>
+                </wd-form-item>
+                <wd-form-item title="校验引擎" value-align="left">
+                  <wd-switch v-model="useZodSchema" size="20" active-text="Zod" inactive-text="自定义" />
+                </wd-form-item>
+              </wd-cell-group>
+
+              <wd-cell-group title="基础信息" custom-style="margin-top:12px;">
+                <wd-form-item title="优惠券名称" prop="couponName" required>
+                  <wd-input
+                    v-model="model.couponName"
+                    :maxlength="20"
+                    show-word-limit
+                    suffix-icon="question-circle"
+                    placeholder="请输入优惠券名称"
+                    compact
+                    @clicksuffixicon="handleIconClick"
+                  />
+                </wd-form-item>
+                <wd-form-item
+                  title="推广平台"
+                  prop="platform"
+                  is-link
+                  ellipsis
+                  :value="platformText"
+                  placeholder="请选择推广平台"
+                  @click="showPlatformPicker = true"
+                />
+                <wd-form-item
+                  title="优惠方式"
+                  prop="promotion"
+                  is-link
+                  :value="promotionText"
+                  placeholder="请选择优惠方式"
+                  @click="showPromotionPicker = true"
+                />
+                <wd-form-item title="券面额" prop="threshold" required title-width="100px" value-align="left">
+                  <view class="page-config-provider__threshold">
+                    <text class="page-config-provider__inline-text page-config-provider__inline-text--start">满</text>
+                    <view class="page-config-provider__inline-input">
+                      <wd-input v-model="model.threshold" compact placeholder="请输入金额" />
+                    </view>
+                    <text class="page-config-provider__inline-text">减</text>
+                    <view class="page-config-provider__inline-input">
+                      <wd-input v-model="model.price" compact placeholder="请输入金额" />
+                    </view>
+                  </view>
+                </wd-form-item>
+              </wd-cell-group>
+
+              <wd-cell-group title="时间和地址" custom-style="margin-top:12px;">
+                <wd-form-item title="时间" prop="time" is-link :value="timeText" placeholder="请选择时间" @click="showTimePicker = true" />
+                <wd-form-item title="日期" prop="date" is-link :value="dateText" placeholder="请选择日期" @click="showDatePicker = true" />
+                <wd-form-item title="地址" prop="address" is-link :value="addressText" placeholder="请选择地址" @click="showAddressPicker = true" />
+              </wd-cell-group>
+
+              <wd-cell-group title="其他信息" custom-style="margin-top:12px;">
+                <wd-form-item title="活动细则" prop="content">
+                  <wd-textarea
+                    v-model="model.content"
+                    :maxlength="300"
+                    show-word-limit
+                    placeholder="请输入活动细则信息"
+                    clearable
+                    auto-height
+                    compact
+                  />
+                </wd-form-item>
+                <wd-form-item title="发货数量" title-width="100px" prop="count" value-align="left">
+                  <wd-input-number v-model="model.count" />
+                </wd-form-item>
+                <wd-form-item title="开启折扣" title-width="100px" prop="switchVal" value-align="left" center>
+                  <wd-switch v-model="model.switchVal" size="20" />
+                </wd-form-item>
+                <wd-form-item v-if="model.switchVal" title="折扣" prop="discount">
+                  <wd-input v-model="model.discount" placeholder="请输入优惠金额" clearable compact />
+                </wd-form-item>
+                <wd-form-item title="歪比巴卜" prop="cardId">
+                  <wd-input v-model="model.cardId" suffix-icon="camera" placeholder="请输入歪比巴卜" clearable compact />
+                </wd-form-item>
+                <wd-form-item title="玛卡巴卡" prop="phone">
+                  <wd-input v-model="model.phone" placeholder="请输入玛卡巴卡" clearable compact />
+                </wd-form-item>
+                <wd-form-item title="活动图片" title-width="100px" prop="fileList">
+                  <wd-upload :file-list="model.fileList" action="https://69bd04402bc2a25b22ad0a49.mockapi.io/upload" @change="handleFileChange" />
+                </wd-form-item>
+              </wd-cell-group>
+
+              <wd-cell-group title="组合示例" custom-style="margin-top:12px;">
+                <wd-form-item title="投放优先级" prop="priority">
+                  <wd-radio-group v-model="model.priority" direction="horizontal">
+                    <wd-radio :value="1">高</wd-radio>
+                    <wd-radio :value="2">中</wd-radio>
+                    <wd-radio :value="3">低</wd-radio>
+                  </wd-radio-group>
+                </wd-form-item>
+                <wd-form-item title="投放标签" prop="tags">
+                  <wd-checkbox-group v-model="model.tags" direction="horizontal">
+                    <wd-checkbox :name="1">新品</wd-checkbox>
+                    <wd-checkbox :name="2">爆款</wd-checkbox>
+                    <wd-checkbox :name="3">清仓</wd-checkbox>
+                  </wd-checkbox-group>
+                </wd-form-item>
+                <wd-form-item title="活动评分" prop="rate">
+                  <wd-rate v-model="model.rate" allow-half clearable />
+                </wd-form-item>
+                <wd-form-item title="预算强度" prop="budget">
+                  <wd-slider ref="sliderRef" v-model="model.budget" show-extreme-value />
+                </wd-form-item>
+                <wd-form-item title="滑块验证" prop="verified">
+                  <wd-slide-verify ref="slideVerifyRef" @success="handleVerifySuccess" @fail="handleVerifyFail" />
+                </wd-form-item>
+              </wd-cell-group>
+
+              <view class="page-config-provider__tip">
+                <wd-form-item prop="read" title-width="0px" :border="false">
+                  <wd-checkbox v-model="model.read">
+                    <text class="page-config-provider__agree-text">
+                      已阅读并同意
+                      <text class="page-config-provider__agreement">《巴拉巴拉吧啦协议》</text>
+                    </text>
+                  </wd-checkbox>
+                </wd-form-item>
+              </view>
+              <view class="page-config-provider__footer">
+                <wd-button type="primary" size="large" block @click="handleSubmit">提交</wd-button>
+              </view>
+            </wd-form>
+          </demo-group>
+
+          <!-- x 专属验证放在正式示例之后：叠层 Provider 合并与显式 false 覆盖。 -->
+          <demo-group title="uni-app x 扩展与验证">
+            <view class="page-config-provider__ext-note">
+              <text class="page-config-provider__ext-note-text">{{ EXT_GROUP_NOTE }}</text>
+            </view>
+            <demo-group-item title="配置继承与显式覆盖">
+              <text class="page-config-provider__ext-desc">{{ EXT_DESC_NESTED }}</text>
+              <wd-config-provider
+                :button="{ round: true }"
+                :tag="{ round: true, size: 'large' }"
+                custom-class="page-config-provider__nested-outer"
+                custom-style="width:100%;"
+              >
+                <view class="page-config-provider__nested">
+                  <view class="page-config-provider__preview" :style="previewStyle">
+                    <text class="page-config-provider__preview-label">外层配置</text>
+                    <view class="page-config-provider__preview-items">
+                      <wd-button custom-style="margin-right:8px;margin-bottom:8px;">外层圆角按钮</wd-button>
+                      <wd-tag type="primary" custom-style="margin-bottom:8px;">继承外层标签</wd-tag>
+                    </view>
+
+                    <wd-config-provider
+                      :button="{ size: 'small' }"
+                      :tag="{ size: 'medium' }"
+                      custom-class="page-config-provider__nested-inner"
+                      custom-style="width:100%;"
+                    >
+                      <view class="page-config-provider__preview-items">
+                        <wd-button custom-style="margin-right:8px;margin-bottom:8px;">嵌套继承圆角</wd-button>
+                        <wd-button :round="false" custom-style="margin-bottom:8px;">显式覆盖按钮圆角</wd-button>
+                      </view>
+                      <view class="page-config-provider__preview-items">
+                        <wd-tag type="primary" custom-style="margin-right:8px;margin-bottom:8px;">嵌套继承圆角，尺寸 medium</wd-tag>
+                        <wd-tag type="primary" :round="false" custom-style="margin-bottom:8px;">显式 false 覆盖标签圆角</wd-tag>
+                      </view>
+                    </wd-config-provider>
+                  </view>
+                </view>
+              </wd-config-provider>
+            </demo-group-item>
+            <!-- #ifdef WEB || H5 || APP-ANDROID || APP-IOS -->
+            <demo-group-item title="组件背景 CSS 变量（试点）">
+              <wd-config-provider :theme-vars="previewVars">
+                <view :class="localButtonColor ? 'page-config-provider__campaign' : ''">
+                  <wd-button type="primary" text="按住查看按钮背景" />
+                  <wd-badge type="primary" value="8" />
+                </view>
+                <wd-button variant="text" text="切换品牌色" @click="brandColor = !brandColor" />
+                <wd-button variant="text" text="切换局部按钮色" @click="localButtonColor = !localButtonColor" />
+              </wd-config-provider>
+            </demo-group-item>
+            <demo-group-item v-if="hasCardCellBackgrounds" title="卡片与列表的局部背景">
+              <wd-config-provider :theme-vars="surfaceVars" custom-style="width:100%;">
+                <view :class="localSurfaces ? 'page-config-provider__card-scope' : ''">
+                  <wd-card title="活动卡片">
+                    <view :class="localSurfaces ? 'page-config-provider__cell-scope' : ''">
+                      <wd-cell title="按住查看行背景" clickable />
+                    </view>
+                    <wd-cell title="跟随主题的行" />
+                  </wd-card>
+                </view>
+                <wd-card title="相邻卡片"><wd-cell title="相邻卡片中的行" /></wd-card>
+                <wd-button variant="text" text="切换局部背景" @click="localSurfaces = !localSurfaces" />
+                <wd-button variant="text" text="切换主题底色" @click="surfaceBrand = !surfaceBrand" />
+              </wd-config-provider>
+            </demo-group-item>
+            <!-- #endif -->
+            <demo-group-item title="三级主题配置与撤销">
+              <view class="page-config-provider__token-demo">
+                <text class="page-config-provider__ext-desc">
+                  依次设置基础色、品牌主色和按钮背景。组件覆盖优先；撤销后恢复最新依赖。子级保留自己的品牌色，相邻区域不受影响。
+                </text>
+                <wd-config-provider :theme-vars="tokenOverrides" custom-class="page-config-provider__token-outer" custom-style="width:100%;">
+                  <view class="page-config-provider__token-row">
+                    <wd-button text="父级主题按钮" custom-style="margin-right:8px;margin-bottom:8px;" />
+                    <wd-tag type="primary">父级主题标签</wd-tag>
+                  </view>
+                  <wd-config-provider
+                    :theme-vars="{ primary6: '#b45309', buttonPrimaryBg: undefined }"
+                    custom-class="page-config-provider__token-inner"
+                    custom-style="width:100%;"
+                  >
+                    <view class="page-config-provider__token-row">
+                      <wd-button text="子级主题按钮" custom-style="margin-right:8px;margin-bottom:8px;" />
+                      <wd-tag type="primary">子级主题标签</wd-tag>
+                    </view>
+                  </wd-config-provider>
+                </wd-config-provider>
+                <view class="page-config-provider__token-row">
+                  <wd-button text="相邻主题按钮" custom-style="margin-right:8px;margin-bottom:8px;" />
+                  <wd-tag type="primary">相邻主题标签</wd-tag>
+                </view>
+                <view class="page-config-provider__token-row">
+                  <wd-button variant="text" text="设置基础色" @click="tokenOverrides.blue6 = '#6750a4'" />
+                  <wd-button variant="text" text="设置品牌主色" @click="tokenOverrides.primary6 = '#0f766e'" />
+                  <wd-button variant="text" text="覆盖按钮背景" @click="tokenOverrides.buttonPrimaryBg = '#e5484d'" />
+                  <wd-button variant="text" text="撤销按钮覆盖" @click="removeTokenOverride" />
+                  <wd-button variant="text" text="恢复默认配置" @click="tokenOverrides = {}" />
+                </view>
+                <text class="page-config-provider__ext-desc">基础色按当前明暗主题的实际依赖生效；子级 undefined 继续继承父级显式值。</text>
+                <text class="page-config-provider__config-preview page-config-provider__token-config">{{ tokenConfigPreview }}</text>
+              </view>
+            </demo-group-item>
+          </demo-group>
+        </view>
+      </scroll-view>
+
+      <!-- 旧页的五个选择器与页面同处 page-wraper 主题内；这里放在同一 Provider 下。 -->
+      <wd-select-picker v-model="model.platform" v-model:visible="showPlatformPicker" :columns="platformList" />
+      <wd-picker v-model="model.promotion" v-model:visible="showPromotionPicker" :columns="promotionList" />
+      <wd-datetime-picker v-model="model.time" v-model:visible="showTimePicker" />
+      <wd-calendar v-model="model.date" v-model:visible="showDatePicker" />
+      <wd-cascader v-model="model.address" v-model:visible="showAddressPicker" :options="areaData" @confirm="handleAddressConfirm" />
+
+      <wd-toast />
+      <wd-portal-host />
+    </wd-config-provider>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { z } from 'zod'
+import { componentCssTokenNames } from '../../uni_modules/wot-ui-x/styles/generated/tokens.generated'
+import WdCard from '../../uni_modules/wot-ui-x/components/wd-card/wd-card.vue'
+import WdBadge from '../../uni_modules/wot-ui-x/components/wd-badge/wd-badge.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCalendar from '../../uni_modules/wot-ui-x/components/wd-calendar/wd-calendar.vue'
+import WdCascader from '../../uni_modules/wot-ui-x/components/wd-cascader/wd-cascader.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdCheckbox from '../../uni_modules/wot-ui-x/components/wd-checkbox/wd-checkbox.vue'
+import WdCheckboxGroup from '../../uni_modules/wot-ui-x/components/wd-checkbox-group/wd-checkbox-group.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdDatetimePicker from '../../uni_modules/wot-ui-x/components/wd-datetime-picker/wd-datetime-picker.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
+import WdInputNumber from '../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
+import WdPicker from '../../uni_modules/wot-ui-x/components/wd-picker/wd-picker.vue'
+import WdPopup from '../../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import WdRate from '../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
+import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
+import WdSlideVerify from '../../uni_modules/wot-ui-x/components/wd-slide-verify/wd-slide-verify.vue'
+import WdSlider from '../../uni_modules/wot-ui-x/components/wd-slider/wd-slider.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import WdTag from '../../uni_modules/wot-ui-x/components/wd-tag/wd-tag.vue'
+import WdTextarea from '../../uni_modules/wot-ui-x/components/wd-textarea/wd-textarea.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import WdUpload from '../../uni_modules/wot-ui-x/components/wd-upload/wd-upload.vue'
+import { providePagePortal, useToast, type ConfigProviderThemeVars } from '../../uni_modules/wot-ui-x'
+import { zodAdapter } from '../../uni_modules/wot-ui-x/components/wd-form'
+import type { FormExpose, FormSchema, FormSchemaIssue } from '../../uni_modules/wot-ui-x/components/wd-form/types'
+import { useGlobalConfig, type ButtonConfig, type TagConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import type { ButtonSize, ButtonType, ButtonVariant } from '../../uni_modules/wot-ui-x/components/wd-button/types'
+import type { TagSize, TagVariant } from '../../uni_modules/wot-ui-x/components/wd-tag/types'
+import type { CascaderOption } from '../../uni_modules/wot-ui-x/components/wd-cascader/types'
+import type { SliderExpose } from '../../uni_modules/wot-ui-x/components/wd-slider/types'
+import type { SlideVerifyExpose } from '../../uni_modules/wot-ui-x/components/wd-slide-verify/types'
+import type { UploadFileItem } from '../../uni_modules/wot-ui-x/components/wd-upload/types'
+import { areaData } from '../cascader/area-data'
+import { resolveTheme, type Theme } from '../../uni_modules/wot-ui-x/styles/theme'
+
+/** 扩展与验证分组的固定说明，与其他批次保持同一口径。 */
+const EXT_GROUP_NOTE = '以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。'
+const EXT_DESC_NESTED =
+  '用途：验证嵌套 ConfigProvider 的配置合并与显式 false 覆盖；适用平台：App、Web、微信小程序；操作：对比外层与内层预览中的按钮、标签圆角与尺寸；预期：内层继承外层 round，显式 round=false 的行恢复直角，标签尺寸按内层覆盖值渲染。'
+const enabledBackgrounds = new Set<string>(componentCssTokenNames)
+const hasCardCellBackgrounds = ['card-bg', 'cell-bg', 'cell-bg-active'].every((name) => enabledBackgrounds.has(name))
+const localSurfaces = ref(false)
+const surfaceBrand = ref(false)
+const surfaceVars = computed(() => (surfaceBrand.value ? { filledOppo: '#dee6fa' } : {}))
+const localButtonColor = ref(false)
+const brandColor = ref(false)
+const previewVars = computed(() => (brandColor.value ? { primary6: '#7c3aed', primary7: '#6d28d9' } : {}))
+const tokenOverrides = ref<ConfigProviderThemeVars>({})
+const tokenConfigPreview = computed(() => JSON.stringify(tokenOverrides.value, null, 2))
+
+function removeTokenOverride() {
+  delete tokenOverrides.value.buttonPrimaryBg
+}
+
+const { config } = useGlobalConfig()
+const theme = ref<Theme>(config.value.theme)
+watch(
+  () => config.value.theme,
+  (value) => {
+    theme.value = value
+  }
+)
+const themeTokens = computed(() => resolveTheme(theme.value))
+const themeRowStyle = computed(() => `background-color:${themeTokens.value['filled-oppo']};`)
+const themeLabelStyle = computed(() => `color:${themeTokens.value['text-main']};`)
+const previewStyle = computed(() => `background-color:${themeTokens.value['filled-bottom']};`)
+
+const { locked, setActive, dispose } = providePagePortal()
+const toast = useToast()
+
+const showPlatformPicker = ref(false)
+const showPromotionPicker = ref(false)
+const showTimePicker = ref(false)
+const showDatePicker = ref(false)
+const showAddressPicker = ref(false)
+const addressText = ref('')
+const isVerticalLayout = ref(false)
+const useZodSchema = ref(true)
+const formItemLayout = computed(() => (isVerticalLayout.value ? 'vertical' : 'horizontal'))
+const form = ref<FormExpose | null>(null)
+const sliderRef = ref<SliderExpose | null>(null)
+const slideVerifyRef = ref<SlideVerifyExpose | null>(null)
+
+const model = reactive<{
+  couponName: string
+  platform: string[]
+  promotion: string[]
+  threshold: string
+  price: string
+  time: number | string
+  date: number | null
+  address: string
+  count: number
+  content: string
+  switchVal: boolean
+  cardId: string
+  phone: string
+  read: boolean
+  fileList: UploadFileItem[]
+  discount: number
+  priority: number
+  tags: number[]
+  rate: number
+  budget: number
+  verified: boolean
+}>({
+  couponName: '',
+  platform: [],
+  promotion: [],
+  threshold: '',
+  price: '',
+  date: null,
+  time: '',
+  address: '',
+  count: 1,
+  content: '',
+  switchVal: true,
+  cardId: '',
+  phone: '',
+  read: false,
+  fileList: [],
+  discount: 1,
+  priority: 2,
+  tags: [],
+  rate: 3.5,
+  budget: 35,
+  verified: false
+})
+
+const requiredFields = new Set([
+  'couponName',
+  'content',
+  'threshold',
+  'platform',
+  'promotion',
+  'time',
+  'date',
+  'address',
+  'count',
+  'cardId',
+  'phone',
+  'fileList',
+  'discount',
+  'priority',
+  'tags',
+  'rate',
+  'budget',
+  'verified'
+])
+
+/** 旧页自定义校验；文案与触发顺序保持。 */
+const customSchema: FormSchema = {
+  validate(formModel) {
+    const issues: FormSchemaIssue[] = []
+    const pushIssue = (path: string, message: string) => {
+      issues.push({ path: [path], message })
+    }
+    if (!formModel.couponName) {
+      pushIssue('couponName', '请输入优惠券名称')
+    } else if (!/\d{6}/.test(formModel.couponName)) {
+      pushIssue('couponName', '优惠券名称6个字以上')
+    }
+    if (!formModel.content || formModel.content.length <= 2) {
+      pushIssue('content', '请输入活动细则信息')
+    }
+    if (!formModel.threshold || !formModel.price) {
+      pushIssue('threshold', '请输入满减金额')
+    }
+    if (!Array.isArray(formModel.platform) || !formModel.platform.length) {
+      pushIssue('platform', '请选择推广平台')
+    }
+    if (!Array.isArray(formModel.promotion) || !formModel.promotion.length) {
+      pushIssue('promotion', '请选择推广平台')
+    }
+    if (!formModel.time) {
+      pushIssue('time', '请选择时间')
+    }
+    if (!formModel.date) {
+      pushIssue('date', '请选择日期')
+    }
+    if (!formModel.address) {
+      pushIssue('address', '请选择地址')
+    }
+    if (formModel.count === '' || formModel.count === undefined || formModel.count === null) {
+      pushIssue('count', '发货数量需要大于1')
+    } else if (Number(formModel.count) <= 1) {
+      pushIssue('count', '发货数量需要大于1')
+    }
+    if (!formModel.cardId) {
+      pushIssue('cardId', '请输入歪比巴卜')
+    }
+    if (!formModel.phone) {
+      pushIssue('phone', '请输入玛卡巴卡')
+    }
+    if (!Array.isArray(formModel.fileList) || !formModel.fileList.length) {
+      pushIssue('fileList', '请选择活动图片')
+    }
+    if (!formModel.discount) {
+      pushIssue('discount', '请输入优惠金额')
+    }
+    if (formModel.priority === '' || formModel.priority === undefined || formModel.priority === null) {
+      pushIssue('priority', '请选择投放优先级')
+    }
+    if (!Array.isArray(formModel.tags) || !formModel.tags.length) {
+      pushIssue('tags', '请至少选择一个投放标签')
+    }
+    if (formModel.rate === '' || formModel.rate === undefined || formModel.rate === null) {
+      pushIssue('rate', '请完成活动评分')
+    }
+    if (formModel.budget === '' || formModel.budget === undefined || formModel.budget === null) {
+      pushIssue('budget', '请设置预算强度')
+    }
+    if (!formModel.verified) {
+      pushIssue('verified', '请完成滑块验证')
+    }
+    return issues
+  },
+  isRequired(path: string) {
+    return requiredFields.has(path)
+  }
+}
+
+const zodSchema: FormSchema = zodAdapter(
+  z.object({
+    couponName: z.string().regex(/\d{6}/, '优惠券名称6个字以上'),
+    content: z.string().min(3, '请输入活动细则信息'),
+    threshold: z.string().min(1, '请输入满减金额'),
+    price: z.string().optional(),
+    platform: z.array(z.any()).min(1, '请选择推广平台'),
+    promotion: z.array(z.any()).min(1, '请选择推广平台'),
+    time: z.union([z.string(), z.number()]).refine((value) => !!value, '请选择时间'),
+    date: z.union([z.number(), z.null()]).refine((value) => !!value, '请选择日期'),
+    address: z.string().min(1, '请选择地址'),
+    count: z.number().gt(1, '发货数量需要大于1'),
+    switchVal: z.boolean().optional(),
+    discount: z.number().optional(),
+    cardId: z.string().min(1, '请输入歪比巴卜'),
+    phone: z.string().min(1, '请输入玛卡巴卡'),
+    fileList: z.array(z.any()).min(1, '请选择活动图片'),
+    priority: z.number(),
+    tags: z.array(z.number()).min(1, '请至少选择一个投放标签'),
+    rate: z.number(),
+    budget: z.number(),
+    verified: z.boolean().refine((value) => value, '请完成滑块验证')
+  }),
+  {
+    isRequired(path: string) {
+      return requiredFields.has(path)
+    }
+  }
+)
+
+const activeSchema = computed<FormSchema>(() => (useZodSchema.value ? zodSchema : customSchema))
+
+const platformList = ref([
+  { value: '1', label: '京东' },
+  { value: '2', label: '开普勒' },
+  { value: '3', label: '手Q' },
+  { value: '4', label: '微信' },
+  { value: '5', label: '1号店' },
+  { value: '6', label: '十元街' },
+  { value: '7', label: '京东极速版' }
+])
+
+const promotionList = ref([
+  { value: '1', label: '满减' },
+  { value: '2', label: '无门槛' }
+])
+
+const platformText = computed(() => {
+  if (!Array.isArray(model.platform) || !model.platform.length) return ''
+  return model.platform
+    .map((value) => {
+      const item = platformList.value.find((option) => option.value === value)
+      return item ? item.label : value
+    })
+    .join('、')
+})
+
+const promotionText = computed(() => {
+  if (!Array.isArray(model.promotion) || !model.promotion.length) return ''
+  return model.promotion
+    .map((value) => {
+      const item = promotionList.value.find((option) => option.value === value)
+      return item ? item.label : value
+    })
+    .join('、')
+})
+
+function pad(value: number): string {
+  return value < 10 ? `0${value}` : `${value}`
+}
+
+/** 旧页用 dayjs 格式化；Demo 内用等价本地实现，避免示例页引入日期依赖。 */
+function formatDateTime(value: number | string | null | undefined): string {
+  if (!value) return ''
+  if (typeof value === 'string') return value
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function formatDate(value: number | string | null | undefined): string {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+}
+
+const timeText = computed(() => formatDateTime(model.time))
+const dateText = computed(() => formatDate(model.date))
+
+/** 布局切换会改变滑动组件尺寸：按旧页重新初始化滑块与滑块验证。 */
+watch(
+  () => isVerticalLayout.value,
+  async () => {
+    await nextTick()
+    sliderRef.value?.initSlider()
+    await slideVerifyRef.value?.init()
+    slideVerifyRef.value?.reset()
+  }
+)
+
+function handleAddressConfirm({ selectedOptions }: { selectedOptions: CascaderOption[] }) {
+  addressText.value = selectedOptions.map((item) => item.text).join('/')
+}
+
+function handleVerifySuccess() {
+  model.verified = true
+}
+
+function handleVerifyFail() {
+  model.verified = false
+}
+
+function handleFileChange({ fileList }: { fileList: UploadFileItem[] }) {
+  model.fileList = fileList
+}
+
+function handleSubmit() {
+  form.value
+    ?.validate()
+    .then(({ valid }) => {
+      if (valid) toast.success('提交成功')
+    })
+    .catch((error) => {
+      console.log(error, 'error')
+    })
+}
+
+function handleIconClick() {
+  toast.info('优惠券提示信息')
+}
+
+// === ConfigProvider 全局配置 Playground ===
+const buttonSizeOptions: Array<ButtonSize | 'unset'> = ['unset', 'mini', 'small', 'medium', 'large']
+const buttonVariantOptions: Array<ButtonVariant | 'unset'> = ['unset', 'base', 'plain', 'dashed', 'soft', 'text']
+const buttonTypeOptions: Array<ButtonType | 'unset'> = ['unset', 'primary', 'success', 'info', 'warning', 'danger']
+const tagSizeOptions: Array<TagSize | 'unset'> = ['unset', 'small', 'medium', 'large', 'extra-large', 'default']
+const tagVariantOptions: Array<TagVariant | 'unset'> = ['unset', 'light', 'dark', 'plain', 'dashed', 'text']
+
+interface PlaygroundState {
+  buttonSize: ButtonSize | 'unset'
+  buttonVariant: ButtonVariant | 'unset'
+  buttonType: ButtonType | 'unset'
+  buttonRound: boolean
+  tagSize: TagSize | 'unset'
+  tagVariant: TagVariant | 'unset'
+  tagRound: boolean
+}
+
+const playgroundState = reactive<PlaygroundState>({
+  buttonSize: 'unset',
+  buttonVariant: 'unset',
+  buttonType: 'unset',
+  buttonRound: false,
+  tagSize: 'unset',
+  tagVariant: 'unset',
+  tagRound: false
+})
+
+const showRootPortalPopup = ref(false)
+
+/** 与旧页一致：只在非 unset 时写入，配置对象不附加其它桶。 */
+const playgroundButton = computed<ButtonConfig>(() => {
+  const button: ButtonConfig = {}
+  if (playgroundState.buttonSize !== 'unset') button.size = playgroundState.buttonSize
+  if (playgroundState.buttonVariant !== 'unset') button.variant = playgroundState.buttonVariant
+  if (playgroundState.buttonType !== 'unset') button.type = playgroundState.buttonType
+  if (playgroundState.buttonRound) button.round = true
+  return button
+})
+
+const playgroundTag = computed<TagConfig>(() => {
+  const tag: TagConfig = {}
+  if (playgroundState.tagSize !== 'unset') tag.size = playgroundState.tagSize
+  if (playgroundState.tagVariant !== 'unset') tag.variant = playgroundState.tagVariant
+  if (playgroundState.tagRound) tag.round = true
+  return tag
+})
+
+const playgroundConfigBindings = computed<{ button?: ButtonConfig; tag?: TagConfig }>(() => {
+  const bindings: { button?: ButtonConfig; tag?: TagConfig } = {}
+  if (Object.keys(playgroundButton.value).length) bindings.button = playgroundButton.value
+  if (Object.keys(playgroundTag.value).length) bindings.tag = playgroundTag.value
+  return bindings
+})
+
+const playgroundConfigPreview = computed(() => JSON.stringify(playgroundConfigBindings.value, null, 2))
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(() => {
+  dispose()
+  toast.close()
+})
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-config-provider {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-config-provider__provider {
+  flex: 1;
+}
+
+.page-config-provider__theme-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: $n-12;
+}
+
+.page-config-provider__theme-label {
+  font-size: $n-14;
+  line-height: $n-20;
+}
+
+.page-config-provider__theme-options {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.page-config-provider__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-config-provider__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: $padding-loose;
+}
+
+.page-config-provider__preview-items {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  flex: 1;
+  align-items: center;
+  width: 100%;
+}
+
+.page-config-provider__token-demo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-config-provider__token-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+.page-config-provider__popup-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-loose;
+  box-sizing: border-box;
+}
+
+.page-config-provider__popup-label {
+  margin-bottom: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.page-config-provider__config-preview {
+  width: 100%;
+  padding: $spacing-main;
+  font-family: monospace;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+  white-space: pre-wrap;
+  word-break: break-all;
+  box-sizing: border-box;
+}
+
+.page-config-provider__threshold {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+
+.page-config-provider__inline-input {
+  width: 70px;
+}
+
+.page-config-provider__inline-text {
+  margin: 0 $spacing-tight;
+  font-size: $typography-body-size-main;
+  color: $text-auxiliary;
+}
+
+.page-config-provider__inline-text--start {
+  margin-left: 0;
+}
+
+.page-config-provider__tip {
+  margin: $spacing-loose 0;
+}
+
+.page-config-provider__footer {
+  padding: 0 $padding-ultra-loose $padding-super-loose;
+}
+
+.page-config-provider__layout-tip {
+  margin-left: $spacing-tight;
+  font-size: $typography-body-size-main;
+  color: $text-auxiliary;
+}
+
+.page-config-provider__agree-text {
+  font-size: $typography-body-size-main;
+  color: $text-main;
+}
+
+.page-config-provider__agreement {
+  font-size: $typography-body-size-main;
+  color: $primary-5;
+}
+
+.page-config-provider__nested {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-config-provider__preview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $n-12;
+  box-sizing: border-box;
+}
+
+.page-config-provider__preview-label {
+  margin-bottom: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.page-config-provider__ext-note {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-loose;
+}
+
+.page-config-provider__ext-note-text {
+  width: 100%;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+
+.page-config-provider__ext-desc {
+  width: 100%;
+  margin-bottom: $spacing-tight;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-auxiliary;
+}
+.page-config-provider__card-scope {
+  --wot-card-bg: #f6d6a7;
+}
+.page-config-provider__cell-scope {
+  --wot-cell-bg: #cae7df;
+  --wot-cell-bg-active: #96c9b9;
+}
+.page-config-provider__campaign {
+  --wot-button-primary-bg: #e5484d;
+  --wot-button-primary-bg-active: #c9363b;
+}
+</style>

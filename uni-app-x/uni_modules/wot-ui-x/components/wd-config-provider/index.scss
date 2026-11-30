@@ -1,0 +1,7 @@
+@use '../../styles/bem' as *;
+
+@include b(config-provider) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}

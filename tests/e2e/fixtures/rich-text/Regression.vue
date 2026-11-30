@@ -105,14 +105,14 @@
 import { ref } from 'vue'
 import editorFixtures from '../../../fixtures/rich-text-editors.json'
 import { columnTableContent, staticColumnTableContent } from '../../../fixtures/rich-text-tables'
-import type { RichTextExpose } from '../../../../src/uni_modules/wot-ui/components/wd-rich-text/types'
-import PageWraper from '../../../../src/components/page-wraper/page-wraper.vue'
-import DemoGroup from '../../../../src/components/demo-group/demo-group.vue'
-import DemoGroupItem from '../../../../src/components/demo-group-item/demo-group-item.vue'
-import WdButton from '../../../../src/uni_modules/wot-ui/components/wd-button/wd-button.vue'
-import WdConfigProvider from '../../../../src/uni_modules/wot-ui/components/wd-config-provider/wd-config-provider.vue'
-import WdRichText from '../../../../src/uni_modules/wot-ui/components/wd-rich-text/wd-rich-text.vue'
-import type { RichTextImageClick, RichTextLinkClick } from '../../../../src/uni_modules/wot-ui/components/wd-rich-text/types'
+import type { RichTextExpose } from '../../../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/types'
+import PageWraper from '../../../../uni-app/src/components/page-wraper/page-wraper.vue'
+import DemoGroup from '../../../../uni-app/src/components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../../../uni-app/src/components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../../../uni-app/src/uni_modules/wot-ui/components/wd-button/wd-button.vue'
+import WdConfigProvider from '../../../../uni-app/src/uni_modules/wot-ui/components/wd-config-provider/wd-config-provider.vue'
+import WdRichText from '../../../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/wd-rich-text.vue'
+import type { RichTextImageClick, RichTextLinkClick } from '../../../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/types'
 import {
   staticContent,
   inlineContent,

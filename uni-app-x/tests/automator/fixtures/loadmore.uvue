@@ -1,0 +1,23 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:loadmore</text>
+    <wd-loadmore :state="state" loading-text="加载中" error-text="加载失败" finished-text="全部加载完成" @reload="reloads++" />
+    <text id="events">reloads:{{ reloads }}</text>
+    <button id="change" @click="state = state === 'loading' ? 'error' : 'loading'">切换状态</button>
+    <button id="finished" @click="state = 'finished'">设为完成</button>
+    <button id="empty-state" @click="state = undefined">清除状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdLoadmore from '../../../uni_modules/wot-ui-x/components/wd-loadmore/wd-loadmore.vue'
+const state = ref<'loading' | 'error' | 'finished' | undefined>('loading')
+const reloads = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

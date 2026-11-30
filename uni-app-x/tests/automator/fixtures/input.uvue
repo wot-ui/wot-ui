@@ -1,0 +1,83 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready" class="fixture__text">ready:input</text>
+    <wd-input
+      v-model="value"
+      :focus="requestFocus"
+      :disabled="disabled"
+      :readonly="readonly"
+      :maxlength="maxlength"
+      :show-word-limit="maxlength === 5"
+      clearable
+      clear-trigger="always"
+      :focus-when-clear="false"
+      :ignore-composition-event="false"
+      @focus="focused = true"
+      @blur="focused = false"
+      @clear="clears++"
+    />
+    <text id="input-focus" class="fixture__text">focused:{{ focused }}</text>
+    <text id="input-state" class="fixture__text">value:{{ value }};clears:{{ clears }}</text>
+    <button id="set-input" @click="value = 'Parent-456'">外部赋值</button>
+    <wd-input v-if="stateMode" v-model="sinkValue" :focus="sinkFocusRequest" @focus="sinkFocused = true" @blur="sinkFocused = false" />
+    <text id="sink-state" class="fixture__text">sink:{{ sinkValue }};focused:{{ sinkFocused }}</text>
+    <view class="controls">
+      <button id="disabled-mode" class="control" @click="setProtected('disabled')">禁用验收</button>
+      <button id="readonly-mode" class="control" @click="setProtected('readonly')">只读验收</button>
+      <button id="editable" class="control" @click="restoreEditable">恢复可编辑</button>
+      <button id="length-mode" class="control" @click="maxlength = 5">长度五字符</button>
+      <button id="sink-focus" class="control" @click="sinkFocusRequest = true">聚焦第二框</button>
+      <button id="primary-focus" class="control" @click="requestFocus = true">聚焦第一框</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdInput from '../../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
+const value = ref('')
+const clears = ref(0)
+const focused = ref(false)
+const requestFocus = ref(true)
+const disabled = ref(false)
+const readonly = ref(false)
+const maxlength = ref(-1)
+const stateMode = ref(false)
+const sinkValue = ref('')
+const sinkFocused = ref(false)
+const sinkFocusRequest = ref(false)
+function setProtected(mode: string) {
+  requestFocus.value = false
+  value.value = 'Locked'
+  disabled.value = mode === 'disabled'
+  readonly.value = mode === 'readonly'
+  stateMode.value = true
+}
+function restoreEditable() {
+  sinkFocusRequest.value = false
+  disabled.value = false
+  readonly.value = false
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__text {
+  color: #222222;
+  font-size: 16px;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

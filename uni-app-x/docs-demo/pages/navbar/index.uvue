@@ -1,0 +1,137 @@
+<template>
+  <view class="page-navbar">
+    <!-- 固定层与滚动内容是本页的直接兄弟，不叠原生顶栏、page-wraper 自带顶栏或第二层固定占位。 -->
+    <wd-navbar fixed placeholder :title="pageTitle" left-arrow :safe-area-inset-top="true" @click-left="handleClickLeft" />
+
+    <scroll-view direction="vertical" class="page-navbar__scroll">
+      <view class="page-navbar__groups">
+        <demo-group title="组件类型" transparent>
+          <demo-group-item title="基础用法" no-padding>
+            <wd-navbar title="标题" />
+          </demo-group-item>
+          <demo-group-item title="返回上级" no-padding>
+            <wd-navbar title="标题" left-text="返回" left-arrow @click-left="handleClickLeft" />
+          </demo-group-item>
+          <demo-group-item title="右侧按钮" no-padding>
+            <wd-navbar title="标题" left-text="返回" left-arrow right-text="按钮" @click-left="handleClickLeft" @click-right="handleClickRight" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态" transparent>
+          <demo-group-item title="禁用按钮" no-padding>
+            <wd-navbar title="标题" left-text="返回" right-text="按钮" left-arrow left-disabled right-disabled />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="内容形态" transparent>
+          <demo-group-item title="使用插槽" no-padding>
+            <wd-navbar title="标题" @click-left="handleClickLeft">
+              <template #left>
+                <wd-icon name="left" :size="24" :color="titleColor" />
+              </template>
+              <template #right>
+                <wd-icon name="search-line" :size="18" :color="titleColor" />
+              </template>
+            </wd-navbar>
+          </demo-group-item>
+          <demo-group-item title="胶囊样式" no-padding>
+            <wd-navbar title="标题" left-text="返回" right-text="设置" left-arrow>
+              <template #capsule>
+                <wd-navbar-capsule custom-style="z-index:1;" @back="handleBack" @back-home="handleBackHome" />
+              </template>
+            </wd-navbar>
+          </demo-group-item>
+          <demo-group-item title="带搜索栏" no-padding>
+            <wd-navbar left-text="返回" right-text="设置" left-arrow>
+              <template #title>
+                <wd-config-provider
+                  :theme-vars="searchThemeVars"
+                  custom-style="display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;"
+                >
+                  <wd-search v-model="keyword" hide-cancel placeholder-left />
+                </wd-config-provider>
+              </template>
+            </wd-navbar>
+          </demo-group-item>
+        </demo-group>
+      </view>
+      <view class="page-navbar__spacer" />
+    </scroll-view>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdNavbar from '../../uni_modules/wot-ui-x/components/wd-navbar/wd-navbar.vue'
+import WdNavbarCapsule from '../../uni_modules/wot-ui-x/components/wd-navbar-capsule/wd-navbar-capsule.vue'
+import WdSearch from '../../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+
+const { tokens } = useGlobalConfig()
+
+// 文案逐条取自旧页与 src/locale/zh-CN.json，不重新断句或改写。
+const pageTitle = 'Navbar 导航条'
+const titleColor = computed(() => tokens.value['text-main'])
+
+/**
+ * 旧页在搜索框容器里覆盖 `--wot-search-padding: 0` 与 `.wd-search { background: transparent }`。
+ * x 原生不能写嵌套 var，也不支持深选择器，因此用公开的 ConfigProvider 令牌改写同样两项：
+ * 去掉搜索框自身内边距，并让导航条底色透出，暗色主题下不再出现白色方块。
+ */
+const searchThemeVars = computed(() => ({ searchPadding: '0px', searchBg: 'transparent' }))
+
+const keyword = ref('')
+
+/** 旧页右侧按钮用 Toast 显示“按钮”，沿用默认 2000ms。 */
+const toast = useToast()
+
+/** 旧页左侧返回用 navigateBack；组件本身不路由。 */
+function handleClickLeft() {
+  uni.navigateBack({})
+}
+
+function handleClickRight() {
+  toast.show('按钮')
+}
+
+function handleBack() {
+  uni.navigateBack({})
+}
+
+/** 返回官网 Demo 的默认入口。 */
+function handleBackHome() {
+  uni.reLaunch({ url: '/pages/button/index' })
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-navbar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-navbar__scroll {
+  height: 0;
+  flex: 1;
+}
+.page-navbar__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+/* 旧页尾部留白 500rpx，保持同样的滚动终态。 */
+.page-navbar__spacer {
+  width: 100%;
+  height: 500rpx;
+}
+</style>

@@ -1,0 +1,27 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:notice-bar</text>
+    <wd-notice-bar :text="changed ? '第二条公告' : '第一条公告'" :scrollable="false" closable @close="closed++" @click="recordClick" />
+    <text id="events">closed:{{ closed }}</text>
+    <text id="click-event">{{ clickEvent }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdNoticeBar from '../../../uni_modules/wot-ui-x/components/wd-notice-bar/wd-notice-bar.vue'
+const changed = ref(false)
+const closed = ref(0)
+const clickEvent = ref('click:none')
+
+function recordClick(payload: { index: number; text: string | undefined }) {
+  clickEvent.value = `click:${payload.index}:${payload.text ?? 'undefined'}`
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,77 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局与测量保留结构样式；标题项高度/内边距/禁用透明度、列表背景与标题文字字色、
+// 字号、行高、展开字重属普通视觉，走公共 Sass 消费入口：已验收平台编译为单层 var()，
+// 其余平台保留 Schema 生成的具体默认值，由逻辑层同一套开关回填内联具体值。
+// 箭头尺寸与箭头颜色是 wd-icon 的 :size / :color 原生参数，继续留在逻辑层按具体值下发。
+@include b(drop-menu) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(list) {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    text-align: center;
+    @include m(bg) {
+      @include theme-use('list-bg');
+    }
+  }
+  @include e(option) {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    box-sizing: border-box;
+    text-align: center;
+    @include m(height) {
+      @include theme-use('height');
+    }
+    @include m(padding) {
+      @include theme-use('option-padding');
+    }
+    @include m(opacity-disabled) {
+      @include theme-use('option-disabled-opacity');
+    }
+  }
+  @include e(option-title) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 1;
+  }
+  // 箭头图标是子组件根节点：左边距落在平坦 BEM 元素修饰类上，不新增关系选择器。
+  @include e(option-title-icon) {
+    @include m(spacing) {
+      @include theme-use('arrow-spacing');
+    }
+  }
+  @include e(option-title-text) {
+    @include m(color) {
+      @include theme-use('text-color');
+    }
+    @include m(color-active) {
+      @include theme-use('active-text-color');
+    }
+    @include m(font-size) {
+      @include theme-use('text-font-size');
+    }
+    @include m(font-weight-active) {
+      @include theme-use('active-text-font-weight');
+    }
+    @include m(line-height) {
+      @include theme-use('text-line-height');
+    }
+  }
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+}

@@ -1,0 +1,11 @@
+@use '../../styles/bem' as *;
+
+@include b(tab) {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+  }
+}

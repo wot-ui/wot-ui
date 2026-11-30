@@ -1,0 +1,212 @@
+<template>
+  <scroll-view direction="vertical" class="page-badge">
+    <view class="page-badge__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="展示消息数量">
+          <wd-badge custom-class="page-badge__badge" :value="12">
+            <wd-button :round="false" type="info" size="small">评论</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="3" bg-color="green">
+            <wd-button :round="false" type="info" size="small">回复</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="1" type="primary">
+            <wd-button :round="false" type="info" size="small">评论</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="2" type="warning">
+            <wd-button :round="false" type="info" size="small">回复</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="1" type="success">
+            <wd-button :round="false" type="info" size="small">评论</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="2" type="info">
+            <wd-button :round="false" type="danger" size="small">回复</wd-button>
+          </wd-badge>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="点状类型">
+          <wd-badge custom-class="page-badge__badge" is-dot>
+            <text class="page-badge__label">数据查询</text>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" is-dot>
+            <wd-button :round="false" type="info" size="small">回复</wd-button>
+          </wd-badge>
+        </demo-group-item>
+        <demo-group-item title="显示0值">
+          <wd-badge custom-class="page-badge__badge" :value="0" show-zero>
+            <wd-button :round="false" type="info" size="small">评论</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="0">
+            <wd-button :round="false" type="info" size="small">回复</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="0" is-dot>
+            <wd-button :round="false" type="info" size="small">回复</wd-button>
+          </wd-badge>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="徽标形状">
+          <wd-badge custom-class="page-badge__badge" :value="12" shape="square">
+            <wd-button :round="false" type="info" size="small">方形</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="12" shape="bubble">
+            <wd-button :round="false" type="info" size="small">气泡</wd-button>
+          </wd-badge>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="可定义消息最大值">
+          <wd-badge custom-class="page-badge__badge" :value="200" :max="99">
+            <wd-button :round="false" type="info" size="small">评论</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="200" :max="10">
+            <wd-button :round="false" type="info" size="small">回复</wd-button>
+          </wd-badge>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="描边徽标">
+          <wd-badge custom-class="page-badge__badge" :value="12" border>
+            <wd-button :round="false" type="primary" size="small">描边</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="1" border type="primary">
+            <wd-button :round="false" type="danger" size="small">描边</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="999" border type="warning">
+            <wd-button :round="false" type="success" size="small">描边</wd-button>
+          </wd-badge>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态">
+        <demo-group-item title="自定义内容">
+          <wd-badge custom-class="page-badge__badge" value="new">
+            <wd-button :round="false" type="info" size="small">评论</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" value="hot">
+            <wd-button :round="false" type="info" size="small">回复</wd-button>
+          </wd-badge>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <text class="page-badge__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="独立徽标（无默认插槽）">
+          <view class="page-badge__cell">
+            <wd-badge :value="12" />
+            <text class="page-badge__label">12</text>
+          </view>
+          <view class="page-badge__cell">
+            <wd-badge :value="0" show-zero />
+            <text class="page-badge__label">0 + show-zero</text>
+          </view>
+          <view class="page-badge__cell">
+            <wd-badge is-dot />
+            <text class="page-badge__label">is-dot</text>
+          </view>
+          <view class="page-badge__cell">
+            <wd-badge value="new" />
+            <text class="page-badge__label">文本</text>
+          </view>
+          <text class="page-badge__note">
+            用途：验证无默认插槽时的独立徽标。适用平台：App、Web、微信小程序。操作：观察 12 / 0+show-zero / is-dot /
+            文本四种状态。预期：徽标独立显示且位置与尺寸正常，不依赖宿主元素。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="数字边界">
+          <view class="page-badge__cell">
+            <wd-badge :value="0" />
+            <text class="page-badge__label">0：不显示</text>
+          </view>
+          <view class="page-badge__cell">
+            <wd-badge value="0" />
+            <text class="page-badge__label">'0'：显示</text>
+          </view>
+          <view class="page-badge__cell">
+            <wd-badge value="" />
+            <text class="page-badge__label">空串：不显示</text>
+          </view>
+          <wd-button size="small" :text="'切换 hidden（当前 ' + (hidden ? '隐藏' : '显示') + '）'" @click="hidden = !hidden" />
+          <wd-badge custom-class="page-badge__badge" :value="9" :hidden="hidden">
+            <wd-button :round="false" type="info" size="small">隐藏开关</wd-button>
+          </wd-badge>
+          <text class="page-badge__note">
+            用途：验证数字 0、字符串 0、空串与 hidden 开关的显示判定。适用平台：App、Web、微信小程序。操作：观察前三格，再点击“切换
+            hidden”按钮。预期：数字 0 与空串不显示、字符串 '0' 显示；hidden 切换后徽标在显示与隐藏之间切换。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="偏移与主题">
+          <wd-badge custom-class="page-badge__badge" :value="1" :top="8" :right="8" type="primary">
+            <wd-button :round="false" type="info" size="small">top 8</wd-button>
+          </wd-badge>
+          <wd-badge custom-class="page-badge__badge" :value="1" :top="-8" :right="-8" type="warning">
+            <wd-button :round="false" type="info" size="small">top -8</wd-button>
+          </wd-badge>
+          <wd-config-provider :theme-vars="{ badgePrimaryBg: '#8059F3' }">
+            <wd-badge custom-class="page-badge__badge" :value="1" type="primary">
+              <wd-button :round="false" type="info" size="small">主题覆盖</wd-button>
+            </wd-badge>
+          </wd-config-provider>
+          <text class="page-badge__note">
+            用途：验证 top/right 偏移方向与主题变量覆盖。适用平台：App、Web、微信小程序。操作：对比 top 8 与 top -8
+            两个徽标，并观察主题覆盖块的徽标颜色。预期：正负偏移方向正确、徽标不被原生父节点裁切；主题覆盖块内主色变为 #8059F3，块外不受影响。
+          </text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const hidden = ref(false)
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-badge {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-badge__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-badge__badge {
+  // 原生父 view 默认裁切；给向上偏移的徽标预留展示空间。
+  margin: $spacing-super-loose $n-28 $spacing-super-loose 0px;
+}
+.page-badge__cell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-right: $spacing-super-loose;
+  margin-bottom: $spacing-main;
+}
+.page-badge__label {
+  margin-left: $spacing-tight;
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+.page-badge__note {
+  width: 100%;
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-secondary;
+  white-space: normal;
+}
+.page-badge__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+  white-space: normal;
+}
+</style>

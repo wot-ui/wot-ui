@@ -1,0 +1,79 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+/*
+ * 导航条、面板与标题的盒模型是与主题无关的静态布局；
+ * 标签项内边距、标题颜色/字号/行高/字重与指示线颜色、宽高、位置是普通视觉属性，
+ * 走公共 Sass 消费入口：已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 指示线的 left/transform/opacity/过渡时长，以及 text/underline/dot 形态下的实测宽高来自
+ * boundingClientRect 与 lineWidth/lineHeight 计算，属于几何与时序，继续留在逻辑层。
+ * 同一节点按状态取不同令牌的颜色/字重/宽高用平坦 BEM modifier 承接（后缀＝令牌名去掉 tabs- 前缀）。
+ */
+@include b(tabs) {
+  @include theme-use('nav-bg');
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(nav) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+  }
+  @include e(nav-item) {
+    flex: 1;
+    min-width: 0;
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    @include theme-use('nav-item-padding');
+  }
+  @include e(line) {
+    position: absolute;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+    transition-property: left, transform, width;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    @include theme-use('nav-line-bg');
+    // 默认形态才由宽度/高度令牌决定尺寸，text/underline/dot 用测量值。
+    @include m(nav-line-width) {
+      @include theme-use('nav-line-width');
+    }
+    @include m(nav-line-height) {
+      @include theme-use('nav-line-height');
+    }
+    // 默认与 text 形态保留令牌下沿；underline/dot 贴底写 0px。
+    @include m(nav-line-bottom) {
+      @include theme-use('nav-line-bottom');
+    }
+  }
+  @include e(panels) {
+    display: flex;
+    flex-direction: column;
+  }
+  @include e(title) {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include theme-use('nav-item-font-size');
+    @include theme-use('nav-item-line-height');
+    // 颜色三态互斥，各自独立成类，便于按令牌逐条验收。
+    @include m(nav-color) {
+      @include theme-use('nav-color');
+    }
+    @include m(nav-color-active) {
+      @include theme-use('nav-color-active');
+    }
+    @include m(nav-color-disabled) {
+      @include theme-use('nav-color-disabled');
+    }
+    @include m(nav-font-weight-active) {
+      @include theme-use('nav-font-weight-active');
+    }
+  }
+}

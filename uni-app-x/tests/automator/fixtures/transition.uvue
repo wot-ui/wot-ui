@@ -1,0 +1,57 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:transition</text>
+    <wd-transition
+      :show="changed"
+      :duration="timed ? 120 : 0"
+      lazy-render
+      @before-enter="note('before-enter')"
+      @enter="note('enter')"
+      @after-enter="note('after-enter')"
+      @before-leave="note('before-leave')"
+      @leave="note('leave')"
+      @after-leave="note('after-leave')"
+    >
+      <text id="body">动画内容</text>
+    </wd-transition>
+    <text id="events">{{ events.join(',') }}</text>
+    <text id="elapsed">{{ elapsed }}</text>
+    <text id="cycles">{{ cycles }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="timed" @click="timed = true">非零动画时长</button>
+    <button id="rapid" @click="rapid">快速开关</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import WdTransition from '../../../uni_modules/wot-ui-x/components/wd-transition/wd-transition.vue'
+const changed = ref(false)
+const events = ref<string[]>([])
+const timed = ref(false)
+const elapsed = ref(0)
+const cycles = ref(0)
+let enteredAt = 0
+function note(event: string) {
+  events.value.push(event)
+  if (event === 'before-enter') enteredAt = Date.now()
+  if (event === 'after-enter') elapsed.value = Date.now() - enteredAt
+}
+async function rapid() {
+  timed.value = true
+  changed.value = true
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  changed.value = false
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  changed.value = true
+  cycles.value++
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

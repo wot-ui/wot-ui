@@ -1,0 +1,80 @@
+<template>
+  <scroll-view direction="vertical" class="page-order-probe" style="flex: 1">
+    <demo-group title="微信顺序诊断">
+      <demo-group-item title="查询范围与动态结构">
+        <view style="padding: 16px">
+          <text style="color: #7d7e80; font-size: 12px; margin-bottom: 8px">
+            本页是 Tabs 的微信专项顺序诊断页，非旧版对应示例；仅用于记录 SelectorQuery 的原始返回顺序，从 Tabs 主 Demo 最底部的“uni-app x
+            扩展与验证”分组进入。
+          </text>
+          <text style="color: #333333; font-size: 14px">声明顺序 {{ items.join(',') }}</text>
+          <wd-button text="读取查询矩阵" @click="read" />
+          <wd-button text="反转并读取" @click="reverse" />
+          <wd-button text="增删并读取" @click="replace" />
+          <wd-button text="隐藏切换并读取" @click="toggleHidden" />
+          <text style="color: #333333; font-size: 12px">{{ result }}</text>
+          <view :style="hidden ? 'display:none;' : ''">
+            <order-owner ref="owner" label="probe-owner" :items="items">
+              <order-leaf v-for="item in items" :key="item" :node-id="'slot-' + item" />
+              <order-virtual-leaf v-for="item in items" :key="item" :node-id="'slot-virtual-' + item" />
+              <order-shell>
+                <order-leaf v-for="item in items" :key="item" :node-id="'wrapped-' + item" />
+              </order-shell>
+            </order-owner>
+          </view>
+        </view>
+      </demo-group-item>
+    </demo-group>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { getCurrentInstance, nextTick, onBeforeUnmount, ref } from 'vue'
+import OrderOwner from '../../components/order-probe/order-owner.vue'
+import OrderLeaf from '../../components/order-probe/order-leaf.vue'
+import OrderVirtualLeaf from '../../components/order-probe/order-virtual-leaf.vue'
+import OrderShell from '../../components/order-probe/order-shell.vue'
+import { queryProbe, type ProbeOwnerExpose } from '../../components/order-probe/query'
+const scope = getCurrentInstance()?.proxy
+const items = ref(['A', 'B', 'C'])
+const owner = ref<ProbeOwnerExpose | null>(null)
+const hidden = ref(false)
+const result = ref('点击读取；日志保留各选择器原始返回顺序。')
+let request = 0
+let disposed = false
+onBeforeUnmount(() => {
+  disposed = true
+  request++
+})
+async function read() {
+  const current = ++request
+  const snapshot = { items: items.value.slice(), hidden: hidden.value }
+  await nextTick()
+  if (disposed || current !== request) return
+  const own = await owner.value?.read()
+  const page = await queryProbe(scope, 'page', [
+    '.page-order-probe >>> .order-probe-leaf',
+    '.order-probe-leaf',
+    '.order-probe-owner >>> .order-probe-leaf',
+    '>>> .order-probe-leaf',
+    '*',
+    '>>> *'
+  ])
+  const defaults = await queryProbe(null, 'default', ['>>> .order-probe-leaf'])
+  if (disposed || current !== request) return
+  const report = { ...snapshot, results: [...(own ?? []), ...page, ...defaults] }
+  console.log('wot-order-matrix', JSON.stringify(report))
+  result.value = report.results.map((row) => row.scope + ' ' + row.selector + ': ' + (row.ids?.join(',') ?? 'null')).join('\n')
+}
+async function reverse() {
+  items.value.reverse()
+  await read()
+}
+async function replace() {
+  items.value = ['C', 'D', 'A']
+  await read()
+}
+async function toggleHidden() {
+  hidden.value = !hidden.value
+  await read()
+}
+</script>

@@ -1,0 +1,96 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:string';
+@use './generated/theme-role.generated' as roles;
+@use './generated/theme-style.generated' as data;
+
+@function -theme-owner($selector) {
+  $name: $selector;
+  @if string.index($name, '.') == 1 {
+    $name: string.slice($name, 2);
+  }
+  $element: string.index($name, '__');
+  $modifier: string.index($name, '--');
+  $end: 0;
+  @if $element {
+    $end: $element - 1;
+  } @else if $modifier {
+    $end: $modifier - 1;
+  }
+  @if $end > 0 {
+    @return string.slice($name, 1, $end);
+  }
+  @return $name;
+}
+
+@mixin -theme-value($property, $token, $key) {
+  /*! wot-theme-css #{$key} */
+  #{$property}: var(#{map.get(data.$theme-style-css-names, $token)}, #{string.unquote(map.get(data.$theme-style-defaults, $token))});
+}
+
+// 基础形态为 theme-use(property, role)；受控后缀可省略 property。
+@mixin theme-use($first, $second: null) {
+  $property: null;
+  $role: null;
+  @if $second {
+    $property: $first;
+    $role: $second;
+  } @else {
+    $role: $first;
+  }
+  $selector: '#{&}';
+  $owner: -theme-owner($selector);
+  $key: '#{$owner}|#{$role}';
+  @if not map.has-key(roles.$theme-roles, $key) {
+    @error '未生成的组件主题 role：#{$key}';
+  }
+  $definition: map.get(roles.$theme-roles, $key);
+  $token: map.get($definition, token);
+  $consumer: map.get($definition, consumer);
+  $expected: map.get($definition, property);
+  @if $property == null {
+    $property: $expected;
+  } @else if $property != $expected {
+    @error '组件主题 role 属性冲突：#{$key} 期望 #{$expected}，实际 #{$property}';
+  }
+  $declared: '#{$consumer}|#{$token}|#{$property}';
+  @if not map.has-key(data.$theme-style-declared, $declared) {
+    @error '未声明的组件主题消费：#{$declared}';
+  }
+  $base: '.' + $owner;
+  @if $selector != $base and string.index($selector, '#{$base}__') != 1 and string.index($selector, '#{$base}--') != 1 {
+    @error '组件主题 role 必须落在归属组件的平坦 BEM 类：#{$selector}';
+  }
+  @each $invalid in (' ', ',', '>', '+', '~', ':', '[', '#', '*') {
+    @if string.index($selector, $invalid) {
+      @error '组件主题 role 不能使用关系/复合选择器：#{$selector}';
+    }
+  }
+  @if string.index(string.slice($selector, 2), '.') {
+    @error '组件主题 role 不能使用复合类：#{$selector}';
+  }
+  $use: '#{$declared}|#{$selector}';
+  /*! wot-theme-role #{$owner}|#{$role}|#{$use} */
+  /*! wot-theme-use #{$use} */
+  #{$property}: string.unquote(map.get(data.$theme-style-defaults, $token));
+  @if list.index(data.$theme-style-web-vdom, $use) {
+    /* #ifdef WEB && !VUE3_VAPOR */
+    @include -theme-value($property, $token, $use);
+    /* #endif */
+  }
+  @if list.index(data.$theme-style-web-vapor, $use) {
+    /* #ifdef WEB && VUE3_VAPOR */
+    @include -theme-value($property, $token, $use);
+    /* #endif */
+  }
+  @if list.index(data.$theme-style-ios-vapor, $use) {
+    /* #ifdef APP-IOS && VUE3_VAPOR */
+    @include -theme-value($property, $token, $use);
+    /* #endif */
+  }
+  @if list.index(data.$theme-style-android-vapor, $use) {
+    /* #ifdef APP-ANDROID && VUE3_VAPOR */
+    @include -theme-value($property, $token, $use);
+    /* #endif */
+  }
+}

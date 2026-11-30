@@ -1,0 +1,28 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:curtain</text>
+    <button id="show" @click="open = true">打开幕帘</button>
+    <wd-curtain v-model="open" src="/static/logo.png" :width="200" :close-on-click="closeOnClick" @click="clicks++" @close="closed++" />
+    <text id="events">open:{{ open }};closed:{{ closed }};clicks:{{ clicks }}</text>
+    <button id="change" @click="closeOnClick = !closeOnClick">切换图片点击关闭</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCurtain from '../../../uni_modules/wot-ui-x/components/wd-curtain/wd-curtain.vue'
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+const open = ref(false)
+const closed = ref(0)
+const clicks = ref(0)
+const closeOnClick = ref(true)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

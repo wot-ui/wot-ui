@@ -1,0 +1,31 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局与原生节点复位，以及文字节点的单层组件变量消费；
+// 颜色（currentColor 需按根节点解析）与尺寸仍由逻辑层以具体值内联。
+@include b(circle) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  @include e(content) {
+    // 原生 text 不承载 flex 布局，由 view 将文字/插槽居中；该层与 canvas 为直接兄弟。
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  @include e(text) {
+    text-align: center;
+    @include theme-use('text-font-size');
+    @include theme-use('text-line-height');
+  }
+}

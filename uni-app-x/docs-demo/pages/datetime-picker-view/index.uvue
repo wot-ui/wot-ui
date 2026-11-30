@@ -1,0 +1,102 @@
+<template>
+  <view class="page-datetime-picker-view">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+      <demo-group title="组件类型">
+        <demo-group-item title="日期选择">
+          <wd-datetime-picker-view v-model="value1" @change="onChange1" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="日期选择（带秒）">
+          <wd-datetime-picker-view v-model="value8" use-second />
+        </demo-group-item>
+
+        <demo-group-item title="年月日">
+          <wd-datetime-picker-view type="date" v-model="value2" @change="onChange2" />
+        </demo-group-item>
+
+        <demo-group-item title="年月">
+          <wd-datetime-picker-view type="year-month" v-model="value3" @change="onChange3" />
+        </demo-group-item>
+
+        <demo-group-item title="年">
+          <wd-datetime-picker-view type="year" v-model="value7" @change="onChange7" />
+        </demo-group-item>
+
+        <demo-group-item title="时分">
+          <wd-datetime-picker-view type="time" v-model="value4" @change="onChange4" />
+        </demo-group-item>
+
+        <demo-group-item title="时间选择（带秒）">
+          <wd-datetime-picker-view type="time" v-model="value9" use-second @change="onChange4" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="内部格式">
+          <wd-datetime-picker-view v-model="value5" :formatter="datetimeViewFormatter" @change="onChange5" />
+        </demo-group-item>
+
+        <demo-group-item title="过滤选项">
+          <wd-datetime-picker-view v-model="value6" :filter="datetimeViewMinuteFilter" @change="onChange6" />
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <wd-toast />
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import { providePagePortal, useToast } from '../../uni_modules/wot-ui-x'
+import { createDatetimePickerViewDemo, datetimeViewFormatter, datetimeViewMinuteFilter } from './demo-state'
+
+const toast = useToast()
+const { locked, setActive, dispose } = providePagePortal()
+
+const { value1, value2, value3, value4, value5, value6, value7, value8, value9 } = createDatetimePickerViewDemo()
+
+/** 旧 Demo 的 change 反馈：第一个示例用 Toast 展示完整时间。 */
+function onChange1({ value }: { value: string | number }) {
+  toast.show(`选择了${new Date(value).toString()}`)
+}
+function onChange2({ value }: { value: string | number }) {
+  console.log(value)
+}
+function onChange3({ value }: { value: string | number }) {
+  console.log(value)
+}
+function onChange4({ value }: { value: string | number }) {
+  console.log(value)
+}
+function onChange5({ value }: { value: string | number }) {
+  console.log(value)
+}
+function onChange6({ value }: { value: string | number }) {
+  console.log(value)
+}
+function onChange7({ value }: { value: string | number }) {
+  console.log(new Date(value).getFullYear())
+}
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(() => {
+  dispose()
+  toast.close()
+})
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+/* 旧页 page-wraper 底色为 $filled-bottom；三组示例均为白底分组。 */
+.page-datetime-picker-view {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+</style>

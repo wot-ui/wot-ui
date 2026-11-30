@@ -1,0 +1,179 @@
+<template>
+  <!-- 本轮 Backtop 专项：使用 Vapor 页面自身滚动 + onPageScroll，不额外套根 scroll-view，
+       避免 uni.pageScrollTo 作用在另一层容器上。pages.json 注册由 Codex 负责。 -->
+  <view class="page-backtop">
+    <view class="page-backtop__groups">
+      <demo-group title="组件变体">
+        <demo-group-item title="形状与文字">
+          <view class="page-backtop__option-list">
+            <view class="page-backtop__option page-backtop__option--first">
+              <wd-checkbox shape="square" size="large" v-model="isSquare">显示方形</wd-checkbox>
+            </view>
+            <view class="page-backtop__option">
+              <wd-checkbox shape="square" size="large" v-model="isText">显示文字</wd-checkbox>
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="自定义图标">
+          <view class="page-backtop__option-list">
+            <view class="page-backtop__option">
+              <wd-checkbox shape="square" size="large" v-model="isCustomIcon">自定义图标</wd-checkbox>
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="自定义距离">
+          <view class="page-backtop__option-list">
+            <view class="page-backtop__option">
+              <wd-checkbox shape="square" size="large" v-model="isTop">自定义距离</wd-checkbox>
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="自定义样式">
+          <view class="page-backtop__option-list">
+            <view class="page-backtop__option">
+              <wd-checkbox shape="square" size="large" v-model="isStyle">自定义样式</wd-checkbox>
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="自定义返回顶部滚动时间">
+          <view class="page-backtop__option-list">
+            <view class="page-backtop__option">
+              <wd-checkbox shape="square" size="large" v-model="isDuration">自定义返回顶部滚动时间</wd-checkbox>
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <!-- 扩展与专项验证：固定放在旧版全部示例之后；数值全部来自真实页面滚动，不伪造回顶结果。 -->
+      <demo-group title="uni-app x 扩展与验证">
+        <text class="page-backtop__diagnostic page-backtop__diagnostic--lead">
+          以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。
+        </text>
+        <demo-group-item title="页面滚动与回顶">
+          <view class="page-backtop__diagnostic-list">
+            <text class="page-backtop__diagnostic">
+              用途：把上方的显示阈值与返回时长显性化，复核 onPageScroll 与 uni.pageScrollTo
+              的真实配合。适用平台：H5、微信小程序、App。操作：真实向下滚动超过阈值后点击回到顶部按钮。预期：数值随滚动实时变化，按钮按阈值出现，点击后页面回到顶部。
+            </text>
+            <text class="page-backtop__diagnostic">当前页面 scrollTop：{{ scrollTop }}</text>
+            <text class="page-backtop__diagnostic">显示阈值：{{ isTop ? 600 : 300 }}px；返回时长：{{ isDuration ? 1000 : 100 }}ms</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <view class="page-backtop__spacer" style="height: 2000px" />
+    </view>
+
+    <wd-backtop
+      v-if="isCustomIcon"
+      :scroll-top="scrollTop"
+      :shape="isSquare ? 'square' : 'circle'"
+      :top="isTop ? 600 : 300"
+      :custom-style="isStyle ? CUSTOM_BACKTOP_STYLE : ''"
+      :duration="isDuration ? 1000 : 100"
+      :text="isText ? 'TOP' : ''"
+    >
+      <text :class="['page-backtop__custom-icon', isStyle ? 'page-backtop__custom-icon--active' : '']">TOP</text>
+    </wd-backtop>
+    <wd-backtop
+      v-else
+      :scroll-top="scrollTop"
+      :shape="isSquare ? 'square' : 'circle'"
+      :top="isTop ? 600 : 300"
+      :custom-style="isStyle ? CUSTOM_BACKTOP_STYLE : ''"
+      :duration="isDuration ? 1000 : 100"
+      :text="isText ? 'TOP' : ''"
+    />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onPageScroll } from '@dcloudio/uni-app'
+import WdBacktop from '../../uni_modules/wot-ui-x/components/wd-backtop/wd-backtop.vue'
+import WdCheckbox from '../../uni_modules/wot-ui-x/components/wd-checkbox/wd-checkbox.vue'
+
+/** 旧页用主题变量；x 原生样式不输出嵌套 var，这里写解析后的具体值。 */
+const CUSTOM_BACKTOP_STYLE = 'background:#1C64FD;color:#FFFFFF;'
+
+const scrollTop = ref(0)
+onPageScroll((event: { scrollTop: number }) => {
+  scrollTop.value = event.scrollTop
+})
+
+/** 六项设置初值全部为 false，与旧页一致。 */
+const isSquare = ref(false)
+const isCustomIcon = ref(false)
+const isTop = ref(false)
+const isStyle = ref(false)
+const isDuration = ref(false)
+const isText = ref(false)
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-backtop {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background-color: $filled-bottom;
+}
+
+.page-backtop__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-backtop__option-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/*
+ * 旧页 option-list 用 12px gap，且“显示方形”checkbox 额外内联 16px margin-bottom；
+ * x 原生不依赖 gap，这里把两者合并为该行 28px，其余单行不额外加间距。
+ */
+.page-backtop__option--first {
+  margin-bottom: 28px;
+}
+
+.page-backtop__spacer {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.page-backtop__diagnostic-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-backtop__diagnostic {
+  width: 100%;
+  white-space: normal;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+}
+
+/* 扩展组首行说明与 demo-group-item 容器的横向内边距对齐。 */
+.page-backtop__diagnostic--lead {
+  padding: 0 $padding-loose;
+}
+
+.page-backtop__custom-icon {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+
+.page-backtop__custom-icon--active {
+  color: $text-white;
+}
+</style>

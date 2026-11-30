@@ -75,7 +75,10 @@ const componentSourceMap: Record<string, string[]> = {
 function getComponentPaths(slug: string) {
   // 贡献者展示对齐“组件代码贡献者”的语义，默认仅统计组件源码目录。
   // 文档、Demo 和测试经常有批量迁移提交，合并统计会放大非组件实现贡献。
-  return (componentSourceMap[slug] ?? [`wd-${slug}`]).map((name) => `src/uni_modules/wot-ui/components/${name}`)
+  return (componentSourceMap[slug] ?? [`wd-${slug}`]).flatMap((name) => [
+    `uni-app/src/uni_modules/wot-ui/components/${name}`,
+    `src/uni_modules/wot-ui/components/${name}`
+  ])
 }
 
 function readAuthors(paths: string[]) {

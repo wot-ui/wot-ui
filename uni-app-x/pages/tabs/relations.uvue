@@ -1,0 +1,243 @@
+<template>
+  <scroll-view direction="vertical" class="page-tabs">
+    <text class="page-tabs__lead">
+      本页是 Tabs 的扩展与专项验证页，非旧版对应示例：动态子项与顺序、父子嵌套显隐恢复、指示线形态与颜色语义、初始化名称回写。从 Tabs 主 Demo
+      最底部的“uni-app x 扩展与验证”分组进入。
+    </text>
+    <text class="page-tabs__lead">
+      顺序策略：App 读真实元素树（重排后导航跟随新渲染顺序）；H5 读隔离 VNode（同样跟随）；微信为 registration 策略，按注册顺序显示——移动已有 key
+      不改变导航顺序，新增或恢复项追加到末尾。事件契约：仅重排且选中名称仍有效时不发 change /
+      update（避免无意义通知）；点击切换，或外部绑定值（名称/索引）解析结果与原值不同时才依次发 change 与
+      update:modelValue；删除当前项会清空并回退活动面板，但不补发事件。
+    </text>
+    <demo-group title="组件类型">
+      <demo-group-item title="名称匹配与动态子项">
+        <view class="page-tabs__section">
+          <text class="page-tabs__status">声明顺序 {{ items.join(',') }}；当前 {{ active }}</text>
+          <text class="page-tabs__status">change {{ changes }} / disabled {{ disabledClicks }}；{{ lastEvent }}</text>
+          <!-- #ifdef MP-WEIXIN -->
+          <text class="page-tabs__status">微信按注册顺序显示；反转声明不移动导航，新增或恢复项追加到末尾。</text>
+          <!-- #endif -->
+          <view class="page-tabs__actions">
+            <wd-button text="重排 C,B,D,A" size="small" custom-style="margin:4px;" @click="reorder" />
+            <wd-button text="反转顺序" size="small" custom-style="margin:4px;" @click="items.reverse()" />
+            <wd-button text="删除当前项" size="small" custom-style="margin:4px;" @click="removeActive" />
+            <wd-button text="切换 B" size="small" custom-style="margin:4px;" @click="showB = !showB" />
+            <wd-button text="禁用 C" size="small" custom-style="margin:4px;" @click="disabledC = !disabledC" />
+            <wd-button text="重置" size="small" custom-style="margin:4px;" @click="reset" />
+            <wd-button text="读取顺序" size="small" custom-style="margin:4px;" @click="readOrder" />
+          </view>
+          <text class="page-tabs__status">{{ orderMessage }}</text>
+          <wd-tabs
+            ref="dynamicTabs"
+            v-model="active"
+            @change="handleChange"
+            @click="lastEvent = 'click ' + $event.index + ':' + $event.name"
+            @disabled="disabledClicks++"
+            @error="orderMessage = $event.code + ': ' + $event.message"
+          >
+            <view>
+              <template v-for="name in items" :key="name">
+                <tab-probe-item v-if="name !== 'B' || showB" :name="name" :disabled="name === 'C' && disabledC" />
+              </template>
+            </view>
+          </wd-tabs>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="基本用法（索引）">
+        <wd-tabs v-model="indexValue">
+          <wd-tab v-for="name in ['标签一', '标签二', '标签三']" :key="name" :title="name">
+            <text class="page-tabs__content">{{ name }} 内容；当前索引 {{ indexValue }}</text>
+          </wd-tab>
+        </wd-tabs>
+      </demo-group-item>
+    </demo-group>
+    <demo-group title="组件状态">
+      <demo-group-item title="隐藏恢复与卸载">
+        <view class="page-tabs__section">
+          <view class="page-tabs__actions">
+            <wd-button text="显示 / 隐藏" size="small" custom-style="margin:4px;" @click="visible = !visible" />
+            <wd-button text="挂载 / 卸载" size="small" custom-style="margin:4px;" @click="attached = !attached" />
+          </view>
+          <view :style="visible ? '' : 'display:none;'">
+            <wd-tabs v-if="attached" ref="outerTabs" v-model="nestedValue">
+              <wd-tab title="外层一" name="outer-a">
+                <wd-tabs ref="innerTabs" v-model="innerValue">
+                  <wd-tab title="内层一" name="inner-a"><text class="page-tabs__content">内层一</text></wd-tab>
+                  <wd-tab title="内层二" name="inner-b"><text class="page-tabs__content">内层二</text></wd-tab>
+                </wd-tabs>
+              </wd-tab>
+              <wd-tab title="外层二" name="outer-b"><text class="page-tabs__content">外层二</text></wd-tab>
+            </wd-tabs>
+          </view>
+        </view>
+      </demo-group-item>
+    </demo-group>
+    <demo-group title="组件样式">
+      <demo-group-item title="指示线形态">
+        <view class="page-tabs__section">
+          <view class="page-tabs__actions">
+            <wd-button v-for="theme in lineThemes" :key="theme" :text="theme" size="small" custom-style="margin:4px;" @click="lineTheme = theme" />
+            <wd-button text="自定义宽高" size="small" custom-style="margin:4px;" @click="customLine = !customLine" />
+            <wd-button text="变更标题" size="small" custom-style="margin:4px;" @click="longTitle = !longTitle" />
+          </view>
+          <text class="page-tabs__status">{{ lineTheme }}；{{ customLine ? '宽 40 / 高 5' : '默认尺寸' }}</text>
+          <wd-tabs v-model="styleValue" :line-theme="lineTheme" :line-width="customLine ? 40 : undefined" :line-height="customLine ? 5 : undefined">
+            <wd-tab title="首页" name="home"><text class="page-tabs__content">首页内容</text></wd-tab>
+            <wd-tab :title="longTitle ? '更长的标签标题' : '商品分类'" name="category"><text class="page-tabs__content">分类内容</text></wd-tab>
+            <wd-tab title="我的" name="me"><text class="page-tabs__content">我的内容</text></wd-tab>
+          </wd-tabs>
+        </view>
+      </demo-group-item>
+    </demo-group>
+    <!-- #ifdef MP-WEIXIN -->
+    <demo-group title="平台验证">
+      <demo-group-item title="微信节点顺序">
+        <wd-button text="打开顺序诊断" @click="openOrderProbe" />
+      </demo-group-item>
+    </demo-group>
+    <!-- #endif -->
+    <demo-group title="初始化规范化与颜色语义">
+      <demo-group-item title="初始化按索引回写名称">
+        <view class="page-tabs__section">
+          <text class="page-tabs__status">
+            绑定值 {{ normalizeValue }}；change {{ normalizeChanges }} / update {{ normalizeUpdates }}；{{ normalizeLast }}
+          </text>
+          <view class="page-tabs__actions">
+            <wd-button text="再次传入索引 3" size="small" custom-style="margin:4px;" @click="normalizeValue = 3" />
+          </view>
+          <wd-tabs :model-value="normalizeValue" @update:model-value="handleNormalizeUpdate" @change="handleNormalizeChange">
+            <wd-tab v-for="name in normalizeTabs" :key="name" :title="name" :name="name">
+              <text class="page-tabs__content">{{ name }} 内容</text>
+            </wd-tab>
+          </wd-tabs>
+          <text class="page-tabs__status">初始索引 3 指向第 4 项 individual；回写后仅名称变化，不再重复通知。</text>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="color 只改文字；主题令牌改线色">
+        <view class="page-tabs__section">
+          <text class="page-tabs__status">color 只改变激活标题；下方指示线仍使用 tabs-nav-line-bg。</text>
+          <wd-tabs v-model="colorValue" color="#d03050">
+            <wd-tab v-for="name in colorTabs" :key="name" :title="name" :name="name">
+              <text class="page-tabs__content">{{ name }} 内容</text>
+            </wd-tab>
+          </wd-tabs>
+          <text class="page-tabs__status">ConfigProvider 覆盖 tabsNavLineBg 为绿色，文字保持默认激活色。</text>
+          <wd-config-provider :theme-vars="{ tabsNavLineBg: '#00a870' }">
+            <wd-tabs v-model="lineColorValue">
+              <wd-tab v-for="name in colorTabs" :key="name" :title="name" :name="name">
+                <text class="page-tabs__content">{{ name }} 内容</text>
+              </wd-tab>
+            </wd-tabs>
+          </wd-config-provider>
+        </view>
+      </demo-group-item>
+    </demo-group>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
+import TabProbeItem from '../../components/tab-probe-item/tab-probe-item.vue'
+import type { TabsChange, TabsExpose, TabsLineTheme } from '../../uni_modules/wot-ui-x'
+const items = ref(['A', 'B', 'C'])
+const active = ref<string | number>('B')
+const showB = ref(true),
+  disabledC = ref(false)
+const changes = ref(0),
+  disabledClicks = ref(0),
+  lastEvent = ref('')
+const orderMessage = ref('')
+const dynamicTabs = ref<TabsExpose | null>(null)
+const indexValue = ref<string | number>(0)
+const nestedValue = ref<string | number>('outer-a'),
+  innerValue = ref<string | number>('inner-a')
+const visible = ref(true),
+  attached = ref(true)
+const lineThemes: TabsLineTheme[] = ['normal', 'text', 'underline', 'dot']
+const lineTheme = ref<TabsLineTheme>('text')
+const customLine = ref(false)
+const longTitle = ref(false)
+const styleValue = ref<string | number>('home')
+const normalizeTabs = ['this', 'is', 'a', 'individual', 'example']
+const normalizeValue = ref<string | number>(3)
+const normalizeChanges = ref(0)
+const normalizeUpdates = ref(0)
+const normalizeLast = ref('等待初始化')
+const colorTabs = ['one', 'two', 'three']
+const colorValue = ref<string | number>('one')
+const lineColorValue = ref<string | number>('one')
+const outerTabs = ref<TabsExpose | null>(null)
+const innerTabs = ref<TabsExpose | null>(null)
+// 外部容器显隐后，沿用公开 updateLineStyle 方法通知内部 Tabs 重测。
+watch(visible, async () => {
+  await nextTick()
+  await outerTabs.value?.updateLineStyle(false)
+  await innerTabs.value?.updateLineStyle(false)
+})
+// #ifdef MP-WEIXIN
+function openOrderProbe() {
+  uni.navigateTo({ url: '/pages/tabs/order-probe' })
+}
+// #endif
+function reorder() {
+  items.value = ['C', 'B', 'D', 'A']
+}
+function removeActive() {
+  items.value = items.value.filter((name) => name !== active.value)
+}
+function reset() {
+  items.value = ['A', 'B', 'C']
+  active.value = 'B'
+  showB.value = true
+  disabledC.value = false
+  orderMessage.value = ''
+}
+function handleChange(value: TabsChange) {
+  changes.value++
+  lastEvent.value = 'change ' + value.index + ':' + value.name
+}
+function handleNormalizeChange(value: TabsChange) {
+  normalizeChanges.value++
+  normalizeLast.value = 'change ' + value.index + ':' + value.name
+}
+function handleNormalizeUpdate(value: string | number) {
+  normalizeUpdates.value++
+  normalizeValue.value = value
+}
+async function readOrder() {
+  const result = await dynamicTabs.value?.refresh()
+  orderMessage.value = result ? result.strategy + ' / ' + result.status + ' / ' + result.names.join(',') : '组件尚未挂载'
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-tabs {
+  flex: 1;
+}
+.page-tabs__section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-tabs__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.page-tabs__status {
+  color: $text-secondary;
+  font-size: $n-14;
+  margin-bottom: 8px;
+}
+/* 页首用途说明：说明本页是扩展验证页而非旧版示例。 */
+.page-tabs__lead {
+  padding: $padding-loose;
+  color: $text-secondary;
+  font-size: $n-14;
+}
+.page-tabs__content {
+  color: $text-main;
+  font-size: $n-16;
+  padding: 16px;
+}
+</style>

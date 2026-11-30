@@ -1,0 +1,11 @@
+{
+  "easycom": {
+    "custom": {
+      "^wd-(.*)$": "@/uni_modules/wot-ui/components/wd-$1/wd-$1.vue"
+    }
+  },
+  "pages": [
+    { "path": "pages/orders/index" },
+    { "path": "pages/inventory/index" }
+  ]
+}

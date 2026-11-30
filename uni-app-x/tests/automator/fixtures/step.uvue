@@ -1,0 +1,23 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:step</text>
+    <wd-steps :active="changed ? 1 : 0">
+      <wd-step :title="changed ? '已完成' : '第一步'" description="详情" />
+      <wd-step title="第二步" />
+    </wd-steps>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSteps from '../../../uni_modules/wot-ui-x/components/wd-steps/wd-steps.vue'
+import WdStep from '../../../uni_modules/wot-ui-x/components/wd-step/wd-step.vue'
+const changed = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

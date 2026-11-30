@@ -1,0 +1,5 @@
+{
+  "name": "single-page-migration-fixture",
+  "private": true,
+  "description": "合成迁移边界用例，不是实际应用或发行包"
+}

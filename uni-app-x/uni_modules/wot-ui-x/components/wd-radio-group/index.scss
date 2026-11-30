@@ -1,0 +1,15 @@
+@use '../../styles/bem' as *;
+
+/*
+ * Group 自身没有颜色/尺寸令牌，只提供换行行布局：
+ * vertical 子项宽度 100% 各自独占一行，horizontal/button 子项收缩后与相邻项同排。
+ * 不使用 gap、伪元素或关系选择器，子项间距由 Radio 的 margin 令牌控制。
+ */
+@include b(radio-group) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}

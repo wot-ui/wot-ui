@@ -1,0 +1,157 @@
+<template>
+  <scroll-view direction="vertical" class="page-progress">
+    <view class="page-progress__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-progress :percentage="basePercentage" />
+        </demo-group-item>
+        <demo-group-item title="内置百分比">
+          <view
+            v-for="(item, index) in innerItems"
+            :key="item.key"
+            :class="['page-progress__row', index === innerItems.length - 1 ? 'page-progress__row--last' : '']"
+          >
+            <wd-progress :percentage="item.percentage" :status="item.status" :percent-position="item.percentPosition" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="进度条状态">
+          <view
+            v-for="(item, index) in statusItems"
+            :key="item.status"
+            :class="['page-progress__row', index === statusItems.length - 1 ? 'page-progress__row--last' : '']"
+          >
+            <wd-progress :percentage="basePercentage" :status="item.status" hide-text />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="不显示进度文字">
+          <wd-progress :percentage="basePercentage" hide-text />
+        </demo-group-item>
+        <demo-group-item title="修改颜色">
+          <view
+            v-for="(item, index) in solidColorItems"
+            :key="item.color"
+            :class="['page-progress__row', index === solidColorItems.length - 1 ? 'page-progress__row--last' : '']"
+          >
+            <wd-progress :percentage="basePercentage" :color="item.color" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="颜色数组">
+          <view class="page-progress__row">
+            <wd-progress :percentage="basePercentage" :color="gradientColors" />
+          </view>
+          <view class="page-progress__row page-progress__row--last">
+            <wd-progress :percentage="basePercentage" :color="colorObject" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="动态控制">
+          <wd-progress :percentage="interactivePercentage" />
+          <view class="page-progress__actions">
+            <view class="page-progress__action">
+              <wd-button text="-10" type="danger" size="small" @click="reduce" />
+            </view>
+            <wd-button text="+10" type="success" size="small" @click="add" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdProgress from '../../uni_modules/wot-ui-x/components/wd-progress/wd-progress.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import type { PercentPosition, ProgressColor, ProgressStatus } from '../../uni_modules/wot-ui-x/components/wd-progress/types'
+
+// 旧 Demo 的颜色使用 var(--wot-*) 跟随主题；x 原生样式不支持嵌套 var，这里读取解析后的当前主题具体值。
+const { tokens } = useGlobalConfig()
+const basePercentage = 50
+const interactivePercentage = ref<number>(50)
+
+interface InnerItem {
+  key: string
+  percentPosition: PercentPosition
+  percentage: number
+  status?: ProgressStatus
+}
+
+// 顺序、初始值与旧 src/subPages/progress/Index.vue 的 innerItems 一致；标题由 i18n key 还原为 zh-CN 文案。
+const innerItems: InnerItem[] = [
+  { key: 'inner-center', percentPosition: { type: 'inner', align: 'center' }, percentage: basePercentage },
+  { key: 'inner-right', percentPosition: { type: 'inner', align: 'right' }, percentage: basePercentage, status: 'success' },
+  { key: 'inner-left', percentPosition: { type: 'inner', align: 'left' }, percentage: basePercentage, status: 'danger' },
+  { key: 'inner-zero', percentPosition: { type: 'inner', align: 'center' }, percentage: 0 }
+]
+
+const statusItems: Array<{ status: ProgressStatus }> = [{ status: 'success' }, { status: 'danger' }, { status: 'warning' }]
+
+const solidColorItems = computed(() => [
+  { color: tokens.value['primary-6'] },
+  { color: tokens.value['success-main'] },
+  { color: tokens.value['warning-main'] }
+])
+
+const gradientColors = computed<string[]>(() => [
+  tokens.value['success-main'],
+  tokens.value['warning-main'],
+  tokens.value['danger-main'],
+  tokens.value['primary-6']
+])
+
+const colorObject = computed<ProgressColor[]>(() => [
+  { color: tokens.value['warning-main'], percentage: 30 },
+  { color: tokens.value['danger-main'], percentage: 60 },
+  { color: tokens.value['primary-6'], percentage: 80 },
+  { color: tokens.value['text-main'], percentage: 90 }
+])
+
+// 与旧 Demo 相同：由页面自己限定 0–100，不改动组件的越界告警规则。
+function add() {
+  interactivePercentage.value = Math.min(interactivePercentage.value + 10, 100)
+}
+
+function reduce() {
+  interactivePercentage.value = Math.max(interactivePercentage.value - 10, 0)
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-progress {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-progress__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-progress__row {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: $spacing-loose;
+}
+.page-progress__row--last {
+  margin-bottom: 0px;
+}
+.page-progress__actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+  margin-top: $spacing-ultra-loose;
+}
+.page-progress__action {
+  margin-right: $spacing-main;
+}
+</style>

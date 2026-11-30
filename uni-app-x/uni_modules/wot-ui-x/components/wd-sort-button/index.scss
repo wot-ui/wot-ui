@@ -1,0 +1,111 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 布局与原生节点复位保留；高度、文字与下划线的普通视觉走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 逻辑层未验收时仍按同一令牌内联具体值，因此内联优先于这里的规则。
+ * 留在逻辑层：right-size / line-height / arrow-icon-size / sort-spacing 的 px 派生（parseSortButtonPx、
+ * halfSortButtonPx、translateY 与箭头左偏移）、下划线 opacity 过渡时序、图标颜色与尺寸
+ * （wd-icon 的 :color / :size 是原生参数，不是 CSS）。
+ */
+@include b(sort-button) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  @include theme-use('height');
+  @include m(line) {
+    /*
+     * 旧版 --line 只用于挂下划线伪元素；原生版下划线是 __left 内的真实定位节点，
+     * 这里保留同名变体作为状态标记，并显式声明下划线所依赖的定位上下文。
+     */
+    position: relative;
+  }
+  @include e(wrapper) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 100%;
+    @include theme-use('wrapper-color');
+    @include theme-use('wrapper-font-size');
+    @include theme-use('wrapper-line-height');
+  }
+  @include e(left) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 100%;
+    /* 激活字重落在真实 text 节点（见 __text--active）；__left--active 仅作状态标记，不消费令牌。 */
+  }
+  @include e(text) {
+    flex-shrink: 0;
+    @include theme-use('text-color');
+    @include theme-use('text-font-size');
+    @include theme-use('text-line-height');
+    @include m(active) {
+      /* 激活文字色与字重都必须落在文本节点上：原生 text 不保证继承容器字重。 */
+      @include theme-use('text-color-active');
+      @include theme-use('text-font-weight-active');
+    }
+  }
+  @include e(right) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    @include theme-use('right-spacing-left');
+  }
+  @include e(arrow) {
+    flex-shrink: 0;
+    @include m(up) {
+      /* 旧版 icon-up 的静态定位；left 与 scale/translateY 由逻辑层按 px 派生后内联。 */
+      position: absolute;
+      top: 0px;
+      transform-origin: top;
+    }
+    @include m(down) {
+      /* 旧版 icon-down 的静态定位；left 与 scale/translateY 由逻辑层按 px 派生后内联。 */
+      position: absolute;
+      bottom: 0px;
+      transform-origin: bottom;
+    }
+  }
+  @include e(up-icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('up-icon-color');
+    @include m(active) {
+      @include theme-use('up-icon-color-active');
+    }
+  }
+  @include e(down-icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('down-icon-color');
+    @include m(active) {
+      @include theme-use('down-icon-color-active');
+    }
+  }
+  @include e(line) {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, 0);
+    transition-property: opacity;
+    transition-duration: 0.15s;
+    transition-timing-function: ease;
+    @include theme-use('line-width');
+    @include theme-use('line-bottom');
+    @include theme-use('line-color');
+  }
+}

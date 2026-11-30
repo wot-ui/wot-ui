@@ -1,0 +1,230 @@
+<template>
+  <view class="page-form-demo5">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-form-demo5__scroll">
+      <wd-select-picker v-model="model.platform" v-model:visible="showPlatformPicker" :columns="platformList" />
+      <wd-picker v-model="model.promotion" v-model:visible="showPromotionPicker" :columns="promotionList" />
+      <wd-datetime-picker v-model="model.time" v-model:visible="showTimePicker" />
+      <wd-calendar v-model="model.date" v-model:visible="showDatePicker" />
+      <wd-cascader v-model="model.address" v-model:visible="showAddressPicker" :options="areaData" @confirm="handleAddressConfirm" />
+
+      <wd-cell-group title="配置切换">
+        <wd-cell title="禁用表单控件" title-width="110px" value-align="left" center>
+          <view class="page-form-demo5__switch">
+            <wd-switch v-model="disabled" size="20" />
+            <text class="page-form-demo5__status">{{ disabled ? '已开启' : '已关闭' }}</text>
+          </view>
+        </wd-cell>
+      </wd-cell-group>
+
+      <wd-form :model="model" :disabled="disabled" :title-width="110" border>
+        <wd-cell-group title="表单内容">
+          <wd-form-item title="用户名" prop="username">
+            <wd-input v-model="model.username" clearable placeholder="请输入用户名" />
+          </wd-form-item>
+          <wd-form-item title="活动细则" prop="content">
+            <wd-textarea v-model="model.content" clearable auto-height show-word-limit :maxlength="120" placeholder="请输入活动细则信息" />
+          </wd-form-item>
+          <wd-form-item title="发货数量" prop="count" value-align="left">
+            <wd-input-number v-model="model.count" />
+          </wd-form-item>
+          <wd-form-item title="消息通知" prop="notice" value-align="left">
+            <wd-switch v-model="model.notice" size="20" />
+          </wd-form-item>
+          <wd-form-item title="投放优先级" prop="priority">
+            <wd-radio-group v-model="model.priority" direction="horizontal">
+              <wd-radio :value="1">高</wd-radio>
+              <wd-radio :value="2">中</wd-radio>
+              <wd-radio :value="3">低</wd-radio>
+            </wd-radio-group>
+          </wd-form-item>
+          <wd-form-item title="投放标签" prop="tags">
+            <wd-checkbox-group v-model="model.tags" direction="horizontal">
+              <wd-checkbox :name="1">新品</wd-checkbox>
+              <wd-checkbox :name="2">爆款</wd-checkbox>
+              <wd-checkbox :name="3">清仓</wd-checkbox>
+            </wd-checkbox-group>
+          </wd-form-item>
+          <wd-form-item title="活动评分" prop="rate">
+            <wd-rate v-model="model.rate" allow-half clearable />
+          </wd-form-item>
+          <wd-form-item title="预算强度" prop="budget">
+            <wd-slider v-model="model.budget" show-extreme-value />
+          </wd-form-item>
+          <wd-form-item title="活动图片" prop="fileList">
+            <wd-upload :file-list="model.fileList" action="https://69bd04402bc2a25b22ad0a49.mockapi.io/upload" @change="handleFileChange" />
+          </wd-form-item>
+        </wd-cell-group>
+
+        <wd-cell-group title="Picker 字段（change）" custom-style="margin-top:8px;">
+          <wd-form-item
+            title="推广平台"
+            prop="platform"
+            is-link
+            :value="platformText"
+            placeholder="请选择推广平台"
+            @click="showPlatformPicker = true"
+          />
+          <wd-form-item
+            title="优惠方式"
+            prop="promotion"
+            is-link
+            :value="promotionText"
+            placeholder="请选择优惠方式"
+            @click="showPromotionPicker = true"
+          />
+          <wd-form-item title="时间" prop="time" is-link :value="timeText" placeholder="请选择时间" @click="showTimePicker = true" />
+          <wd-form-item title="日期" prop="date" is-link :value="dateText" placeholder="请选择日期" @click="showDatePicker = true" />
+          <wd-form-item title="地址" prop="address" is-link :value="addressText" placeholder="请选择地址" @click="showAddressPicker = true" />
+        </wd-cell-group>
+      </wd-form>
+    </scroll-view>
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdCalendar from '../../uni_modules/wot-ui-x/components/wd-calendar/wd-calendar.vue'
+import WdCascader from '../../uni_modules/wot-ui-x/components/wd-cascader/wd-cascader.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdCheckbox from '../../uni_modules/wot-ui-x/components/wd-checkbox/wd-checkbox.vue'
+import WdCheckboxGroup from '../../uni_modules/wot-ui-x/components/wd-checkbox-group/wd-checkbox-group.vue'
+import WdDatetimePicker from '../../uni_modules/wot-ui-x/components/wd-datetime-picker/wd-datetime-picker.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
+import WdInputNumber from '../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
+import WdPicker from '../../uni_modules/wot-ui-x/components/wd-picker/wd-picker.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import WdRate from '../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
+import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
+import WdSlider from '../../uni_modules/wot-ui-x/components/wd-slider/wd-slider.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import WdTextarea from '../../uni_modules/wot-ui-x/components/wd-textarea/wd-textarea.vue'
+import WdUpload from '../../uni_modules/wot-ui-x/components/wd-upload/wd-upload.vue'
+import { providePagePortal } from '../../uni_modules/wot-ui-x'
+import type { CascaderOption } from '../../uni_modules/wot-ui-x/components/wd-cascader/types'
+import type { UploadFileItem } from '../../uni_modules/wot-ui-x/components/wd-upload/types'
+import { areaData } from '../cascader/area-data'
+import { formatFormDemoDate, formatFormDemoDateTime } from './demo-state'
+
+const { locked, setActive, dispose } = providePagePortal()
+
+const disabled = ref(true)
+const showPlatformPicker = ref(false)
+const showPromotionPicker = ref(false)
+const showTimePicker = ref(false)
+const showDatePicker = ref(false)
+const showAddressPicker = ref(false)
+const addressText = ref('')
+
+const model = reactive<{
+  username: string
+  content: string
+  count: number
+  notice: boolean
+  priority: number
+  tags: number[]
+  rate: number
+  budget: number
+  fileList: UploadFileItem[]
+  platform: string[]
+  promotion: string[]
+  time: number | string
+  date: number | null
+  address: string
+}>({
+  username: 'wot-ui',
+  content: '',
+  count: 2,
+  notice: true,
+  priority: 2,
+  tags: [1, 2],
+  rate: 3.5,
+  budget: 60,
+  fileList: [],
+  platform: ['1'],
+  promotion: ['1'],
+  time: '',
+  date: null,
+  address: ''
+})
+
+const platformList = ref([
+  { value: '1', label: '京东' },
+  { value: '2', label: '微信' },
+  { value: '3', label: '抖音' }
+])
+
+const promotionList = ref([
+  { value: '1', label: '满减' },
+  { value: '2', label: '无门槛' }
+])
+
+const platformText = computed(() => {
+  if (!model.platform.length) return ''
+  return model.platform
+    .map((value) => {
+      const item = platformList.value.find((option) => option.value === value)
+      return item ? item.label : value
+    })
+    .join('、')
+})
+
+const promotionText = computed(() => {
+  if (!model.promotion.length) return ''
+  return model.promotion
+    .map((value) => {
+      const item = promotionList.value.find((option) => option.value === value)
+      return item ? item.label : value
+    })
+    .join('、')
+})
+
+const timeText = computed(() => formatFormDemoDateTime(model.time))
+const dateText = computed(() => formatFormDemoDate(model.date))
+
+function handleFileChange({ fileList }: { fileList: UploadFileItem[] }) {
+  model.fileList = fileList
+}
+
+function handleAddressConfirm({ selectedOptions }: { selectedOptions: CascaderOption[] }) {
+  // 旧页此处使用 item.label，与 x 地区数据的 text 字段不一致；按实际数据字段统一为 text。
+  addressText.value = selectedOptions.map((item) => item.text).join('')
+}
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(() => {
+  dispose()
+})
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-form-demo5 {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-form-demo5__scroll {
+  flex: 1;
+}
+
+.page-form-demo5__status {
+  margin-left: $spacing-tight;
+  font-size: $typography-body-size-main;
+  color: $text-secondary;
+}
+
+.page-form-demo5__switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+</style>

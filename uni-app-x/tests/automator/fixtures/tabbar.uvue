@@ -1,0 +1,80 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:tabbar</text>
+    <wd-tabbar v-model="value" :fixed="fixed" :placeholder="fixed" :before-change="beforeChange" @change="recordChange">
+      <wd-tabbar-item
+        v-for="item in items"
+        :key="item"
+        :title="item === 'a' && changed ? '首页' : item.toUpperCase()"
+        :name="indexed ? undefined : item"
+        :custom-class="`option-${item}`"
+      />
+    </wd-tabbar>
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="events">calls:{{ calls }};changes:{{ changes }};last:{{ last }}</text>
+    <text id="typed">{{ typeof value }}:{{ value }}</text>
+    <view class="controls">
+      <button id="async" class="control" @click="intercept = true">异步拦截</button>
+      <button id="allow" class="control" @click="settle(true)">允许</button>
+      <button id="deny" class="control" @click="settle(false)">拒绝</button>
+      <button id="remove-b" class="control" @click="items = items.filter((item) => item !== 'b')">移除B</button>
+      <button id="indexed" class="control" @click="useIndexes">无名索引</button>
+      <button id="reverse" class="control" @click="items = [...items].reverse()">反转顺序</button>
+      <button id="fixed" class="control" @click="fixed = !fixed">固定占位</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTabbar from '../../../uni_modules/wot-ui-x/components/wd-tabbar/wd-tabbar.vue'
+import WdTabbarItem from '../../../uni_modules/wot-ui-x/components/wd-tabbar-item/wd-tabbar-item.vue'
+const changed = ref(false)
+const value = ref<string | number>('a')
+const items = ref(['a', 'b'])
+const indexed = ref(false)
+const intercept = ref(false)
+const fixed = ref(false)
+const calls = ref(0)
+const changes = ref(0)
+const last = ref('')
+let resolveChange: ((allowed: boolean) => void) | null = null
+function beforeChange() {
+  if (!intercept.value) return true
+  calls.value++
+  return new Promise<boolean>((resolve) => {
+    resolveChange = resolve
+  })
+}
+function settle(allowed: boolean) {
+  resolveChange?.(allowed)
+  resolveChange = null
+}
+function recordChange(payload: { value: string | number }) {
+  changes.value++
+  last.value = `${typeof payload.value}:${payload.value}`
+}
+function useIndexes() {
+  indexed.value = true
+  value.value = 0
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

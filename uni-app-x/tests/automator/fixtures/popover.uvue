@@ -1,0 +1,21 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:popover</text>
+    <wd-popover v-model="open" :disabled="!changed" content="提示内容" show-close><text>点击目标</text></wd-popover>
+    <text id="value">open:{{ open }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdPopover from '../../../uni_modules/wot-ui-x/components/wd-popover/wd-popover.vue'
+const changed = ref(false)
+const open = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,47 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:toast</text>
+    <button id="show" @click="toast.show({ msg: changed ? '第二条' : '第一条', duration: 0 })">显示</button>
+    <button id="close" @click="toast.close()">关闭</button>
+    <wd-toast />
+    <wd-toast selector="other" />
+    <button id="show-other" @click="other.show({ msg: '独立通道', duration: 0, position: 'bottom' })">第二通道</button>
+    <button id="close-other" @click="other.close()">关闭第二通道</button>
+    <button id="timed" @click="showTimed">自动关闭</button>
+    <text id="timed-events">opened:{{ opened }};closed:{{ closed }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdToast from '../../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+import { useToast } from '../../../uni_modules/wot-ui-x/components/wd-toast'
+const toast = useToast()
+const other = useToast('other')
+const opened = ref(0)
+const closed = ref(0)
+function showTimed() {
+  toast.show({
+    msg: '定时消息',
+    duration: 1600,
+    opened: () => {
+      opened.value++
+    },
+    closed: () => {
+      closed.value++
+    }
+  })
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

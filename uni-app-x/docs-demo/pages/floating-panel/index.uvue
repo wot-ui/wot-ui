@@ -1,0 +1,79 @@
+<template>
+  <view class="page-floating-panel">
+    <wd-tabs v-model="tab">
+      <wd-tab title="基础用法">
+        <wd-floating-panel v-if="tab === 0" safe-area-inset-bottom>
+          <wd-cell-group border>
+            <wd-cell v-for="item in cells" :key="item" :title="item" />
+          </wd-cell-group>
+        </wd-floating-panel>
+      </wd-tab>
+
+      <wd-tab title="自定义锚点">
+        <wd-floating-panel
+          v-if="tab === 1"
+          v-model:height="customHeight"
+          :anchors="customAnchors"
+          safe-area-inset-bottom
+          @height-change="handleCustomHeightChange"
+        >
+          <view class="page-floating-panel__content">
+            <text class="page-floating-panel__content-text">{{ customText }}</text>
+          </view>
+        </wd-floating-panel>
+      </wd-tab>
+
+      <wd-tab title="仅头部拖拽">
+        <wd-floating-panel v-if="tab === 2" :content-draggable="false">
+          <view class="page-floating-panel__content">
+            <text class="page-floating-panel__content-text">内容区不可以拖拽</text>
+          </view>
+        </wd-floating-panel>
+      </wd-tab>
+    </wd-tabs>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdFloatingPanel from '../../uni_modules/wot-ui-x/components/wd-floating-panel/wd-floating-panel.vue'
+import WdTab from '../../uni_modules/wot-ui-x/components/wd-tab/wd-tab.vue'
+import WdTabs from '../../uni_modules/wot-ui-x/components/wd-tabs/wd-tabs.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x'
+import { createFloatingPanelDemo, formatFloatingPanelDemoText } from './demo-state'
+
+const toast = useToast()
+const tab = ref<number>(0)
+
+const { cells, anchors: customAnchors, height: customHeight } = createFloatingPanelDemo()
+const customText = computed(() => formatFloatingPanelDemoText(customAnchors.value, customHeight.value))
+
+function handleCustomHeightChange(payload: { height: number }) {
+  toast.show(`${Math.round(payload.height)}px`)
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-floating-panel {
+  flex: 1;
+  background-color: $filled-oppo;
+}
+
+.page-floating-panel__content {
+  padding: $padding-main;
+  text-align: center;
+}
+
+.page-floating-panel__content-text {
+  color: $text-main;
+  font-size: $typography-body-size-extra-large;
+  font-weight: $typography-body-font-weight-strong;
+}
+</style>

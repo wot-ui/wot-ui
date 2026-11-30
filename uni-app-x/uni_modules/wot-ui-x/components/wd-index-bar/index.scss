@@ -1,0 +1,68 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局与原生复位，以及当前索引气泡/字母索引/侧边栏的单层组件变量消费；
+// 激活态背景（旧背景入口）与激活态文字色仍按状态输出具体值。
+@include b(index-bar) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  @include e(content) {
+    width: 100%;
+    height: 100%;
+    flex: 1;
+  }
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(current-index) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    transform: translate(-50%, -50%);
+    @include theme-use('current-width');
+    @include theme-use('current-height');
+    @include theme-use('current-font-size');
+    @include theme-use('current-color');
+    @include theme-use('current-bg');
+    @include theme-use('current-z-index');
+  }
+  @include e(sidebar) {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(-50%);
+    @include theme-use('sidebar-right');
+  }
+  @include e(index) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    @include theme-use('index-width');
+    @include theme-use('index-height');
+    @include theme-use('index-radius');
+  }
+  @include e(index-text) {
+    text-align: center;
+    @include theme-use('index-text-font-size');
+    @include theme-use('index-text-line-height');
+    @include theme-use('index-text-font-weight');
+    @include theme-use('index-text-color');
+  }
+  @include e(current-index-text) {
+    text-align: center;
+    @include theme-use('current-text-font-size');
+    @include theme-use('current-text-color');
+  }
+}

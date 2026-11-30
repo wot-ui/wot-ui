@@ -15,7 +15,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': resolve(__dirname, './src'),
+      '@': resolve(__dirname, './uni-app/src'),
       '@vite-plugins': resolve(__dirname, './vite-plugins')
     }
   },
@@ -36,18 +36,18 @@ export default defineConfig({
       reporter: ['text', 'json', 'html', 'json-summary'],
       include: [
         // 只包含组件源文件
-        'src/uni_modules/wot-ui/components/**/*.{vue,ts}'
+        'uni-app/src/uni_modules/wot-ui/components/**/*.{vue,ts}'
       ],
       exclude: [
         // 排除不需要测试的文件
         'node_modules/**',
         'tests/**',
-        'src/pages/**',
-        'src/static/**',
+        'uni-app/src/pages/**',
+        'uni-app/src/static/**',
         'dist/**',
         '**/*.js',
         '**/*.d.ts',
-        'src/uni_modules/wot-ui/common/**/*.{vue,ts}'
+        'uni-app/src/uni_modules/wot-ui/common/**/*.{vue,ts}'
       ],
       // 当测试单个组件时，不应用全局阈值
       thresholds:

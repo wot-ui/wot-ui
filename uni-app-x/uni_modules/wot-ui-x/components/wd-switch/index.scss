@@ -1,0 +1,114 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明布局与原生节点复位；尺寸、内边距、位移与过渡简写仍由逻辑层按 px/具体值计算后内联，
+// 圆角、背景、文字色与透明度等普通视觉属性改由令牌落点接管。
+@include b(switch) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  @include m(disabled) {
+    @include theme-use('disabled');
+  }
+  // 加载态透明度是本地常量，必须排在 m(disabled) 之后才能覆盖禁用态。
+  @include m(loading) {
+    opacity: 0.75;
+  }
+  @include e(inner) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    // 基础态即全圆角，只有显式 square 才覆盖成小圆角。
+    @include theme-use('radius-full');
+    @include m(square) {
+      @include theme-use('radius');
+    }
+    @include m(inactive-bg) {
+      @include theme-use('color-inactive-bg');
+    }
+    @include m(active-bg) {
+      @include theme-use('color-active-bg');
+    }
+  }
+  @include e(inner-text) {
+    flex-shrink: 0;
+    @include m(font-size) {
+      @include theme-use('inner-font-size');
+    }
+    @include m(active) {
+      @include theme-use('color-inner-active-text');
+    }
+    @include m(inactive) {
+      @include theme-use('color-inner-inactive-text');
+    }
+    @include m(margin-left) {
+      @include theme-use(margin-left, 'spacing-text-left');
+    }
+    @include m(margin-right) {
+      @include theme-use(margin-right, 'spacing-text-right');
+    }
+  }
+  @include e(inner-icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @include m(active) {
+      @include theme-use('color-active-icon');
+    }
+    @include m(inactive) {
+      @include theme-use('color-inactive-icon');
+    }
+    @include m(margin-left) {
+      @include theme-use(margin-left, 'spacing-content-icon-left');
+    }
+    @include m(margin-right) {
+      @include theme-use(margin-right, 'spacing-content-icon-right');
+    }
+  }
+  @include e(action-icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @include m(color) {
+      @include theme-use('color-action-icon');
+    }
+  }
+  @include e(action) {
+    position: absolute;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    // 基础态即全圆角，只有显式 square 才覆盖成小圆角。
+    @include theme-use('radius-action-full');
+    @include m(square) {
+      @include theme-use('radius-action');
+    }
+    @include m(bg) {
+      @include theme-use('color-action-bg');
+    }
+  }
+  @include e(inner-duration-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('transition-duration-inner');
+  }
+  @include e(action-duration-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('transition-duration-action');
+  }
+}

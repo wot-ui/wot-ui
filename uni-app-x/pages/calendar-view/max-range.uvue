@@ -1,0 +1,22 @@
+<template>
+  <scroll-view direction="vertical" class="page-calendar-view">
+    <view class="page-calendar-view__content">
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item no-padding title="最大选择范围">
+          <wd-calendar-view v-model="value7" :max-range="3" type="daterange" />
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdCalendarView from '../../uni_modules/wot-ui-x/components/wd-calendar-view/wd-calendar-view.vue'
+import { createCalendarViewDemo } from './demo-state'
+
+const { value7 } = createCalendarViewDemo()
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

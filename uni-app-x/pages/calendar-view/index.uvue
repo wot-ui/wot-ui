@@ -1,0 +1,82 @@
+<template>
+  <scroll-view direction="vertical" class="page-calendar-view">
+    <view class="page-calendar-view__content">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="单个日期">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('single-date')">单个日期</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="多个日期">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('multiple-dates')">多个日期</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="日期范围">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('date-range')">日期范围</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="日期时间">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('datetime')">日期时间</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="日期时间范围">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('datetime-range')">日期时间范围</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态" transparent>
+        <demo-group-item title="允许同一天">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('allow-same-day')">允许同一天</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体" transparent>
+        <demo-group-item title="切换模式">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('switch-mode')">切换模式</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式" transparent>
+        <demo-group-item title="自定义日期">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('custom-date')">自定义日期</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="设置周起始日">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('first-day-of-week')">设置周起始日</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item title="最大选择范围">
+          <view class="page-calendar-view__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('max-range')">最大选择范围</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+
+function openDemo(page: string) {
+  uni.navigateTo({ url: '/pages/calendar-view/' + page })
+}
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

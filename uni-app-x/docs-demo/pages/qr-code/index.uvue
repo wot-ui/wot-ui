@@ -1,0 +1,442 @@
+<template>
+  <scroll-view direction="vertical" class="page-qr-code">
+    <view class="page-qr-code__body">
+      <demo-group title="基础用法">
+        <demo-group-item title="基础二维码">
+          <view class="page-qr-code__center">
+            <wd-qr-code text="https://wot-ui.cn" @error="handleError" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="自定义尺寸">
+          <view class="page-qr-code__center">
+            <wd-qr-code text="https://wot-ui.cn" :size="280" @error="handleError" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="自定义颜色">
+          <view class="page-qr-code__center">
+            <wd-qr-code text="https://wot-ui.cn" color-dark="#3c9cff" color-light="#f2f7ff" @error="handleError" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="样式能力">
+        <demo-group-item title="带 Logo">
+          <view class="page-qr-code__center">
+            <wd-qr-code text="https://wot-ui.cn" :logo="logoUrl" @error="handleError" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="Logo 尺寸">
+          <view class="page-qr-code__center">
+            <wd-qr-code text="https://wot-ui.cn" :logo="logoUrl" :logo-width="52" :logo-height="52" @error="handleError" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="暂缓的码点与 Logo 样式">
+          <text class="page-qr-code__note">
+            暂缓：dot-type / dot-scale（圆点、圆角、液态）、Logo 圆角、Logo 边框、Logo 背景色。首交付只保证方块码点与基础
+            Logo，不提供接受但不生效的兼容属性。
+          </text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="暂缓的渐变与背景图">
+          <text class="page-qr-code__note">
+            暂缓：enable-gradient、gradient-color、gradient-colors、gradient-direction、background-image。它们依赖渐变上下文、背景图加载与叠加合成，待核心扫描/导出链路在目标端通过后单独迁移。
+          </text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="方法">
+        <demo-group-item title="导出图片">
+          <view class="page-qr-code__center">
+            <wd-qr-code ref="qrCodeRef" text="https://wot-ui.cn" :logo="logoUrl" @error="handleError" />
+          </view>
+          <view class="page-qr-code__actions">
+            <wd-button size="small" @click="handleExport">导出二维码</wd-button>
+          </view>
+          <view v-if="imgSrc" class="page-qr-code__result">
+            <text class="page-qr-code__result-title">导出结果</text>
+            <image :src="imgSrc" mode="aspectFit" class="page-qr-code__result-image" />
+          </view>
+          <text v-if="exportNote" class="page-qr-code__note">{{ exportNote }}</text>
+          <text class="page-qr-code__note">返回种类：{{ exportTargetLabel }}。{{ exportTargetHint }}</text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-qr-code__extension">
+          <text class="page-qr-code__extension-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        </view>
+        <demo-group-item title="纠错级别">
+          <view class="page-qr-code__extension">
+            <text class="page-qr-code__extension-text">用途：对比 correct-level L / M / Q / H 四个级别都能完成绘制与导出。</text>
+            <text class="page-qr-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-qr-code__extension-text">操作：用扫码工具依次扫描下面四个二维码，核对解出的文本。</text>
+            <text class="page-qr-code__extension-text">预期：四张应分别解出 https://wot-ui.cn?level=L（M/Q/H 同理）。</text>
+            <text class="page-qr-code__extension-text">预期：四个示例的 text 各不相同、版本可能相同，不保证码点密度逐级递增。</text>
+            <text class="page-qr-code__extension-text">因此不以“级别越高越密”作为验收断言。</text>
+          </view>
+          <view class="page-qr-code__levels">
+            <view v-for="level in levels" :key="level" class="page-qr-code__level">
+              <wd-qr-code :text="'https://wot-ui.cn?level=' + level" :correct-level="level" :size="132" @error="handleError" />
+              <text class="page-qr-code__level-label">{{ level }}</text>
+            </view>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="DPR 与导出尺寸">
+          <view class="page-qr-code__extension">
+            <text class="page-qr-code__extension-text">用途：核对导出 PNG 的真实像素与设备像素比，并确认返回种类与该平台一致。</text>
+            <text class="page-qr-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-qr-code__extension-text">操作：点击「导出 DPR 样本」，再点「复制 Data URL / 复制文件路径」。</text>
+            <text class="page-qr-code__extension-text">预期：导出 PNG 的像素边长为 round(逻辑尺寸 × DPR)。</text>
+            <text class="page-qr-code__extension-text">预期：返回种类与平台一致：Web 为 Data URL，App 与微信为本地路径，互不冒充。</text>
+          </view>
+          <text class="page-qr-code__note">
+            当前 DPR：{{ pixelRatio }}。返回种类：{{ exportTargetLabel }}；PNG 尺寸按实际导出结果读取，不再假定全端 Data URL。
+          </text>
+          <view class="page-qr-code__center">
+            <wd-qr-code ref="dprRef" text="DPR https://wot-ui.cn" :size="160" @error="handleError" />
+          </view>
+          <view class="page-qr-code__actions">
+            <wd-button size="small" @click="handleDprExport">导出 DPR 样本</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="copyDpr">
+              {{ exportTarget === 'data-url' ? '复制 Data URL' : '复制文件路径' }}
+            </wd-button>
+          </view>
+          <text v-if="dprNote" class="page-qr-code__note">{{ dprNote }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="快速重绘竞态">
+          <view class="page-qr-code__extension">
+            <text class="page-qr-code__extension-text">用途：验证连续重绘期间导出，只能拿到最后一次绘制的内容。</text>
+            <text class="page-qr-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-qr-code__extension-text">操作：点击「快速更新 8 次」，随即点击「导出当前」。</text>
+            <text class="page-qr-code__extension-text">预期：导出前等待最新绘制并核对代次，结果对应最后一次生效内容，不返回旧图。</text>
+            <text class="page-qr-code__extension-text">若导出期间持续重绘，重试耗尽后明确 reject。</text>
+          </view>
+          <view class="page-qr-code__center">
+            <wd-qr-code ref="raceRef" :text="raceText" :size="raceSize" :color-dark="raceColor" @error="handleError" />
+          </view>
+          <view class="page-qr-code__actions">
+            <wd-button size="small" @click="runRace">快速更新 8 次</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="exportRace">导出当前</wd-button>
+          </view>
+          <text v-if="raceNote" class="page-qr-code__note">{{ raceNote }}</text>
+          <text class="page-qr-code__note">当前内容：{{ raceText }}；尺寸：{{ raceSize }}。导出必须等待最后一次绘制，不能返回旧内容。</text>
+        </demo-group-item>
+
+        <demo-group-item title="Logo 失败探针">
+          <view class="page-qr-code__extension">
+            <text class="page-qr-code__extension-text">用途：验证 Logo 加载失败时只报错、二维码本体仍可用。</text>
+            <text class="page-qr-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-qr-code__extension-text">操作：点击「使用缺失图片」，再点击「恢复 Logo」。</text>
+            <text class="page-qr-code__extension-text">预期：缺失图片时错误次数递增并记录原因，组件保留已绘制的二维码、导出仍可成功。</text>
+            <text class="page-qr-code__extension-text">是否可扫需实测；恢复 Logo 后重新绘制。</text>
+          </view>
+          <view class="page-qr-code__center">
+            <wd-qr-code text="logo probe" :logo="probeLogo" :size="160" @error="handleProbeError" />
+          </view>
+          <view class="page-qr-code__actions">
+            <wd-button size="small" @click="useMissingLogo">使用缺失图片</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="probeLogo = logoUrl">恢复 Logo</wd-button>
+          </view>
+          <text class="page-qr-code__note">错误次数：{{ probeErrorCount }}；最近错误：{{ probeError }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="卸载 / 重建与多实例">
+          <view class="page-qr-code__extension">
+            <text class="page-qr-code__extension-text">用途：验证卸载重建与多实例下 canvasId 不冲突、旧任务不回写新实例。</text>
+            <text class="page-qr-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-qr-code__extension-text">操作：点击「卸载实例 / 重新挂载」，并对比下方两个并排实例。</text>
+            <text class="page-qr-code__extension-text">预期：未显式指定 canvasId 的实例各自生成唯一 id，两个实例互不覆盖。</text>
+            <text class="page-qr-code__extension-text">卸载后新的导出调用直接 reject；已交付路径不删除，未交付的写盘被取消。</text>
+          </view>
+          <view class="page-qr-code__actions">
+            <wd-button size="small" @click="showRebuild = !showRebuild">{{ showRebuild ? '卸载实例' : '重新挂载' }}</wd-button>
+          </view>
+          <view v-if="showRebuild" class="page-qr-code__center">
+            <wd-qr-code text="rebuild https://wot-ui.cn" :size="140" @error="handleError" />
+          </view>
+          <text class="page-qr-code__note">
+            卸载后旧任务不得回写新实例；两个默认实例的 canvasId
+            也必须不同。已成功返回的导出路径不会在卸载时删除；未完成写盘会取消并只清理本次创建的文件。
+          </text>
+          <view class="page-qr-code__instances">
+            <wd-qr-code text="instance-a" :size="112" @error="handleError" />
+            <wd-qr-code text="instance-b" canvas-id="qr-demo-explicit" :size="112" @error="handleError" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="尺寸错误探针">
+          <view class="page-qr-code__extension">
+            <text class="page-qr-code__extension-text">用途：验证非法 size 时 emit error 且导出明确 reject。</text>
+            <text class="page-qr-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-qr-code__extension-text">操作：观察下方 size 为 0 的二维码与控制台/错误回调。</text>
+            <text class="page-qr-code__extension-text">预期：size 非法时归一化为 0，绘制失败并 emit error，导出 reject。</text>
+            <text class="page-qr-code__extension-text">不会返回空字符串或上一张旧图。</text>
+          </view>
+          <view class="page-qr-code__center">
+            <wd-qr-code text="invalid size" :size="0" @error="handleProbeError" />
+          </view>
+          <text class="page-qr-code__note">非法尺寸应 emit error；导出必须 reject，不能返回空字符串或旧图片。</text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import logoUrl from './black-mao-square.png'
+import { detectCanvasExportTarget, inspectCanvasExport } from '../../uni_modules/wot-ui-x/adapters/canvas-export'
+import type { QrCodeCorrectLevel, QrCodeInstance } from '../../uni_modules/wot-ui-x/components/wd-qr-code/types'
+import type { QrCodeError } from '../../uni_modules/wot-ui-x/components/wd-qr-code/errors'
+
+const levels: QrCodeCorrectLevel[] = ['L', 'M', 'Q', 'H']
+const qrCodeRef = ref<QrCodeInstance>()
+const dprRef = ref<QrCodeInstance>()
+const raceRef = ref<QrCodeInstance>()
+const imgSrc = ref('')
+const exportNote = ref('')
+const dprNote = ref('')
+const dprResult = ref('')
+const raceNote = ref('')
+const pixelRatio = safePixelRatio()
+const exportTarget = detectCanvasExportTarget()
+const exportTargetLabel = computed(() => {
+  if (exportTarget === 'data-url') return 'Web PNG Data URL'
+  if (exportTarget === 'app-file') return 'App 缓存文件路径'
+  if (exportTarget === 'weixin-temp-file') return '微信临时文件路径'
+  return '未支持'
+})
+const exportTargetHint = computed(() => {
+  if (exportTarget === 'data-url') return 'Web 返回可直接显示的 Data URL，不伪造本地文件路径。'
+  if (exportTarget === 'app-file') return 'App 返回缓存目录 PNG 路径；组件不会在卸载时删除已交付文件，缓存可能被系统回收。'
+  if (exportTarget === 'weixin-temp-file') return '微信返回宿主临时 PNG 路径；临时文件可能被宿主回收。'
+  return '当前平台缺少 PNG 文件导出能力，导出会明确失败，不会用 Data URL 冒充路径。'
+})
+const raceText = ref('race-0')
+const raceSize = ref(160)
+const raceColor = ref('#000000')
+const showRebuild = ref(true)
+const probeLogo = ref(logoUrl)
+const probeErrorCount = ref(0)
+const probeError = ref('')
+let raceTimers: ReturnType<typeof setTimeout>[] = []
+
+function safePixelRatio() {
+  const windowInfo = uni.getWindowInfo?.()
+  return windowInfo?.pixelRatio ?? uni.getDeviceInfo?.()?.devicePixelRatio ?? 1
+}
+
+function describeError(error: unknown) {
+  if (error instanceof Error) {
+    const stage = (error as QrCodeError).stage
+    return stage ? `${stage}: ${error.message}` : error.message
+  }
+  return String(error)
+}
+
+function handleError(error: unknown) {
+  const message = describeError(error)
+  console.warn('[wd-qr-code demo]', message)
+}
+
+function handleProbeError(error: unknown) {
+  probeErrorCount.value++
+  probeError.value = describeError(error)
+}
+
+async function handleExport() {
+  try {
+    const result = await qrCodeRef.value?.exportImage()
+    if (!result) throw new Error('导出结果为空')
+    imgSrc.value = result
+    exportNote.value = await describeExportResult(result)
+    uni.showToast({ title: '导出成功', icon: 'success' })
+  } catch (error) {
+    imgSrc.value = ''
+    exportNote.value = describeError(error)
+    uni.showToast({ title: '导出失败', icon: 'none' })
+  }
+}
+
+async function handleDprExport() {
+  try {
+    const result = await dprRef.value?.exportImage()
+    if (!result) throw new Error('导出结果为空')
+    dprResult.value = result
+    const info = await inspectCanvasExport(result)
+    dprNote.value = `返回 ${info.kind === 'data-url' ? 'Data URL' : '本地文件'}；PNG ${info.width}x${info.height}（逻辑 160，DPR ${pixelRatio}）`
+  } catch (error) {
+    dprNote.value = describeError(error)
+  }
+}
+
+function copyDpr() {
+  if (!dprResult.value) {
+    uni.showToast({ title: '请先导出样本', icon: 'none' })
+    return
+  }
+  uni.setClipboardData({
+    data: dprResult.value,
+    success: () => uni.showToast({ title: '已复制导出结果', icon: 'success' })
+  })
+}
+
+async function describeExportResult(result: string) {
+  try {
+    const info = await inspectCanvasExport(result)
+    const bytes = info.byteLength != null ? `，${info.byteLength} 字节` : ''
+    return `${exportTargetLabel.value}：PNG ${info.width}x${info.height}${bytes}`
+  } catch (error) {
+    return `已导出，但读取结果信息失败：${describeError(error)}`
+  }
+}
+
+function runRace() {
+  clearRaceTimers()
+  for (let index = 1; index <= 8; index++) {
+    const timer = setTimeout(() => {
+      raceText.value = `race-${index} https://wot-ui.cn`
+      raceSize.value = 150 + (index % 3) * 10
+      raceColor.value = index % 2 === 0 ? '#1C64FD' : '#000000'
+    }, index * 40)
+    raceTimers.push(timer)
+  }
+}
+
+async function exportRace() {
+  try {
+    const result = await raceRef.value?.exportImage()
+    if (!result) throw new Error('导出结果为空')
+    const info = await inspectCanvasExport(result)
+    const kind = info.kind === 'data-url' ? 'Data URL' : '本地文件'
+    raceNote.value = `竞态导出：${raceText.value} / ${kind} / PNG ${info.width}x${info.height}`
+    uni.showToast({ title: '竞态导出完成', icon: 'success' })
+  } catch (error) {
+    raceNote.value = describeError(error)
+    uni.showToast({ title: '竞态导出失败', icon: 'none' })
+  }
+}
+
+function useMissingLogo() {
+  probeLogo.value = '/pages/qr-code/missing-logo.png'
+}
+
+function clearRaceTimers() {
+  for (const timer of raceTimers) clearTimeout(timer)
+  raceTimers = []
+}
+
+onBeforeUnmount(clearRaceTimers)
+</script>
+
+<style lang="scss" scoped>
+@use '../../demo-theme.scss' as *;
+
+.page-qr-code {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-qr-code__body {
+  display: flex;
+  flex-direction: column;
+  padding: $padding-loose;
+}
+
+.page-qr-code__center {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+}
+
+.page-qr-code__levels {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.page-qr-code__level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 $spacing-loose $spacing-loose 0;
+}
+
+.page-qr-code__level-label {
+  margin-top: $spacing-tight;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-qr-code__note {
+  width: 100%;
+  margin-top: $spacing-tight;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-qr-code__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  margin-top: $spacing-loose;
+}
+
+.page-qr-code__result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: $spacing-loose;
+}
+
+.page-qr-code__result-title {
+  margin-bottom: $spacing-tight;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+}
+
+.page-qr-code__result-image {
+  width: 200px;
+  height: 200px;
+}
+
+.page-qr-code__instances {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  margin-top: $spacing-loose;
+}
+
+.page-qr-code__extension {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding: $padding-zero $padding-zero $padding-tight;
+}
+
+.page-qr-code__extension-text {
+  width: 100%;
+  margin-bottom: $padding-super-tight;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

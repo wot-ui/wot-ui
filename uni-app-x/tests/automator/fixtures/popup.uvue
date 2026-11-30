@@ -1,0 +1,41 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready" class="fixture__text">ready:popup</text>
+    <button id="open-popup" @click="open = true">打开 Popup</button>
+    <text id="popup-state" class="fixture__text">open:{{ open }};entered:{{ entered }};left:{{ left }};closed:{{ closed }};locked:{{ locked }}</text>
+    <wd-popup
+      v-model="open"
+      closable
+      :duration="100"
+      custom-style="width:240px;height:180px;"
+      @after-enter="entered++"
+      @after-leave="left++"
+      @close="closed++"
+    >
+      <text class="fixture__text">Popup content</text>
+    </wd-popup>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onUnload } from '@dcloudio/uni-app'
+import WdPopup from '../../../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+const { locked, dispose } = providePagePortal()
+const open = ref(false)
+const entered = ref(0)
+const left = ref(0)
+const closed = ref(0)
+onUnload(dispose)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__text {
+  color: #222222;
+  font-size: 16px;
+}
+</style>

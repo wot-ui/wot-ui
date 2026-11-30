@@ -6,7 +6,7 @@
 
 ### 局部文字水印
 
-通过 `content` 指定水印文字，并配合 `full-screen="false"` 将水印限定在局部容器内。
+通过 `content` 指定水印文字，并配合 `:full-screen="false"` 将水印限定在局部容器内。
 
 ```html
 <view class="watermark-wrap">

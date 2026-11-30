@@ -5,7 +5,7 @@ import routes from '../fixtures/routes.json'
 import matrix from '../coverage-matrix.json'
 import components from '../fixtures/components.json'
 
-const pages = JSON5.parse(readFileSync('src/pages.json', 'utf8')) as {
+const pages = JSON5.parse(readFileSync('uni-app/src/pages.json', 'utf8')) as {
   pages: Array<{ path: string }>
   subPackages: Array<{ root: string; pages: Array<{ path: string }> }>
 }
@@ -20,7 +20,7 @@ test('路由与组件覆盖清单保持同步', () => {
   expect(new Set(routes.map((route) => route.path)).size).toBe(routes.length)
   expect(Object.keys(components).sort()).toEqual(matrix.components.map((component) => component.name).sort())
   expect(matrix.components.map((component) => component.name).sort()).toEqual(
-    readdirSync('src/uni_modules/wot-ui/components')
+    readdirSync('uni-app/src/uni_modules/wot-ui/components')
       .filter((name) => name.startsWith('wd-'))
       .sort()
   )

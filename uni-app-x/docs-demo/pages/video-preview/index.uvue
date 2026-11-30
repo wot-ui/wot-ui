@@ -1,0 +1,124 @@
+<template>
+  <view class="page-video-preview__root">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-video-preview__scroll">
+      <view class="page-video-preview">
+        <demo-group :title="'组件类型'">
+          <demo-group-item :title="'基本用法'">
+            <wd-button @click="open" :text="'点击预览视频'" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group :title="'特殊样式'">
+          <demo-group-item :title="'多实例调用'">
+            <view class="page-video-preview__button-row">
+              <wd-button @click="open" :text="'默认实例'" />
+              <wd-button @click="openSub" :text="'指定实例'" />
+            </view>
+          </demo-group-item>
+          <demo-group-item :title="'全屏预览'">
+            <wd-button @click="openFullScreen" :text="'点击预览全屏视频'" />
+          </demo-group-item>
+          <demo-group-item :title="'组件实例调用'">
+            <wd-button @click="openByRef" :text="'通过 ref 打开'" />
+          </demo-group-item>
+        </demo-group>
+
+        <wd-video-preview ref="videoPreviewRef" />
+        <wd-video-preview selector="sub-preview" />
+      </view>
+    </scroll-view>
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdVideoPreview from '../../uni_modules/wot-ui-x/components/wd-video-preview/wd-video-preview.vue'
+
+const page = providePagePortal()
+const { locked } = page
+onShow(() => page.setActive(true))
+onHide(() => page.setActive(false))
+onUnload(() => page.dispose())
+
+import { type PreviewVideo, type VideoPreviewInstance, type VideoPreviewOptions } from '../../uni_modules/wot-ui-x/components/wd-video-preview/types'
+import { useVideoPreview } from '../../uni_modules/wot-ui-x/components/wd-video-preview'
+import { computed, ref } from 'vue'
+import blackMao from '../../static/deepseek-round-4/01/black-mao.png'
+let demoPoster = blackMao
+// #ifdef MP-WEIXIN
+// 微信原生 video 的 poster 仅支持网络地址。
+demoPoster = 'https://wot-ui.cn/assets/redpanda.jpg'
+// #endif
+
+const { previewVideo } = useVideoPreview()
+const { previewVideo: previewSubVideo } = useVideoPreview('sub-preview')
+
+const videoPreviewRef = ref<VideoPreviewInstance>()
+
+const video = computed<PreviewVideo>(() => ({
+  url: 'https://cdn.jsdelivr.net/npm/wot-design-uni-assets@1.0.3/VID_115503.mp4',
+  poster: demoPoster,
+  title: '视频预览'
+}))
+
+const subVideo = computed<PreviewVideo>(() => ({
+  url: 'https://cdn.jsdelivr.net/npm/wot-design-uni-assets@1.0.3/VID_115503.mp4',
+  poster: demoPoster,
+  title: '指定实例预览'
+}))
+
+const fullScreenVideo = computed<VideoPreviewOptions>(() => ({
+  url: 'https://cdn.jsdelivr.net/npm/wot-design-uni-assets@1.0.3/VID_115503.mp4',
+  poster: demoPoster,
+  title: '全屏预览',
+  fullScreen: true
+}))
+
+function open() {
+  previewVideo(video.value)
+}
+
+function openSub() {
+  previewSubVideo(subVideo.value)
+}
+
+function openFullScreen() {
+  previewVideo(fullScreenVideo.value)
+}
+
+function openByRef() {
+  videoPreviewRef.value?.open(video.value)
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-video-preview__root {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background-color: $filled-oppo;
+}
+.page-video-preview__scroll {
+  flex: 1;
+}
+.page-video-preview {
+  padding-bottom: 20px;
+}
+.page-video-preview__button-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.page-video-preview__status {
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  margin-top: $spacing-loose;
+}
+</style>

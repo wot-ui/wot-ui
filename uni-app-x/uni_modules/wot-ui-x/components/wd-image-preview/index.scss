@@ -1,0 +1,38 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(image-preview) {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  @include e(image) {
+    width: 100%; height: 100%;
+  }
+  @include e(indicator) {
+    position: absolute; left: 0; right: 0; align-items: center; display: flex; flex-direction: column; z-index: 2;
+    @include theme-use('index-margin');
+  }
+  @include e(index-text) {
+    @include theme-use('index-color');
+    @include theme-use('index-font-size');
+    @include theme-use('index-font-weight');
+    @include theme-use('index-line-height');
+  }
+  @include e(close) {
+    position: absolute; z-index: 3; display: flex; align-items: center; justify-content: center;
+    // 关闭按钮只贴一侧，两个落点各自成类，避免左右同时声明把节点拉满。
+    @include m(top-left) {
+      @include theme-use('close-left-top');
+      @include theme-use('close-left-left');
+    }
+    @include m(top-right) {
+      @include theme-use('close-right-top');
+      @include theme-use('close-right-right');
+    }
+  }
+}
+/* #ifdef MP-WEIXIN */
+// 微信作用域插槽的承载 view 需要把父级尺寸传递给图片。
+.uni__inherit_flex_box_style {
+  width: 100%;
+  height: 100%;
+}
+/* #endif */

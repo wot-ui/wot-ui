@@ -1,0 +1,82 @@
+<template>
+  <view class="page-picker-view">
+    <scroll-view direction="vertical" style="flex: 1">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法" no-padding>
+          <text class="page-picker-view__result">当前值：{{ value1.join(' / ') }}</text>
+          <wd-picker-view v-model="value1" :columns="columns1" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用选项" no-padding>
+          <text class="page-picker-view__result">当前值：{{ value2.join(' / ') }}</text>
+          <wd-picker-view v-model="value2" :columns="columns2" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="立即触发" no-padding>
+          <text class="page-picker-view__result">当前值：{{ value3.join(' / ') }}</text>
+          <text class="page-picker-view__result">变更信息：{{ changeMessage }}</text>
+          <wd-picker-view v-model="value3" :columns="columns2" immediate-change @change="handleImmediateChange" />
+        </demo-group-item>
+
+        <demo-group-item title="多列" no-padding>
+          <text class="page-picker-view__result">当前值：{{ value4.join(' / ') }}</text>
+          <wd-picker-view v-model="value4" :columns="columns4" />
+        </demo-group-item>
+
+        <demo-group-item title="多级联动" no-padding>
+          <text class="page-picker-view__result">当前值：{{ value5.join(' / ') }}</text>
+          <wd-picker-view v-model="value5" :columns="cascadeColumns" cascade />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊用法">
+        <demo-group-item title="自定义字段" no-padding>
+          <text class="page-picker-view__result">当前值：{{ value6.join(' / ') }}</text>
+          <wd-picker-view v-model="value6" :columns="columns6" value-key="id" label-key="text" />
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { createPickerViewDemo } from './demo-state'
+
+const {
+  value1,
+  columns1,
+  value2,
+  columns2,
+  value3,
+  changeMessage,
+  value4,
+  columns4,
+  value5,
+  cascadeColumns,
+  value6,
+  columns6,
+  handleImmediateChange
+} = createPickerViewDemo()
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+/* 旧页 page-wraper 底色为 $filled-bottom；四组示例未加 transparent，保留白底分组。 */
+.page-picker-view {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-picker-view__result {
+  display: flex;
+  padding: $padding-loose $padding-extra-loose 0;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-large;
+}
+</style>

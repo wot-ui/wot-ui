@@ -1,0 +1,76 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+/*
+ * 稳定外层、固定定位与安全区占位是纯布局；安全区沿用旧库 env(safe-area-inset-bottom) 语义。
+ * 条高、层级与 round 变体的外边距/圆角/阴影是普通视觉属性，走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 背景继续走旧 51 背景入口（tabbar-bg 不在消费表内）；外层占位高度来自测量，留在逻辑层。
+ * 固定定位、安全区与边框是状态类，统一用平坦 BEM modifier 承接真实规则。
+ * 稳定外层：在 Demo 的横向 flex 容器中也占满一行；round 变体仍由条自身的外边距收缩宽度。
+ */
+@include b(tabbar) {
+  @include theme-use('bg');
+  @include e(wrapper) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: visible;
+  }
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  align-self: stretch;
+  position: relative;
+  box-sizing: border-box;
+  overflow: visible;
+  @include theme-use('height');
+  @include theme-use('z-index');
+  // round 形状才消费收窄外边距、圆角与阴影，默认形状不受这些令牌影响。
+  @include m(round-margin-horizontal) {
+    @include theme-use('round-margin-left');
+    @include theme-use('round-margin-right');
+  }
+  @include m(round-radius) {
+    @include theme-use('round-radius');
+  }
+  @include m(round-shadow) {
+    @include theme-use('round-shadow');
+  }
+  // 固定定位只在 fixed 状态生效。
+  @include m(fixed) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  // 边框只是 1px 真实子节点（.wd-tabbar__border），包含块由基础 .wd-tabbar 的 position:relative 提供；
+  // .wd-tabbar--border 仅作状态标记，不声明 position，避免与 --fixed 同权重时按源序覆盖 fixed。
+  @include e(placeholder) {
+    box-sizing: content-box;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @include e(border) {
+    // 真实 1px 节点替代旧版 halfPixelBorder 伪元素；高度与颜色由内联样式给出。
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    // 视觉叠加层不参与命中，避免遮挡首个可点击区域。
+    pointer-events: none;
+  }
+}
+// 旧版只有 default 形状在 fixed 时占满一行；fixed + safe 时把安全区计入条内 padding。
+.wd-tabbar--default.wd-tabbar--fixed {
+  width: 100%;
+}
+.wd-tabbar--default.wd-tabbar--fixed.wd-tabbar--safe {
+  box-sizing: content-box;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+// 旧版 round 形状在 fixed + safe 时把整条上移底部安全距离，占位由外层另行补足。
+.wd-tabbar--round.wd-tabbar--fixed.wd-tabbar--safe {
+  bottom: env(safe-area-inset-bottom);
+}

@@ -1,0 +1,29 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:floating-panel</text>
+    <wd-floating-panel v-model:height="height" :anchors="[100, 300]" :duration="0" :safe-area-inset-bottom="false" @height-change="onHeightChange">
+      <text id="content">浮动面板内容</text>
+    </wd-floating-panel>
+    <text id="height">{{ height }}</text>
+    <text id="events">changes:{{ changes }};last:{{ lastHeight }}</text>
+    <button id="change" @click="height = height === 100 ? 300 : 100">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdFloatingPanel from '../../../uni_modules/wot-ui-x/components/wd-floating-panel/wd-floating-panel.vue'
+const height = ref(100)
+const changes = ref(0)
+const lastHeight = ref(0)
+function onHeightChange(event: { height: number }) {
+  changes.value++
+  lastHeight.value = event.height
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

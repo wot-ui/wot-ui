@@ -1,0 +1,21 @@
+@use '../../styles/bem' as *;
+
+/* 分组本身无专属令牌（旧 Group SCSS 为空），只声明布局；颜色/尺寸/圆角由子项按令牌内联。 */
+@include b(checkbox-group) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  @include e(body) {
+    /*
+     * 成员容器用 flex-wrap 承担旧版的 block / inline-flex / inline-block 混排：
+     * 纵向子项自己声明 width:100% 独占一行，横向与 button 子项按内容宽度自动换行。
+     */
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

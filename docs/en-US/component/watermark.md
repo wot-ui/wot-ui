@@ -6,7 +6,7 @@ Add specified images or text to pages or components, which can be used for copyr
 
 ### Local Text Watermark
 
-Specify watermark text via `content`, and use `full-screen="false"` to limit the watermark to a local container.
+Specify watermark text via `content`, and use `:full-screen="false"` to limit the watermark to a local container.
 
 ```html
 <view class="watermark-wrap">

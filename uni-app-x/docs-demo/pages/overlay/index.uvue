@@ -1,0 +1,124 @@
+<template>
+  <view class="page-overlay">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-overlay__scroll">
+      <view class="page-overlay__groups">
+        <demo-group title="组件类型">
+          <demo-group-item title="基本用法">
+            <wd-button type="primary" text="显示遮罩层" @click="show = true" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="嵌入内容">
+            <wd-button type="primary" text="嵌入内容" @click="showContent = true" />
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+    <!-- 遮罩和滚动容器位于页面根布局的同一层；不放入裁剪容器。 -->
+    <wd-overlay :show="show" @click="show = false" />
+    <wd-overlay :show="showContent" :lock-scroll="lockScroll" :z-index="20" @click="showContent = false">
+      <view class="page-overlay__wrapper">
+        <view class="page-overlay__content" @click.stop="noop">
+          <view class="page-overlay__lock-scroll-row">
+            <text class="page-overlay__lock-scroll-text">是否锁定背景滚动，锁定时蒙层里的内容也将无法滚动</text>
+            <wd-switch v-model="lockScroll" size="22px" />
+          </view>
+          <scroll-view :direction="lockScroll ? 'none' : 'vertical'" class="page-overlay__inner-scroll" :style="{ height: `${innerScrollHeight}px` }">
+            <view v-for="index in 10" :key="index" class="page-overlay__block" @click.stop="noop">
+              <text class="page-overlay__text">{{ index }}</text>
+            </view>
+          </scroll-view>
+        </view>
+      </view>
+    </wd-overlay>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onHide, onResize, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x'
+
+const show = ref(false)
+const showContent = ref(false)
+const lockScroll = ref(true)
+// 原生样式不支持 vh，以窗口高度保留半屏滚动区域并响应窗口变化。
+const innerScrollHeight = ref(uni.getWindowInfo().windowHeight / 2)
+const { locked, setActive, dispose } = providePageScrollLock()
+
+onHide(() => setActive(false))
+onShow(() => {
+  innerScrollHeight.value = uni.getWindowInfo().windowHeight / 2
+  setActive(true)
+})
+onResize(({ size }) => {
+  innerScrollHeight.value = (size?.windowHeight ?? uni.getWindowInfo().windowHeight) / 2
+})
+onUnload(dispose)
+
+function noop() {}
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-overlay {
+  flex: 1;
+}
+
+.page-overlay__scroll {
+  flex: 1;
+}
+
+.page-overlay__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-overlay__wrapper {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.page-overlay__content {
+  padding: $padding-extra-loose;
+  border-radius: $radius-super-large;
+  background-color: $filled-oppo;
+}
+
+.page-overlay__lock-scroll-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page-overlay__lock-scroll-text {
+  flex: 1;
+  margin-right: $spacing-loose;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-large;
+}
+
+.page-overlay__inner-scroll {
+  width: 300px;
+  margin-top: $spacing-loose;
+}
+
+.page-overlay__block {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 120px;
+}
+
+.page-overlay__text {
+  color: $text-main;
+  font-size: $n-16;
+  line-height: $n-22;
+}
+</style>

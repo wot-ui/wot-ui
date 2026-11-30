@@ -1,0 +1,199 @@
+<template>
+  <scroll-view direction="vertical" class="page-radio">
+    <view class="page-radio__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-radio-group v-model="valueBasic" @change="handleChange('basic', $event)">
+            <wd-radio :value="1" :custom-style="itemGap">单选框1</wd-radio>
+            <wd-radio type="square" :value="3" :custom-style="itemGap">单选框2</wd-radio>
+            <wd-radio type="dot" :value="5">单选框2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item title="修改形状--button">
+          <wd-radio-group v-model="valueButton" type="button" @change="handleChange('button', $event)">
+            <wd-radio :value="1" placement="right">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用">
+          <wd-radio-group v-model="valueDisabled" disabled type="dot">
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+          <wd-divider dashed custom-style="margin:12px 0;" />
+          <wd-radio-group v-model="valueDisabled" disabled>
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+          <wd-divider dashed custom-style="margin:12px 0;" />
+          <wd-radio-group v-model="valueDisabled" disabled type="button">
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+          <wd-divider dashed custom-style="margin:12px 0;" />
+          <wd-radio-group v-model="valueDisabled" disabled type="square">
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item title="只读状态">
+          <wd-radio-group v-model="valueReadonly" readonly>
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item title="允许取消选中">
+          <wd-radio-group v-model="valueAllowUncheck" allow-uncheck @change="handleChange('allowUncheck', $event)">
+            <wd-radio :value="1" :custom-style="itemGap">支持取消选中</wd-radio>
+            <wd-radio :value="2">支持取消选中</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="图标位置">
+          <wd-radio-group v-model="valuePlacement" @change="handleChange('placement', $event)">
+            <wd-radio :value="1" :custom-style="itemGap">单选框1</wd-radio>
+            <wd-radio type="square" :value="3" :custom-style="itemGap">单选框2</wd-radio>
+            <wd-radio type="dot" :value="5">单选框2</wd-radio>
+          </wd-radio-group>
+          <wd-divider dashed custom-style="margin:12px 0;" />
+          <wd-radio-group v-model="valuePlacementRight" placement="right" @change="handleChange('placementRight', $event)">
+            <wd-radio :value="1" :custom-style="itemGap">单选框1</wd-radio>
+            <wd-radio type="square" :value="3" :custom-style="itemGap">单选框2</wd-radio>
+            <wd-radio type="dot" :value="5">单选框2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item title="修改选中颜色">
+          <wd-radio-group v-model="valueCheckedColor" checked-color="#FA4350" @change="handleChange('checkedColor', $event)">
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+          <wd-divider dashed custom-style="margin:12px 0;" />
+          <wd-radio-group v-model="valueCheckedColorDot" type="dot" checked-color="#FA4350" @change="handleChange('checkedColorDot', $event)">
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item title="修改未选中颜色">
+          <wd-radio-group v-model="valueUnchecked" unchecked-color="#FA4350" @change="handleChange('unchecked', $event)">
+            <wd-radio :value="1" :custom-style="itemGap">选项1</wd-radio>
+            <wd-radio :value="2">选项2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="radio的props比radioGroup的优先级高">
+          <wd-radio-group v-model="valuePriority" type="button" disabled checked-color="#FA4350" @change="handleChange('priority', $event)">
+            <wd-radio :value="1" checked-color="#000000" :disabled="false">选项1</wd-radio>
+            <wd-radio :value="2" :disabled="false">选项2</wd-radio>
+            <wd-radio :value="3">选项3</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item title="结合 Cell 使用" no-padding>
+          <wd-radio-group v-model="valueCell" checked-color="#FA4350" @change="handleChange('cell', $event)">
+            <wd-cell-group border>
+              <wd-cell title="单选框 1" clickable @click="valueCell = 1">
+                <template #suffix>
+                  <wd-radio :value="1" />
+                </template>
+              </wd-cell>
+              <wd-cell title="单选框 2" clickable @click="valueCell = 2">
+                <template #suffix>
+                  <wd-radio :value="2" />
+                </template>
+              </wd-cell>
+            </wd-cell-group>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item title="自定义图标">
+          <wd-radio-group v-model="valueCustom">
+            <wd-radio :value="1" :custom-style="itemGap">
+              自定义图标
+              <template #icon="{ isChecked }">
+                <wd-icon :name="isChecked ? 'star-fill' : 'star'" size="22px" :color="isChecked ? '#FA4350' : '#CCCCCC'" />
+              </template>
+            </wd-radio>
+            <wd-radio :value="2">
+              自定义图标
+              <template #icon="{ isChecked }">
+                <wd-icon :name="isChecked ? 'star-fill' : 'star'" size="22px" :color="isChecked ? '#FA4350' : '#CCCCCC'" />
+              </template>
+            </wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="布局能力">
+        <demo-group-item title="同行展示">
+          <wd-radio-group v-model="valueHorizontal" direction="horizontal">
+            <wd-radio :value="1">单选框1</wd-radio>
+            <wd-radio :value="2">单选框2</wd-radio>
+            <wd-radio :value="3" placement="right">单选框2</wd-radio>
+          </wd-radio-group>
+          <wd-divider dashed custom-style="margin:12px 0;" />
+          <wd-radio-group v-model="valueHorizontalDot" direction="horizontal" type="dot">
+            <wd-radio :value="1">单选框1</wd-radio>
+            <wd-radio :value="2">单选框2</wd-radio>
+          </wd-radio-group>
+          <wd-divider dashed custom-style="margin:12px 0;" />
+          <wd-radio-group v-model="valueHorizontalSquare" direction="horizontal" type="square" placement="right">
+            <wd-radio :value="1">单选框1</wd-radio>
+            <wd-radio :value="2">单选框2</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdDivider from '../../uni_modules/wot-ui-x/components/wd-divider/wd-divider.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import { createRadioDemo } from './demo-state'
+
+/** 旧页 scoped 样式给非末项 Radio 加 16px 下间距；x 不依赖跨组件关系选择器，逐项下发。 */
+const itemGap = 'margin-bottom:16px;'
+
+const {
+  valueBasic,
+  valueButton,
+  valueDisabled,
+  valueReadonly,
+  valueAllowUncheck,
+  valuePlacement,
+  valuePlacementRight,
+  valueCheckedColor,
+  valueCheckedColorDot,
+  valueUnchecked,
+  valuePriority,
+  valueCell,
+  valueCustom,
+  valueHorizontal,
+  valueHorizontalDot,
+  valueHorizontalSquare,
+  handleChange
+} = createRadioDemo()
+</script>
+
+<style lang="scss">
+.page-radio {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-radio__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+</style>

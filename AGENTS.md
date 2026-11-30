@@ -8,6 +8,9 @@ Wot UI 是一个面向 uni-app 的多端组件库（微信小程序、支付宝�
 |---------|--------|
 | 创建新组件骨架 | Skill `create-component` + `wot-ui-component-baseline` |
 | 创建 / 重构演示页 | Skill `create-demo-page` + `wot-ui-component-baseline` |
+| uni-app 应用 / 页面 / 组件支持 uni-app x | Skill `migrate-uni-app-to-x`，核对工程、行为与目标平台 |
+| 使用 Wot UI 的业务项目升级到 Wot UI X | Skill `migrate-wot-ui-to-x`，仅迁移业务侧接入与使用 |
+| Wot UI 组件库内部迁移维护 | `uni-app-x/AGENTS.md` + `uni-app-x/MIGRATION-MAINTENANCE.md` |
 | 核对文档与源码 API 是否一致 | Skill `check-doc-component-consistency` |
 | 迁移文档到新规范 | Agent **Demo Doc Migrator** 或 Skill `migrate-component-doc` |
 | Demo 与文档同步迁移 | Agent **Demo Doc Migrator** |
@@ -24,8 +27,9 @@ Wot UI 是一个面向 uni-app 的多端组件库（微信小程序、支付宝�
 以下五条是跨任务的硬规则，任何改动都不允许违反：
 
 1. **目录结构不可乱**
-   - 组件源码：`src/uni_modules/wot-ui/components/wd-<name>/`（含 `wd-<name>.vue`、`types.ts`、`index.scss`）
-   - Demo 页：`src/subPages/<name>/Index.vue`
+   - 经典应用的工程根目录为 `uni-app/`。组件 Skill 示例中的 `src/` 相对于该工程，`tests/` 和 `docs/` 相对于仓库根目录。
+   - 组件源码：`uni-app/src/uni_modules/wot-ui/components/wd-<name>/`（含 `wd-<name>.vue`、`types.ts`、`index.scss`）
+   - Demo 页：`uni-app/src/subPages/<name>/Index.vue`
    - 文档：`docs/component/<name>.md`
    - 测试：`tests/components/<name>.test.ts`
 
@@ -51,6 +55,19 @@ Wot UI 是一个面向 uni-app 的多端组件库（微信小程序、支付宝�
    - 测试改动：运行 `pnpm test:h5` 确认目标组件测试通过
    - 覆盖率检查：`pnpm coverage:h5`（目标 80%+，关键组件 90%+）
 
+## OpenSpec 工作流
+
+以下流程适用于本地已配置 OpenSpec 的工作区。规格、配置与 OpenSpec 专用 Skills 保存在本地。
+
+- 新功能、破坏性变更、跨模块改造或架构调整，先使用 `.agents/skills/openspec-propose` 创建并评审提案，再使用 `.agents/skills/openspec-apply-change` 实现。
+- 小型 bug 修复、拼写和文档微调可以直接修改，不要求创建 OpenSpec change。
+- 探索方案使用 `.agents/skills/openspec-explore`；已有提案调整使用 `.agents/skills/openspec-update-change`。
+- 实现完成后使用 `.agents/skills/openspec-verify-change` 核对规格、任务、实现和测试，再使用 `.agents/skills/openspec-archive-change` 归档；需要单独同步规格时使用 `.agents/skills/openspec-sync-specs`。
+- 项目上下文和 artifact 规则位于 `openspec/config.yaml`；执行命令使用项目依赖 `pnpm exec openspec`，以 CLI 返回的路径和状态为准。
+- proposal、specs、design、tasks 统一使用简体中文，仅保留模板或校验器要求的固定英文语法、代码标识符、路径、命令和产品名。
+- OpenSpec 负责规划与验收；实现阶段继续遵守本文核心约束并调用适用的组件、Demo、文档、测试及样式 Skill。
+- 安装要求与常用命令见 [`openspec/README.md`](openspec/README.md)。
+
 ## Skills 速查
 
 所有 Skill 文件位于 `.agents/skills/`，需用 AI 工具读取才生效。
@@ -60,6 +77,8 @@ Wot UI 是一个面向 uni-app 的多端组件库（微信小程序、支付宝�
 | `wot-ui-component-baseline` | `.agents/skills/wot-ui-component-baseline/SKILL.md` | 公共约束基线，所有组件任务的前置 | 遵循基线、组件结构规范 |
 | `create-component` | `.agents/skills/create-component/SKILL.md` | 新建组件骨架、注册类型 | 创建组件、新建组件、组件骨架 |
 | `create-demo-page` | `.agents/skills/create-demo-page/SKILL.md` | 演示页分组与条目组织 | 创建演示页、Demo 重构 |
+| `migrate-uni-app-to-x` | `.agents/skills/migrate-uni-app-to-x/SKILL.md` | 通用工程评估、运行时适配、页面行为对照与分平台验证 | 迁移到 uni-app x、增加 x 支持、迁移兼容问题 |
+| `migrate-wot-ui-to-x` | `.agents/skills/migrate-wot-ui-to-x/SKILL.md` | 业务项目换库、API、主题样式、国际化与弹层接入 | 业务项目升级 Wot UI X、Wot UI 换库、业务迁移排障 |
 | `check-doc-component-consistency` | `.agents/skills/check-doc-component-consistency/SKILL.md` | API 一致性核对，仅最小修正 | 核对文档、API 一致性 |
 | `migrate-component-doc` | `.agents/skills/migrate-component-doc/SKILL.md` | 迁移 Markdown 文档至新规范 | 迁移文档、文档迁移 |
 | `create-test` | `.agents/skills/create-test/SKILL.md` | 组件单元测试创建标准流程 | 创建测试、补测试 |
@@ -71,6 +90,8 @@ Wot UI 是一个面向 uni-app 的多端组件库（微信小程序、支付宝�
 - 创建新组件完整流程：`wot-ui-component-baseline` → `create-component` → `vue-comment`
 - Demo + 文档同步：`create-demo-page` + `migrate-component-doc`（或直接用 **Demo Doc Migrator** 代理）
 - 文档迁移时可选并行：先检查 API（`check-doc-component-consistency`），再整体迁移（`migrate-component-doc`）
+- 使用 Wot UI 的业务工程迁移：按需组合 `migrate-uni-app-to-x` + `migrate-wot-ui-to-x`；已就绪的 X 工程只处理换库，不重做框架迁移。
+- 两个迁移 Skill 可用于外部业务仓库；不要求其采用本库目录、OpenSpec、内部脚本或固定多端门槛。组件库内部迁移约定留在 `uni-app-x/` 项目说明中。
 
 ## Custom Agents 速查
 
@@ -80,7 +101,7 @@ Agents 文件位于 `.github/agents/`，比单独 Skill 具备更强的多步骤
 |------|---------|--------|
 | **Demo Doc Migrator** | Demo 演示页 + 文档联动迁移，含 API 对齐与示例顺序重排 | 迁移组件 demo、重构演示页、迁移组件文档、对齐源码 API |
 | **Component Test Guardian** | 新增测试、修复错误断言、完整性审查（≥80% 覆盖目标） | 创建测试用例、补测试、测试完整性审查、回顾历史测试 |
-| **Page Style Optimizer** | 按文件顺序批量修复 `src/pages` 与 `src/subPages` 页面样式 | 检查页面样式、修 pages 样式、修 subPages 样式、语义变量替换 |
+| **Page Style Optimizer** | 按文件顺序批量修复 `uni-app/src/pages` 与 `uni-app/src/subPages` 页面样式 | 检查页面样式、修 pages 样式、修 subPages 样式、语义变量替换 |
 
 **何时用代理而非单一 Skill？**
 - 任务横跨多个文件且需要串联步骤时
@@ -103,8 +124,8 @@ Prompts 文件位于 `.github/prompts/`，可在 VS Code 聊天中以 `/` 触发
 ```
 1. 读取 .agents/skills/wot-ui-component-baseline/SKILL.md
 2. 读取 .agents/skills/create-component/SKILL.md
-3. 创建 src/uni_modules/wot-ui/components/wd-<name>/ 目录结构
-4. 注册全局类型到 src/uni_modules/wot-ui/global.d.ts
+3. 创建 uni-app/src/uni_modules/wot-ui/components/wd-<name>/ 目录结构
+4. 注册全局类型到 uni-app/src/uni_modules/wot-ui/global.d.ts
 5. 读取 .agents/skills/vue-comment/SKILL.md，补齐 Props 注释
 6. 运行 pnpm type-check 确认无类型错误
 ```
@@ -134,7 +155,7 @@ Prompts 文件位于 `.github/prompts/`，可在 VS Code 聊天中以 `/` 触发
 ```
 1. 用 Page Style Optimizer 代理（触发词："按顺序优化 pages 和 subPages 的样式"）
    或手动：读取 .agents/skills/optimize-page-styles/SKILL.md
-2. 按 src/pages → src/subPages 路径顺序逐页处理
+2. 按 uni-app/src/pages → uni-app/src/subPages 路径顺序逐页处理
 3. 硬编码颜色/字号/间距 → 语义 SCSS 变量；class 名 → BEM 规范
 4. <style lang="scss"> 中可直接用全局注入的 variable.scss 变量，无需额外引入
 5. 运行 pnpm lint 检查改后文件

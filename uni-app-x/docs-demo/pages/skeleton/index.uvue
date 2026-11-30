@@ -1,0 +1,154 @@
+<template>
+  <scroll-view direction="vertical" class="page-skeleton">
+    <view class="page-skeleton__groups">
+      <demo-group title="组件类型">
+        <demo-group-item v-for="item in themeList" :key="item.value" :title="item.title">
+          <wd-skeleton :theme="item.value" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="宫格骨架屏">
+          <wd-skeleton :row-col="grid" />
+        </demo-group-item>
+        <demo-group-item title="单元格骨架屏">
+          <view class="page-skeleton__row">
+            <wd-skeleton :custom-style="cellIconStyle" :row-col="circleCell" />
+            <wd-skeleton :custom-style="sideTextStyle" :row-col="twoLineText" />
+          </view>
+          <view class="page-skeleton__row page-skeleton__row--top">
+            <wd-skeleton :custom-style="cellIconStyle" :row-col="rectCell" />
+            <wd-skeleton :custom-style="sideTextStyle" :row-col="twoLineText" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="图片组合骨架屏">
+          <wd-skeleton :row-col="imageGroup" />
+          <wd-skeleton :custom-style="imageGroupOffsetStyle" :row-col="imageGroup" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="渐变加载动画">
+          <wd-skeleton animation="gradient" theme="paragraph" />
+        </demo-group-item>
+        <demo-group-item title="闪烁加载动画">
+          <view class="page-skeleton__row">
+            <wd-skeleton :custom-style="cellIconStyle" :row-col="circleCell" />
+            <wd-skeleton :custom-style="sideTextStyle" animation="flashed" theme="paragraph" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="插槽内容">
+          <!-- 列容器保持旧版的纵向顺序：标签、控件、20px 间隔、骨架/内容。 -->
+          <view class="page-skeleton__slot-demo">
+            <view class="page-skeleton__switch-label"><text class="page-skeleton__switch-label-text">切换显示</text></view>
+            <!-- 旧 Demo 的真实开关：同一布尔值同时控制插槽内容与 loading，初始 true 不变。 -->
+            <wd-switch v-model="showContent" />
+            <view class="page-skeleton__switch-gap"></view>
+            <wd-skeleton :row-col="grid" :loading="showContent">
+              <wd-grid icon-size="32px">
+                <wd-grid-item v-for="index in 5" :key="index" icon="camera" text="文字" />
+              </wd-grid>
+            </wd-skeleton>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { CSSProperties } from 'vue'
+import WdGrid from '../../uni_modules/wot-ui-x/components/wd-grid/wd-grid.vue'
+import WdGridItem from '../../uni_modules/wot-ui-x/components/wd-grid-item/wd-grid-item.vue'
+import WdSkeleton from '../../uni_modules/wot-ui-x/components/wd-skeleton/wd-skeleton.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import type { SkeletonRowCol, SkeletonTheme } from '../../uni_modules/wot-ui-x/components/wd-skeleton/types'
+
+/** 旧 Demo 的顺序与主题：头像、图片、文本、段落。文案取自 zh-CN.json。 */
+const themeList: Array<{ title: string; value: SkeletonTheme }> = [
+  { title: '头像骨架屏', value: 'avatar' },
+  { title: '图片骨架屏', value: 'image' },
+  { title: '文本骨架屏', value: 'text' },
+  { title: '段落骨架屏', value: 'paragraph' }
+]
+
+/** 旧 Demo 的 2 行 × 5 列宫格：第一行 48px 方块，第二行 48px 宽、16px 高。 */
+const grid: SkeletonRowCol[] = [
+  [
+    { width: '48px', height: '48px' },
+    { width: '48px', height: '48px' },
+    { width: '48px', height: '48px' },
+    { width: '48px', height: '48px' },
+    { width: '48px', height: '48px' }
+  ],
+  [
+    { width: '48px', height: '16px' },
+    { width: '48px', height: '16px' },
+    { width: '48px', height: '16px' },
+    { width: '48px', height: '16px' },
+    { width: '48px', height: '16px' }
+  ]
+]
+
+/** 旧 Demo 的图片组合：171px 主块、整行文本、107px 图与 93px/32px 两列（后者左外边距 41px）。 */
+const imageGroup: SkeletonRowCol[] = [{ height: '171px' }, 1, { width: '107px' }, [{ width: '93px' }, { width: '32px', marginLeft: '41px' }]]
+
+/** 单元格右侧文本骨架：旧 Demo 的两处对象字面量保持一致，复用同一个只读对象。 */
+const cellIconStyle: CSSProperties = { width: '48px', flexShrink: 0 }
+const sideTextStyle: CSSProperties = { width: '0px', flex: 1, marginLeft: '12px' }
+const imageGroupOffsetStyle: CSSProperties = { marginTop: '20px' }
+
+const circleCell: SkeletonRowCol[] = [{ size: '48px', type: 'circle' }]
+const rectCell: SkeletonRowCol[] = [{ size: '48px', type: 'rect' }]
+const twoLineText: SkeletonRowCol[] = [{ width: '50%' }, { width: '100%' }]
+
+/** 旧 Demo 初值为 true（显示骨架图）；开关切换后显示插槽内的 Grid。 */
+const showContent = ref(true)
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-skeleton {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-skeleton__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-skeleton__row {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+
+.page-skeleton__row--top {
+  margin-top: $spacing-super-loose;
+}
+
+.page-skeleton__slot-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+}
+
+/* 旧版 label 依赖页面默认文字样式；原生端显式设置字号与颜色。 */
+.page-skeleton__switch-label {
+  margin-bottom: $spacing-main;
+}
+
+.page-skeleton__switch-label-text {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-main;
+}
+
+.page-skeleton__switch-gap {
+  height: $n-20;
+}
+</style>

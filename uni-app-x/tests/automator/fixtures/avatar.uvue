@@ -1,0 +1,19 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:avatar</text>
+    <wd-avatar :text="changed ? 'B' : 'A'" :size="changed ? 64 : 40" custom-class="subject" />
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdAvatar from '../../../uni_modules/wot-ui-x/components/wd-avatar/wd-avatar.vue'
+const changed = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

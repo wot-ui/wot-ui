@@ -1,0 +1,48 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:badge</text>
+    <wd-badge :value="override ?? (changed ? 120 : 0)" :max="99" :show-zero="showZero" :is-dot="dot" :hidden="hidden" />
+    <view v-if="wrapped" style="width: 100px; height: 60px; margin-top: 20px">
+      <wd-badge value="8" :top="10" :right="12" border bg-color="#2b9939">
+        <view style="width: 100px; height: 60px; background-color: #eeeeee"><text>包裹内容</text></view>
+      </wd-badge>
+    </view>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <view class="controls">
+      <button id="zero" class="control" @click="showZero = !showZero">零值显示</button>
+      <button id="string" class="control" @click="override = '120'">字符串120</button>
+      <button id="dot" class="control" @click="dot = !dot">点状切换</button>
+      <button id="hide" class="control" @click="hidden = !hidden">隐藏切换</button>
+      <button id="wrapped" class="control" @click="wrapped = true">带边框包裹</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdBadge from '../../../uni_modules/wot-ui-x/components/wd-badge/wd-badge.vue'
+const changed = ref(false)
+const override = ref<string | number | undefined>(undefined)
+const showZero = ref(true)
+const dot = ref(false)
+const hidden = ref(false)
+const wrapped = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

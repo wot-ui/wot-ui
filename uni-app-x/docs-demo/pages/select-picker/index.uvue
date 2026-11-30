@@ -1,0 +1,247 @@
+<template>
+  <view class="page-select-picker">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-select-picker__scroll">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="选择地址" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="选择地址" :value="getDisplayValue(value1)" is-link @click="show1 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+        <demo-group-item title="类型切换" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="类型切换" :value="getRadioDisplayValue(value2)" is-link @click="show2 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态" transparent>
+        <demo-group-item title="禁用选项" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="禁用选项" :value="getDisplayValue(value5)" is-link @click="show5 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+        <demo-group-item title="loading" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="loading" :value="getDisplayValue(value6)" is-link @click="show6 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式" transparent>
+        <demo-group-item title="标题" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="标题" :value="getDisplayValue(value10)" is-link @click="show10 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+        <demo-group-item title="可搜索" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="可搜索" :value="getDisplayValue(value13)" is-link @click="show13 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+        <demo-group-item title="单选可搜索" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="单选可搜索" :value="getRadioDisplayValue(value18)" is-link @click="show18 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item title="选择器change" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="选择器change" :value="getDisplayValue(value7)" is-link @click="show7 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+        <demo-group-item title="before-confirm" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="before-confirm" :value="getDisplayValue(value9)" is-link @click="show9 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+        <demo-group-item title="自动完成" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="自动完成" :value="getRadioDisplayValue(value19)" is-link @click="show19 = true" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+    <!-- 弹层作为页面根的兄弟节点，保留旧示例顺序与交互，避免滚动容器裁切。 -->
+    <wd-select-picker v-model="value1" v-model:visible="show1" :columns="columns1" @confirm="handleConfirm" />
+    <wd-select-picker type="radio" v-model="value2" v-model:visible="show2" :columns="columns1" @confirm="handleConfirm" />
+    <wd-select-picker v-model="value5" v-model:visible="show5" :columns="columns2" @confirm="handleConfirm" />
+    <wd-select-picker loading v-model="value6" v-model:visible="show6" :columns="columns1" @confirm="handleConfirm" />
+    <wd-select-picker v-model="value10" v-model:visible="show10" title="多选" :columns="columns1" @confirm="handleConfirm" />
+    <wd-select-picker filterable v-model="value13" v-model:visible="show13" :columns="columns1" @confirm="handleConfirm" />
+    <wd-select-picker filterable v-model="value18" v-model:visible="show18" type="radio" :columns="columns1" @confirm="handleConfirm" />
+    <wd-select-picker v-model="value7" v-model:visible="show7" :columns="columns1" @change="handleChange" @confirm="handleConfirm" />
+    <wd-select-picker v-model="value9" v-model:visible="show9" :columns="columns1" :before-confirm="beforeConfirm" @confirm="handleConfirm" />
+    <wd-select-picker type="radio" :show-confirm="false" v-model="value19" v-model:visible="show19" :columns="columns1" @confirm="handleConfirm" />
+    <wd-toast />
+    <wd-portal-host />
+  </view>
+</template>
+<script lang="ts" setup>
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import type { SelectPickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-select-picker/types'
+import { ref } from 'vue'
+
+const { locked, setActive, dispose } = providePagePortal()
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(() => {
+  dispose()
+  toast.close()
+})
+
+const columns1 = ref<Record<string, any>[]>([
+  {
+    value: '101',
+    label: '男装'
+  },
+  {
+    value: '102',
+    label: '奢侈品'
+  },
+  {
+    value: '103',
+    label: '女装'
+  },
+  {
+    value: '104',
+    label: '鞋靴'
+  },
+  {
+    value: '105',
+    label: '内衣配饰'
+  },
+  {
+    value: '106',
+    label: '箱包'
+  },
+  {
+    value: '107',
+    label: '美妆护肤'
+  },
+  {
+    value: '108',
+    label: '个性清洁'
+  },
+  {
+    value: '109',
+    label: '钟表珠宝'
+  },
+  {
+    value: '110',
+    label: '手机'
+  },
+  {
+    value: '111',
+    label: '数码'
+  },
+  {
+    value: '112',
+    label: '电脑办公'
+  }
+])
+const columns2 = ref<Record<string, any>[]>([
+  {
+    value: '101',
+    label: '男装',
+    disabled: true
+  },
+  {
+    value: '102',
+    label: '奢侈品'
+  },
+  {
+    value: '103',
+    label: '女装'
+  }
+])
+const value1 = ref<string[]>(['101'])
+const value2 = ref<string>('101')
+const value5 = ref<string[]>([])
+const value6 = ref<string[]>([])
+const value7 = ref<string[]>([])
+const value9 = ref<string[]>([])
+const value10 = ref<string[]>([])
+const value13 = ref<string[]>(['102'])
+const value18 = ref<string>('102')
+const value19 = ref<string>('101')
+
+const show1 = ref<boolean>(false)
+const show2 = ref<boolean>(false)
+const show5 = ref<boolean>(false)
+const show6 = ref<boolean>(false)
+const show7 = ref<boolean>(false)
+const show9 = ref<boolean>(false)
+const show10 = ref<boolean>(false)
+const show13 = ref<boolean>(false)
+const show18 = ref<boolean>(false)
+const show19 = ref<boolean>(false)
+
+const toast = useToast()
+
+/**
+ * 获取多选的展示值
+ */
+function getDisplayValue(values: string[]) {
+  if (!values || values.length === 0) return ''
+  return values
+    .map((val) => {
+      const item = columns1.value.find((col) => col.value === val) || columns2.value.find((col) => col.value === val)
+      return item ? item.label : val
+    })
+    .join(', ')
+}
+
+/**
+ * 获取单选的展示值
+ */
+function getRadioDisplayValue(value: string) {
+  if (!value) return ''
+  const item = columns1.value.find((col) => col.value === value)
+  return item ? item.label : value
+}
+
+const beforeConfirm: SelectPickerBeforeConfirm = (value) => {
+  return new Promise<boolean>((resolve) => {
+    if ((value as string[]).length > 0) {
+      toast.error('暂时无法选择商品')
+      resolve(false)
+    } else {
+      resolve(true)
+    }
+  })
+}
+
+function handleChange({ value }: any) {
+  toast.show('选择了' + value)
+}
+function handleConfirm({ value }: any) {
+  console.log(value)
+}
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-select-picker {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  /* #ifndef APP */
+  flex: none;
+  height: 100vh;
+  /* #endif */
+}
+.page-select-picker__scroll {
+  flex: 1;
+}
+</style>

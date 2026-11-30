@@ -1,0 +1,105 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// wd-tour 原生版式：固定层、四块真实遮罩、提示容器与按钮行。
+// 测量结果、开孔尺寸与遮罩颜色仍由逻辑层内联；可静态归属的普通视觉落在平坦 BEM 修饰类。
+@include b(tour) {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  // props.zIndex 显式给出时由逻辑层内联覆盖，这里的类只服务未显式指定的场景。
+  @include theme-use('z-index');
+  @include e(mask) {
+    // 透明点击层：整屏接收遮罩点击，不绘制任何颜色。
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  @include e(mask-block) {
+    // 四块真实遮罩：只覆盖开孔之外，目标区域不被实心层覆盖。
+    position: fixed;
+    z-index: 0;
+  }
+  @include e(highlight) {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    background-color: transparent;
+    animation-name: wd-tour-show;
+    // 原生端 transition/animation 曲线未达三端一致支持：只保留具体值，不新增 CSS 变量消费。
+    animation-timing-function: ease-in-out;
+  }
+  @include e(popover-wrapper) {
+    z-index: 2;
+    @include theme-use('popover-z-index');
+  }
+  @include e(popover) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    @include theme-use('popover-bg');
+    @include theme-use('popover-padding');
+    @include theme-use('popover-radius');
+    @include theme-use('popover-max-width');
+    @include theme-use('popover-min-width');
+  }
+  @include e(info) {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    @include theme-use('info-font-size');
+    @include theme-use('info-line-height');
+    @include theme-use('info-color');
+  }
+  @include e(rich-text) {
+    width: 100%;
+  }
+  @include e(buttons) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    align-self: stretch;
+    @include theme-use('buttons-margin-top');
+  }
+  @include e(prev) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+  @include e(skip) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+  @include e(next) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+  @include e(finish) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+@keyframes wd-tour-show {
+  0% {
+    opacity: 0;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}

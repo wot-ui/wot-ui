@@ -1,0 +1,255 @@
+<template>
+  <view class="page-keyboard" :style="pageStyle">
+    <wd-config-provider :theme="theme" :theme-vars="themeVars" custom-style="flex:1;">
+      <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+        <view class="page-keyboard__content">
+          <demo-group title="组件类型" transparent>
+            <demo-group-item title="键盘类型" no-padding>
+              <wd-cell-group border>
+                <wd-cell title="默认键盘" is-link @click="showKeyboard(1)" />
+                <wd-cell title="带右侧栏的键盘" is-link @click="showKeyboard(2)" />
+                <wd-cell title="身份证键盘" is-link @click="showKeyboard(3)" />
+                <wd-cell title="车牌号键盘(非受控)" :value="value10" is-link @click="showKeyboard(10)" />
+                <wd-cell title="车牌号键盘(受控)" :value="value11" is-link @click="showKeyboard(11)" />
+              </wd-cell-group>
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="组件变体" transparent>
+            <demo-group-item title="标题与额外按键" no-padding>
+              <wd-cell-group border>
+                <wd-cell title="带标题的键盘" is-link @click="showKeyboard(4)" />
+                <wd-cell title="slot自定义标题" is-link @click="showKeyboard(9)" />
+                <wd-cell title="多个额外按键" is-link @click="showKeyboard(5)" />
+                <wd-cell title="随机数字键盘" is-link @click="showKeyboard(6)" />
+              </wd-cell-group>
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="特殊用法" transparent>
+            <demo-group-item title="绑定与弹层" no-padding>
+              <wd-cell-group border>
+                <wd-cell title="双向绑定" clickable :value="value1" @click="showKeyboard(7)" />
+                <wd-cell title="展示蒙层" clickable @click="showKeyboard(8)" />
+              </wd-cell-group>
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="uni-app x 扩展与验证" transparent>
+            <text class="page-keyboard__extra-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+            <demo-group-item title="遮罩与点击外部" no-padding>
+              <wd-cell-group border>
+                <wd-cell title="透明遮罩（点击外部关闭）" is-link @click="showKeyboard(12)" />
+                <wd-cell title="禁止点击外部收起" is-link @click="showKeyboard(13)" />
+              </wd-cell-group>
+              <text class="page-keyboard__extra-note">用途：核验遮罩透明与点击外部关闭；平台：App、H5、微信小程序。</text>
+              <text class="page-keyboard__extra-note">操作：先点「透明遮罩」再点键盘外区域；再点「禁止点击外部收起」后点键盘外区域。</text>
+              <text class="page-keyboard__extra-note">预期：前者点外部即关闭（遮罩透明但仍拦截点击）；后者点外部不关闭，需点「完成」。</text>
+            </demo-group-item>
+            <demo-group-item title="根节点与安全区" no-padding>
+              <wd-cell-group border>
+                <wd-cell title="rootPortal 外移" is-link @click="showKeyboard(14)" />
+                <wd-cell title="安全区与关闭加载" is-link @click="showKeyboard(15)" />
+              </wd-cell-group>
+              <text class="page-keyboard__extra-note">用途：核验 rootPortal 外移与底部安全区；平台：App、H5、微信小程序。</text>
+              <text class="page-keyboard__extra-note">操作：分别打开两条键盘，观察是否覆盖页面滚动容器、底部是否留白。</text>
+              <text class="page-keyboard__extra-note">预期：外移版本显示在滚动容器之上；安全区版本底部预留内边距且「完成」呈加载态。</text>
+              <text class="page-keyboard__extra-note">预期：首次外移未就绪时再次点该 cell 会触发重测（页面内的 refresh）。</text>
+            </demo-group-item>
+            <demo-group-item title="最大长度" no-padding>
+              <wd-cell-group border>
+                <wd-cell title="maxlength 3（00 可超一位）" :value="value16" is-link @click="showKeyboard(16)" />
+              </wd-cell-group>
+              <text class="page-keyboard__extra-note">用途：核验 maxlength 与多字符额外键；平台：App、H5、微信小程序。</text>
+              <text class="page-keyboard__extra-note">操作：打开键盘后连续点击「00」。</text>
+              <text class="page-keyboard__extra-note">预期：从空值起点「00」得到 00 → 0000，第三次不再追加；追加前判长，属软上限。</text>
+            </demo-group-item>
+            <demo-group-item title="主题验证">
+              <view class="page-keyboard__theme-controls">
+                <wd-button size="small" :text="dark ? '切换浅色' : '切换暗色'" @click="dark = !dark" />
+                <wd-button size="small" :text="localTheme ? '关闭局部主题' : '开启局部主题'" @click="localTheme = !localTheme" />
+                <wd-button size="small" text="打开主题键盘" @click="showKeyboard(14)" />
+              </view>
+              <text class="page-keyboard__theme-note" :style="noteStyle">
+                当前：{{ dark ? '暗色' : '浅色' }}；局部主题：{{ localTheme ? '开启' : '关闭' }}
+              </text>
+              <text class="page-keyboard__extra-note">用途：核验局部主题与组件令牌覆盖；平台：App、H5、微信小程序。</text>
+              <text class="page-keyboard__extra-note">操作：切换深浅主题与局部主题后打开外移键盘。</text>
+              <text class="page-keyboard__extra-note">预期：键盘底色与按键色跟随切换；关闭局部主题后回落到当前深/浅主题默认值。</text>
+            </demo-group-item>
+          </demo-group>
+        </view>
+      </scroll-view>
+
+      <wd-keyboard v-model:visible="visible[0]" @input="onInput" @delete="onDelete" />
+      <wd-keyboard v-model:visible="visible[1]" mode="custom" extra-key="." close-text="完成" @input="onInput" @delete="onDelete" />
+      <wd-keyboard v-model:visible="visible[2]" extra-key="X" close-text="完成" @input="onInput" @delete="onDelete" />
+      <wd-keyboard v-model:visible="visible[3]" title="输入密码" extra-key="." close-text="完成" @input="onInput" @delete="onDelete" />
+      <wd-keyboard v-model:visible="visible[8]" extra-key="." close-text="完成" @input="onInput" @delete="onDelete">
+        <template #title>
+          <text class="page-keyboard__custom-title">自定义标题</text>
+        </template>
+      </wd-keyboard>
+      <wd-keyboard v-model:visible="visible[4]" mode="custom" :extra-key="['00', '.']" close-text="完成" @input="onInput" @delete="onDelete" />
+
+      <wd-keyboard v-model:visible="visible[5]" random-key-order @input="onInput" @delete="onDelete" />
+
+      <wd-keyboard
+        v-model="value1"
+        :maxlength="6"
+        v-model:visible="visible[6]"
+        title="键盘标题"
+        extra-key="."
+        close-text="完成"
+        @input="onInput"
+        @delete="onDelete"
+      />
+
+      <wd-keyboard :modal="true" v-model:visible="visible[7]" @input="onInput" @delete="onDelete" />
+
+      <wd-keyboard v-model="value10" v-model:visible="visible[9]" mode="car" auto-switch-lang @input="onInput" @delete="onDelete" />
+      <wd-keyboard v-model="value11" v-model:visible="visible[10]" v-model:car-lang="carLang" mode="car" @input="onInput" @delete="onDelete" />
+
+      <wd-keyboard v-model:visible="visible[11]" :modal="false" title="透明遮罩" @input="onInput" @delete="onDelete" />
+      <wd-keyboard v-model:visible="visible[12]" :hide-on-click-outside="false" close-text="完成" @input="onInput" @delete="onDelete" />
+      <wd-keyboard v-model:visible="visible[13]" root-portal close-text="完成" @input="onInput" @delete="onDelete" />
+      <wd-keyboard
+        v-model:visible="visible[14]"
+        mode="custom"
+        extra-key="."
+        title="安全区与关闭加载"
+        close-text="完成"
+        close-button-loading
+        safe-area-inset-bottom
+        @input="onInput"
+        @delete="onDelete"
+      />
+      <wd-keyboard
+        v-model="value16"
+        v-model:visible="visible[15]"
+        mode="custom"
+        :extra-key="['00', '.']"
+        :maxlength="3"
+        title="最大长度"
+        close-text="完成"
+        @input="onInput"
+        @delete="onDelete"
+      />
+
+      <wd-toast />
+    </wd-config-provider>
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { onHide, onReady, onShow, onUnload } from '@dcloudio/uni-app'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { providePagePortal } from '../../uni_modules/wot-ui-x'
+
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import { resolveTheme, type ConfigProviderThemeVars, type Theme } from '../../uni_modules/wot-ui-x/styles/theme'
+
+const { config } = useGlobalConfig()
+const dark = ref(config.value.theme === 'dark')
+watch(
+  () => config.value.theme,
+  (value) => {
+    dark.value = value === 'dark'
+  }
+)
+const localTheme = ref(false)
+const theme = computed<Theme>(() => (dark.value ? 'dark' : 'light'))
+const themeVars = computed<ConfigProviderThemeVars>(() =>
+  localTheme.value
+    ? {
+        keyboardBg: '#EEE5FF',
+        keyboardColor: '#6D28D9',
+        keyboardKeyBg: '#FFFFFF',
+        keyboardKeyPrimaryBg: '#7C3AED',
+        passwordInputBg: '#EEE5FF',
+        passwordInputDotColor: '#7C3AED',
+        passwordInputCursorColor: '#7C3AED',
+        passwordInputBorderColor: '#C4B5FD'
+      }
+    : {}
+)
+const pageTokens = computed(() => resolveTheme(theme.value, themeVars.value))
+const pageStyle = computed(() => `background-color:${pageTokens.value['filled-bottom']};`)
+const noteStyle = computed(() => `color:${pageTokens.value['text-secondary']};`)
+
+const { locked, status, refresh, setActive, dispose } = providePagePortal()
+const { show: showToast } = useToast()
+
+const value1 = ref<string>('')
+const value10 = ref<string>('')
+const value11 = ref<string>('')
+const value16 = ref<string>('')
+const carLang = ref<'zh' | 'en'>('zh')
+const visible = ref<boolean[]>(Array.from({ length: 16 }, () => false))
+
+/** 与旧版一致：同一时刻只显示一个键盘。 */
+function showKeyboard(index: number) {
+  // 首次渲染超时后，用户再次打开外移示例时重新测量，不把失败当作永久不可用。
+  if (index === 14 && status.value === 'failed') refresh()
+  visible.value = visible.value.map((_, itemIndex) => itemIndex === index - 1)
+}
+
+function onInput(value: string | number) {
+  showToast(`${value}`)
+}
+
+function onDelete() {
+  showToast('删除')
+}
+
+// 首次组件注册可能早于页面布局就绪；onReady 后重新核验真实宿主尺寸。
+onReady(refresh)
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+</script>
+
+<style lang="scss" scoped>
+@use '../../demo-theme.scss' as *;
+
+.page-keyboard {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-keyboard__content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: $n-24;
+}
+.page-keyboard__custom-title {
+  color: $danger-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-keyboard__theme-controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.page-keyboard__theme-note {
+  margin-top: $spacing-tight;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-keyboard__extra-note {
+  width: 100%;
+  padding: $padding-tight $padding-loose;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+  white-space: normal;
+}
+</style>

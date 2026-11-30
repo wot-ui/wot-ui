@@ -1,0 +1,83 @@
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-table {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-table__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-table__hint {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  margin-bottom: $spacing-main;
+}
+
+.page-table__hint-text {
+  color: $text-secondary;
+  font-size: $typography-label-size-small;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-table__custom-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 40px;
+}
+
+.page-table__custom-value {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-table__custom-compare {
+  color: $text-secondary;
+  font-size: $typography-label-size-small;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-table__virtual-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.page-table__virtual-name {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-table__row-position {
+  color: $text-secondary;
+  font-size: $typography-label-size-small;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-table__editor {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.page-table__pagination {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  margin-top: $spacing-main;
+}
+
+.page-table__button-wrap {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0px $padding-loose;
+}

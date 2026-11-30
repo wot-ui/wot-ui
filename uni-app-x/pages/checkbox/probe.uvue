@@ -1,0 +1,139 @@
+<template>
+  <scroll-view direction="vertical" class="probe">
+    <view class="probe__content">
+      <text class="probe__intro">本页是 Checkbox/Radio/Textarea 独立验证页（旧版无对应示例），展示 uni-app x 额外能力或平台专项验证。</text>
+      <text class="probe__intro">入口在 pages/checkbox/index 底部“uni-app x 扩展与验证”分组；用途与操作见条目说明，结论按平台记录。</text>
+      <demo-group title="关系与身份">
+        <demo-group-item title="插入、删除与同 key 重排">
+          <view class="probe__section">
+            <wd-checkbox-group ref="group" v-model="selected">
+              <wd-checkbox v-for="item in items" :key="item.key" :name="item.value">{{ item.label }}</wd-checkbox>
+              <wd-checkbox-group v-model="nested" disabled><wd-checkbox name="nested" :disabled="false">内层独立选项</wd-checkbox></wd-checkbox-group>
+            </wd-checkbox-group>
+            <text class="probe__note">声明顺序：{{ items.map((item) => item.label).join(',') }}；输出：{{ JSON.stringify(selected) }}</text>
+            <button @click="group?.toggleAll(true)">读取全选顺序</button>
+            <button @click="items = [...items].reverse()">同 key 重排</button>
+            <button @click="toggleMiddle">插入或删除 D</button>
+            <text class="probe__note">独立组：{{ JSON.stringify(nested) }}；微信输出遵循注册顺序，App/Web 输出遵循渲染顺序。</text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="显式 false 与重复选择">
+          <view class="probe__section">
+            <wd-radio-group v-model="radio" disabled :allow-uncheck="allowUncheck" @change="radioChanges++">
+              <wd-radio :value="false" :disabled="false">布尔 false</wd-radio>
+              <wd-radio :value="0" :disabled="false">数字 0</wd-radio>
+            </wd-radio-group>
+            <text class="probe__note">Radio：{{ JSON.stringify(radio) }}；change={{ radioChanges }}</text>
+            <button @click="allowUncheck = !allowUncheck">允许取消：{{ allowUncheck }}</button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="局部主题与内容">
+        <demo-group-item title="深浅主题、组件覆盖与复合文字插槽">
+          <view class="probe__section">
+            <button @click="dark = !dark">切换局部深浅主题</button>
+            <button @click="override = !override">切换组件令牌覆盖</button>
+            <wd-config-provider
+              :custom-style="`width:100%;padding:12px;background-color:${dark ? '#141414' : '#ffffff'};`"
+              :theme="dark ? 'dark' : 'light'"
+              :theme-vars="override ? customTokens : {}"
+            >
+              <wd-checkbox v-model="checked" v-slot="{ labelStyle }">
+                <text :style="labelStyle">
+                  <text :style="labelStyle">复合文字</text>
+                  <text :style="labelStyle + 'color:#ff6600;font-size:18px'">强调片段</text>
+                </text>
+              </wd-checkbox>
+              <wd-radio-group v-model="themeRadio">
+                <wd-radio :value="1" v-slot="{ labelStyle }">
+                  <text :style="labelStyle">
+                    <text :style="labelStyle">主题单选项</text>
+                    <text :style="labelStyle + 'color:#ff6600'">强调片段</text>
+                  </text>
+                </wd-radio>
+              </wd-radio-group>
+              <wd-textarea v-model="textValue" auto-height clearable placeholder="局部主题文本域" />
+            </wd-config-provider>
+            <text class="probe__note">主题：{{ dark ? 'dark' : 'light' }}；覆盖：{{ override }}；块级 view 插槽不在此文字组合验证范围内。</text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="零长度限制">
+          <view class="probe__section">
+            <wd-textarea v-model="zeroValue" :maxlength="0" show-word-limit placeholder="maxlength=0" />
+            <text class="probe__note">零限制值：{{ JSON.stringify(zeroValue) }}</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCheckbox from '../../uni_modules/wot-ui-x/components/wd-checkbox/wd-checkbox.vue'
+import WdCheckboxGroup from '../../uni_modules/wot-ui-x/components/wd-checkbox-group/wd-checkbox-group.vue'
+import type { CheckboxGroupInstance } from '../../uni_modules/wot-ui-x/components/wd-checkbox-group/types'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import WdTextarea from '../../uni_modules/wot-ui-x/components/wd-textarea/wd-textarea.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+
+const group = ref<CheckboxGroupInstance>()
+const items = ref([
+  { key: 'a', value: 0 as string | number | boolean, label: 'A 数字0' },
+  { key: 'b', value: '0', label: 'B 字符串0' },
+  { key: 'c', value: false, label: 'C 布尔false' }
+])
+const selected = ref<Array<string | number | boolean>>([])
+const nested = ref<Array<string | number | boolean>>([])
+const radio = ref<number | boolean | null>(false)
+const radioChanges = ref(0)
+const allowUncheck = ref(false)
+const dark = ref(false)
+const override = ref(false)
+const checked = ref(true)
+const themeRadio = ref(1)
+const textValue = ref('主题输入内容')
+const zeroValue = ref('')
+const customTokens = {
+  checkboxColorChecked: '#ff6600',
+  checkboxLabelFontSize: '20px',
+  radioCheckedColor: '#ff6600',
+  textareaInnerColor: '#ff6600',
+  textareaPadding: '12px 18px'
+}
+function toggleMiddle() {
+  const index = items.value.findIndex((item) => item.key === 'd')
+  if (index >= 0) items.value.splice(index, 1)
+  else items.value.splice(1, 0, { key: 'd', value: 'd', label: 'D 新增项' })
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.probe {
+  flex: 1;
+}
+.probe__content {
+  width: 100%;
+  flex-shrink: 0;
+}
+.probe__section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.probe__note {
+  width: 100%;
+  color: $text-main;
+  font-size: $n-14;
+  line-height: $n-20;
+  white-space: normal;
+}
+.probe__intro {
+  width: 100%;
+  padding: $padding-main $padding-loose;
+  color: $text-secondary;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  white-space: normal;
+}
+</style>

@@ -1,0 +1,373 @@
+<template>
+  <view class="page-avatar">
+    <scroll-view direction="vertical" class="page-avatar__scroll">
+      <view class="page-avatar__groups">
+        <demo-group title="组件类型">
+          <demo-group-item title="基础用法">
+            <view class="page-avatar__row">
+              <view class="page-avatar__cell"><wd-avatar :src="avatarURL" /></view>
+              <view class="page-avatar__cell"><wd-avatar text="U" /></view>
+              <view class="page-avatar__cell"><wd-avatar icon="user" /></view>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="头像组基础用法">
+            <view class="page-avatar__row">
+              <wd-avatar-group>
+                <wd-avatar :src="avatarURL" />
+                <wd-avatar icon="star-fill" />
+                <wd-avatar text="A" :bg-color="primaryColor" />
+                <wd-avatar text="B" :bg-color="successColor" />
+              </wd-avatar-group>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态">
+          <demo-group-item title="可点击">
+            <view class="page-avatar__row">
+              <view class="page-avatar__cell">
+                <wd-avatar size="large" :src="avatarURL" @click="handleClick" />
+              </view>
+              <view class="page-avatar__cell">
+                <wd-avatar size="large" text="点我" :bg-color="primaryColor" @click="handleClick" />
+              </view>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式">
+          <demo-group-item title="头像形状">
+            <view class="page-avatar__row">
+              <view class="page-avatar__cell"><wd-avatar :src="avatarURL" shape="square" /></view>
+              <view class="page-avatar__cell"><wd-avatar :src="avatarURL" shape="round" /></view>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="头像尺寸">
+            <view class="page-avatar__row">
+              <view v-for="size in sizes" :key="size" class="page-avatar__cell">
+                <wd-avatar :src="avatarURL" :size="size" />
+              </view>
+              <view class="page-avatar__cell"><wd-avatar :src="avatarURL" :size="80" /></view>
+              <view class="page-avatar__cell"><wd-avatar :src="avatarURL" :size="60" /></view>
+              <view class="page-avatar__cell"><wd-avatar :src="avatarURL" size="40px" /></view>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="自定义颜色">
+            <view class="page-avatar__row">
+              <view v-for="item in customColors" :key="item.text" class="page-avatar__cell">
+                <wd-avatar :bg-color="item.bgColor" :color="item.color" :text="item.text" :icon="item.icon" size="normal" />
+              </view>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item overflow-visible title="带徽记的头像">
+            <view class="page-avatar__row page-avatar__row--badged">
+              <view class="page-avatar__cell page-avatar__cell--badged">
+                <wd-badge :value="10" type="primary">
+                  <wd-avatar :src="avatarURL" shape="square" />
+                </wd-badge>
+              </view>
+              <view class="page-avatar__cell page-avatar__cell--badged">
+                <wd-badge :value="20" type="danger">
+                  <wd-avatar :src="avatarURL" shape="square" />
+                </wd-badge>
+              </view>
+              <view class="page-avatar__cell page-avatar__cell--badged">
+                <wd-badge is-dot>
+                  <wd-avatar :src="avatarURL" shape="square" />
+                </wd-badge>
+              </view>
+              <view class="page-avatar__cell page-avatar__cell--badged">
+                <wd-badge is-dot>
+                  <wd-avatar text="A" shape="square" :bg-color="primaryColor" />
+                </wd-badge>
+              </view>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="内容形态">
+          <demo-group-item title="自定义内容">
+            <view class="page-avatar__row">
+              <view class="page-avatar__cell">
+                <wd-avatar>
+                  <view class="page-avatar__custom-content"><text class="page-avatar__custom-text">VIP</text></view>
+                </wd-avatar>
+              </view>
+              <view class="page-avatar__cell">
+                <wd-avatar>
+                  <wd-icon name="star-fill" size="24px" :color="warningColor" />
+                </wd-avatar>
+              </view>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="布局能力">
+          <demo-group-item title="头像组最大数量">
+            <view class="page-avatar__row">
+              <wd-avatar-group :max-count="3">
+                <wd-avatar :src="avatarURL" />
+                <wd-avatar icon="star-fill" />
+                <wd-avatar text="A" :bg-color="primaryColor" />
+                <wd-avatar text="B" :bg-color="successColor" />
+                <wd-avatar text="C" :bg-color="dangerColor" />
+              </wd-avatar-group>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="头像组叠层方向">
+            <view class="page-avatar__column">
+              <wd-avatar-group cascading="left-up" :max-count="4">
+                <wd-avatar :src="avatarURL" />
+                <wd-avatar icon="star-fill" />
+                <wd-avatar text="A" :bg-color="primaryColor" />
+                <wd-avatar text="B" :bg-color="successColor" />
+                <wd-avatar text="C" :bg-color="dangerColor" />
+              </wd-avatar-group>
+              <wd-avatar-group cascading="right-up" :max-count="4">
+                <wd-avatar :src="avatarURL" />
+                <wd-avatar icon="star-fill" />
+                <wd-avatar text="A" :bg-color="primaryColor" />
+                <wd-avatar text="B" :bg-color="successColor" />
+                <wd-avatar text="C" :bg-color="dangerColor" />
+              </wd-avatar-group>
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="头像组垂直堆叠">
+            <view class="page-avatar__row">
+              <view class="page-avatar__cell">
+                <wd-avatar-group vertical :max-count="4">
+                  <wd-avatar :src="avatarURL" />
+                  <wd-avatar icon="star-fill" />
+                  <wd-avatar text="A" :bg-color="primaryColor" />
+                  <wd-avatar text="B" :bg-color="successColor" />
+                  <wd-avatar text="C" :bg-color="dangerColor" />
+                </wd-avatar-group>
+              </view>
+              <view class="page-avatar__cell">
+                <wd-avatar-group vertical cascading="right-up" :max-count="4">
+                  <wd-avatar :src="avatarURL" />
+                  <wd-avatar icon="star-fill" />
+                  <wd-avatar text="A" :bg-color="primaryColor" />
+                  <wd-avatar text="B" :bg-color="successColor" />
+                  <wd-avatar text="C" :bg-color="dangerColor" />
+                </wd-avatar-group>
+              </view>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="uni-app x 扩展与验证">
+          <text class="page-avatar__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+
+          <demo-group-item title="自定义折叠文案">
+            <view class="page-avatar__row">
+              <wd-avatar-group :max-count="2" collapse-avatar="更多">
+                <wd-avatar :src="avatarURL" />
+                <wd-avatar icon="star-fill" />
+                <wd-avatar text="A" :bg-color="primaryColor" />
+                <wd-avatar text="B" :bg-color="successColor" />
+                <wd-avatar text="C" :bg-color="dangerColor" />
+              </wd-avatar-group>
+            </view>
+            <text class="page-avatar__note">
+              用途：演示 collapse-avatar 自定义折叠项文案（旧版 Demo 未展示）。适用平台：App、Web、微信小程序。操作：观察 5 个成员在 max-count=2
+              时的折叠项。预期：折叠项显示“更多”，不再显示 +3 计数。
+            </text>
+          </demo-group-item>
+
+          <demo-group-item title="动态 maxCount 与隐藏锚点">
+            <view class="page-avatar__row">
+              <view class="page-avatar__cell">
+                <wd-button size="small" type="info" @click="maxCount = 2">maxCount=2</wd-button>
+              </view>
+              <view class="page-avatar__cell">
+                <wd-button size="small" type="info" @click="maxCount = 4">maxCount=4</wd-button>
+              </view>
+              <view class="page-avatar__cell">
+                <wd-button size="small" type="info" @click="maxCount = undefined">不限制</wd-button>
+              </view>
+            </view>
+            <view class="page-avatar__row">
+              <wd-avatar-group :max-count="maxCount">
+                <wd-avatar v-for="item in groupItems" :key="item.key" :text="item.text" :bg-color="color(item.colorToken)" />
+              </wd-avatar-group>
+            </view>
+            <text class="page-avatar__note">
+              用途：验证 max-count 变化时的折叠与成员身份稳定性。适用平台：App、Web、微信小程序。操作：依次点击 maxCount=2 / maxCount=4 /
+              不限制。预期：超出成员不显示但保留稳定身份，折叠头像只计一次，已显示成员的层叠序号不因隐藏项重新编号。
+            </text>
+          </demo-group-item>
+
+          <demo-group-item title="纯 key 重排与首项卸载">
+            <view class="page-avatar__row">
+              <view class="page-avatar__cell">
+                <wd-button size="small" type="info" @click="reverseItems" :disabled="groupItems.length < 2">反转顺序</wd-button>
+              </view>
+              <view class="page-avatar__cell">
+                <wd-button size="small" type="info" @click="removeFirst" :disabled="groupItems.length === 0">移除首项</wd-button>
+              </view>
+              <view class="page-avatar__cell">
+                <wd-button size="small" type="info" @click="restoreItems">恢复</wd-button>
+              </view>
+            </view>
+            <view class="page-avatar__row">
+              <wd-avatar-group :max-count="3" cascading="left-up">
+                <wd-avatar v-for="item in groupItems" :key="item.key" :text="item.text" :bg-color="color(item.colorToken)" />
+              </wd-avatar-group>
+            </view>
+            <text class="page-avatar__note">
+              用途：验证仅改 key 顺序与首项卸载后的成员顺序。适用平台：App、Web、微信小程序。操作：点击反转顺序、移除首项、恢复。预期：App
+              读取公开元素树、Web 读取隔离 VNode，二者跟随渲染顺序；微信按注册顺序，纯重排不移动、恢复项追加，这是旧版微信行为，不是渲染顺序。
+            </text>
+          </demo-group-item>
+
+          <demo-group-item title="嵌套头像组">
+            <view class="page-avatar__row">
+              <wd-avatar-group :max-count="2">
+                <wd-avatar text="甲" :bg-color="primaryColor" />
+                <wd-avatar text="乙" :bg-color="successColor" />
+                <wd-avatar-group vertical>
+                  <wd-avatar text="内1" :bg-color="dangerColor" />
+                  <wd-avatar text="内2" :bg-color="warningColor" />
+                </wd-avatar-group>
+              </wd-avatar-group>
+            </view>
+            <text class="page-avatar__note">
+              用途：验证嵌套头像组的成员归属。适用平台：App、Web、微信小程序。操作：观察外层 max-count=2
+              与内层成员。预期：内层只注册到最近的头像组，外层 maxCount 不隐藏内层成员。
+            </text>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import type { ThemeToken } from '../../uni_modules/wot-ui-x/styles/theme'
+import type { AvatarSize } from '../../uni_modules/wot-ui-x/components/wd-avatar/types'
+
+const { tokens } = useGlobalConfig()
+const color = (name: ThemeToken) => tokens.value[name].slice(0, 7)
+
+const avatarURL = '/static/deepseek-round-4/01/panda.jpg'
+const primaryColor = computed(() => color('primary-6'))
+const successColor = computed(() => color('success-main'))
+const dangerColor = computed(() => color('danger-main'))
+const warningColor = computed(() => color('warning-main'))
+
+const sizes: AvatarSize[] = ['large', 'medium', 'normal', 'small']
+const customColors = computed(() => [
+  { bgColor: dangerColor.value, color: '#ffffff', text: 'W', icon: '' },
+  { bgColor: successColor.value, color: '#ffffff', text: 'O', icon: '' },
+  { bgColor: primaryColor.value, color: '#ffffff', text: 'T', icon: '' },
+  { bgColor: color('filled-bottom'), color: color('text-secondary'), text: '', icon: 'user' }
+])
+
+const baseItems: { key: string; text: string; colorToken: ThemeToken }[] = [
+  { key: 'A', text: 'A', colorToken: 'primary-6' },
+  { key: 'B', text: 'B', colorToken: 'success-main' },
+  { key: 'C', text: 'C', colorToken: 'danger-main' },
+  { key: 'D', text: 'D', colorToken: 'warning-main' },
+  { key: 'E', text: 'E', colorToken: 'primary-7' }
+]
+const groupItems = ref(baseItems.map((item) => ({ ...item })))
+const maxCount = ref<number | undefined>(2)
+
+/** 旧页点击头像用 Toast 显示“点击头像”，沿用默认 2000ms。 */
+const toast = useToast()
+
+function reverseItems() {
+  groupItems.value = groupItems.value.slice().reverse()
+}
+function removeFirst() {
+  groupItems.value = groupItems.value.slice(1)
+}
+function restoreItems() {
+  groupItems.value = baseItems.map((item) => ({ ...item }))
+}
+
+function handleClick() {
+  toast.show('点击头像')
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-avatar {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+/* Toast 是滚动内容的兄弟，固定层不随 scroll-view 滚动。 */
+.page-avatar__scroll {
+  height: 0;
+  flex: 1;
+}
+.page-avatar__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-avatar__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+.page-avatar__column {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-avatar__cell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0 $spacing-loose $spacing-loose 0;
+}
+.page-avatar__row--badged,
+.page-avatar__cell--badged {
+  overflow: visible;
+}
+.page-avatar__custom-content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.page-avatar__custom-text {
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  font-weight: $font-weight-medium;
+  color: $text-main;
+}
+.page-avatar__note {
+  width: 100%;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+.page-avatar__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+</style>

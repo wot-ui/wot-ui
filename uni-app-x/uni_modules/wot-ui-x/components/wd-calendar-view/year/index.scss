@@ -1,0 +1,54 @@
+@use '../../../styles/bem' as *;
+@use '../../../styles/theme-role' as *;
+
+// 布局仍由本组件样式表声明；令牌落点使用归属组件 wd-calendar-view 的平坦 BEM 类。
+@include b(year) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(title) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(title-text) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(months) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(month) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(month) {
+    overflow: visible;
+  }
+  @include e(month-container) {
+    overflow: hidden;
+  }
+}
+
+@include b(calendar-view) {
+  @include e(year-title) {
+    @include theme-use('year-title-color');
+    @include theme-use('year-title-font-size');
+    @include theme-use('year-title-font-weight');
+  }
+  @include e(month-text) {
+    @include theme-use('month-font-weight');
+  }
+  @include e(year-info) {
+    @include m(top) {
+      @include theme-use('info-year-top');
+    }
+    @include m(bottom) {
+      @include theme-use('info-year-bottom');
+    }
+  }
+}

@@ -1,0 +1,278 @@
+<template>
+  <view class="page-fab" @click="closeOutside">
+    <scroll-view direction="vertical" class="page-fab__scroll">
+      <view class="page-fab__body">
+        <demo-group title="组件类型">
+          <demo-group-item title="悬浮按钮主题色">
+            <wd-radio-group v-model="type" type="dot" direction="horizontal">
+              <wd-radio v-for="item in FAB_TYPE_OPTIONS" :key="item.value" :value="item.value" custom-class="page-fab__radio">
+                {{ item.label }}
+              </wd-radio>
+            </wd-radio-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件变体">
+          <demo-group-item title="悬浮按钮位置">
+            <wd-radio-group v-model="position" type="dot" direction="horizontal">
+              <wd-radio v-for="item in FAB_POSITION_OPTIONS" :key="item.value" :value="item.value" custom-class="page-fab__radio">
+                {{ item.label }}
+              </wd-radio>
+            </wd-radio-group>
+          </demo-group-item>
+
+          <demo-group-item title="菜单弹出方向">
+            <wd-radio-group v-model="direction" type="dot" direction="horizontal">
+              <wd-radio v-for="item in FAB_DIRECTION_OPTIONS" :key="item.value" :value="item.value" custom-class="page-fab__radio">
+                {{ item.label }}
+              </wd-radio>
+            </wd-radio-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态">
+          <demo-group-item title="禁用">
+            <view @click.stop="noop">
+              <wd-switch v-model="disabled" size="22px" />
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="可拖动">
+            <view @click.stop="noop">
+              <wd-switch v-model="draggable" size="22px" />
+            </view>
+          </demo-group-item>
+
+          <demo-group-item title="切换展示">
+            <view @click.stop="noop">
+              <wd-button type="primary" @click="toggleActive">切换</wd-button>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="自定义触发器">
+            <wd-radio-group v-model="customType" type="dot" direction="horizontal" @click.stop="noop">
+              <wd-radio v-for="item in FAB_CUSTOM_OPTIONS" :key="item.value" :value="item.value" custom-class="page-fab__radio">
+                {{ item.label }}
+              </wd-radio>
+            </wd-radio-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="uni-app x 扩展与验证">
+          <view class="page-fab__ext-note">
+            <text class="page-fab__ext-note-text">{{ EXT_GROUP_NOTE }}</text>
+          </view>
+          <demo-group-item title="同页两个 Fab 互斥">
+            <text class="page-fab__note">{{ EXT_DESC_PROBE }}</text>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <!-- 默认触发器：四菜单顺序、图标、类型与 Toast 文案沿用旧页。 -->
+    <wd-fab
+      v-if="!useTriggerSlot && !useVariantSlot && !useTextSlot"
+      v-model:active="active"
+      :disabled="disabled"
+      :type="type"
+      :position="position"
+      :direction="direction"
+      :draggable="draggable"
+      @click="showMessage('我被点了')"
+    >
+      <wd-button
+        v-for="item in FAB_DEFAULT_ACTIONS"
+        :key="item.message"
+        :icon="item.icon"
+        :type="item.type"
+        :disabled="disabled"
+        round
+        custom-class="page-fab__button"
+        :custom-style="actionStyle"
+        @click="showMessage(item.message)"
+      />
+    </wd-fab>
+
+    <!-- 自定义触发器：带文字的按钮。slot 点击由页面自行处理，组件不自动 toggle。 -->
+    <wd-fab v-else-if="useTriggerSlot" position="left-bottom" :disabled="disabled" :draggable="draggable" :expandable="false">
+      <template #trigger="{ disabled: triggerDisabled }">
+        <wd-button icon="share-alt" type="danger" :disabled="triggerDisabled" @click="handleCustomClick">分享给朋友</wd-button>
+      </template>
+    </wd-fab>
+
+    <!-- 自定义触发器：plain 变体。旧页未绑定切换，本轮显式绑定 active2。 -->
+    <wd-fab v-else-if="useVariantSlot" v-model:active="active2" position="right-bottom" :disabled="disabled" :draggable="draggable">
+      <template #trigger="{ disabled: triggerDisabled }">
+        <wd-button icon="menu" variant="plain" type="primary" round :disabled="triggerDisabled" @click="togglePlain" />
+      </template>
+      <wd-button
+        v-for="item in FAB_PLAIN_ACTIONS"
+        :key="item.message"
+        :icon="item.icon"
+        :type="item.type"
+        :disabled="disabled"
+        variant="plain"
+        round
+        custom-class="page-fab__button"
+        :custom-style="actionStyle"
+        @click="showMessage(item.message)"
+      />
+    </wd-fab>
+
+    <!-- 自定义触发器：text 变体。旧页未绑定切换，本轮显式绑定 active3。 -->
+    <wd-fab v-else-if="useTextSlot" v-model:active="active3" position="right-bottom" direction="bottom" :disabled="disabled" :draggable="draggable">
+      <template #trigger="{ disabled: triggerDisabled }">
+        <wd-button icon="heart-fill" variant="text" type="primary" round size="large" :disabled="triggerDisabled" @click="toggleText" />
+      </template>
+      <wd-button
+        v-for="item in FAB_TEXT_ACTIONS"
+        :key="item.message"
+        :icon="item.icon"
+        :type="item.type"
+        :disabled="disabled"
+        variant="text"
+        round
+        custom-class="page-fab__button"
+        :custom-style="actionStyle"
+        @click="showMessage(item.message)"
+      />
+    </wd-fab>
+
+    <!-- 两个探针放在正式示例之后，仅用于观察同页互斥与页面句柄关闭。 -->
+    <wd-fab v-model:active="probeA" position="left-center" direction="right" type="primary">
+      <wd-button icon="plus" type="primary" round custom-class="page-fab__button" :custom-style="actionStyle" @click="showMessage('探针 A 菜单')" />
+    </wd-fab>
+    <wd-fab v-model:active="probeB" position="right-center" direction="left" type="info">
+      <wd-button icon="star" type="info" round custom-class="page-fab__button" :custom-style="actionStyle" @click="showMessage('探针 B 菜单')" />
+    </wd-fab>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdFab from '../../uni_modules/wot-ui-x/components/wd-fab/wd-fab.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { provideFabGroup } from '../../uni_modules/wot-ui-x/components/wd-fab/group'
+import {
+  FAB_CUSTOM_OPTIONS,
+  FAB_DEFAULT_ACTIONS,
+  FAB_DIRECTION_OPTIONS,
+  FAB_PLAIN_ACTIONS,
+  FAB_POSITION_OPTIONS,
+  FAB_TEXT_ACTIONS,
+  FAB_TYPE_OPTIONS,
+  createFabDemo
+} from './demo-state'
+
+/** 扩展与验证分组的固定说明，与其他批次保持同一口径。 */
+const EXT_GROUP_NOTE = '以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。'
+const EXT_DESC_PROBE =
+  '用途：验证同页多个 Fab 的展开互斥与页面句柄关闭；适用平台：App、Web、微信小程序；操作：左下为正式示例，页面中部另有 A、B 两个探针 Fab，依次展开 A、B，再点击页面空白处；预期：打开 A 收起 B、打开 B 收起 A，点击空白处两个探针都收起。'
+const { tokens } = useGlobalConfig()
+// 通过公开样式覆盖 Button 的内联尺寸及默认 align-self，使菜单沿触发器中心线排列。
+const actionStyle = computed(
+  () => `width:${tokens.value['n-32']};height:${tokens.value['n-32']};padding:${tokens.value['padding-zero']};align-self:center;`
+)
+const toast = useToast()
+const group = provideFabGroup()
+const {
+  active,
+  active2,
+  active3,
+  probeA,
+  probeB,
+  type,
+  position,
+  direction,
+  disabled,
+  draggable,
+  customType,
+  useTriggerSlot,
+  useVariantSlot,
+  useTextSlot,
+  toggleActive,
+  togglePlain,
+  toggleText,
+  handleCustomClick,
+  showMessage
+} = createFabDemo((message) => toast.show(message))
+
+/** 旧页点击空白处关闭全部 Fab；这里走页面 Fab 组句柄，不依赖缺失的公共 useQueue。 */
+function closeOutside() {
+  group.closeAll()
+}
+
+function noop() {}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-fab {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+  box-sizing: border-box;
+  padding-bottom: $n-98;
+  background-color: $filled-oppo;
+}
+
+.page-fab__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-fab__body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: $n-98;
+  box-sizing: border-box;
+}
+
+.page-fab__radio {
+  height: $n-32 !important;
+  line-height: $n-32 !important;
+}
+
+.page-fab__button {
+  box-sizing: border-box;
+  margin: $spacing-extra-tight;
+  border-radius: $radius-full !important;
+}
+
+.page-fab__note {
+  padding: $padding-zero $padding-loose;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.page-fab__ext-note {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-loose;
+}
+
+.page-fab__ext-note-text {
+  width: 100%;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+</style>

@@ -1,0 +1,23 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:swiper-nav</text>
+    <view style="height: 120px; position: relative">
+      <wd-swiper-nav :current="changed ? 1 : 0" :total="3" type="fraction" show-controls @change="direction = $event.dir" />
+    </view>
+    <text id="result">{{ direction }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSwiperNav from '../../../uni_modules/wot-ui-x/components/wd-swiper-nav/wd-swiper-nav.vue'
+const changed = ref(false)
+const direction = ref('')
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,55 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:img-cropper</text>
+    <button id="show" @click="open = true">裁剪图片</button>
+    <wd-img-cropper
+      v-model="open"
+      img-src="/static/logo.png"
+      aspect-ratio="3:2"
+      @cancel="cancelled++"
+      @imgloaded="loaded++"
+      @confirm="onConfirm"
+      @error="onError"
+    />
+    <text id="result">open:{{ open }};cancelled:{{ cancelled }}</text>
+    <text id="loaded">loaded:{{ loaded }}</text>
+    <text id="exported">{{ exported }}</text>
+    <text id="export-size">{{ exportSize }}</text>
+    <text id="file-data" style="height: 1px; font-size: 1px">{{ fileData }}</text>
+    <text id="error">{{ error }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdImgCropper from '../../../uni_modules/wot-ui-x/components/wd-img-cropper/wd-img-cropper.vue'
+import type { ImgCropperResult, ImgCropperErrorPayload } from '../../../uni_modules/wot-ui-x/components/wd-img-cropper/types'
+import { readExportedImageBase64 } from './export-data'
+const changed = ref(false)
+const open = ref(false)
+const cancelled = ref(0)
+const loaded = ref(0)
+const exported = ref('')
+const exportSize = ref('')
+const fileData = ref('')
+const error = ref('')
+async function onConfirm(event: ImgCropperResult) {
+  exportSize.value = `${event.width}x${event.height}`
+  try {
+    fileData.value = await readExportedImageBase64(event.tempFilePath)
+    exported.value = 'success'
+  } catch (reason) {
+    error.value = String(reason)
+  }
+}
+function onError(event: ImgCropperErrorPayload) {
+  error.value = `${event.stage}:${event.code}:${event.message}`
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
-import WdSearch from '../../src/uni_modules/wot-ui/components/wd-search/wd-search.vue'
-import type { InputType } from '../../src/uni_modules/wot-ui/components/wd-input/types'
+import WdSearch from '../../uni-app/src/uni_modules/wot-ui/components/wd-search/wd-search.vue'
+import type { InputType } from '../../uni-app/src/uni_modules/wot-ui/components/wd-input/types'
 import { describe, expect, test, vi } from 'vitest'
 
 async function flushSearchTimers(ms = 200) {

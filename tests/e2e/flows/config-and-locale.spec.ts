@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures/test'
 import { openDemo, t, formItem, fillUniField } from '../helpers/demo'
-import en from '../../../src/locale/en-US.json'
+import en from '../../../uni-app/src/locale/en-US.json'
 
 test('Provider 配置穿透 RootPortal，关闭重开保留配置', async ({ page }) => {
   await openDemo(page, 'configProvider', '.page-config-provider__preview-items')

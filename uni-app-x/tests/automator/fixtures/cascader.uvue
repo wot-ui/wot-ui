@@ -1,0 +1,69 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:cascader</text>
+    <button id="show" @click="open = true">打开级联</button>
+    <wd-cascader
+      v-model="value"
+      v-model:visible="open"
+      :options="options"
+      :lazy-load="mode === 'lazy' || mode === 'stale' ? lazyLoad : undefined"
+      @confirm="onConfirm"
+    />
+    <text id="result">value:{{ String(value) }};changes:{{ changes }}</text>
+    <text id="payload">{{ payload }}</text>
+    <text id="visible">visible:{{ open }}</text>
+    <text id="loads">loads:{{ loads }}</text>
+    <text id="released">released:{{ released }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="tree" @click="mode = 'tree'">多级树</button>
+    <button id="lazy" @click="mode = 'lazy'">异步子项</button>
+    <button id="stale" @click="mode = 'stale'">迟到子项</button>
+    <button id="release" @click="releaseLate">释放旧子项</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdCascader from '../../../uni_modules/wot-ui-x/components/wd-cascader/wd-cascader.vue'
+import type { CascaderOption, CascaderConfirmPayload } from '../../../uni_modules/wot-ui-x/components/wd-cascader/types'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+const open = ref(false)
+const value = ref<string | number | (string | number)[]>('')
+const changes = ref(0)
+const mode = ref('basic')
+const payload = ref('')
+const loads = ref(0)
+const released = ref(0)
+let pendingLoad: ((options: CascaderOption[]) => void) | undefined
+const options = computed<CascaderOption[]>(() => {
+  if (mode.value === 'tree') return [{ value: 'root', text: '父项', children: [{ value: 'leaf', text: '子项' }] }]
+  if (mode.value === 'lazy' || mode.value === 'stale') return [{ value: 'root', text: '异步父项' }]
+  return [{ value: 'a', text: '叶子', disabled: !changed.value }]
+})
+function onConfirm(event: CascaderConfirmPayload) {
+  changes.value++
+  payload.value = `${JSON.stringify(event.value)};${event.selectedOptions.map((option) => option.value).join('/')}`
+}
+function lazyLoad(option: CascaderOption | null, _tabIndex: number, resolve: (options: CascaderOption[]) => void) {
+  loads.value++
+  if (mode.value === 'stale' && loads.value === 1) {
+    pendingLoad = resolve
+    return
+  }
+  setTimeout(() => resolve(option ? [{ value: 'lazy-leaf', text: '异步子项', isLeaf: true }] : [{ value: 'root', text: '异步父项' }]), 100)
+}
+function releaseLate() {
+  pendingLoad?.([{ value: 'late-leaf', text: '过期子项', isLeaf: true }])
+  released.value++
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

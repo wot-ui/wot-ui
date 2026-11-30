@@ -2,6 +2,7 @@
 coverage/
 node_modules/
 unpackage/
+uni-app-x/unpackage/
 dist/
 lib/
 website/
@@ -36,3 +37,31 @@ web-types.json
 # Playwright generated artifacts
 playwright-report/
 test-results/
+
+# uni-app x local automation output (reports/coverage already live in unpackage/)
+/uni-app-x/.automator/
+
+# Local uni-app x task notes, handoffs and evidence
+/uni-app-x/tasks/
+
+# Local-only uni-app x verification outputs and evidence
+/.hvigor/
+/uni-app-x/verification/
+
+# Local fixtures for historical uni-app x theme replays
+/uni-app-x/tests/theme-rollout/
+/uni-app-x/tests/theme-pilot/index.uvue
+/uni-app-x/tests/theme-pilot/press.uvue
+/uni-app-x/tests/theme-pilot/priority.uvue
+
+# Local OpenSpec planning and workflow files
+/openspec/
+/.agents/skills/.openspec-target
+
+# Generated uni-app x web preview for VitePress
+/docs/public/x/demo/
+
+# Cloud build metadata and dependency cache
+/.edgeone/
+/.vercel/
+/.pnpm-store/

@@ -1,0 +1,7 @@
+@use '../../styles/bem' as *;
+
+@include b(sticky-box) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}

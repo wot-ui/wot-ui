@@ -1,0 +1,687 @@
+<template>
+  <!--
+    正式富文本示例：保留旧版分组、顺序、文案、数据与反馈。
+    本页刻意不使用根 scroll-view，由 Vapor 页面自身滚动，uni.pageScrollTo 才能作用于页面；
+    pages.json 注册由 Codex 负责，属于已记录的页面级滚动例外。
+  -->
+  <view class="page-rich-text">
+    <demo-group title="组件类型">
+      <demo-group-item title="基础图文 · 周末出走">
+        <view class="page-rich-text__article">
+          <wd-rich-text
+            :content="articleContent"
+            :class-styles="journalStyles"
+            :tag-style="articleTagStyle"
+            :custom-style="linkStyle"
+            selectable
+            @link-click="handleArticleLink"
+          />
+        </view>
+        <view v-if="articleMessage" class="page-rich-text__feedback">
+          <text class="page-rich-text__feedback-text">{{ articleMessage }}</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件状态">
+      <demo-group-item title="内容更新与空状态">
+        <view class="page-rich-text__actions">
+          <view class="page-rich-text__action">
+            <wd-button size="small" text="更新来信" @click="currentContent = updatedNoticeContent" />
+          </view>
+          <view class="page-rich-text__action">
+            <wd-button size="small" variant="plain" text="清空内容" @click="currentContent = ''" />
+          </view>
+          <view class="page-rich-text__action">
+            <wd-button size="small" variant="plain" text="恢复来信" @click="currentContent = noticeContent" />
+          </view>
+        </view>
+        <view class="page-rich-text__dynamic">
+          <wd-rich-text :content="currentContent">
+            <view class="page-rich-text__empty">
+              <text class="page-rich-text__empty-text">还没有新的来信，去看看窗外吧。</text>
+            </view>
+          </wd-rich-text>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="图片加载失败与占位">
+        <view class="page-rich-text__body">
+          <wd-rich-text :content="failedImageContent" :error-image="appIcon" />
+        </view>
+        <view class="page-rich-text__hint">
+          <text class="page-rich-text__hint-text">照片暂不可用时，用自定义占位图承接。</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件变体">
+      <demo-group-item title="图片预览">
+        <view class="page-rich-text__photo">
+          <wd-rich-text :content="previewContent" :class-styles="journalStyles" :loading-image="appIcon" lazy-load @image-load="handleImageLoad" />
+        </view>
+        <view v-if="imageSize" class="page-rich-text__hint">
+          <text class="page-rich-text__hint-text">照片尺寸：{{ imageSize }}，轻触预览原图。</text>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="链接点击">
+        <view class="page-rich-text__links">
+          <wd-rich-text :content="linkContent" :custom-style="linkStyle" @link-click="handleLink" />
+        </view>
+        <view v-if="linkMessage" class="page-rich-text__feedback">
+          <text class="page-rich-text__feedback-text">{{ linkMessage }}</text>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="图片链接">
+        <view class="page-rich-text__photo">
+          <wd-rich-text :content="customImageContent" @link-click="imageMessage = '你打开了「山野手记」的阅读入口。'" />
+        </view>
+        <view class="page-rich-text__hint">
+          <text class="page-rich-text__hint-text">轻触照片，打开阅读入口。</text>
+        </view>
+        <view v-if="imageMessage" class="page-rich-text__feedback">
+          <text class="page-rich-text__feedback-text">{{ imageMessage }}</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件样式">
+      <demo-group-item title="标签与 class 样式 · 一封邀请函">
+        <view class="page-rich-text__invitation">
+          <wd-rich-text
+            :content="invitationContent"
+            :tag-style="invitationTagStyle"
+            :class-styles="invitationStyles"
+            :custom-style="linkStyle"
+            @link-click="invitationMessage = '邀请已收下，周末见！'"
+          />
+        </view>
+        <view v-if="invitationMessage" class="page-rich-text__feedback">
+          <text class="page-rich-text__feedback-text">{{ invitationMessage }}</text>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="主题与文字样式">
+        <view class="page-rich-text__actions">
+          <view class="page-rich-text__action">
+            <wd-button size="small" variant="plain" :text="dark ? '切换浅色' : '切换深色'" @click="dark = !dark" />
+          </view>
+        </view>
+        <wd-config-provider :theme="dark ? 'dark' : 'light'" custom-style="width:100%;">
+          <view class="page-rich-text__theme" :style="themeBoxStyle">
+            <wd-rich-text :content="themeContent" :custom-style="themeStyle" @link-click="themeMessage = '愿这段故事，陪你度过一个安静的夜晚。'" />
+          </view>
+        </wd-config-provider>
+        <view v-if="themeMessage" class="page-rich-text__feedback">
+          <text class="page-rich-text__feedback-text">{{ themeMessage }}</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="布局能力">
+      <demo-group-item title="有序与嵌套列表">
+        <view class="page-rich-text__body">
+          <wd-rich-text :content="listContent" />
+        </view>
+      </demo-group-item>
+      <demo-group-item title="宽表格横向滚动">
+        <view class="page-rich-text__hint">
+          <text class="page-rich-text__hint-text">向左右滑动，查看完整行程。</text>
+        </view>
+        <view class="page-rich-text__body">
+          <wd-rich-text :content="tableContent" />
+        </view>
+      </demo-group-item>
+      <demo-group-item title="列宽与合并单元格">
+        <view class="page-rich-text__body">
+          <wd-rich-text :content="mergedTableContent" @link-click="tableMessage = '轻徒步准备：舒适的鞋、饮水和一件外套。'" />
+        </view>
+        <view v-if="tableMessage" class="page-rich-text__feedback">
+          <text class="page-rich-text__feedback-text">{{ tableMessage }}</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="内容形态">
+      <demo-group-item title="编辑器内容">
+        <view class="page-rich-text__editor">
+          <view class="page-rich-text__actions">
+            <view v-for="(sample, index) in editorSamples" :key="sample.name" class="page-rich-text__action">
+              <wd-button size="small" :variant="editorIndex === index ? 'base' : 'plain'" :text="sample.name" @click="editorIndex = index" />
+            </view>
+          </view>
+          <view class="page-rich-text__hint">
+            <text class="page-rich-text__hint-text">{{ editorSamples[editorIndex].note }}</text>
+          </view>
+          <view class="page-rich-text__editor-content">
+            <wd-rich-text
+              :content="editorSamples[editorIndex].content"
+              :custom-style="linkStyle"
+              @link-click="editorMessage = '清单已备好，下一站，去见山。'"
+            />
+          </view>
+          <view v-if="editorMessage" class="page-rich-text__feedback">
+            <text class="page-rich-text__feedback-text">{{ editorMessage }}</text>
+          </view>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="音视频 · 有声旅行手记">
+        <view class="page-rich-text__media">
+          <view class="page-rich-text__hint">
+            <text class="page-rich-text__hint-text">选择片段定位，轻触播放器开始。也可以用下方按钮控制当前片段。</text>
+          </view>
+          <view class="page-rich-text__actions">
+            <view v-for="item in mediaItems" :key="item.id" class="page-rich-text__action">
+              <wd-button size="small" :variant="selectedMedia === item.id ? 'base' : 'plain'" :text="item.title" @click="locateMedia(item.id)" />
+            </view>
+          </view>
+          <wd-rich-text
+            :key="mediaRevision"
+            ref="mediaRef"
+            :content="mediaArticle"
+            enable-anchor
+            @media-play="updateMediaState($event, '播放中')"
+            @media-pause="updateMediaState($event, '已暂停')"
+            @media-ended="updateMediaState($event, '已结束')"
+            @media-timeupdate="updateMediaTime"
+            @error="handleMediaError"
+          />
+          <view class="page-rich-text__media-controls">
+            <view class="page-rich-text__hint">
+              <text class="page-rich-text__hint-text">
+                {{ selectedMediaTitle }} · {{ mediaStates[selectedMedia] || '待播放' }} · {{ mediaTimes[selectedMedia] || '0 / 0 秒' }}
+              </text>
+            </view>
+            <view class="page-rich-text__actions">
+              <view class="page-rich-text__action">
+                <wd-button size="small" text="播放片段" @click="controlMedia('play')" />
+              </view>
+              <view class="page-rich-text__action">
+                <wd-button size="small" variant="plain" text="暂停片段" @click="controlMedia('pause')" />
+              </view>
+              <view class="page-rich-text__action">
+                <wd-button size="small" variant="plain" text="跳至 5 秒" @click="controlMedia('seek')" />
+              </view>
+            </view>
+            <view v-if="mediaMessage" class="page-rich-text__hint">
+              <text class="page-rich-text__hint-text">{{ mediaMessage }}</text>
+            </view>
+            <view v-if="mediaFailed" class="page-rich-text__actions">
+              <view class="page-rich-text__action">
+                <wd-button size="small" variant="plain" text="重新加载音视频" @click="reloadMedia" />
+              </view>
+              <text class="page-rich-text__hint-text">将重置两段播放进度，重新加载后请手动播放。</text>
+            </view>
+          </view>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="长文章 · 完整旅行手记">
+        <view id="rich-text-long-article" class="page-rich-text__long-section">
+          <view class="page-rich-text__hint">
+            <text class="page-rich-text__hint-text">从晨光到归途，六段值得慢慢读的时光。</text>
+          </view>
+          <view class="page-rich-text__actions">
+            <view class="page-rich-text__action">
+              <wd-button size="small" variant="plain" :text="showLongArticle ? '收起手记' : '展开完整手记'" @click="toggleLongArticle" />
+            </view>
+          </view>
+          <view v-if="showLongArticle" class="page-rich-text__long">
+            <view class="page-rich-text__directory">
+              <view class="page-rich-text__hint">
+                <text class="page-rich-text__hint-text">选择章节，跳到你想读的地方。</text>
+              </view>
+              <view class="page-rich-text__actions">
+                <view v-for="heading in headings" :key="heading.id" class="page-rich-text__action">
+                  <wd-button size="small" variant="plain" :text="heading.text" @click="jumpToHeading(heading.id)" />
+                </view>
+              </view>
+            </view>
+            <view v-if="anchorMessage" class="page-rich-text__hint">
+              <text class="page-rich-text__hint-text">{{ anchorMessage }}</text>
+            </view>
+            <wd-rich-text
+              ref="longArticleRef"
+              :content="longArticle"
+              :class-styles="journalStyles"
+              :tag-style="articleTagStyle"
+              :custom-style="linkStyle"
+              enable-anchor
+              @load="updateHeadings"
+              @link-click="handleAnchorLink"
+            />
+            <view class="page-rich-text__actions">
+              <view class="page-rich-text__action">
+                <wd-button size="small" variant="plain" text="收起手记，回到开头" @click="toggleLongArticle" />
+              </view>
+            </view>
+          </view>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="uni-app x 扩展与验证">
+      <view class="page-rich-text__extension">
+        <text class="page-rich-text__extension-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+      </view>
+      <demo-group-item title="公开能力与锚点实测">
+        <view class="page-rich-text__extension">
+          <text class="page-rich-text__extension-text">用途：核对锚点测量、媒体控制等公开能力在目标端的实际可用性。</text>
+          <text class="page-rich-text__extension-text">
+            适用平台：H5、微信小程序、App（iOS/Android）；能力探测在进入页面时执行一次，结果随平台不同。
+          </text>
+          <text class="page-rich-text__extension-text">
+            操作：保持本页「音视频」示例可用，或先展开「长文章 · 完整旅行手记」，再依次点击下面三个按钮。
+          </text>
+          <text class="page-rich-text__extension-text">预期：两个测量按钮输出锚点坐标与宽高；「暂停全部媒体」输出受理结果。</text>
+          <text class="page-rich-text__extension-text">失败时给出具体原因，不显示伪造成功。</text>
+        </view>
+        <view class="page-rich-text__hint">
+          <text class="page-rich-text__hint-text">{{ modeNote }}</text>
+        </view>
+        <view class="page-rich-text__hint">
+          <text class="page-rich-text__hint-text">{{ capabilityText }}</text>
+        </view>
+        <view class="page-rich-text__actions">
+          <view class="page-rich-text__action">
+            <wd-button size="small" variant="plain" text="测量媒体锚点" @click="probeMediaAnchor" />
+          </view>
+          <view class="page-rich-text__action">
+            <wd-button size="small" variant="plain" text="测量长文首章锚点" @click="probeHeadingAnchor" />
+          </view>
+          <view class="page-rich-text__action">
+            <wd-button size="small" variant="plain" text="暂停全部媒体" @click="pauseAllMedia" />
+          </view>
+        </view>
+        <view class="page-rich-text__hint">
+          <text class="page-rich-text__hint-text">{{ probeResult }}</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { onBackPress, onHide, onUnload } from '@dcloudio/uni-app'
+import { resolveTheme } from '../../uni_modules/wot-ui-x/styles/theme'
+import WdRichText from '../../uni_modules/wot-ui-x/components/wd-rich-text/wd-rich-text.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import type {
+  RichTextError,
+  RichTextExpose,
+  RichTextHeading,
+  RichTextLinkClick,
+  RichTextMediaEvent,
+  RichTextMediaTimeUpdate
+} from '../../uni_modules/wot-ui-x/components/wd-rich-text/types'
+import journalCover from './assets/journal-lake.jpg'
+import appIcon from './assets/icon-app.png'
+import { articleTagStyle, createRichTextDemoContent, invitationStyles, invitationTagStyle, journalStyles, mediaItems } from './content'
+
+const content = createRichTextDemoContent({ cover: journalCover, placeholder: appIcon })
+const {
+  articleContent,
+  noticeContent,
+  updatedNoticeContent,
+  failedImageContent,
+  previewContent,
+  linkContent,
+  customImageContent,
+  invitationContent,
+  themeContent,
+  listContent,
+  tableContent,
+  mergedTableContent,
+  editorSamples,
+  mediaArticle,
+  createLongArticle
+} = content
+
+// 旧页在 .page-rich-text 上用 CSS 变量统一定义链接色；原生端不继承页面变量，逐实例显式传入。
+const linkStyle = '--wot-rich-text-link-color:var(--wot-success-main);'
+const themeStyle = '--wot-rich-text-font-size:16px;--wot-rich-text-line-height:1.9;--wot-rich-text-link-color:var(--wot-success-main);'
+
+const currentContent = ref(noticeContent)
+const dark = ref(false)
+const themeBoxStyle = computed(() => ({ backgroundColor: resolveTheme(dark.value ? 'dark' : 'light')['filled-content'] }))
+const articleMessage = ref('')
+const linkMessage = ref('')
+const imageMessage = ref('')
+const imageSize = ref('')
+const invitationMessage = ref('')
+const themeMessage = ref('')
+const tableMessage = ref('')
+const editorIndex = ref(0)
+const editorMessage = ref('')
+const selectedMedia = ref('trip-video')
+const selectedMediaTitle = computed(() => mediaItems.find((item) => item.id === selectedMedia.value)?.title || '')
+const mediaStates = ref<Record<string, string>>({})
+const mediaTimes = ref<Record<string, string>>({})
+const mediaMessage = ref('')
+const mediaRevision = ref(0)
+const mediaFailed = ref(false)
+const mediaRef = ref<RichTextExpose | null>(null)
+const showLongArticle = ref(false)
+const longArticle = ref('')
+const longArticleRef = ref<RichTextExpose | null>(null)
+const headings = ref<RichTextHeading[]>([])
+const anchorMessage = ref('')
+
+function handleArticleLink() {
+  articleMessage.value = '行前准备：舒适的鞋、饮水、轻食和随身垃圾袋。'
+}
+function handleImageLoad(event: { width: number; height: number }) {
+  imageSize.value = `${event.width} × ${event.height}`
+}
+function handleLink({ href }: RichTextLinkClick) {
+  linkMessage.value = href === '/journal/gear' ? '清单已打开：带上饮水和轻外套，轻装出发。' : '这段旅途，值得分享给你在意的人。'
+}
+function handleAnchorLink({ href }: RichTextLinkClick) {
+  if (href.startsWith('#')) void jumpToHeading(href.slice(1))
+}
+function updateMediaState(event: RichTextMediaEvent, state: string) {
+  mediaStates.value[event.id] = state
+}
+function updateMediaTime(event: RichTextMediaTimeUpdate) {
+  mediaTimes.value[event.id] = `${Math.floor(event.currentTime)} / ${Math.floor(event.duration)} 秒`
+}
+function handleMediaError(event: RichTextError) {
+  if (event.source === 'audio' || event.source === 'video') {
+    mediaFailed.value = true
+    mediaStates.value[event.source === 'video' ? 'trip-video' : 'reading-audio'] = '加载失败'
+    mediaMessage.value = '部分片段暂时无法加载，请检查网络后重新加载音视频。'
+  }
+}
+async function locateMedia(id: string) {
+  selectedMedia.value = id
+  mediaMessage.value = ''
+  try {
+    await mediaRef.value?.scrollToAnchor(id, { offset: 60, duration: 0 })
+  } catch {
+    mediaMessage.value = '片段暂时无法定位，请稍后再试。'
+  }
+}
+function controlMedia(action: 'play' | 'pause' | 'seek') {
+  const target = mediaRef.value
+  const accepted =
+    action === 'play'
+      ? target?.playMedia(selectedMedia.value)
+      : action === 'pause'
+      ? target?.pauseMedia(selectedMedia.value)
+      : target?.seekMedia(selectedMedia.value, 5)
+  mediaMessage.value = accepted ? (action === 'seek' ? '已请求跳转至 5 秒，以实际播放进度为准。' : '') : '片段暂不可用，请检查资源后重试。'
+}
+function reloadMedia() {
+  mediaRef.value?.pauseMedia()
+  mediaRevision.value++
+  mediaStates.value = {}
+  mediaTimes.value = {}
+  mediaFailed.value = false
+  mediaMessage.value = '重新加载后，请点击播放片段。'
+}
+function updateHeadings() {
+  headings.value = longArticleRef.value?.getHeadings().filter((heading) => heading.level === 3) || []
+}
+async function jumpToHeading(id: string) {
+  try {
+    await longArticleRef.value?.scrollToAnchor(id, { offset: 60, duration: 0 })
+    anchorMessage.value = ''
+  } catch {
+    anchorMessage.value = '章节位置已变化，请重新选择。'
+  }
+}
+async function toggleLongArticle() {
+  if (!showLongArticle.value) {
+    longArticle.value = createLongArticle()
+    showLongArticle.value = true
+    return
+  }
+  showLongArticle.value = false
+  longArticle.value = ''
+  headings.value = []
+  anchorMessage.value = ''
+  await nextTick()
+  if (typeof uni !== 'undefined' && typeof uni.pageScrollTo === 'function') {
+    uni.pageScrollTo({ selector: '#rich-text-long-article', duration: 0 })
+  }
+}
+
+/* ------------------------------ 平台诊断 ------------------------------ */
+const modeNote = 'App 端本组件未传 mode，使用 rich-text 默认 web 视图；微信/H5 使用各自实现。三端需按实测记录。'
+const capabilityText = (() => {
+  const api = (typeof uni === 'undefined' ? {} : uni) as unknown as Record<string, unknown>
+  const available = (name: string) => (typeof api[name] === 'function' ? '可用' : '缺失')
+  return `能力探测：图片预览 ${available('previewImage')}；音频上下文 ${available('createInnerAudioContext')}；视频上下文 ${available(
+    'createVideoContext'
+  )}；页面滚动 ${available('pageScrollTo')}；选择器查询 ${available('createSelectorQuery')}。`
+})()
+const probeResult = ref('尚未测量。')
+async function probeMediaAnchor() {
+  const target = mediaRef.value
+  if (!target) {
+    probeResult.value = '媒体富文本尚未挂载。'
+    return
+  }
+  try {
+    const rect = await target.getAnchorRect('trip-video')
+    probeResult.value = `媒体锚点 trip-video：top=${rect.top.toFixed(1)}px，left=${rect.left.toFixed(1)}px，宽=${rect.width.toFixed(
+      1
+    )}px，高=${rect.height.toFixed(1)}px。`
+  } catch (error) {
+    probeResult.value = `媒体锚点测量失败：${(error as Error).message}`
+  }
+}
+async function probeHeadingAnchor() {
+  const first = headings.value[0]
+  if (!showLongArticle.value || !longArticleRef.value || !first) {
+    probeResult.value = '长文章尚未展开或目录为空，无法测量。'
+    return
+  }
+  try {
+    const rect = await longArticleRef.value.getAnchorRect(first.id)
+    probeResult.value = `长文首章「${first.text}」：top=${rect.top.toFixed(1)}px，left=${rect.left.toFixed(1)}px，宽=${rect.width.toFixed(
+      1
+    )}px，高=${rect.height.toFixed(1)}px。`
+  } catch (error) {
+    probeResult.value = `长文锚点测量失败：${(error as Error).message}`
+  }
+}
+function pauseAllMedia() {
+  const accepted = mediaRef.value?.pauseMedia() ?? false
+  probeResult.value = accepted ? '已向页面内音视频发送暂停指令，实际状态以播放器事件为准。' : '没有可暂停的媒体实例。'
+}
+
+function pausePageMedia() {
+  mediaRef.value?.pauseMedia()
+}
+
+onHide(pausePageMedia)
+onBackPress(() => {
+  pausePageMedia()
+  return false
+})
+onUnload(pausePageMedia)
+</script>
+
+<style lang="scss" scoped>
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-rich-text {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: $padding-extra-loose;
+  background-color: $filled-bottom;
+}
+
+.page-rich-text__article {
+  box-sizing: border-box;
+  width: 100%;
+  padding: $padding-extra-loose;
+  border: $stroke-main solid $border-main;
+  border-radius: $radius-large;
+  background-color: $filled-oppo;
+}
+
+.page-rich-text__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+  margin-bottom: $spacing-extra-loose;
+}
+
+.page-rich-text__action {
+  margin-right: $spacing-main;
+  margin-bottom: $spacing-main;
+}
+
+.page-rich-text__body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-rich-text__hint {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: $spacing-loose;
+}
+
+.page-rich-text__hint-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-rich-text__feedback {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: $spacing-main;
+  padding: $padding-main;
+  border-radius: $radius-main;
+  background-color: $success-surface;
+}
+
+.page-rich-text__feedback-text {
+  color: $success-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-rich-text__empty {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: $padding-loose;
+  border-radius: $radius-large;
+  background-color: $filled-content;
+}
+
+.page-rich-text__empty-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  text-align: center;
+}
+
+.page-rich-text__dynamic {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-rich-text__links {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-rich-text__photo {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 320px;
+}
+
+.page-rich-text__invitation {
+  box-sizing: border-box;
+  width: 100%;
+  padding: $padding-loose;
+  border: $stroke-main solid $border-main;
+  border-radius: $radius-large;
+}
+
+.page-rich-text__theme {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: $spacing-main;
+  padding: $padding-loose;
+  border-radius: $radius-large;
+  background-color: $filled-content;
+}
+
+.page-rich-text__editor {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-rich-text__editor-content {
+  box-sizing: border-box;
+  width: 100%;
+  padding: $padding-loose;
+  border: $stroke-main solid $border-main;
+  border-radius: $radius-large;
+  background-color: $filled-oppo;
+}
+
+.page-rich-text__media {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-rich-text__media-controls {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-top: $spacing-loose;
+}
+
+.page-rich-text__long-section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-rich-text__long {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-top: $spacing-ultra-loose;
+}
+
+.page-rich-text__directory {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* 扩展与验证分组的说明文字：统一放在最后，不与旧版示例混排。 */
+.page-rich-text__extension {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding: $padding-zero $padding-loose $padding-tight;
+}
+
+.page-rich-text__extension-text {
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

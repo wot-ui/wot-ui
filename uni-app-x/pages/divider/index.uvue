@@ -1,0 +1,84 @@
+<template>
+  <scroll-view direction="vertical" class="page-divider">
+    <view class="page-divider__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-divider></wd-divider>
+        </demo-group-item>
+        <demo-group-item title="展示文本">
+          <wd-divider v-slot="{ textStyle }"><text :style="textStyle">展示文本</text></wd-divider>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="内容位置">
+          <wd-divider v-slot="{ textStyle }"><text :style="textStyle">中间</text></wd-divider>
+          <wd-divider v-slot="{ textStyle }" content-position="left"><text :style="textStyle">左侧</text></wd-divider>
+          <wd-divider v-slot="{ textStyle }" content-position="right"><text :style="textStyle">右侧</text></wd-divider>
+        </demo-group-item>
+        <demo-group-item title="虚线">
+          <wd-divider v-slot="{ textStyle }" dashed><text :style="textStyle">虚线分割</text></wd-divider>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="自定义渲染内容">
+          <wd-divider>
+            <wd-icon name="down" size="20" />
+          </wd-divider>
+        </demo-group-item>
+        <demo-group-item title="自定义颜色">
+          <wd-divider v-slot="{ textStyle }" color="#4D80F0"><text :style="textStyle">自定义颜色</text></wd-divider>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="垂直分割线">
+          <view class="page-divider__content">
+            <text class="page-divider__text">文本</text>
+            <wd-divider vertical />
+            <text class="page-divider__text">文本</text>
+            <wd-divider vertical dashed />
+            <text class="page-divider__text">文本</text>
+            <wd-divider vertical :hairline="false" />
+            <text class="page-divider__text">文本</text>
+            <wd-divider vertical color="#1989fa" />
+            <text class="page-divider__text">文本</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts"></script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-divider {
+  flex: 1;
+  background-color: $filled-oppo;
+}
+
+/* 旧版把底部内边距放在内容容器上；原生 scroll-view 的 padding 不产生滚动内容。 */
+.page-divider__groups {
+  flex-shrink: 0;
+  width: 100%;
+  padding-bottom: $padding-loose;
+}
+
+.page-divider__content {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  color: $text-main;
+}
+
+.page-divider__text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

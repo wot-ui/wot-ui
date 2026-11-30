@@ -1,0 +1,37 @@
+<template>
+  <scroll-view direction="vertical" class="page-calendar-view">
+    <view class="page-calendar-view__content">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item no-padding title="日期范围">
+          <view class="page-calendar-view__panel">
+            <text class="page-calendar-view__panel-title">切换类型</text>
+            <wd-radio-group v-model="type2" type="button" direction="horizontal" @change="handleTypeChange">
+              <wd-radio value="daterange">daterange</wd-radio>
+              <wd-radio value="weekrange">weekrange</wd-radio>
+              <wd-radio value="monthrange">monthrange</wd-radio>
+            </wd-radio-group>
+          </view>
+          <wd-calendar-view v-model="value3" :type="type2" allow-same-day />
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdCalendarView from '../../uni_modules/wot-ui-x/components/wd-calendar-view/wd-calendar-view.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import type { CalendarType } from '../../uni_modules/wot-ui-x/components/wd-calendar-view/types'
+import { createCalendarViewDemo } from './demo-state'
+
+const { type2, value3 } = createCalendarViewDemo()
+
+function handleTypeChange({ value }: { value: unknown }) {
+  if (typeof value === 'string') type2.value = value as CalendarType
+}
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

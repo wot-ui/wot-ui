@@ -2,17 +2,27 @@ import { fileURLToPath, URL } from 'node:url'
 import { createWotVitePressConfig } from '@wot-ui/vitepress-theme/config'
 import enUS from './locales/en-US'
 import zhCN from './locales/zh-CN'
-export default createWotVitePressConfig({
+
+const disableLlms = process.env.WOT_DOCS_DISABLE_LLMS === 'true'
+
+const analysisExclude = (process.env.WOT_DOCS_ANALYSIS_EXCLUDE || '')
+  .split(',')
+  .map((pattern) => pattern.trim())
+  .filter(Boolean)
+const buildConcurrency = Number(process.env.WOT_DOCS_BUILD_CONCURRENCY)
+
+const config = createWotVitePressConfig({
   title: `Wot UI`,
   description: '一个轻量、美观、AI友好的 uni-app 组件库',
   markdown: {
+    includeComponentPage: (file) => !/\/docs\/(?:en-US\/)?x\//.test(file),
     componentLinks: {
       repoUrl: 'https://github.com/wot-ui/wot-ui/tree/main',
-      demoSourceRoot: 'src/subPages',
-      componentSourceRoot: 'src/uni_modules/wot-ui/components',
+      demoSourceRoot: 'uni-app/src/subPages',
+      componentSourceRoot: 'uni-app/src/uni_modules/wot-ui/components',
     },
     scssVars: {
-      componentScssRoot: fileURLToPath(new URL('../../src/uni_modules/wot-ui/components', import.meta.url)),
+      componentScssRoot: fileURLToPath(new URL('../../uni-app/src/uni_modules/wot-ui/components', import.meta.url)),
       componentMap: {
         table: ['wd-table', 'wd-table-column'],
         radio: ['wd-radio', 'wd-radio-group'],
@@ -33,10 +43,12 @@ export default createWotVitePressConfig({
     }
   },
   features: {
-    llms: {
-      ignoreFiles: ['reward/*', 'index.md', 'README.md', 'en-US/*.md', 'en-US/**/*.md', 'ads/*', 'guide/cases.md', 'guide/changelog.md', 'guide/join-group.md', 'guide/typography.md'],
-      domain: 'https://wot-ui.cn',
-    },
+    llms: disableLlms
+      ? false
+      : {
+          ignoreFiles: ['reward/*', 'index.md', 'README.md', 'en-US/*.md', 'en-US/**/*.md', 'ads/*', 'guide/cases.md', 'guide/changelog.md', 'guide/join-group.md', 'guide/typography.md'],
+          domain: 'https://wot-ui.cn',
+        },
     compression: {},
   },
   locales: {
@@ -94,3 +106,9 @@ export default createWotVitePressConfig({
   },
 
 })
+
+export default {
+  ...config,
+  ...(analysisExclude.length ? { srcExclude: analysisExclude } : {}),
+  ...(Number.isInteger(buildConcurrency) && buildConcurrency > 0 ? { buildConcurrency } : {})
+}

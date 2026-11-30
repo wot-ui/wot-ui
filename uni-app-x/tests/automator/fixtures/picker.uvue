@@ -1,0 +1,87 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:picker</text>
+    <button id="show" @click="open = true">打开选择器</button>
+    <wd-picker
+      v-model="value"
+      v-model:visible="open"
+      title="选择项目"
+      :before-confirm="beforeConfirm"
+      :columns="[
+        { value: 1, label: '甲' },
+        { value: 2, label: '乙' }
+      ]"
+      @cancel="cancelled++"
+      @confirm="handleConfirm"
+    />
+    <text id="result">open:{{ open }};cancel:{{ cancelled }};confirm:{{ confirmed }};value:{{ value.join(',') }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="payload">{{ payload }}</text>
+    <text id="gate">calls:{{ calls }};settled:{{ settled }}</text>
+    <view class="controls">
+      <button id="gate-mode" class="control" @click="gateMode = 'deny-once'">先拒绝再允许</button>
+      <button id="late-mode" class="control" @click="gateMode = 'late'">迟到校验</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdPicker from '../../../uni_modules/wot-ui-x/components/wd-picker/wd-picker.vue'
+import type { PickerConfirmPayload } from '../../../uni_modules/wot-ui-x/components/wd-picker/types'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+const open = ref(false)
+const value = ref([2])
+const cancelled = ref(0)
+const confirmed = ref(0)
+const payload = ref('')
+const gateMode = ref('')
+const calls = ref(0)
+const settled = ref(0)
+function handleConfirm(event: PickerConfirmPayload) {
+  confirmed.value++
+  payload.value = `${event.value.join(',')};${event.selectedItems.map((item) => item.label).join(',')}`
+}
+function beforeConfirm() {
+  if (!gateMode.value) return true
+  const sequence = ++calls.value
+  return new Promise<boolean>((resolve) => {
+    setTimeout(
+      () => {
+        settled.value++
+        resolve(gateMode.value === 'late' || sequence > 1)
+      },
+      gateMode.value === 'late' ? 1500 : 300
+    )
+  })
+}
+function wheel(deltaY: number) {
+  // #ifdef WEB
+  const column = document.querySelector('.wd-picker-view__column .uni-picker-view-group')
+  if (!column) throw new Error('缺少原生选择器滚轮容器')
+  column.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY }))
+  // #endif
+}
+defineExpose({ wheel })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+}
+.control {
+  width: 140px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

@@ -1,0 +1,46 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:table</text>
+    <view class="fixture__controls">
+      <button id="change" @click="changed = !changed">切换状态</button>
+      <button id="virtual" @click="virtualMode = !virtualMode">虚拟滚动</button>
+    </view>
+    <wd-table v-if="!virtualMode" :data="changed ? [{ name: '李四' }] : [{ name: '张三' }, { name: '王五' }]" @row-click="handleRow">
+      <wd-table-column prop="name" :label="changed ? '新姓名' : '姓名'" :width="160" />
+    </wd-table>
+    <wd-table v-else :data="rows" virtual :height="240" :row-height="40" @row-click="handleRow">
+      <wd-table-column prop="name" label="虚拟姓名" :width="150" />
+      <wd-table-column prop="score" label="分数" :width="150" />
+    </wd-table>
+    <text id="row-event" class="fixture__text">row:{{ rowIndex }};clicks:{{ clicks }}</text>
+    <text id="mode" class="fixture__text">virtual:{{ virtualMode }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTable from '../../../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../../../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+const changed = ref(false)
+const virtualMode = ref(false)
+const rows = Array.from({ length: 1000 }, (_, index) => ({ name: `row-${index}`, score: index }))
+const rowIndex = ref(-1)
+const clicks = ref(0)
+function handleRow(event: { rowIndex: number }) {
+  rowIndex.value = event.rowIndex
+  clicks.value++
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__controls {
+  flex-direction: row;
+}
+.fixture__text {
+  font-size: 14px;
+  color: #222222;
+}
+</style>

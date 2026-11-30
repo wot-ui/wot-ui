@@ -1,0 +1,23 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:fab</text>
+    <wd-fab v-model:active="active" :disabled="!changed" @click="clicks++"><text id="action">操作入口</text></wd-fab>
+    <text id="result">active:{{ active }}</text>
+    <text id="clicks">clicks:{{ clicks }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdFab from '../../../uni_modules/wot-ui-x/components/wd-fab/wd-fab.vue'
+const changed = ref(false)
+const active = ref(false)
+const clicks = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

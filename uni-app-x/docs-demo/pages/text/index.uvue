@@ -1,0 +1,131 @@
+<template>
+  <scroll-view direction="vertical" class="page-text">
+    <view class="page-text__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-text :text="text"></wd-text>
+        </demo-group-item>
+        <demo-group-item title="设置主题">
+          <view class="page-text__row">
+            <view class="page-text__item"><wd-text type="primary" text="主色"></wd-text></view>
+            <view class="page-text__item"><wd-text type="error" text="错误"></wd-text></view>
+            <view class="page-text__item"><wd-text type="success" text="成功"></wd-text></view>
+            <view class="page-text__item"><wd-text type="warning" text="警告"></wd-text></view>
+            <view class="page-text__item"><wd-text text="默认"></wd-text></view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="模式">
+          <view class="page-text__column">
+            <wd-text text="18888888888" mode="phone"></wd-text>
+            <wd-text text="王三" mode="name"></wd-text>
+            <wd-text text="1719976636911" mode="date"></wd-text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="金额">
+          <wd-text text="16354.156" mode="price" type="success" decoration="line-through" prefix="￥" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="自定义字体颜色">
+          <wd-text :text="text" color="#36B8C2"></wd-text>
+        </demo-group-item>
+        <demo-group-item title="是否粗体">
+          <wd-text :text="text" bold></wd-text>
+        </demo-group-item>
+        <demo-group-item title="字体大小">
+          <wd-text :text="text" size="16px"></wd-text>
+        </demo-group-item>
+        <demo-group-item title="lines">
+          <wd-text :text="text" :lines="2" size="16px"></wd-text>
+        </demo-group-item>
+        <demo-group-item title="lineHeight">
+          <wd-text :text="text" :lines="2" lineHeight="24px"></wd-text>
+        </demo-group-item>
+        <demo-group-item title="文字装饰">
+          <wd-text :text="text" type="warning" decoration="underline" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="脱敏">
+          <view class="page-text__row page-text__row--center">
+            <view class="page-text__item"><wd-text text="张长三" mode="name" :format="true"></wd-text></view>
+            <view class="page-text__item"><wd-text text="18888888888" mode="phone" :format="true"></wd-text></view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="前后插槽">
+          <view class="page-text__column">
+            <view class="page-text__line">
+              <wd-text text="12345678901" mode="phone" format type="primary" prefix="Prefix" suffix="Suffix" />
+            </view>
+            <view class="page-text__line">
+              <wd-text text="12345678901" mode="phone" format type="primary">
+                <template #prefix>
+                  <text class="page-text__affix">Prefix</text>
+                </template>
+                <template #suffix><text class="page-text__affix">Suffix</text></template>
+              </wd-text>
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const text = ref<string>(
+  '芦叶满汀洲，寒沙带浅流。二十年重过南楼。柳下系船犹未稳，能几日，又中秋。黄鹤断矶头，故人曾到否？旧江山浑是新愁。欲买桂花同载酒，终不似，少年游。'
+)
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-text {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-text__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-text__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+.page-text__row--center {
+  align-items: center;
+}
+
+.page-text__item {
+  margin-right: $spacing-loose;
+}
+
+.page-text__column {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-text__line {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: $spacing-super-tight;
+}
+
+.page-text__affix {
+  color: $primary-6;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

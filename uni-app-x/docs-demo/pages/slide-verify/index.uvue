@@ -1,0 +1,171 @@
+<template>
+  <view class="page-slide-verify">
+    <scroll-view direction="vertical" :show-scrollbar="false" class="page-slide-verify__scroll">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify @success="handleSuccess" @fail="handleFail" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用状态">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify disabled />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="自定义文案">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify :text="SLIDE_VERIFY_DEMO_TEXT" :success-text="SLIDE_VERIFY_DEMO_SUCCESS_TEXT" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="自定义颜色">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify :background-color="customBackgroundColor" :active-background-color="customActiveBackgroundColor" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="自定义图标">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify icon="arrow-right" success-icon="thumb-up-fill" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="自定义容错范围">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify :tolerance="SLIDE_VERIFY_DEMO_TOLERANCE" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="重置方法">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify ref="slideVerifyRef" @success="handleSuccess" @fail="handleFail" />
+          </view>
+          <view class="page-slide-verify__reset">
+            <wd-button type="primary" text="重置" @click="handleReset" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="插槽用法">
+          <view class="page-slide-verify__block">
+            <wd-slide-verify>
+              <template #text>
+                <text class="page-slide-verify__slot-text" :style="slotTextStyle">{{ SLIDE_VERIFY_SLOT_TEXT }}</text>
+              </template>
+              <template #success-text>
+                <text class="page-slide-verify__slot-text" :style="slotTextStyle">{{ SLIDE_VERIFY_SLOT_SUCCESS_TEXT }}</text>
+              </template>
+              <template #icon>
+                <view class="page-slide-verify__slot-icon">
+                  <text class="page-slide-verify__slot-icon-text" :style="slotIconTextStyle">{{ SLIDE_VERIFY_SLOT_ICON_TEXT }}</text>
+                </view>
+              </template>
+              <template #success-icon>
+                <view class="page-slide-verify__slot-icon">
+                  <text class="page-slide-verify__slot-icon-text" :style="slotSuccessIconTextStyle">{{ SLIDE_VERIFY_SLOT_SUCCESS_ICON_TEXT }}</text>
+                </view>
+              </template>
+            </wd-slide-verify>
+          </view>
+        </demo-group-item>
+      </demo-group>
+      <!-- 原生底部手势区不能作为滑块起点，为最后一组保留可滚出的安全空间。 -->
+      <view :style="bottomInsetStyle" />
+    </scroll-view>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import WdSlideVerify from '../../uni_modules/wot-ui-x/components/wd-slide-verify/wd-slide-verify.vue'
+import type { SlideVerifyInstance } from '../../uni_modules/wot-ui-x/components/wd-slide-verify/types'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import {
+  SLIDE_VERIFY_DEMO_SUCCESS_TEXT,
+  SLIDE_VERIFY_DEMO_TEXT,
+  SLIDE_VERIFY_DEMO_TOLERANCE,
+  SLIDE_VERIFY_SLOT_ICON_TEXT,
+  SLIDE_VERIFY_SLOT_SUCCESS_ICON_TEXT,
+  SLIDE_VERIFY_SLOT_SUCCESS_TEXT,
+  SLIDE_VERIFY_SLOT_TEXT,
+  createSlideVerifyFeedback,
+  resolveSlideVerifyDemoColors
+} from './demo-state'
+
+const toast = useToast()
+const { tokens } = useGlobalConfig()
+const slideVerifyRef = ref<SlideVerifyInstance | null>(null)
+let bottomInset = 0
+// #ifdef APP
+if (typeof uni !== 'undefined' && typeof uni.getWindowInfo === 'function') {
+  bottomInset = Math.max(0, uni.getWindowInfo().safeAreaInsets?.bottom || 0)
+}
+// #endif
+const bottomInsetStyle = `height:${bottomInset}px;flex-shrink:0;`
+
+/** 旧 deep 宽度 margin 改为本页显式块级容器；颜色使用主题解析后的具体值。 */
+const customBackgroundColor = computed(() => resolveSlideVerifyDemoColors(tokens.value).background)
+const customActiveBackgroundColor = computed(() => resolveSlideVerifyDemoColors(tokens.value).activeBackground)
+const slotTextStyle = computed(() => `color:${tokens.value['text-main']};font-size:14px;line-height:20px;`)
+const slotIconTextStyle = computed(() => `color:${tokens.value['icon-secondary']};font-size:14px;line-height:20px;`)
+const slotSuccessIconTextStyle = computed(() => `color:${tokens.value['danger-main']};font-size:14px;line-height:20px;`)
+
+const { handleSuccess, handleFail, showResetToast } = createSlideVerifyFeedback(toast)
+
+function handleReset() {
+  slideVerifyRef.value?.reset()
+  showResetToast()
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+/* 旧页 page-wraper 底色为 $filled-bottom，四组示例为白底分组。 */
+.page-slide-verify {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-slide-verify__scroll {
+  flex: 1;
+}
+
+/* 旧页 :deep(.wd-slide-verify) { width:auto; margin:0 $spacing-super-loose } 的等价容器布局。 */
+.page-slide-verify__block {
+  width: 100%;
+  padding: 0 $spacing-super-loose;
+  box-sizing: border-box;
+}
+
+/* 旧页重置按钮只加 margin-top，左右沿用 demo-group-item 的内边距。 */
+.page-slide-verify__reset {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  margin-top: $spacing-super-loose;
+}
+
+.page-slide-verify__slot-text {
+  flex-shrink: 0;
+}
+
+.page-slide-verify__slot-icon {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-slide-verify__slot-icon-text {
+  flex-shrink: 0;
+}
+</style>

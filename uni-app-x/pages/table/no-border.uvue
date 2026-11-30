@@ -1,0 +1,26 @@
+<template>
+  <scroll-view direction="vertical" class="page-table">
+    <view class="page-table__groups">
+      <demo-group title="组件状态">
+        <demo-group-item title="无边框">
+          <wd-table :data="dataList" :height="400" :border="false" @sort-method="handleSort" @row-click="handleRowClick">
+            <wd-table-column prop="name" label="姓名" align="center" width="50%" />
+            <wd-table-column prop="grade" label="分数" align="center" width="50%" />
+          </wd-table>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdTable from '../../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+import { useTableDemoData } from './demo-state'
+
+const { dataList, handleSort, handleRowClick } = useTableDemoData()
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

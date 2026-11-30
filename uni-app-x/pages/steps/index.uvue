@@ -1,0 +1,395 @@
+<template>
+  <scroll-view direction="vertical" class="page-steps">
+    <view class="page-steps__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <view class="page-steps__stack">
+            <wd-steps :active="0">
+              <wd-step />
+              <wd-step />
+              <wd-step />
+            </wd-steps>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="标题和描述信息">
+          <view class="page-steps__stack">
+            <wd-steps :active="active" align-center>
+              <wd-step title="步骤1" description="注册1个账号" />
+              <wd-step title="步骤2" description="登录账号并绑定手机" />
+              <wd-step title="步骤3" description="完善个人信息" />
+            </wd-steps>
+            <view class="page-steps__action">
+              <wd-button size="small" text="下一步" @click="nextStep" />
+            </view>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="修改图标">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" align-center>
+              <wd-step icon="settings" />
+              <wd-step icon="list" />
+              <wd-step icon="clock-circle" />
+            </wd-steps>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="修改状态">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" align-center>
+              <wd-step title="绑定手机" />
+              <wd-step title="重新绑定手机" status="error" />
+              <wd-step title="步骤3" />
+            </wd-steps>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="水平局中">
+          <view class="page-steps__stack">
+            <wd-steps :active="0" align-center>
+              <wd-step />
+              <wd-step />
+              <wd-step />
+            </wd-steps>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="布局能力">
+        <demo-group-item title="竖向步骤条">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" vertical>
+              <wd-step description="注册1个账号" />
+              <wd-step description="登录账号并绑定手机，后面是比较长的文案，后面是比较长的文案" />
+              <wd-step description="完善个人信息" />
+            </wd-steps>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="点状步骤条">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" align-center dot>
+              <wd-step title="步骤1" description="注册1个账号" />
+              <wd-step title="步骤2" description="登录账号并绑定手机" />
+              <wd-step title="步骤3" description="完善个人信息" />
+            </wd-steps>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="可控制的点状步骤条">
+          <view class="page-steps__stack">
+            <wd-steps :active="dotActive" align-center dot>
+              <wd-step title="步骤1" description="注册一个账号" />
+              <wd-step title="步骤2" description="登录账号并绑定手机" />
+              <wd-step title="步骤3" description="完善个人信息" />
+            </wd-steps>
+            <view class="page-steps__action">
+              <wd-button size="small" text="下一步" @click="nextDotStep" />
+            </view>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="点状步骤和垂直方向">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" vertical dot>
+              <wd-step description="注册1个账号" />
+              <wd-step description="登录账号并绑定手机" />
+              <wd-step description="完善个人信息" />
+            </wd-steps>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="可控制的竖向点状步骤条">
+          <view class="page-steps__stack">
+            <wd-steps :active="verticalDotActive" vertical dot>
+              <wd-step title="步骤1" description="注册一个账号" />
+              <wd-step title="步骤2" description="登录账号并绑定手机" />
+              <wd-step title="步骤3" description="完善个人信息" />
+            </wd-steps>
+            <view class="page-steps__action">
+              <wd-button size="small" text="下一步" @click="nextVerticalDotStep" />
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <text class="page-steps__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="平台排序与动态成员">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" align-center>
+              <wd-step v-for="item in orderItems" :key="item" :title="item" />
+            </wd-steps>
+            <view class="page-steps__actions">
+              <view class="page-steps__action-inline"><wd-button size="small" text="反转" @click="reverseOrder" /></view>
+              <view class="page-steps__action-inline"><wd-button size="mini" text="前插 D" @click="prependOrder" /></view>
+              <view class="page-steps__action-inline"><wd-button size="mini" text="删除中间" @click="removeMiddle" /></view>
+              <view class="page-steps__action-inline"><wd-button size="mini" text="清空" @click="clearOrder" /></view>
+              <view class="page-steps__action-inline"><wd-button size="mini" text="恢复" @click="resetOrder" /></view>
+            </view>
+            <text class="page-steps__note">
+              用途：观察动态成员的序号（active 命中位置）随重排、前插、删除与清空恢复的变化。适用平台：App、Web、微信小程序。操作：依次点击反转、前插
+              D、删除中间、清空、恢复。预期：App/Web 按实际元素树或已渲染 VNode 顺序重算序号；微信按注册顺序计算，新项与恢复项追加、纯 key
+              重排不移动序号，两者可能与页面视觉位置不同。
+            </text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="卸载、隐藏与嵌套">
+          <view class="page-steps__stack">
+            <wd-steps :active="1">
+              <wd-step title="A" />
+              <wd-step title="B" />
+              <wd-step v-if="showExtra" title="C" />
+              <view :style="hiddenStyle">
+                <wd-step title="仅隐藏" />
+              </view>
+            </wd-steps>
+            <view class="page-steps__actions">
+              <view class="page-steps__action-inline"><wd-button size="mini" text="卸载/恢复 C" @click="toggleExtra" /></view>
+              <view class="page-steps__action-inline"><wd-button size="mini" text="display 隐藏" @click="toggleHidden" /></view>
+            </view>
+            <wd-steps :active="1" align-center>
+              <wd-step title="外层1" />
+              <wd-step title="外层2" />
+              <view class="page-steps__nested">
+                <wd-steps :active="2" dot>
+                  <wd-step title="内层1" />
+                  <wd-step title="内层2" />
+                  <wd-step title="内层3" />
+                </wd-steps>
+              </view>
+            </wd-steps>
+            <text class="page-steps__note">
+              用途：验证 v-if 卸载、display 隐藏与嵌套 Steps 的成员归属。适用平台：App、Web、微信小程序。操作：点击“卸载/恢复 C”与“display
+              隐藏”，再观察下方嵌套示例。预期：卸载项不再参与序号，仅隐藏项仍占位；嵌套成员只注册到最近的父级，不污染外层序号与连线。普通包装组件内部独立重排时，App
+              目标无法可靠自动发现，已记录为具体缺口；Web 由 DOM 结构通知重读，微信保持注册顺序。
+            </text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="space 与 alignCenter">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" align-center space="120px">
+              <wd-step title="步骤1" />
+              <wd-step title="步骤2" />
+              <wd-step title="步骤3" />
+            </wd-steps>
+            <wd-steps :active="1" vertical space="80px">
+              <wd-step title="步骤1" description="纵向 space 作用于高度" />
+              <wd-step title="步骤2" description="纵向 space 作用于高度" />
+              <wd-step title="步骤3" description="纵向 space 作用于高度" />
+            </wd-steps>
+            <text class="page-steps__note">
+              用途：确认 space 对横向宽度与纵向高度的作用面。适用平台：App、Web、微信小程序。操作：对比横向 space=120px 与纵向 space=80px
+              两组。预期：横向每个步骤宽度为 120px，配合 align-center 时该步的头部与文案居中显示；纵向每个步骤高度为 80px（不是步骤之间的间隙）。
+            </text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="三个具名插槽">
+          <view class="page-steps__stack">
+            <wd-steps :active="1" align-center>
+              <wd-step>
+                <template #icon>
+                  <wd-icon name="star" :size="18" color="#6750a4" />
+                </template>
+                <template #title>
+                  <text class="page-steps__slot-title">标题插槽</text>
+                </template>
+                <template #description>
+                  <text class="page-steps__slot-description">描述插槽</text>
+                </template>
+              </wd-step>
+              <wd-step title="icon prop 回退" icon="settings" />
+              <wd-step title="无图标显示序号" />
+            </wd-steps>
+            <wd-steps :active="1" align-center dot>
+              <wd-step title="点状覆盖 icon prop" icon="settings" />
+              <wd-step title="点状覆盖 icon 插槽">
+                <template #icon>
+                  <wd-icon name="star" :size="18" color="#6750a4" />
+                </template>
+              </wd-step>
+              <wd-step title="点状默认" />
+            </wd-steps>
+            <text class="page-steps__note">
+              用途：验证 icon / title / description 三个具名插槽与 prop
+              回退优先级。适用平台：App、Web、微信小程序。操作：观察两组示例的首项与后续项。预期：三个具名插槽各覆盖对应默认内容；无插槽时按 icon prop
+              回退到默认序号；父级 dot=true 时点状指示器优先于 icon prop 与 icon 插槽。
+            </text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="主题探针（局部主色与浅暗）">
+          <view class="page-steps__stack" :style="themeProbeBackground">
+            <wd-config-provider :theme-vars="localThemeVars">
+              <wd-steps :active="1" align-center dot>
+                <wd-step title="步骤1" description="局部主色覆盖 blue6" />
+                <wd-step title="步骤2" description="circle/dot/图标/标题/连线" />
+                <wd-step title="步骤3" description="组件级 step-* 覆盖已接入" />
+              </wd-steps>
+            </wd-config-provider>
+            <wd-config-provider :theme="themeProbe">
+              <wd-steps :active="1" align-center>
+                <wd-step title="步骤1" description="当前主题的具体值" />
+                <wd-step title="步骤2" description="未依赖 CSS 变量继承" />
+                <wd-step title="步骤3" description="切换后重新解析" />
+              </wd-steps>
+            </wd-config-provider>
+            <view class="page-steps__action">
+              <wd-button size="small" :text="themeProbe === 'dark' ? '切换浅色' : '切换暗色'" @click="toggleThemeProbe" />
+            </view>
+            <text class="page-steps__note">
+              用途：确认局部 theme-vars
+              覆盖与全局浅/暗主题切换都按具体值重新解析。适用平台：App、Web、微信小程序。操作：先看局部主色区块，再点击“切换暗色/切换浅色”。预期：局部区块
+              blue6=#6750a4 经 primary-6 派生，处理中/已完成状态的圆圈、点、图标、标题与连线随之变色；全局区块随主题切换刷新颜色，不依赖 CSS
+              变量继承。
+            </text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdSteps from '../../uni_modules/wot-ui-x/components/wd-steps/wd-steps.vue'
+import WdStep from '../../uni_modules/wot-ui-x/components/wd-step/wd-step.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import { resolveTheme, type Theme } from '../../uni_modules/wot-ui-x/styles/theme'
+
+// 旧 Demo 三个按钮的递增/循环规则：标题步骤不循环，两个点状步骤按 4 取模。
+const active = ref<number>(0)
+const dotActive = ref<number>(0)
+const verticalDotActive = ref<number>(0)
+
+function nextStep() {
+  active.value = active.value + 1
+}
+
+function nextDotStep() {
+  dotActive.value = (dotActive.value + 1) % 4
+}
+
+function nextVerticalDotStep() {
+  verticalDotActive.value = (verticalDotActive.value + 1) % 4
+}
+
+// 补充验证：同一批 key 的重排/前插/删除/清空恢复，用于观察平台顺序差异。
+const orderItems = ref<string[]>(['A', 'B', 'C'])
+
+function reverseOrder() {
+  orderItems.value = [...orderItems.value].reverse()
+}
+
+function prependOrder() {
+  if (!orderItems.value.includes('D')) orderItems.value = ['D', ...orderItems.value]
+}
+
+function removeMiddle() {
+  if (orderItems.value.length > 1) orderItems.value = orderItems.value.filter((_, index) => index !== 1)
+}
+
+function clearOrder() {
+  orderItems.value = []
+}
+
+function resetOrder() {
+  orderItems.value = ['A', 'B', 'C']
+}
+
+// 补充验证：v-if 真正卸载与仅 display 隐藏。
+const showExtra = ref<boolean>(true)
+const hidden = ref<boolean>(false)
+const hiddenStyle = computed(() => (hidden.value ? 'display:none;' : ''))
+const themeProbe = ref<Theme>('light')
+const localThemeVars = { blue6: '#6750a4' }
+const themeProbeBackground = computed(() => `background-color:${resolveTheme(themeProbe.value)['filled-bottom']};`)
+
+function toggleExtra() {
+  showExtra.value = !showExtra.value
+}
+
+function toggleHidden() {
+  hidden.value = !hidden.value
+}
+
+function toggleThemeProbe() {
+  themeProbe.value = themeProbe.value === 'dark' ? 'light' : 'dark'
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-steps {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-steps__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+// demo-group-item 的内容区是横向 flex-wrap；Steps 与按钮需要独占整行纵向排列。
+.page-steps__stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-steps__action {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+  margin-top: 15px;
+}
+.page-steps__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 15px;
+}
+.page-steps__action-inline {
+  margin-right: $spacing-main;
+  margin-bottom: $spacing-super-tight;
+}
+.page-steps__note {
+  width: 100%;
+  margin-top: $spacing-main;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+}
+.page-steps__nested {
+  width: 100%;
+  margin-top: $spacing-main;
+}
+.page-steps__slot-title {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $primary-6;
+}
+.page-steps__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+}
+.page-steps__slot-description {
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+}
+</style>

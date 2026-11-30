@@ -1,0 +1,206 @@
+{
+  "action-sheet-bg": {
+    "node": "wd-action-sheet 面板根 view（wd-popup 内容区第一层）",
+    "state": "常态；外层 wd-popup 被置为 transparent 后由根节点承载背景"
+  },
+  "avatar-bg": {
+    "node": "wd-avatar 根 view（头像圆形/方形表面）",
+    "state": "常态：未传 bgColor 时（bgColor 优先）"
+  },
+  "backtop-bg": {
+    "node": "wd-backtop 根 view（悬浮返回顶部按钮表面）",
+    "state": "常态：显示时（scrollTop 大于 top）"
+  },
+  "badge-primary-bg": {
+    "node": "主色徽标的内容节点",
+    "state": "常态"
+  },
+  "button-primary-bg": {
+    "node": "主色 base 按钮根 view",
+    "state": "常态"
+  },
+  "button-primary-bg-active": {
+    "node": "主色 base 按钮根 view",
+    "state": "按下"
+  },
+  "calendar-view-range-bg": {
+    "node": "wd-calendar-view 日期格容器 view（区间中段填充面与起止半格覆盖层）",
+    "state": "区间选择中段（middle）及区间起止半格"
+  },
+  "card-bg": {
+    "node": "wd-card 根 view（同时承载外边距、圆角、阴影与 customStyle 的卡片表面）",
+    "state": "常态"
+  },
+  "cell-bg": {
+    "node": "wd-cell 根 view（承载内边距与 customStyle 的单元格表面）",
+    "state": "常态"
+  },
+  "cell-bg-active": {
+    "node": "wd-cell 根 view（同一节点，按压态替换常态背景）",
+    "state": "按压（clickable 或 isLink 且 hoverable 时由 touchstart 置位，touchend/touchcancel 回落）"
+  },
+  "cell-group-bg": {
+    "node": "wd-cell-group 根 view（单元格分组容器表面）",
+    "state": "常态"
+  },
+  "checkbox-button-bg": {
+    "node": "wd-checkbox 根 view（按钮组形态表面）",
+    "state": "未选中常态"
+  },
+  "checkbox-button-bg-checked": {
+    "node": "wd-checkbox 根 view（同一节点，选中态替换常态背景）",
+    "state": "选中态"
+  },
+  "collapse-bg": {
+    "node": "wd-collapse 根 view（折叠面板容器表面）",
+    "state": "常态：含展开与收起（viewmore）两种内容状态"
+  },
+  "dialog-bg": {
+    "node": "wd-dialog__container 对话框容器 view",
+    "state": "常态；经 componentBackground(themeTokens.value, 'dialog-bg') 包装为 var(--wot-dialog-bg, 具体值)"
+  },
+  "grid-item-bg": {
+    "node": "wd-grid-item 内容 view（格子内容表面）",
+    "state": "常态：未按下且 Grid 未设置 bgColor"
+  },
+  "grid-item-hover-bg": {
+    "node": "wd-grid-item 内容 view（同一节点，按压态替换常态背景）",
+    "state": "按压：pressed 且 clickable 为真且 Grid 未设置 hoverClass"
+  },
+  "img-error-bg": {
+    "node": "wd-img 根 view（同一节点，失败态替换加载态背景）",
+    "state": "加载失败态（status=error）"
+  },
+  "index-anchor-bg": {
+    "node": "wd-index-anchor 根 view（索引锚点标题条表面）",
+    "state": "常态：含吸顶位移（is-sticky）"
+  },
+  "input-bg": {
+    "node": "wd-input 根 view（输入框容器表面）",
+    "state": "常态：非 compact 内联模式"
+  },
+  "keyboard-bg": {
+    "node": "wd-keyboard 根 view（键盘面板表面）",
+    "state": "原位键盘面板可见（rootPortal=false）；含默认可点外关闭、关闭遮罩和深色遮罩"
+  },
+  "navbar-bg": {
+    "node": "wd-navbar 条节点（.wd-navbar，导航栏背景面，支持 fixed/relative）",
+    "state": "常态"
+  },
+  "notice-bar-info-bg": {
+    "node": "wd-notice-bar 根 view（通知栏表面）",
+    "state": "常态：type=info（默认）且未传 backgroundColor"
+  },
+  "notify-floating-bg": {
+    "node": "wd-notify 根 view（wd-notify--floating）",
+    "state": "variant=floating 且未传 background 时经 componentBackground 生成 var(--wot-notify-floating-bg, 当前值)"
+  },
+  "pagination-bg": {
+    "node": "wd-pagination 根 view（分页容器表面）",
+    "state": "常态"
+  },
+  "password-input-bg": {
+    "node": "wd-password-input 单元格 view（密码格子表面）",
+    "state": "常态"
+  },
+  "picker-view-bg": {
+    "node": "wd-picker-view 根 view（选择器容器表面）",
+    "state": "常态"
+  },
+  "progress-bg": {
+    "node": "wd-progress 轨道 view（未完成进度底槽）",
+    "state": "常态"
+  },
+  "radio-button-bg": {
+    "node": "wd-radio 根 view（按钮组形态表面）",
+    "state": "未选中常态"
+  },
+  "radio-button-checked-bg": {
+    "node": "wd-radio 根 view（同一节点，选中态替换常态背景）",
+    "state": "选中态"
+  },
+  "search-plain-bg": {
+    "node": "wd-search 根 view（搜索容器表面）",
+    "state": "常态：variant=plain（light 与默认 variant 分支保持各自原令牌）"
+  },
+  "segmented-bg": {
+    "node": "wd-segmented 根 view（card 主题的分段控制器容器表面）",
+    "state": "常态：非 outline 主题"
+  },
+  "segmented-item-bg-active": {
+    "node": "wd-segmented__slider（选中项滑块）",
+    "state": "有选中项时的常态（滑块静态与滑动过程一致）"
+  },
+  "sidebar-bg": {
+    "node": "wd-sidebar 根 view（侧边栏容器表面）",
+    "state": "常态"
+  },
+  "sidebar-item-bg": {
+    "node": "wd-sidebar-item 根 view（侧边栏项表面）",
+    "state": "未选中常态"
+  },
+  "sidebar-item-bg-active": {
+    "node": "wd-sidebar-item 根 view（同一节点，选中态替换常态背景）",
+    "state": "选中态：modelValue 与该项 name 一致"
+  },
+  "signature-bg": {
+    "node": "wd-signature 画布容器 view（签名区域表面）",
+    "state": "常态"
+  },
+  "skeleton-col-bg": {
+    "node": "wd-skeleton__col 占位条/块节点（parse 生成的列节点）",
+    "state": "常态：列未提供 background 或 backgroundColor 时的占位背景"
+  },
+  "slide-verify-bg": {
+    "node": "wd-slide-verify 根 view（滑块验证容器表面）",
+    "state": "常态：未传 backgroundColor 显式值时（该 prop 仍优先）"
+  },
+  "slider-bar-bg": {
+    "node": "wd-slider 轨道 view（未激活轨道表面）",
+    "state": "常态：未传 inactiveColor"
+  },
+  "step-circle-bg": {
+    "node": "wd-step 圆圈指示节点（非 dot 模式）",
+    "state": "wait 态"
+  },
+  "step-process-bg": {
+    "node": "wd-step 圆圈指示节点（非 dot 模式）",
+    "state": "process 态"
+  },
+  "swiper-nav-fraction-bg": {
+    "node": "wd-swiper-nav 根 view（fraction 指示器胶囊表面）",
+    "state": "常态：type=fraction"
+  },
+  "switch-color-active-bg": {
+    "node": "wd-switch 轨道 view（inner 轨道表面）",
+    "state": "开态常态：未传 activeColor 且 inactiveColor 为空"
+  },
+  "tabbar-bg": {
+    "node": "wd-tabbar 根 view（底部导航条表面）",
+    "state": "常态：含 default 与 round 形状"
+  },
+  "table-bg": {
+    "node": "wd-table 根 view 的可见背景；不包含表头和单元格",
+    "state": "常态：表格根面露出时"
+  },
+  "tabs-nav-bg": {
+    "node": "wd-tabs 根 view（标签页容器表面）",
+    "state": "常态"
+  },
+  "tag-primary-bg": {
+    "node": "wd-tag 根 view（实心变体的标签表面）",
+    "state": "常态：type=primary、variant=dark 且未传 bgColor"
+  },
+  "tag-primary-light-bg": {
+    "node": "wd-tag 根 view（浅色变体的标签表面）",
+    "state": "常态：type=primary、variant=light 且未传 bgColor"
+  },
+  "textarea-bg": {
+    "node": "wd-textarea 根 view（文本域容器表面）",
+    "state": "常态：非 compact 内联模式"
+  },
+  "upload-evoke-bg": {
+    "node": "wd-upload 上传触发块 view",
+    "state": "常态"
+  }
+}

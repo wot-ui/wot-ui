@@ -1,0 +1,316 @@
+<template>
+  <scroll-view direction="vertical" class="page-tooltip__scroll">
+    <view class="page-tooltip" @click="closeOutside">
+      <demo-group overflow-visible title="组件类型" transparent>
+        <demo-group-item overflow-visible title="基本用法">
+          <view class="page-tooltip__top">
+            <wd-tooltip placement="bottom-start" content="bottom-start 提示文字" @change="handleChange1">
+              <wd-button :round="false" text="bottom-start" />
+            </wd-tooltip>
+            <wd-tooltip placement="bottom" content="bottom 提示文字" @change="handleChange2">
+              <wd-button :round="false" text="bottom" />
+            </wd-tooltip>
+            <wd-tooltip placement="bottom-end" content="bottom-end 提示文字" @change="handleChange3">
+              <wd-button :round="false" text="bottom-end" />
+            </wd-tooltip>
+          </view>
+          <view class="page-tooltip__middle">
+            <view class="page-tooltip__left">
+              <wd-tooltip placement="right-start" content="right-start 提示文字" @change="handleChange4">
+                <wd-button :round="false" text="right-start" />
+              </wd-tooltip>
+              <wd-tooltip placement="right" content="right 提示文字" custom-class="page-tooltip__middle-item" @change="handleChange5">
+                <wd-button :round="false" text="right" />
+              </wd-tooltip>
+              <wd-tooltip placement="right-end" content="right-end 提示文字" @change="handleChange6">
+                <wd-button :round="false" text="right-end" />
+              </wd-tooltip>
+            </view>
+            <view class="page-tooltip__right">
+              <wd-tooltip placement="left-start" content="left-start 提示文字" @change="handleChange7">
+                <wd-button :round="false" icon="setting" text="left-start" />
+              </wd-tooltip>
+              <wd-tooltip placement="left" content="left 提示文字" custom-class="page-tooltip__middle-item" @change="handleChange8">
+                <wd-button :round="false" text="left" />
+              </wd-tooltip>
+              <wd-tooltip placement="left-end" content="left-end 提示文字" @change="handleChange9">
+                <wd-button :round="false" text="left-end" />
+              </wd-tooltip>
+            </view>
+          </view>
+          <view class="page-tooltip__bottom">
+            <wd-tooltip placement="top-start" content="top-start 提示文字" @change="handleChange10">
+              <wd-button :round="false" text="top-start" />
+            </wd-tooltip>
+            <wd-tooltip placement="top" content="top 提示文字" @change="handleChange11">
+              <wd-button :round="false" text="top" />
+            </wd-tooltip>
+            <wd-tooltip placement="top-end" content="top-end 提示文字" @change="handleChange12">
+              <wd-button :round="false" text="top-end" />
+            </wd-tooltip>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group overflow-visible title="组件状态" transparent>
+        <demo-group-item overflow-visible title="显示关闭按钮">
+          <view class="page-tooltip__demo-left">
+            <wd-tooltip content="显示关闭按钮" placement="right" show-close @change="handleChange13">
+              <wd-button :round="false" text="显示关闭按钮" />
+            </wd-tooltip>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="控制显隐">
+          <view @click.stop="control">
+            <wd-button variant="plain" size="small" class="page-tooltip__button-control" :text="show ? '关闭' : '打开'" />
+          </view>
+          <view class="page-tooltip__demo-left page-tooltip__demo-control">
+            <wd-tooltip placement="top" content="控制显隐" v-model="show">
+              <wd-button :round="false" text="top" />
+            </wd-tooltip>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="禁用">
+          <view class="page-tooltip__demo-left">
+            <wd-tooltip placement="right-end" content="禁用" disabled @change="handleChange17">
+              <wd-button :round="false" text="禁用" />
+            </wd-tooltip>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group overflow-visible title="内容形态" transparent>
+        <demo-group-item overflow-visible title="多行文本">
+          <view class="page-tooltip__demo-left page-tooltip__lines-demo">
+            <wd-tooltip placement="right" @change="handleChange14">
+              <wd-button :round="false" text="多行文本" />
+              <template #content>
+                <view class="page-tooltip__lines-content">
+                  <text class="page-tooltip__line-text">多行文本1</text>
+                  <text class="page-tooltip__line-text">多行文本2</text>
+                  <text class="page-tooltip__line-text">多行文本3</text>
+                </view>
+              </template>
+            </wd-tooltip>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group overflow-visible title="特殊样式" transparent>
+        <demo-group-item overflow-visible title="动态内容与位置更新">
+          <view class="page-tooltip__demo-left page-tooltip__lines-demo">
+            <wd-tooltip placement="right" ref="tooltipRef">
+              <template #content>
+                <view class="page-tooltip__lines-content" :style="{ width: dynamicTooltipWidth + 'px' }">
+                  <text class="page-tooltip__dynamic-width-label">{{ '当前宽度: ' + dynamicTooltipWidth + 'px' }}</text>
+                  <wd-button custom-class="page-tooltip__action-button" size="small" @click="changeTooltipSize" text="改变大小" />
+                </view>
+              </template>
+              <wd-button :round="false" text="动态内容" />
+            </wd-tooltip>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="绑定change事件">
+          <view class="page-tooltip__demo-left">
+            <wd-tooltip placement="right-end" :content="content" @open="onShow" @close="onHide" @change="handleChange16">
+              <wd-button :round="false" text="事件" />
+            </wd-tooltip>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+    <wd-toast />
+  </scroll-view>
+</template>
+<script lang="ts" setup>
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdTooltip from '../../uni_modules/wot-ui-x/components/wd-tooltip/wd-tooltip.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { useFloatingQueue as useQueue } from '../../uni_modules/wot-ui-x/components/wd-popover/queue'
+import { ref } from 'vue'
+
+const show = ref<boolean>(false)
+const content = ref<string>('显示内容')
+const tooltipRef = ref()
+const dynamicTooltipWidth = ref<number>(90)
+
+const toast = useToast()
+
+const { closeOutside } = useQueue()
+
+function changeTooltipSize() {
+  dynamicTooltipWidth.value = dynamicTooltipWidth.value === 90 ? 150 : 90
+  setTimeout(() => {
+    tooltipRef.value && tooltipRef.value.updatePosition()
+  }, 50)
+}
+
+function control() {
+  show.value = !show.value
+}
+function onShow() {
+  console.log('显示')
+}
+function onHide() {
+  toast.show('文字提示关闭')
+}
+function handleChange1(event: any) {
+  console.log(event)
+}
+function handleChange2(event: any) {
+  console.log(event)
+}
+function handleChange3(event: any) {
+  console.log(event)
+}
+function handleChange4(event: any) {
+  console.log(event)
+}
+function handleChange5(event: any) {
+  console.log(event)
+}
+function handleChange6(event: any) {
+  console.log(event)
+}
+function handleChange7(event: any) {
+  console.log(event)
+}
+function handleChange8(event: any) {
+  console.log(event)
+}
+function handleChange9(event: any) {
+  console.log(event)
+}
+function handleChange10(event: any) {
+  console.log(event)
+}
+function handleChange11(event: any) {
+  console.log(event)
+}
+function handleChange12(event: any) {
+  console.log(event)
+}
+function handleChange13(event: any) {
+  console.log(event)
+}
+function handleChange14(event: any) {
+  console.log(event)
+}
+function handleChange16(event: any) {
+  console.log(event)
+}
+function handleChange17(event: any) {
+  console.log(event)
+}
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-tooltip__scroll {
+  flex: 1;
+  /* #ifndef APP */
+  height: 100vh;
+  /* #endif */
+  background-color: $filled-bottom;
+}
+
+.page-tooltip {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 100%;
+  padding-bottom: 180px;
+  overflow: visible;
+}
+
+.page-tooltip__top {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+  margin: $spacing-super-loose 0px;
+  overflow: visible;
+}
+
+.page-tooltip__bottom {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+  margin: $spacing-super-loose 0px;
+  overflow: visible;
+}
+
+.page-tooltip__middle {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+  overflow: visible;
+}
+
+.page-tooltip__left {
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+
+.page-tooltip__right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-bottom: $spacing-super-loose;
+  overflow: visible;
+}
+
+.page-tooltip__middle-item {
+  margin: $spacing-super-loose 0px;
+}
+
+.page-tooltip__demo-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: visible;
+}
+
+.page-tooltip__demo-control {
+  width: 100%;
+  align-items: center;
+  padding-top: $n-18;
+  margin-bottom: $spacing-main;
+  overflow: visible;
+}
+
+.page-tooltip__lines-demo {
+  padding: 36px 0px;
+}
+
+.page-tooltip__lines-content {
+  display: flex;
+  flex-direction: column;
+  width: 90px;
+  padding: 5px;
+}
+
+.page-tooltip__line-text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-tooltip__dynamic-width-label {
+  margin-bottom: $spacing-main;
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-tooltip__action-button {
+  margin: 0px;
+}
+</style>

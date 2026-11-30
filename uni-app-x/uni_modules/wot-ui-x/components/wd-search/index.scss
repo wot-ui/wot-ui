@@ -1,0 +1,213 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(search) {
+  width: 100%;
+  /* prefix / suffix 可承载浮层，不能被 uni-app x 的默认裁剪截断。 */
+  overflow: visible;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  @include m(padding) {
+    @include theme-use('padding');
+  }
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include m(light-bg) {
+    @include theme-use('light-bg');
+  }
+  @include m(plain-bg) {
+    @include theme-use('plain-bg');
+  }
+  @include e(block) {
+    flex: 1;
+    overflow: visible;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    position: relative;
+    box-sizing: border-box;
+    @include m(margin-right) {
+      @include theme-use('block-margin-right');
+    }
+    @include m(bg) {
+      @include theme-use('block-bg');
+    }
+    @include m(light-bg) {
+      @include theme-use('block-light-bg');
+    }
+    @include m(plain-bg) {
+      @include theme-use('block-plain-bg');
+    }
+    @include m(radius) {
+      @include theme-use('block-radius');
+    }
+    @include m(plain-border) {
+      @include theme-use('plain-block-border-color');
+    }
+  }
+  @include e(field) {
+    flex: 1;
+    overflow: visible;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    position: relative;
+    box-sizing: border-box;
+    @include m(padding) {
+      @include theme-use('field-padding');
+    }
+  }
+  @include e(cover) {
+    width: 100%;
+    flex-shrink: 1;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    @include m(height) {
+      @include theme-use('cover-height');
+    }
+    @include m(line-height) {
+      @include theme-use('cover-line-height');
+    }
+    @include m(font-size) {
+      @include theme-use('cover-font-size');
+    }
+    @include m(radius) {
+      @include theme-use('cover-radius');
+    }
+    @include m(bg) {
+      @include theme-use('cover-bg');
+    }
+    @include m(light-bg) {
+      @include theme-use('light-cover-bg');
+    }
+    @include m(plain-bg) {
+      @include theme-use('plain-cover-bg');
+    }
+  }
+  @include e(cover-text) {
+    @include m(color) {
+      @include theme-use('placeholder-color');
+    }
+    @include m(font-size) {
+      @include theme-use('placeholder-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('placeholder-line-height');
+    }
+  }
+  @include e(cover-icon) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    @include m(margin-right) {
+      @include theme-use('cover-icon-margin-right');
+    }
+  }
+  @include e(left-icon) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    @include m(margin-right) {
+      @include theme-use('left-icon-margin-right');
+    }
+  }
+  /* 模板里以 custom-class 出现在 wd-icon 根节点；颜色与字号由同一探针解析后作为具体值回填。 */
+  @include e(search-icon) {
+    flex-shrink: 0;
+    @include m(color) {
+      @include theme-use('icon-color');
+    }
+    @include m(font-size) {
+      @include theme-use('search-icon-font-size');
+    }
+    @include m(width) {
+      @include theme-use('search-icon-width');
+    }
+    @include m(height) {
+      @include theme-use('search-icon-height');
+    }
+  }
+  @include e(search-left-icon) {
+    /* 与居中 cover 内的搜索图标同源；尺寸/颜色沿用同一份 :size / :color 具体值。 */
+    flex-shrink: 0;
+  }
+  @include e(clear) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    @include m(margin-left) {
+      @include theme-use('clear-icon-margin-left');
+    }
+  }
+  @include e(clear-icon) {
+    @include m(color) {
+      @include theme-use('clear-icon-color');
+    }
+    @include m(font-size) {
+      @include theme-use('clear-icon-font-size');
+    }
+    @include m(width) {
+      @include theme-use('clear-icon-width');
+    }
+    @include m(height) {
+      @include theme-use('clear-icon-height');
+    }
+  }
+  @include e(input) {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    box-sizing: border-box;
+    /* #ifdef WEB */
+    outline: none;
+    -webkit-appearance: none;
+    /* #endif */
+    @include m(height) {
+      @include theme-use('input-height');
+    }
+    @include m(font-size) {
+      @include theme-use('input-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('input-line-height');
+    }
+    @include m(color) {
+      @include theme-use('input-color');
+    }
+  }
+  /* 原生 placeholder-class 的落点；主题色由原生 placeholder-style 具体值提供。 */
+  @include e(placeholder-txt) {
+    flex-shrink: 0;
+  }
+  @include e(cancel) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+  }
+  @include e(cancel-text) {
+    @include m(color) {
+      @include theme-use('cancel-color');
+    }
+    @include m(font-size) {
+      @include theme-use('cancel-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('cancel-line-height');
+    }
+  }
+}

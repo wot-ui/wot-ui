@@ -1,0 +1,27 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 字号、行高是普通视觉属性，走公共 Sass 消费入口：已验收平台编译为单层 var()，
+ * 其余平台保留 Schema 生成的具体默认值。颜色仍由 props.color / type 在逻辑层决定，
+ * 不属于组件令牌，继续落在真实 text 节点上。
+ * 数字、前缀、后缀的横向排列与底部对齐与主题无关；旧版根节点是 inline + vertical-align: bottom，
+ * 原生 text 需显式 flex 方向，改用 flex + flex-end 对齐，差异记入 handoff。
+ */
+@include b(count-to) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  @include e(main-text) {
+    flex-shrink: 0;
+    @include theme-use('text-font-size');
+    @include theme-use('text-line-height');
+  }
+  @include e(separator-text) {
+    flex-shrink: 0;
+    @include theme-use('separator-text-font-size');
+    @include theme-use('separator-text-line-height');
+  }
+}

@@ -1,0 +1,25 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 颜色、字号、行高是普通视觉属性，走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 根节点与真实 text 节点各自消费同一组令牌；插槽内未显式设置样式的文本在 Web 上仍可继承。
+ * 计时、格式化与显隐属于逻辑层，不在此表达。
+ */
+@include b(count-down) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  @include theme-use('root-color');
+  @include theme-use('root-font-size');
+  @include theme-use('root-line-height');
+  @include e(text) {
+    flex-shrink: 0;
+    @include theme-use('text-color');
+    @include theme-use('text-font-size');
+    @include theme-use('text-line-height');
+  }
+}

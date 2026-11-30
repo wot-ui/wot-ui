@@ -1,0 +1,612 @@
+<template>
+  <view class="page-notify">
+    <scroll-view direction="vertical" class="page-notify__scroll">
+      <demo-group title="组件状态" transparent>
+        <demo-group-item no-padding title="基础用法" transparent>
+          <wd-cell-group>
+            <wd-cell title="基础用法" is-link @click="showBasicNotify" />
+          </wd-cell-group>
+        </demo-group-item>
+        <demo-group-item no-padding title="自定义配置" transparent>
+          <wd-cell-group>
+            <wd-cell title="自定义颜色" is-link @click="showCustomColor" />
+            <wd-cell title="自定义位置" is-link @click="showCustomPosition" />
+            <wd-cell title="自定义时长" is-link @click="showCustomDuration" />
+            <wd-cell title="显示关闭按钮" is-link @click="showClosableNotify" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件类型" transparent>
+        <demo-group-item no-padding title="通知类型" transparent>
+          <wd-cell-group>
+            <wd-cell v-for="item in typeItems" :key="item.type" :title="item.label" is-link @click="showType(item.type)" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式" transparent>
+        <demo-group-item no-padding title="悬浮通知" transparent>
+          <wd-cell-group>
+            <wd-cell v-for="item in floatingItems" :key="item.type" :title="item.label" is-link @click="showFloatingType(item.type)" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态" transparent>
+        <demo-group-item no-padding title="使用 Notify 组件" transparent>
+          <wd-cell-group>
+            <wd-cell title="使用 Notify 组件" is-link @click="showNotifyComponent" />
+          </wd-cell-group>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证" transparent>
+        <text class="page-notify__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="状态读数">
+          <text class="page-notify__status">页面：{{ pageActive ? '可见' : '隐藏' }}；滚动锁：{{ locked }}；{{ defaultsText }}</text>
+          <text class="page-notify__status">emit：click {{ emitClick }} / opened {{ emitOpened }} / closed {{ emitClosed }}</text>
+          <text class="page-notify__status">回调：click {{ callbackClick }} / opened {{ callbackOpened }} / closed {{ callbackClosed }}</text>
+          <text class="page-notify__status">
+            受控 visible：{{ controlledVisible ? 'true' : 'false' }}；{{ rejectControlledClose ? '拒绝关闭' : '允许关闭' }} /
+            {{ asyncControlledClose ? '异步' : '同步' }}
+          </text>
+          <text v-if="portalError" class="page-notify__error">portal：{{ portalError }}</text>
+          <text class="page-notify__hint">{{ status }}</text>
+          <text class="page-notify__note">
+            用途：把 emit/回调/受控/portal
+            的实时读数集中在本组，供核对上方正式示例的操作结果；适用平台：App、H5、微信小程序；操作：在上方各组点击单元格或本组按钮后回到本组查看；预期：读数只随对应事件更新（opened/closed
+            在进入/离场动画后结算），未被触发的项保持原值。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="时长与默认配置">
+          <view class="page-notify__row">
+            <wd-button size="small" text="duration 0" custom-style="margin:4px;" @click="showDurationZero" />
+            <wd-button size="small" text="正值→0" custom-style="margin:4px;" @click="showPositiveToZero" />
+            <wd-button size="small" text="设置默认配置" custom-style="margin:4px;" @click="applyDefaults" />
+            <wd-button size="small" text="用默认配置显示" custom-style="margin:4px;" @click="showWithDefaults" />
+            <wd-button size="small" text="恢复默认配置" custom-style="margin:4px;" @click="resetDefaults" />
+          </view>
+          <text class="page-notify__note">
+            用途：验证 duration 0、正值改 0 与默认配置的设置/使用/恢复；适用平台：App、H5、微信小程序；操作：依次点击五个按钮；预期：duration 0
+            常驻不自动关闭，改为 0 后旧 timer 不再关闭新通知，默认配置只影响之后的 show。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="selector 隔离">
+          <view class="page-notify__row">
+            <wd-button size="small" text="显示主 selector" custom-style="margin:4px;" @click="showPrimarySelector" />
+            <wd-button size="small" text="显示 second" custom-style="margin:4px;" @click="showSecondSelector" />
+            <wd-button size="small" text="关闭 second" custom-style="margin:4px;" @click="closeSecond" />
+          </view>
+          <text class="page-notify__note">
+            用途：验证两个 selector 各自独立的状态与 timer；适用平台：App、H5、微信小程序；操作：先显示主 selector，再显示并关闭 second；预期：两个
+            selector 各有独立通道与组件实例，关闭 second 只关闭第二条、主 selector 仍在；两者默认都在顶部，同时显示时重叠属于预期。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="回调替代 emit">
+          <view class="page-notify__row">
+            <wd-button size="small" text="带回调显示" custom-style="margin:4px;" @click="showCallbacks" />
+          </view>
+          <text class="page-notify__note">
+            用途：验证回调存在时代替 emit；适用平台：App、H5、微信小程序；操作：点“带回调显示”，等这次通知完整进入并离场后查看本组读数；预期：回调计数
+            +1 而 emit 计数不变。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="安全区与内容">
+          <view class="page-notify__row">
+            <wd-button size="small" text="safeHeight 0" custom-style="margin:4px;" @click="showSafeHeight(0)" />
+            <wd-button size="small" text="safeHeight 24" custom-style="margin:4px;" @click="showSafeHeight(24)" />
+            <wd-button size="small" text="换行文案" custom-style="margin:4px;" @click="showNewline" />
+            <wd-button size="small" text="数字 0" custom-style="margin:4px;" @click="showNumberZero" />
+          </view>
+          <text class="page-notify__note">
+            用途：验证 safeHeight 偏移、换行与数字 0 内容；适用平台：App、H5、微信小程序；操作：依次点击四个按钮；预期：safeHeight
+            只叠加一次偏移，换行文案按旧版单行省略，数字 0 正常显示而不是空串。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="插槽 / 受控 / 外移">
+          <view class="page-notify__row">
+            <wd-button size="small" text="打开插槽通知" custom-style="margin:4px;" @click="showSlots" />
+            <wd-button size="small" text="关闭插槽通知" custom-style="margin:4px;" @click="closeSlots" />
+            <wd-button size="small" text="打开受控通知" custom-style="margin:4px;" @click="openControlled" />
+            <wd-button
+              size="small"
+              :text="rejectControlledClose ? '允许受控关闭' : '拒绝受控关闭'"
+              custom-style="margin:4px;"
+              @click="toggleRejectControlled"
+            />
+            <wd-button
+              size="small"
+              :text="asyncControlledClose ? '改为同步更新' : '改为异步更新'"
+              custom-style="margin:4px;"
+              @click="toggleAsyncControlled"
+            />
+            <wd-button
+              size="small"
+              :text="controlledHostMounted ? '卸载受控通知' : '重建受控通知'"
+              custom-style="margin:4px;"
+              @click="toggleControlledHost"
+            />
+            <wd-button size="small" text="打开 rootPortal 通知" custom-style="margin:4px;" @click="showPortal" />
+            <wd-button size="small" text="切换局部主题" custom-style="margin:4px;" @click="togglePortalTheme" />
+          </view>
+          <text class="page-notify__note">
+            用途：验证插槽（prefix/close）、受控 visible 的接受/拒绝/异步，以及 rootPortal 外移与局部主题；适用平台：App、H5、微信小程序（rootPortal
+            依赖页面 wd-portal-host）；操作：逐个点击并配合本组读数；预期：插槽按自定义内容渲染，受控关闭由父级决定，rootPortal
+            外移后颜色与页内一致、缺宿主时经 @error 上报而不是伪装成功（本页已挂宿主，正常路径不应出现 error）。
+          </text>
+        </demo-group-item>
+        <demo-group-item title="页面显隐与卸载">
+          <view class="page-notify__row">
+            <wd-button size="small" :text="pageActive ? '模拟页面隐藏' : '恢复页面显示'" custom-style="margin:4px;" @click="togglePageActive" />
+          </view>
+          <text class="page-notify__note">
+            用途：验证“页面不可见”标记下的计时表现与卸载清理；适用平台：App、H5、微信小程序；操作：点“模拟页面隐藏”后再恢复，最后返回上一页触发卸载；预期：该按钮只切换页面可见标记与宿主
+            active，不会取消已排定的自动关闭（真正切后台的计时行为需设备确认）；卸载时会清理 timer 并恢复默认配置。
+          </text>
+          <wd-button text="打开同路由第二页" @click="openSamePage" />
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <wd-notify @click="handlePrimaryClick" @opened="handlePrimaryOpened" @closed="handlePrimaryClosed" />
+
+    <wd-notify selector="second" />
+
+    <wd-notify selector="slots">
+      <template #prefix>
+        <view class="page-notify__prefix-slot">
+          <wd-icon name="sound" :size="18" :color="warningColor" />
+          <text class="page-notify__prefix-text" :style="prefixTextStyle">前缀插槽</text>
+        </view>
+      </template>
+      <template #close>
+        <view class="page-notify__close-slot" @click="closeSlots">
+          <text class="page-notify__close-text" :style="closeTextStyle">关闭</text>
+        </view>
+      </template>
+    </wd-notify>
+
+    <wd-notify v-model:visible="visible" selector="visible" type="success">
+      <view class="page-notify__slot">
+        <wd-icon name="check-outline" :size="20" :color="successColor" />
+        <text class="page-notify__slot-text" :style="slotTextStyle">成功通知</text>
+      </view>
+    </wd-notify>
+
+    <wd-notify
+      v-if="controlledHostMounted"
+      :visible="controlledVisible"
+      selector="controlled"
+      type="primary"
+      message="受控通知：关闭由父级决定"
+      closable
+      @update:visible="handleControlledUpdate"
+    />
+
+    <wd-config-provider :theme-vars="portalThemeVars">
+      <wd-notify selector="portal" @error="handlePortalError" />
+    </wd-config-provider>
+
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdNotify from '../../uni_modules/wot-ui-x/components/wd-notify/wd-notify.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import { resetNotifyDefaultOptions, setNotifyDefaultOptions, useNotify } from '../../uni_modules/wot-ui-x/components/wd-notify/index'
+import type { NotifyPortalError, NotifyType } from '../../uni_modules/wot-ui-x/components/wd-notify/types'
+import { providePagePortal, useGlobalConfig } from '../../uni_modules/wot-ui-x'
+
+const { tokens } = useGlobalConfig()
+const { locked, setActive, dispose } = providePagePortal()
+
+const primary = useNotify()
+const second = useNotify('second')
+const slots = useNotify('slots')
+const portal = useNotify('portal')
+
+function openSamePage() {
+  uni.navigateTo({ url: '/pages/notify/index' })
+}
+
+/** 旧页数据与顺序：四种通知类型和四种 floating 类型。 */
+const typeItems: { label: string; type: NotifyType }[] = [
+  { label: '主要通知', type: 'primary' },
+  { label: '成功通知', type: 'success' },
+  { label: '危险通知', type: 'danger' },
+  { label: '警告通知', type: 'warning' }
+]
+const floatingItems = typeItems
+
+const visible = ref(false)
+const controlledVisible = ref(false)
+const controlledHostMounted = ref(true)
+const rejectControlledClose = ref(false)
+const asyncControlledClose = ref(false)
+const pageActive = ref(true)
+const purple = ref(true)
+const defaultsActive = ref(false)
+const status = ref('选择示例触发通知；结果会显示在这里。')
+const portalError = ref('')
+
+const emitClick = ref(0)
+const emitOpened = ref(0)
+const emitClosed = ref(0)
+const callbackClick = ref(0)
+const callbackOpened = ref(0)
+const callbackClosed = ref(0)
+
+const successColor = computed(() => tokens.value['success-main'])
+const warningColor = computed(() => tokens.value['warning-main'])
+const slotTextStyle = computed(
+  () =>
+    `color:${tokens.value['success-main']};font-size:${tokens.value['typography-body-size-main']};` +
+    `line-height:${tokens.value['typography-body-line-height-size-main']};margin-left:8px;`
+)
+const prefixTextStyle = computed(
+  () =>
+    `color:${tokens.value['warning-main']};font-size:${tokens.value['typography-body-size-main']};` +
+    `line-height:${tokens.value['typography-body-line-height-size-main']};margin-left:8px;`
+)
+const closeTextStyle = computed(
+  () =>
+    `color:${tokens.value['danger-main']};font-size:${tokens.value['typography-body-size-main']};` +
+    `line-height:${tokens.value['typography-body-line-height-size-main']};`
+)
+const defaultsText = computed(() => (defaultsActive.value ? '默认配置：success / duration 0 / closable' : '默认配置：danger / 3000 / 不可关闭'))
+const portalThemeVars = computed(() => (purple.value ? { primary1: '#EDE9FE', primary6: '#6D28D9' } : { primary1: '#FFF7ED', primary6: '#C2410C' }))
+
+let contentTimer: ReturnType<typeof setTimeout> | undefined
+let controlledTimer: ReturnType<typeof setTimeout> | undefined
+let durationTimer: ReturnType<typeof setTimeout> | undefined
+
+function clearContentTimer() {
+  if (contentTimer === undefined) return
+  clearTimeout(contentTimer)
+  contentTimer = undefined
+}
+
+function clearControlledTimer() {
+  if (controlledTimer === undefined) return
+  clearTimeout(controlledTimer)
+  controlledTimer = undefined
+}
+
+function clearDurationTimer() {
+  if (durationTimer === undefined) return
+  clearTimeout(durationTimer)
+  durationTimer = undefined
+}
+
+function clearPageTimers() {
+  clearContentTimer()
+  clearControlledTimer()
+  clearDurationTimer()
+}
+
+function showBasicNotify() {
+  primary.showNotify('测试')
+  status.value = '基础用法：字符串参数按 message 展示，默认 danger / 3000ms。'
+}
+
+function showCustomColor() {
+  primary.showNotify({
+    message: '自定义颜色',
+    color: tokens.value['danger-main'],
+    background: tokens.value['danger-surface']
+  })
+  status.value = '自定义颜色：color/background 覆盖类型色板。'
+}
+
+function showCustomPosition() {
+  primary.showNotify({ message: '自定义位置', position: 'bottom' })
+  status.value = '自定义位置：本次通知从底部进入，下一条恢复默认 top。'
+}
+
+function showCustomDuration() {
+  primary.showNotify({ message: '自定义时长', duration: 1000 })
+  status.value = '自定义时长：1000ms 后关闭。'
+}
+
+function showClosableNotify() {
+  primary.showNotify({ message: '通知内容', closable: true, duration: 0 })
+  status.value = '显示关闭按钮：duration 0 常驻，等待手动关闭。'
+}
+
+function showType(type: NotifyType) {
+  primary.showNotify({ message: '通知内容', type })
+  status.value = `类型：${type}；使用对应背景/文字/前缀图标。`
+}
+
+function showFloatingType(type: NotifyType) {
+  primary.showNotify({ message: '通知内容', type, variant: 'floating', closable: true })
+  status.value = `悬浮通知：${type}；圆角、左右边距、多层阴影和前缀类型色。`
+}
+
+function showNotifyComponent() {
+  visible.value = true
+  clearContentTimer()
+  contentTimer = setTimeout(() => {
+    contentTimer = undefined
+    visible.value = false
+  }, 2000)
+  status.value = '使用 Notify 组件：受控 visible 由本页在 2000ms 后关闭。'
+}
+
+function showDurationZero() {
+  primary.showNotify({ message: 'duration 0 常驻', duration: 0, closable: true })
+  status.value = 'duration 0：不安排关闭；可点关闭按钮或下一条通知替换。'
+}
+
+function showPositiveToZero() {
+  primary.showNotify({ message: '先显示 5000ms', duration: 5000 })
+  clearDurationTimer()
+  durationTimer = setTimeout(() => {
+    durationTimer = undefined
+    primary.showNotify({ message: '改为 duration 0 常驻', duration: 0, closable: true })
+    status.value = '已把正 duration 改为 0：旧 timer 被清理，通知保持常驻。'
+  }, 100)
+  status.value = '100ms 后把 duration 5000 改为 0，用于验证旧 timer 不串扰。'
+}
+
+function applyDefaults() {
+  setNotifyDefaultOptions({ type: 'success', duration: 0, closable: true })
+  defaultsActive.value = true
+  status.value = '已设置默认配置：只影响后续 show，不修改活动通知。'
+}
+
+function showWithDefaults() {
+  primary.showNotify({ message: '使用默认配置' })
+  status.value = '默认配置生效：success / 常驻 / 可关闭。'
+}
+
+function resetDefaults() {
+  resetNotifyDefaultOptions()
+  defaultsActive.value = false
+  status.value = '已恢复默认配置：danger / 3000ms / 不可关闭。'
+}
+
+function showPrimarySelector() {
+  primary.showNotify({ message: '主 selector', duration: 0, closable: true })
+  status.value = '主 selector 与 second 各有一份状态和 timer。'
+}
+
+function showSecondSelector() {
+  second.showNotify({ message: 'second selector', duration: 0, closable: true, type: 'primary' })
+  status.value = 'second selector 独立显示；关闭其中一个不影响另一个。'
+}
+
+function closeSecond() {
+  second.closeNotify()
+  status.value = '已关闭 second selector，主 selector 不受影响。'
+}
+
+function showCallbacks() {
+  callbackClick.value = 0
+  callbackOpened.value = 0
+  callbackClosed.value = 0
+  primary.showNotify({
+    message: '回调替代 emit',
+    duration: 1000,
+    onClick: () => {
+      callbackClick.value += 1
+    },
+    onOpened: () => {
+      callbackOpened.value += 1
+    },
+    onClosed: () => {
+      callbackClosed.value += 1
+    }
+  })
+  status.value = '回调存在时替代 emit；emit 计数不应增加。'
+}
+
+function showSafeHeight(safeHeight: number) {
+  primary.showNotify({ message: `safeHeight ${safeHeight}`, safeHeight, duration: 0, closable: true })
+  status.value = `safeHeight ${safeHeight}：与页面内容区偏移相加一次，不重复状态栏。`
+}
+
+function showNewline() {
+  primary.showNotify({ message: '第一行\n第二行', duration: 0, closable: true })
+  status.value = '换行文案：旧版内容单行省略，x 保留同一行为。'
+}
+
+function showNumberZero() {
+  primary.showNotify({ message: 0, duration: 0, closable: true })
+  status.value = '数字 0：作为 message 展示，不当作空串。'
+}
+
+function showSlots() {
+  slots.showNotify({ message: '插槽通知内容', type: 'warning', closable: true, duration: 0 })
+  status.value = '插槽通知：自定义 prefix/close；close 插槽不自带关闭行为。'
+}
+
+function closeSlots() {
+  slots.closeNotify()
+  status.value = '已通过页面关闭插槽通知；自定义 close 插槽由页面显式调用 API。'
+}
+
+function openControlled() {
+  controlledVisible.value = true
+  status.value = '受控通知：组件只发 update:visible，不写 readonly props。'
+}
+
+function toggleRejectControlled() {
+  rejectControlledClose.value = !rejectControlledClose.value
+  status.value = rejectControlledClose.value ? '将拒绝受控关闭请求，通知保持显示。' : '将接受受控关闭请求。'
+}
+
+function toggleAsyncControlled() {
+  asyncControlledClose.value = !asyncControlledClose.value
+  status.value = asyncControlledClose.value ? '关闭请求将在 300ms 后异步应用。' : '关闭请求立即应用。'
+}
+
+function toggleControlledHost() {
+  controlledHostMounted.value = !controlledHostMounted.value
+  if (!controlledHostMounted.value) controlledVisible.value = false
+  status.value = controlledHostMounted.value ? '已重建受控通知，初始 visible=false。' : '已卸载受控通知组件。'
+}
+
+function handleControlledUpdate(value: boolean) {
+  if (rejectControlledClose.value) {
+    status.value = '受控已拒绝关闭：visible 仍为 true，等父级决定。'
+    return
+  }
+  if (asyncControlledClose.value) {
+    clearControlledTimer()
+    controlledTimer = setTimeout(() => {
+      controlledTimer = undefined
+      controlledVisible.value = value
+    }, 300)
+    status.value = '异步更新：300ms 后把父级 visible 改为 ' + String(value) + '。'
+    return
+  }
+  controlledVisible.value = value
+  status.value = value ? '父级接受显示。' : '父级接受关闭。'
+}
+
+function showPortal() {
+  portal.showNotify({
+    message: 'rootPortal + 局部主题',
+    type: 'primary',
+    variant: 'filled',
+    rootPortal: true,
+    duration: 0,
+    closable: true
+  })
+  status.value = 'rootPortal：声明位置主题经页面宿主外移后保持一致；缺宿主会显示 error。'
+}
+
+function togglePortalTheme() {
+  purple.value = !purple.value
+  status.value = '局部主题切换：仅影响 ConfigProvider 内的 rootPortal 通知。'
+}
+
+function handlePortalError(error: NotifyPortalError) {
+  portalError.value = `${error.code}: ${error.message}`
+  status.value = 'rootPortal 失败：未伪装成外移成功。'
+}
+
+function handlePrimaryClick() {
+  emitClick.value += 1
+}
+
+function handlePrimaryOpened() {
+  emitOpened.value += 1
+}
+
+function handlePrimaryClosed() {
+  emitClosed.value += 1
+}
+
+function togglePageActive() {
+  pageActive.value = !pageActive.value
+  setActive(pageActive.value)
+  status.value = pageActive.value ? '页面恢复：已到期通知不会重放。' : '页面隐藏：通知计时按墙钟继续，不抢占前台回调。'
+}
+
+function cleanup() {
+  clearPageTimers()
+  resetNotifyDefaultOptions()
+  dispose()
+}
+
+onHide(() => {
+  pageActive.value = false
+  setActive(false)
+})
+onShow(() => {
+  pageActive.value = true
+  setActive(true)
+})
+onUnload(cleanup)
+onBeforeUnmount(cleanup)
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-notify {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-notify__status,
+.page-notify__hint,
+.page-notify__note {
+  padding: 2px 12px;
+  color: $text-secondary;
+  font-size: $n-12;
+  line-height: $n-18;
+}
+
+.page-notify__error {
+  padding: 2px 12px;
+  color: $danger-main;
+  font-size: $n-12;
+  line-height: $n-18;
+}
+
+.page-notify__scroll {
+  flex: 1;
+}
+
+.page-notify__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.page-notify__note {
+  padding-top: 4px;
+}
+
+.page-notify__slot {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.page-notify__slot-text,
+.page-notify__prefix-text,
+.page-notify__close-text {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-notify__prefix-slot,
+.page-notify__close-slot {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.page-notify__prefix-slot {
+  margin-right: $spacing-tight;
+}
+
+.page-notify__close-slot {
+  margin-left: $spacing-tight;
+}
+
+.page-notify__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+</style>

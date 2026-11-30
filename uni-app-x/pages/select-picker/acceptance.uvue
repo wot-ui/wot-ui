@@ -1,0 +1,242 @@
+<template>
+  <view class="acceptance">
+    <view class="acceptance__intro">
+      <text class="acceptance__intro-text">用途：SelectPicker / Cascader 弹层宿主、主题覆盖与长列表边界的独立验收页，不是旧版 Demo 的对应示例。</text>
+      <text class="acceptance__intro-text">适用平台：H5、微信小程序、App（App 需真机确认原生弹层与滚动锁）。</text>
+      <text class="acceptance__intro-text">
+        操作：点“下一组合”遍历 20 组主题 / 宿主 / 组件组合，其余按钮用于同时打开、卸载重挂、隐藏恢复与状态切换。
+      </text>
+      <text class="acceptance__intro-text">预期：弹层完整显示且不被来源容器裁剪，页面滚动被锁定，关闭后恢复，confirms 计数随确认增加。</text>
+    </view>
+    <view class="acceptance__controls">
+      <text class="acceptance__status">{{ caseLabel }}</text>
+      <text class="acceptance__status">{{ 'host=' + status + ' lock=' + locked + ' probe=' + probeState + ' confirms=' + confirms }}</text>
+      <view class="acceptance__row">
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="nextCase" text="下一组合" />
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="openBoth" text="同时打开" />
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="closeAll" text="关闭全部" />
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="refresh" text="重测宿主" />
+      </view>
+      <view class="acceptance__row">
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="hostVisible = !hostVisible" text="切换宿主" />
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="toggleActive" text="隐藏恢复" />
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="mounted = !mounted" text="卸载重挂" />
+        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="cycleState" text="切换状态" />
+      </view>
+      <text class="acceptance__status">{{ 'state=' + stateMode + ' result=' + result + ' scroll=' + scrollCount }}</text>
+    </view>
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="acceptance__scroll" @scroll="scrollCount++">
+      <text v-for="n in 12" :key="n" class="acceptance__line">{{ '背景滚动行 ' + n }}</text>
+      <text v-for="n in 12" :key="'tail-' + n" class="acceptance__line">{{ '背景滚动行 ' + (n + 12) }}</text>
+    </scroll-view>
+    <wd-config-provider :theme="themeMode === 1 ? 'dark' : 'light'" :theme-vars="outerVars">
+      <wd-config-provider :theme-vars="innerVars">
+        <view :class="portal ? 'acceptance__clipped' : 'acceptance__source'">
+          <text class="acceptance__status">外移模式来源仅 20px 高，必须逃离裁剪</text>
+          <wd-select-picker
+            v-if="mounted"
+            v-model="selected"
+            v-model:visible="selectVisible"
+            :title="caseLabel"
+            :columns="columns"
+            :root-portal="portal"
+            :loading="stateMode === 'loading'"
+            :min="stateMode === 'minmax' ? 1 : 0"
+            :max="stateMode === 'minmax' ? 2 : 0"
+            :before-confirm="beforeSelect"
+            filterable
+            @confirm="record('select', $event.value)"
+          />
+          <wd-cascader
+            v-if="mounted"
+            v-model="cascadeValue"
+            v-model:visible="cascadeVisible"
+            :title="caseLabel"
+            :options="tree"
+            :root-portal="portal"
+            :before-confirm="beforeCascade"
+            check-strictly
+            :z-index="2000"
+            @confirm="record('cascader', $event.value)"
+          />
+          <wd-root-portal v-if="portal && mounted" :key="caseIndex" :z-index="0" @ready="probeState = $event" @error="probeState = $event.code">
+            <text class="acceptance__probe">外移探针</text>
+          </wd-root-portal>
+        </view>
+      </wd-config-provider>
+    </wd-config-provider>
+    <wd-portal-host v-if="hostVisible" />
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
+import WdCascader from '../../uni_modules/wot-ui-x/components/wd-cascader/wd-cascader.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdRootPortal from '../../uni_modules/wot-ui-x/components/wd-root-portal/wd-root-portal.vue'
+import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
+import type { ConfigProviderThemeVars } from '../../uni_modules/wot-ui-x/styles/theme'
+import type { SelectPickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-select-picker/types'
+import type { CascaderBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-cascader/types'
+
+const { status, locked, refresh, setActive, dispose } = providePagePortal()
+const caseIndex = ref(0)
+const themeMode = computed(() => caseIndex.value % 5)
+const portal = computed(() => Math.floor(caseIndex.value / 5) % 2 === 1)
+const isCascade = computed(() => caseIndex.value >= 10)
+const themeNames = ['浅色', '暗色', '基础覆盖', '嵌套覆盖', '撤销覆盖']
+const caseLabel = computed(
+  () =>
+    `${caseIndex.value + 1}/20 ${isCascade.value ? 'Cascader' : 'SelectPicker'} ${themeNames[themeMode.value]} ${portal.value ? 'Portal' : '内联'}`
+)
+const outerVars = computed<ConfigProviderThemeVars>(() => (themeMode.value === 2 || themeMode.value === 3 ? { primary6: '#7c3aed' } : {}))
+const innerVars = computed<ConfigProviderThemeVars>(() =>
+  themeMode.value === 3
+    ? {
+        selectPickerBg: '#fff7ed',
+        selectPickerTextActiveColor: '#b45309',
+        cascaderBg: '#fff7ed',
+        cascaderListItemColorChecked: '#b45309',
+        cascaderConfirmColor: '#b45309'
+      }
+    : {}
+)
+const selected = ref<(string | number | boolean)[]>([0])
+const cascadeValue = ref<string | number | (string | number)[]>(0)
+const selectVisible = ref(true)
+const cascadeVisible = ref(false)
+const hostVisible = ref(true)
+const mounted = ref(true)
+const active = ref(true)
+const probeState = ref('未启用')
+const confirms = ref(0)
+const result = ref('无')
+const scrollCount = ref(0)
+const stateMode = ref('normal')
+const columns = [
+  { value: 0, label: '零值选项' },
+  { value: false, label: 'false 选项' },
+  { value: 'disabled', label: '禁用选项', disabled: true },
+  ...Array.from({ length: 20 }, (_, i) => ({ value: 'item-' + i, label: '长列表选项 ' + i }))
+]
+const tree = [
+  {
+    value: 'parent',
+    text: '父级',
+    children: [
+      { value: 0, text: '零值叶子' },
+      { value: 'leaf', text: '另一叶子' }
+    ]
+  },
+  { value: 'disabled', text: '禁用父级', disabled: true },
+  ...Array.from({ length: 16 }, (_, i) => ({ value: 'group-' + i, text: '长列表父级 ' + i, children: [{ value: 'child-' + i, text: '子级 ' + i }] }))
+]
+const beforeSelect: SelectPickerBeforeConfirm = () => guard()
+const beforeCascade: CascaderBeforeConfirm = () => guard()
+function guard() {
+  return stateMode.value === 'reject'
+    ? false
+    : stateMode.value === 'async'
+    ? new Promise<boolean>((resolve) => setTimeout(() => resolve(true), 1200))
+    : true
+}
+function record(kind: string, value: unknown) {
+  confirms.value++
+  result.value = kind + ':' + JSON.stringify(value)
+}
+function closeAll() {
+  selectVisible.value = false
+  cascadeVisible.value = false
+}
+function openCurrent() {
+  if (isCascade.value) cascadeVisible.value = true
+  else selectVisible.value = true
+}
+async function nextCase() {
+  closeAll()
+  caseIndex.value = (caseIndex.value + 1) % 20
+  if (!portal.value) probeState.value = '未启用'
+  await nextTick()
+  openCurrent()
+}
+function openBoth() {
+  selectVisible.value = true
+  cascadeVisible.value = true
+}
+function toggleActive() {
+  active.value = !active.value
+  setActive(active.value)
+}
+function cycleState() {
+  const modes = ['normal', 'loading', 'minmax', 'reject', 'async']
+  stateMode.value = modes[(modes.indexOf(stateMode.value) + 1) % modes.length]
+  openCurrent()
+}
+onHide(() => setActive(false))
+onShow(() => {
+  active.value = true
+  setActive(true)
+})
+onUnload(dispose)
+</script>
+<style lang="scss">
+.acceptance {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* #ifndef APP */
+  flex: none;
+  height: 100vh;
+  /* #endif */
+}
+.acceptance__intro {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background-color: #f8fafc;
+  flex-shrink: 0;
+}
+.acceptance__intro-text {
+  font-size: 11px;
+  line-height: 16px;
+  color: #475569;
+}
+.acceptance__controls {
+  position: relative;
+  z-index: 30000;
+  background-color: #f1f5f9;
+  padding: 6px;
+  flex-shrink: 0;
+}
+.acceptance__row {
+  display: flex;
+  flex-direction: row;
+}
+.acceptance__status {
+  font-size: 12px;
+  color: #334155;
+  line-height: 18px;
+}
+.acceptance__scroll {
+  flex: 1;
+}
+.acceptance__line {
+  height: 50px;
+  color: #475569;
+  font-size: 14px;
+}
+.acceptance__clipped {
+  height: 20px;
+  overflow: hidden;
+}
+.acceptance__source {
+  overflow: visible;
+}
+.acceptance__probe {
+  color: #334155;
+  font-size: 10px;
+}
+</style>

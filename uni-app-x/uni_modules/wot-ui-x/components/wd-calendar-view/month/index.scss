@@ -1,0 +1,94 @@
+@use '../../../styles/bem' as *;
+@use '../../../styles/theme-role' as *;
+
+// 几何和颜色令牌由逻辑层解析；微信通过同月共享变量减少逐日重复样式。
+@include b(month) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(title) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(title-text) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(days) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  @include e(day) {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
+  @include e(day-container) {
+    overflow: hidden;
+  }
+}
+/* #ifdef MP-WEIXIN */
+// 仅微信共享同月具体令牌；App/Web 继续由已有内联样式驱动。
+@include b(month) {
+  @include e(day) {
+    width: 14.285714285714286%;
+    height: var(--wd-calendar-day-height);
+    box-sizing: border-box;
+  }
+  @include e(day-container) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    z-index: 2;
+    background-color: transparent;
+    border-radius: 0;
+  }
+  @include e(day-text) {
+    font-size: var(--wd-calendar-day-font-size);
+    line-height: var(--wd-calendar-day-height);
+    font-weight: var(--wd-calendar-day-font-weight);
+    text-align: center;
+  }
+  @include e(day-top-text) {
+    width: 100%;
+    font-size: var(--wd-calendar-info-font-size);
+    line-height: var(--wd-calendar-info-line-height);
+    text-align: center;
+  }
+  @include e(day-bottom-text) {
+    width: 100%;
+    font-size: var(--wd-calendar-info-font-size);
+    line-height: var(--wd-calendar-info-line-height);
+    text-align: center;
+  }
+}
+/* #endif */
+
+// 月份标题与信息行位置使用归属组件 wd-calendar-view 的平坦 BEM 类落点；
+// 日期状态色、行高与月高由逐格内联与滚动几何驱动，保留具体值。
+@include b(calendar-view) {
+  @include e(month-title) {
+    @include theme-use('month-title-color');
+    @include theme-use('month-title-font-size');
+    @include theme-use('month-title-font-weight');
+  }
+  @include e(info) {
+    @include m(top) {
+      @include theme-use('info-day-top');
+    }
+    @include m(bottom) {
+      @include theme-use('info-day-bottom');
+    }
+  }
+}

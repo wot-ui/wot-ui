@@ -1,0 +1,32 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:loading</text>
+    <wd-loading
+      :type="type ?? (changed ? 'wave' : 'dots')"
+      :size="changed ? 36 : 24"
+      :text="changed ? '加载 B' : '加载 A'"
+      :direction="horizontal ? 'horizontal' : 'vertical'"
+      :color="explicitColor ? '#ed1122' : undefined"
+    />
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="spinner" @click="type = 'spinner'">旋转形态</button>
+    <button id="circular" @click="type = 'circular'">原生圆形</button>
+    <button id="horizontal" @click="horizontal = !horizontal">排列切换</button>
+    <button id="color" @click="explicitColor = true">显式颜色</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdLoading from '../../../uni_modules/wot-ui-x/components/wd-loading/wd-loading.vue'
+const changed = ref(false)
+const type = ref<'spinner' | 'circular' | undefined>(undefined)
+const horizontal = ref(false)
+const explicitColor = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

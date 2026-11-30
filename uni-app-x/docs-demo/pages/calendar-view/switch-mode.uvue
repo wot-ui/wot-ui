@@ -1,0 +1,31 @@
+<template>
+  <scroll-view direction="vertical" class="page-calendar-view">
+    <view class="page-calendar-view__content">
+      <demo-group title="组件变体" transparent>
+        <demo-group-item title="切换模式">
+          <wd-radio-group v-model="switchMode" type="button" direction="horizontal">
+            <wd-radio value="none">none</wd-radio>
+            <wd-radio value="month">month</wd-radio>
+            <wd-radio value="year-month">year-month</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+        <demo-group-item no-padding title="面板">
+          <wd-calendar-view v-model="value1" :switch-mode="switchMode" />
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdCalendarView from '../../uni_modules/wot-ui-x/components/wd-calendar-view/wd-calendar-view.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import { createCalendarViewDemo } from './demo-state'
+
+const { switchMode, value1 } = createCalendarViewDemo()
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

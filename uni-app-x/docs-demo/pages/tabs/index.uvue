@@ -1,0 +1,223 @@
+<template>
+  <scroll-view direction="vertical" class="page-tabs">
+    <view class="page-tabs__examples">
+      <demo-group transparent title="组件类型">
+        <demo-group-item no-padding title="基本用法">
+          <wd-tabs v-model="indexValue" @change="handleChange">
+            <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">内容{{ indexValue + 1 }}</text>
+                <wd-button text="下一个" @click="nextTab" />
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+        <demo-group-item no-padding title="name 匹配">
+          <wd-tabs v-model="nameValue" @change="handleChange">
+            <wd-tab v-for="name in stringTabs" :key="name" :title="name" :name="name">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">内容{{ nameValue }}</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+        <demo-group-item no-padding title="数字名称">
+          <wd-tabs v-model="numericValue" @change="handleChange">
+            <wd-tab v-for="name in numericTabs" :key="name" :name="name" :title="'标签' + name" :disabled="name === 0">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">内容{{ name }}</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="组件状态">
+        <demo-group-item no-padding title="禁用">
+          <wd-tabs v-model="disabledValue">
+            <wd-tab v-for="item in 4" :key="item" :title="'标签' + item" :disabled="item === 2">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">内容{{ item }}</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+        <demo-group-item no-padding title="懒加载">
+          <wd-tabs v-model="lazyValue">
+            <wd-tab title="首次加载" lazy>
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">进入后保留内容</text>
+              </view>
+            </wd-tab>
+            <wd-tab title="标签">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">第二个页面内容</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="组件样式">
+        <demo-group-item no-padding title="底部条样式">
+          <view v-for="theme in lineThemes" :key="theme" class="page-tabs__theme">
+            <text class="page-tabs__label">{{ theme }}</text>
+            <wd-tabs v-model="lineValues[theme]" :line-theme="theme">
+              <wd-tab v-for="item in 4" :key="item" :title="theme + ' ' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ item }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </view>
+        </demo-group-item>
+        <demo-group-item no-padding title="标题颜色">
+          <wd-tabs v-model="colorValue" color="#ee0a24" inactive-color="#646566">
+            <wd-tab title="标签一">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">内容一</text>
+              </view>
+            </wd-tab>
+            <wd-tab title="标签二">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">内容二</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="特殊样式">
+        <demo-group-item no-padding title="点击事件">
+          <wd-tabs v-model="clickValue" @click="handleClick">
+            <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">内容{{ clickValue + 1 }}</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+        <demo-group-item no-padding title="在弹窗中使用">
+          <view class="page-tabs__section">
+            <wd-button text="打开弹窗" @click="showPopup = true" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+
+    <wd-popup v-model="showPopup" position="bottom" closable @after-enter="handlePopupShow">
+      <view class="page-tabs__popup-title">
+        <text class="page-tabs__popup-text">在弹窗中使用</text>
+      </view>
+      <wd-tabs ref="popupTabs" v-model="popupValue">
+        <wd-tab v-for="name in stringTabs" :key="name" :title="name" :name="name">
+          <view class="page-tabs__content">
+            <text class="page-tabs__text">内容{{ popupValue }}</text>
+          </view>
+        </wd-tab>
+      </wd-tabs>
+    </wd-popup>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdPopup from '../../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
+import WdTab from '../../uni_modules/wot-ui-x/components/wd-tab/wd-tab.vue'
+import WdTabs from '../../uni_modules/wot-ui-x/components/wd-tabs/wd-tabs.vue'
+import type { TabsChange, TabsExpose, TabsLineTheme } from '../../uni_modules/wot-ui-x/components/wd-tabs/types'
+
+const stringTabs = ['this', 'is', 'a', 'individual', 'example']
+const numericTabs = [-1, 0, 1, 3, 2]
+const lineThemes: TabsLineTheme[] = ['normal', 'text', 'underline', 'dot']
+const indexValue = ref(0)
+const nameValue = ref('a')
+const numericValue = ref(-1)
+const disabledValue = ref(0)
+const lazyValue = ref(0)
+const clickValue = ref(0)
+const colorValue = ref(0)
+const popupValue = ref<string | number>(3)
+const showPopup = ref(false)
+const popupTabs = ref<TabsExpose | null>(null)
+const lineValues = reactive<Record<TabsLineTheme, number>>({
+  normal: 0,
+  text: 0,
+  underline: 0,
+  dot: 0
+})
+
+function handleChange(value: TabsChange) {
+  console.log('change', value)
+}
+
+function handleClick(value: TabsChange) {
+  uni.showToast({ title: '点击了标签' + value.name, icon: 'none' })
+}
+
+function nextTab() {
+  indexValue.value = indexValue.value < 3 ? indexValue.value + 1 : 0
+}
+
+function handlePopupShow() {
+  void popupTabs.value?.updateLineStyle(false)
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-tabs {
+  flex: 1;
+}
+
+.page-tabs__examples {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-tabs__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  height: 120px;
+}
+
+.page-tabs__text {
+  color: $text-main;
+  font-size: $n-16;
+}
+
+.page-tabs__theme {
+  width: 100%;
+  margin-bottom: $spacing-super-loose;
+}
+
+.page-tabs__label {
+  display: block;
+  margin-bottom: $spacing-main;
+  padding-left: 15px;
+  color: $text-auxiliary;
+  font-size: $n-14;
+}
+
+.page-tabs__section {
+  padding: 0 $padding-loose;
+}
+
+.page-tabs__popup-title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: $padding-loose 0;
+}
+
+.page-tabs__popup-text {
+  color: $text-main;
+  font-size: $n-16;
+}
+</style>

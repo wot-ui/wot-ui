@@ -1,0 +1,6 @@
+{
+  "name": "@fixture/wot-ui",
+  "version": "0.0.0-classic-fixture",
+  "main": "index.cjs",
+  "description": "合成旧模块，仅供迁移边界验证，不是实际 Wot UI 实现"
+}

@@ -1,0 +1,114 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 结构留在本地；标题、操作、区间与分隔线的普通视觉落在平坦 BEM 类。
+// 底部安全区与弹窗圆角仍由逻辑层内联（前者依赖窗口测量，后者跨组件 customStyle）。
+@include b(datetime-picker) {
+  position: relative;
+  @include e(wraper) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  @include e(title) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    @include theme-use('title-height');
+    @include theme-use('title-padding');
+  }
+  @include e(action) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+  @include e(action-text) {
+    display: flex;
+    @include theme-use('action-font-size');
+    @include theme-use('action-line-height');
+    @include theme-use('action-color');
+  }
+  @include e(title-main) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  @include e(title-text) {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @include theme-use('title-color');
+    @include theme-use('title-font-size');
+    @include theme-use('title-line-height');
+    @include theme-use('title-font-weight');
+  }
+  @include e(range) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    @include theme-use('range-padding');
+    @include theme-use('range-font-size');
+  }
+  @include e(range-item) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    box-sizing: border-box;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    @include theme-use('range-item-padding');
+    // 生效态与占位态各自一个落点，避免同一节点同时声明两种颜色。
+    @include m(active) {
+      @include theme-use('range-item-line-color');
+    }
+    @include m(placeholder) {
+      @include theme-use('range-item-line-placeholder-color');
+    }
+  }
+  @include e(range-text) {
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @include theme-use('range-item-font-size');
+    @include theme-use('range-item-font-weight');
+    @include theme-use('range-item-line-height');
+    @include m(active) {
+      @include theme-use('range-item-color');
+    }
+    @include m(placeholder) {
+      @include theme-use('range-item-placeholder-color');
+    }
+  }
+  @include e(range-separator) {
+    flex-shrink: 0;
+    @include theme-use('range-separator-width');
+    @include theme-use('range-separator-height');
+    @include theme-use('range-separator-margin');
+    @include theme-use('range-separator-color');
+  }
+  @include e(panel) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

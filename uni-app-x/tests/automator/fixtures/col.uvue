@@ -1,0 +1,24 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:col</text>
+    <wd-row :gutter="gutter">
+      <wd-col :span="changed ? 24 : 12" :offset="changed ? 0 : 6" custom-class="subject"><text>列</text></wd-col>
+    </wd-row>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="toggle-gutter" @click="gutter = gutter === 0 ? 20 : 0">切换间距</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdRow from '../../../uni_modules/wot-ui-x/components/wd-row/wd-row.vue'
+import WdCol from '../../../uni_modules/wot-ui-x/components/wd-col/wd-col.vue'
+const changed = ref(false)
+const gutter = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

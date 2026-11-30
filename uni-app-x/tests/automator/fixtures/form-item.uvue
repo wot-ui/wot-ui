@@ -1,0 +1,48 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:form-item</text>
+    <wd-form ref="form" :model="model" :schema="schema">
+      <wd-form-item
+        :prop="changed ? 'alias' : 'name'"
+        :title="changed ? '联系人' : '姓名'"
+        :value="changed ? model.alias : model.name"
+        :placeholder="changed ? '请填写联系人' : '请填写姓名'"
+      />
+    </wd-form>
+    <button id="validate" @click="validate">校验</button>
+    <button id="fill" @click="fill">填写</button>
+    <text id="result">{{ result }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdForm from '../../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+const changed = ref(false)
+import type { FormExpose, FormSchema } from '../../../uni_modules/wot-ui-x/components/wd-form/types'
+const model = ref({ name: '', alias: '' })
+const form = ref<FormExpose | null>(null)
+const result = ref('')
+const schema: FormSchema = {
+  validate: (data) => {
+    if (changed.value) return data.alias ? [] : [{ path: ['alias'], message: '联系人必填' }]
+    return data.name ? [] : [{ path: ['name'], message: '姓名必填' }]
+  }
+}
+function fill() {
+  if (changed.value) model.value.alias = '张三'
+  else model.value.name = '张三'
+}
+async function validate() {
+  const response = await form.value?.validate()
+  result.value = response?.valid ? 'valid' : 'invalid'
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,9 +1,46 @@
 import { defineConfig } from 'vitepress'
-import { getDocsComponentNavItems, getDocsComponentSidebar } from '../../../src/config/component-catalog'
+import { getDocsComponentNavItems, getDocsComponentSidebar } from '../../../uni-app/src/config/component-catalog'
 import packageJson from '../../../package.json'
 
 const componentNavItems = getDocsComponentNavItems('zh-CN')
 const componentSidebar = getDocsComponentSidebar('zh-CN')
+const xComponentSidebar = componentSidebar
+  .map((group) => ({
+    ...group,
+    items: group.items
+      .filter((item) => !item.link.includes('/use-'))
+      .map((item) => ({
+        ...item,
+        link: item.link.replace('/component/', '/x/component/')
+      }))
+  }))
+  .filter((group) => group.items.length > 0)
+const xGuideGroups = [
+  {
+    text: '快速开始',
+    items: [
+      { text: '介绍', link: '/x/guide/introduction' },
+      { text: '快速上手', link: '/x/guide/quick-use' },
+      { text: '常见问题', link: '/x/guide/common-problems' }
+    ]
+  },
+  {
+    text: '设计系统',
+    items: [
+      { text: '设计', link: '/x/guide/design' },
+      { text: '定制主题', link: '/x/guide/custom-theme' },
+      { text: '深色模式', link: '/x/guide/dark-mode' },
+      { text: '样式覆盖', link: '/x/guide/custom-style' }
+    ]
+  },
+  {
+    text: '工程实践',
+    items: [
+      { text: '国际化', link: '/x/guide/locale' },
+      { text: '从 uni-app 迁移', link: '/x/guide/migration' }
+    ]
+  }
+]
 const gettingStartedNavItems = [
   {
     text: '介绍',
@@ -164,7 +201,7 @@ export default defineConfig({
     nav: [
       {
         text: '指南',
-        activeMatch: '/guide/(introduction|quick-use|common-problems|locale|templates|migration-v2|changelog|cases|join-group)',
+        activeMatch: '/(x/)?guide/(introduction|quick-use|common-problems|locale|templates|migration|migration-v2|changelog|cases|join-group)',
         items: [
           {
             text: '快速开始',
@@ -182,7 +219,7 @@ export default defineConfig({
       },
       {
         text: '设计系统',
-        activeMatch: '/guide/(design|custom-theme|dark-mode|unocss-preset|custom-style)',
+        activeMatch: '/(x/)?guide/(design|custom-theme|dark-mode|unocss-preset|custom-style)',
         items: designSystemNavItems
       },
       {
@@ -210,6 +247,8 @@ export default defineConfig({
       },
     ],
     sidebar: {
+      '/x/guide/': xGuideGroups,
+      '/x/component/': xComponentSidebar,
       '/guide/': guideGroups,
       '/reward/': [
         {

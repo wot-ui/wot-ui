@@ -1,0 +1,68 @@
+<template>
+  <signature-landscape :native-viewport="nativeViewport" />
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+// #ifdef APP-HARMONY || APP-IOS || MP-WEIXIN
+import { onReady, onResize, onUnload } from '@dcloudio/uni-app'
+// #endif
+import SignatureLandscape from '../../components/signature-landscape/signature-landscape.vue'
+
+const nativeViewport = ref<{ width: number; height: number }>()
+
+// #ifdef APP-HARMONY || MP-WEIXIN
+nativeViewport.value = { width: 0, height: 0 }
+// #endif
+// #ifdef APP-IOS
+// iPhone 支持单页固定横屏，iPad 仍按当前窗口方向布局。
+if (uni.getDeviceInfo().deviceType === 'phone') nativeViewport.value = { width: 0, height: 0 }
+// #endif
+
+// #ifdef APP-HARMONY || APP-IOS || MP-WEIXIN
+function updateViewport(width: number, height: number) {
+  if (width <= 0 || height <= 0) return
+  nativeViewport.value = { width, height }
+}
+// #endif
+
+// #ifdef APP-HARMONY || APP-IOS
+onReady(() => {
+  if (nativeViewport.value === undefined) return
+  const { windowWidth, windowHeight } = uni.getWindowInfo()
+  if (windowWidth > windowHeight) updateViewport(windowWidth, windowHeight)
+})
+
+onResize(({ size }) => {
+  if (size && nativeViewport.value !== undefined) updateViewport(size.windowWidth, size.windowHeight)
+})
+// #endif
+
+// #ifdef MP-WEIXIN
+let viewportTimer: ReturnType<typeof setTimeout> | undefined
+let unloaded = false
+
+function measureViewport() {
+  uni
+    .createSelectorQuery()
+    .selectViewport()
+    .boundingClientRect()
+    .exec((result: unknown[]) => {
+      const rect = result[0] as { width: number; height: number } | null
+      if (!unloaded && rect) updateViewport(rect.width, rect.height)
+    })
+}
+
+onReady(() => {
+  measureViewport()
+  // 微信模拟器进入横屏时，视口会在过渡结束后再扩高，且可能没有 onResize 通知。
+  viewportTimer = setTimeout(measureViewport, 400)
+})
+
+onResize(measureViewport)
+onUnload(() => {
+  unloaded = true
+  clearTimeout(viewportTimer)
+})
+// #endif
+</script>

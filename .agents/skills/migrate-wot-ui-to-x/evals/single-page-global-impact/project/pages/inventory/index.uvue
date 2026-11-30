@@ -1,0 +1,15 @@
+<template>
+  <view>
+    <button @click="save">保存库存</button>
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { useInventoryFeedback } from '@/business/feedback'
+
+const feedback = useInventoryFeedback()
+function save() {
+  feedback.show('库存已更新')
+}
+</script>

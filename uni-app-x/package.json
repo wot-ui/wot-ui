@@ -1,0 +1,32 @@
+{
+  "name": "@wot-ui/uni-app-x-demo",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "build:docs-demo": "cd .. && node scripts/build-docs-x-demo.mjs",
+    "lint": "cd .. && eslint uni-app-x scripts/wot-ui-x --ext .ts,.vue,.uvue --ignore-pattern '**/unpackage/**'",
+    "type-check": "vue-tsc --noEmit -p tsconfig.json",
+    "type-check:demo": "vue-tsc --noEmit -p tsconfig.demo.json",
+    "type-check:tests": "vue-tsc --noEmit -p tsconfig.tests.json",
+    "check:support": "esno ../scripts/wot-ui-x/quality/support-matrix.ts",
+    "test": "vitest run --config vitest.config.ts",
+    "coverage": "vitest run --config vitest.config.ts --coverage",
+    "coverage:summary": "cd .. && esno scripts/wot-ui-x/quality/coverage-summary.ts",
+    "test:e2e": "cd .. && esno scripts/wot-ui-x/automator/test-e2e.ts",
+    "test:e2e:runner": "esno --test ../scripts/wot-ui-x/automator/tests/automator-core.test.ts ../scripts/wot-ui-x/quality/tests/coverage-summary.test.ts",
+    "test:theme-roles": "esno --test ../scripts/wot-ui-x/theme/tests/theme-role-generation.test.ts",
+    "type-check:e2e": "tsc -p ../scripts/wot-ui-x/automator/tsconfig.automator.json && vue-tsc --noEmit -p tests/automator/tsconfig.json",
+    "lint:e2e": "cd .. && eslint scripts/wot-ui-x/automator scripts/wot-ui-x/quality/coverage-summary.ts scripts/wot-ui-x/quality/tests/coverage-summary.test.ts uni-app-x/jest.config.js uni-app-x/tests/automator --ext .ts,.js,.uvue",
+    "build:assets": "cd .. && esno scripts/wot-ui-x/theme/generate-assets.ts",
+    "build:roles": "cd .. && esno scripts/wot-ui-x/theme/generate-theme-roles.ts",
+    "build:roles:check": "cd .. && esno scripts/wot-ui-x/theme/generate-theme-roles.ts --check",
+    "build:roles:preview": "cd .. && esno scripts/wot-ui-x/theme/generate-theme-roles.ts --preview",
+    "rebind:theme-sources": "esno ../scripts/wot-ui-x/theme/rebind-theme-style-sources.ts",
+    "build:lib": "esno ../scripts/wot-ui-x/release/build-lib.ts",
+    "check:release": "pnpm run build:lib && esno ../scripts/wot-ui-x/release/check-css-rollout.ts --release"
+  },
+  "devDependencies": {
+    "@dcloudio/uni-app": "3.0.0-4080720251210001",
+    "@dcloudio/uni-cli-shared": "3.0.0-4080720251210001"
+  }
+}

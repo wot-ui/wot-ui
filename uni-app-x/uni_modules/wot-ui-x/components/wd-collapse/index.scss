@@ -1,0 +1,62 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 布局与原生复位留在本文件；内边距、内容字号/颜色、查看更多行的间距与颜色走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 逻辑层在未验收时仍按同一令牌内联具体值，所以内联优先于这里；两者取值同源。
+ * 留在逻辑层：背景 collapse-bg（旧背景入口）、箭头尺寸/颜色（wd-icon 的 :size / :color 是原生参数）、
+ * 行高与“行数 × 行高”的折叠高度（几何计算）、viewmore 显隐与箭头旋转时序（transform 在 SCSS，时长在 SCSS）。
+ */
+@include b(collapse) {
+  @include theme-use('bg');
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include m(viewmore) {
+    /* 旧版 is-viewmore：只有查看更多模式才给根节点内边距。 */
+    @include theme-use('padding');
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    @include theme-use('body-color');
+    @include theme-use('body-font-size');
+    @include m(retract) {
+      /* 旧版 is-retract：折叠态按“行数 × 行高”裁剪。高度来自逻辑层计算，这里声明裁剪契约。 */
+      overflow: hidden;
+    }
+  }
+  @include e(more) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    @include theme-use('more-margin-top');
+  }
+  @include e(more-text) {
+    flex-shrink: 0;
+    @include theme-use('more-color');
+    @include theme-use('more-font-size');
+    @include theme-use('more-text-margin-right');
+  }
+  @include e(arrow) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    transition-property: transform;
+    transition-duration: 0.1s;
+    @include m(retract) {
+      /* 旧版 __arrow.is-retract：展开/收起箭头翻转，时长与基础规则保持一致。 */
+      transform: rotate(-180deg);
+    }
+  }
+  @include e(icon-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('arrow-font-size');
+  }
+}

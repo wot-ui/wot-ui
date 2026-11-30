@@ -1,0 +1,40 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:pagination</text>
+    <wd-pagination v-if="!slotted" v-model="value" :total="changed ? 10 : 30" :page-size="pageSize" hide-if-one-page @change="recordChange" />
+    <wd-pagination v-else v-model="value" :total="30" :page-size="pageSize" :show-message="true">
+      <template #size="scope">
+        <text id="slot-size">{{ scope.modelValue }};{{ scope.totalPageNum }};{{ scope.total }};{{ scope.pageSize }}</text>
+      </template>
+      <template #message="scope">
+        <text id="slot-message">message:{{ scope.modelValue }};{{ scope.totalPageNum }};{{ scope.total }};{{ scope.pageSize }}</text>
+      </template>
+    </wd-pagination>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="events">value:{{ value }};changes:{{ changes }};last:{{ last }}</text>
+    <button id="page-size" @click="pageSize = pageSize === 10 ? 20 : 10">每页数量切换</button>
+    <button id="invalid" @click="pageSize = 0">零页边界</button>
+    <button id="slotted" @click="slotted = true">作用域插槽</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdPagination from '../../../uni_modules/wot-ui-x/components/wd-pagination/wd-pagination.vue'
+const changed = ref(false)
+const value = ref(1)
+const pageSize = ref(10)
+const changes = ref(0)
+const last = ref(0)
+const slotted = ref(false)
+function recordChange(payload: { value: number }) {
+  changes.value++
+  last.value = payload.value
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

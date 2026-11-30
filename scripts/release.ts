@@ -1,10 +1,10 @@
 import inquirer from 'inquirer'
 import type { DistinctQuestion } from 'inquirer'
-import { execSync } from 'child_process'
+import { execFileSync, execSync } from 'child_process'
 import { writeFileSync, readFileSync, readdirSync, statSync } from 'fs'
 import path from 'path'
 
-const src = path.resolve(__dirname, '../src/uni_modules/wot-ui')
+import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
 const oldVersion = require('../package.json').version
 const LOWEST_VERSION = '$LOWEST_VERSION$'
 
@@ -138,32 +138,34 @@ inquirer
     }
 
     console.log(`√ bumping version in package.json from ${oldVersion} to ${newVersion}`)
-    const tarfetPackageJson = require('../src/uni_modules/wot-ui/package.json')
-    tarfetPackageJson.version = newVersion
-    writeFileSync(path.resolve(src, 'package.json'), JSON.stringify(tarfetPackageJson))
-
-    // 同步更新 @wot-ui/vitepress-theme 的版本号
-    const themePackageJsonPath = path.resolve(__dirname, '../packages/vitepress-theme/package.json')
-    const themePackageJson = require(themePackageJsonPath)
-    themePackageJson.version = newVersion
-    writeFileSync(themePackageJsonPath, JSON.stringify(themePackageJson, null, 2) + '\n')
+    for (const directory of ['uni-app/src/uni_modules/wot-ui', 'uni-app-x/uni_modules/wot-ui-x', 'packages/vitepress-theme']) {
+      const manifest = path.resolve(__dirname, '..', directory, 'package.json')
+      const content = readFileSync(manifest, 'utf8')
+      // 保留每个清单原有的排版。
+      const old = JSON.parse(content).version as string
+      const updated = content.replace(/("version"\s*:\s*)"(.*?)"/, (_, prefix, value) => {
+        if (value !== old) throw new Error('版本字段不匹配：' + manifest)
+        return prefix + JSON.stringify(newVersion)
+      })
+      if (JSON.parse(updated).version !== newVersion) throw new Error('版本同步失败：' + manifest)
+      writeFileSync(manifest, updated)
+    }
 
     // 生成制品
     runCommand('pnpm build:theme-vars')
     runCommand('pnpm lint')
+    runCommand('pnpm check:release:x')
+    const digest = moduleDigest(path.resolve(__dirname, '../uni-app-x/unpackage/release/uni_modules/wot-ui-x'))
     runCommand('git add -A')
     runCommand(`git commit -am "build: compile ${newVersion}"`)
-    runCommand(`git tag -a v${newVersion} -am "chore(release): ${newVersion}"`)
+    execFileSync('git', ['tag', '-a', `v${newVersion}`, '-m', `chore(release): ${newVersion}`, '-m', `Wot-X-SHA256: ${digest}`], { stdio: 'inherit' })
     console.log('√ committing changes')
     const branch = execSync('git branch --show-current').toString().replace(/\*/g, '').replace(/ /g, '')
     console.log('🎉 版本发布成功')
     const tip = 'Run `git push --follow-tags origin ' + branch + '` ' + 'to publish'
     console.log(tip.replace(/\n/g, ''))
   })
-  .catch((error: any) => {
-    if (error.isTtyError) {
-      // Prompt couldn't be rendered in the current environment
-    } else {
-      // Something else went wrong
-    }
+  .catch((error) => {
+    console.error(error)
+    process.exitCode = 1
   })

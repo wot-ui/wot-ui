@@ -20,7 +20,16 @@
       </div>
       <!-- iframe 容器 -->
       <div class="iframe-container">
-        <iframe v-if="expanded && transitionEnd" ref="iframe" id="demo" class="iframe" scrolling="auto" frameborder="0" :src="href" />
+        <iframe
+          v-if="expanded && transitionEnd"
+          ref="iframe"
+          id="demo"
+          class="iframe"
+          :title="pageTitle + ' Demo'"
+          scrolling="auto"
+          frameborder="0"
+          :src="href"
+        />
       </div>
     </div>
 
@@ -39,7 +48,15 @@
           <QrCode class="demo-qrcode" :src="qrcode" v-if="qrcode"></QrCode>
         </div>
         <div class="drawer-content">
-          <iframe v-if="drawerVisible" ref="drawerIframe" class="drawer-iframe" scrolling="auto" frameborder="0" :src="href" />
+          <iframe
+            v-if="drawerVisible"
+            ref="drawerIframe"
+            class="drawer-iframe"
+            :title="pageTitle + ' Demo'"
+            scrolling="auto"
+            frameborder="0"
+            :src="href"
+          />
         </div>
       </el-drawer>
     </view>
@@ -49,7 +66,7 @@
 <script setup lang="ts">
 import { Expand, Fold } from '@element-plus/icons-vue'
 import { ElDrawer, ElIcon } from 'element-plus'
-import { useRoute, useData } from 'vitepress'
+import { useRoute, useData, withBase } from 'vitepress'
 import { computed, inject, onMounted, onUnmounted, ref, watch } from 'vue'
 import QrCode from './QrCode.vue'
 import { wotThemeOptionsKey } from '../options'
@@ -86,6 +103,8 @@ const assetBase = demoIframeOptions && demoIframeOptions.assetBase ? demoIframeO
 const qrcodeEnabled = demoIframeOptions && demoIframeOptions.enabled !== false
 
 const href = computed(() => {
+  if (frontmatter.value.demoUrl) return withBase(frontmatter.value.demoUrl)
+
   const path = route.path
   const paths = path ? path.split('.')[0].split('/') : []
 
@@ -104,7 +123,7 @@ const href = computed(() => {
 })
 
 const qrcode = computed(() => {
-  if (!qrcodeEnabled) return ''
+  if (!qrcodeEnabled || frontmatter.value.demoUrl) return ''
 
   const path = route.path
   const paths = path ? path.split('.')[0].split('/') : []

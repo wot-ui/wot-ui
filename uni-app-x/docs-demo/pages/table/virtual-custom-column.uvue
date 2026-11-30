@@ -1,0 +1,45 @@
+<template>
+  <scroll-view direction="vertical" class="page-table">
+    <view class="page-table__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="虚拟滚动与自定义列模板">
+          <view class="page-table__hint">
+            <text class="page-table__hint-text">调整任意行数量，滚动后返回，数量仍保留在对应行。</text>
+          </view>
+          <wd-table :data="editableVirtualData" :height="320" virtual :row-height="64" :index="{ fixed: true, width: 60, align: 'center' }">
+            <wd-table-column prop="id" label="姓名" width="calc(100% - 220px)">
+              <template #value="{ row, index }">
+                <view class="page-table__virtual-cell">
+                  <text class="page-table__virtual-name">蜀兵{{ row.id }}号</text>
+                  <text class="page-table__row-position">第 {{ index + 1 }} 行</text>
+                </view>
+              </template>
+            </wd-table-column>
+            <wd-table-column prop="quantity" label="数量" :width="160" align="center">
+              <template #value="{ row }">
+                <!-- 稳定业务 key 隔离插槽组件实例，数量保存在行数据中。 -->
+                <view v-for="item in [row]" :key="item.id" class="page-table__editor">
+                  <wd-input-number v-model="item.quantity" :min="0" :max="99" />
+                </view>
+              </template>
+            </wd-table-column>
+          </wd-table>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTable from '../../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+import WdInputNumber from '../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
+
+/** 可编辑虚拟列表：稳定 ID，编辑值随行数据保存。 */
+const editableVirtualData = ref(Array.from({ length: 200 }, (_, index) => ({ id: index + 1, quantity: index % 10 })))
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

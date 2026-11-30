@@ -1,0 +1,40 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:tag</text>
+    <wd-tag :closable="changed" :dynamic="dynamic" @close="closes++" @confirm="onConfirm">标签内容</wd-tag>
+    <text id="events">closed:{{ closes }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="dynamic" @click="dynamic = true">动态标签</button>
+    <button id="blur" @click="dismissKeyboard">收起键盘</button>
+    <text id="confirmed">{{ confirmed }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTag from '../../../uni_modules/wot-ui-x/components/wd-tag/wd-tag.vue'
+const changed = ref(false)
+const closes = ref(0)
+const dynamic = ref(false)
+const confirmed = ref('')
+function onConfirm(event: { value: string }) {
+  confirmed.value = event.value
+}
+function dismissKeyboard() {
+  uni.hideKeyboard()
+}
+function confirmFromKeyboard() {
+  // #ifdef WEB
+  const input = document.querySelector('.wd-tag__input input')
+  if (!input) throw new Error('缺少标签实际输入元素')
+  input.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true, cancelable: true }))
+  // #endif
+}
+defineExpose({ confirmFromKeyboard })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

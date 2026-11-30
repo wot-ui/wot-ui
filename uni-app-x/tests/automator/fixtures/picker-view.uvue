@@ -1,0 +1,55 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:picker-view</text>
+    <wd-picker-view
+      ref="picker"
+      v-model="values"
+      :columns="[
+        { value: 1, label: '甲' },
+        { value: 2, label: '乙' }
+      ]"
+      @change="onChange"
+      @pickstart="starts++"
+      @pickend="ends++"
+    />
+    <button id="read" @click="selected = picker?.getSelectedLabels().join(',') || ''">读取公开方法</button>
+    <text id="result">{{ selected }}</text>
+    <text id="value">{{ JSON.stringify(values) }}</text>
+    <text id="payload">{{ payload }}</text>
+    <text id="events">changes:{{ changes }};starts:{{ starts }};ends:{{ ends }}</text>
+    <button id="change" @click="values = values[0] === 1 ? [2] : [1]">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdPickerView from '../../../uni_modules/wot-ui-x/components/wd-picker-view/wd-picker-view.vue'
+import type { PickerViewExpose, PickerViewChangePayload, PickerValue } from '../../../uni_modules/wot-ui-x/components/wd-picker-view/types'
+const picker = ref<PickerViewExpose | null>(null)
+const selected = ref('')
+const values = ref<PickerValue[]>([1])
+const changes = ref(0)
+const starts = ref(0)
+const ends = ref(0)
+const payload = ref('')
+function onChange(event: PickerViewChangePayload) {
+  changes.value++
+  payload.value = `${JSON.stringify(event.selectedValues)};${event.selectedLabels.join(',')};${JSON.stringify(event.selectedIndexes)};${
+    event.columnIndex
+  }`
+}
+function wheel(deltaY: number, columnIndex: number) {
+  // #ifdef WEB
+  const column = document.querySelectorAll('.wd-picker-view__column .uni-picker-view-group')[columnIndex]
+  if (!column) throw new Error('缺少原生选择器滚轮容器')
+  column.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY }))
+  // #endif
+}
+defineExpose({ wheel })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

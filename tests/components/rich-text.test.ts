@@ -1,15 +1,20 @@
 import { describe, expect, expectTypeOf, test, vi, beforeEach } from 'vitest'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
-import WdRichText from '../../src/uni_modules/wot-ui/components/wd-rich-text/wd-rich-text.vue'
-import { compileRichText } from '../../src/uni_modules/wot-ui/components/wd-rich-text/transform'
-import { parseHtml, decodeEntities, sanitizeStyle, sanitizeUrl } from '../../src/uni_modules/wot-ui/components/wd-rich-text/parser'
-import type { RichTextExpose, RichTextInstance, RichTextProps, RichTextRenderNode } from '../../src/uni_modules/wot-ui/components/wd-rich-text/types'
+import WdRichText from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/wd-rich-text.vue'
+import { compileRichText } from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/transform'
+import { parseHtml, decodeEntities, sanitizeStyle, sanitizeUrl } from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/parser'
+import type {
+  RichTextExpose,
+  RichTextInstance,
+  RichTextProps,
+  RichTextRenderNode
+} from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/types'
 import { staticContent, inlineContent, imageContent, tableContent, staticTableContent, longContent, listContent } from '../fixtures/rich-text'
 import editorFixtures from '../fixtures/rich-text-editors.json'
 import { columnTableContent, staticColumnTableContent } from '../fixtures/rich-text-tables'
-import { getPlainText } from '../../src/uni_modules/wot-ui/components/wd-rich-text/parser'
-import { layoutTable } from '../../src/uni_modules/wot-ui/components/wd-rich-text/table'
+import { getPlainText } from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/parser'
+import { layoutTable } from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/table'
 
 interface MockSelectorQuery {
   in: () => MockSelectorQuery
@@ -397,7 +402,11 @@ describe('RichText 正式 API', () => {
       props: { content: '<img src="/missing.png" width="100" height="60" alt="无法加载">', lazyLoad: true }
     })
     const image = wrapper.find('.wd-rich-text__image')
-    expect(image.attributes('loading')).toBe('lazy')
+    if ((process.env.UNI_PLATFORM || 'h5') === 'h5') {
+      expect(image.attributes('loading')).toBe('lazy')
+    } else {
+      expect(image.attributes('lazy-load')).toBe('true')
+    }
     expect(wrapper.find('.wd-rich-text__image-box').attributes('style')).toContain('width: 100px')
     await image.trigger('error')
     expect(wrapper.text()).toBe('无法加载')
@@ -1193,7 +1202,7 @@ describe('RichText 媒体锚点与布局校正', () => {
       await flushPromises()
       expect(page.scrollSpy).toHaveBeenCalledWith(expect.objectContaining({ scrollTop: 160, duration: 300 }))
       page.shift()
-      await wrapper.find('img').trigger('load')
+      await wrapper.get('.wd-rich-text__image').trigger('load')
       await vi.advanceTimersByTimeAsync(300)
       await locating
       expect(page.scrollSpy).toHaveBeenCalledTimes(2)

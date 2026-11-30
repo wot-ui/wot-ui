@@ -9,7 +9,7 @@ import VPIframe from './VPIframe.vue'
 import VPComponentContributors from './VPComponentContributors.vue'
 import { wotThemeOptionsKey } from '../options'
 
-const { theme }: any = useData()
+const { theme, frontmatter } = useData()
 
 const route = useRoute()
 const { hasSidebar, hasAside, leftAside } = useLayout()
@@ -26,6 +26,8 @@ const isComponent = computed(() => {
   if (excludePatterns && excludePatterns.some((pattern) => route.path.includes(pattern))) {
     return false
   }
+
+  if (frontmatter.value.demoUrl) return true
 
   // 如果有自定义路由模式，使用自定义模式
   if (routePatterns && routePatterns.length) {

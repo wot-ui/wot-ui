@@ -1,0 +1,59 @@
+@use '../../styles/bem' as *;
+
+/** Fab 样式令牌由全局主题解析；此处保留布局与手势所需默认常量。 */
+@include b(fab) {
+  position: fixed;
+  box-sizing: border-box;
+  // 原生 view 默认裁剪，菜单定位在触发器边界外，需要显式保留可见区域。
+  overflow: visible;
+  @include e(trigger-wrap) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(actions) {
+    position: absolute;
+    z-index: 0;
+    display: flex;
+    box-sizing: border-box;
+    justify-content: center;
+    align-items: center;
+    padding: 16px 0;
+    @include m(left) {
+      /* 左右方向铺满 root 高度；上下方向铺满 root 宽度。 */
+      top: 0;
+      height: 100%;
+      padding: 0 16px;
+    }
+    @include m(right) {
+      top: 0;
+      height: 100%;
+      padding: 0 16px;
+    }
+    @include m(left) {
+      right: 100%;
+      flex-direction: row-reverse;
+    }
+    @include m(right) {
+      left: 100%;
+      flex-direction: row;
+    }
+    @include m(top) {
+      left: 0;
+      width: 100%;
+    }
+    @include m(bottom) {
+      left: 0;
+      width: 100%;
+    }
+    @include m(top) {
+      bottom: 100%;
+      flex-direction: column-reverse;
+    }
+    @include m(bottom) {
+      top: 100%;
+      flex-direction: column;
+    }
+  }
+}

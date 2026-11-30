@@ -255,6 +255,8 @@ export interface WotVirtualVersionDataOptions {
  * Markdown 增强能力配置集合。
  */
 export interface WotMarkdownSourceOptions {
+  /** 限定自动追加源码链接和样式变量的组件文档。 */
+  includeComponentPage?: (file: string) => boolean
   /**
    * 组件源码链接能力配置。
    */
