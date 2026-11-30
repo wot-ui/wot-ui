@@ -7,7 +7,7 @@ if (!listPath) throw new Error('Usage: node tests/e2e/scripts/update-coverage-ma
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'))
 const mappings = readJson('tests/e2e/fixtures/components.json')
 const routes = readJson('tests/e2e/fixtures/routes.json')
-const componentNames = readdirSync('src/uni_modules/wot-ui/components')
+const componentNames = readdirSync('uni-app/src/uni_modules/wot-ui/components')
   .filter((name) => name.startsWith('wd-'))
   .sort()
 if (JSON.stringify(Object.keys(mappings).sort()) !== JSON.stringify(componentNames)) {
@@ -83,7 +83,7 @@ const components = Object.entries(mappings).map(([name, demo]) => {
   const ids = scenarioList.filter((scenario) => files.includes(scenario.file)).map((scenario) => scenario.id)
   return {
     name,
-    demo: `src/subPages/${demo}/Index.vue`,
+    demo: `uni-app/src/subPages/${demo}/Index.vue`,
     routes: routes.filter((route) => route.path.startsWith(`subPages/${demo}/`)).map((route) => route.path),
     coverageStatus: ids.length ? 'partial-functional' : 'smoke-only',
     scenarios: ids

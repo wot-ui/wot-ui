@@ -1,0 +1,149 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:upload</text>
+    <wd-upload
+      ref="upload"
+      v-model:file-list="files"
+      :disabled="!changed"
+      :limit="1"
+      :action="action"
+      :auto-upload="nativeMode"
+      :source-type="['album']"
+      :size-type="['original']"
+      :form-data="{ acceptance: 'wot-ui-upload-ui', caseId: transferMode }"
+      :before-remove="() => allowRemoval"
+      @remove="removed++"
+      @success="onSuccess"
+      @fail="onFailure"
+      @chooseerror="onChooseError"
+      @progress="progress++"
+    />
+    <text id="result">files:{{ files.length }};removed:{{ removed }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="native-mode" @click="startNativeMode">开始真实文件验收</button>
+    <button v-if="nativeMode" id="failure-mode" @click="action = action.replace('/upload', '/fail')">切换 HTTP 500 验收</button>
+    <text id="native-state">{{ `native:${nativeMode};success:${successes};fail:${failures};chooseerror:${chooseErrors};progress:${progress}` }}</text>
+    <text id="native-file-state">{{ files.map((file) => file.status || '').join(',') }}</text>
+    <text id="native-response">{{ response }}</text>
+    <text id="native-error">{{ error }}</text>
+    <text id="native-action">{{ action }}</text>
+    <text id="transfer-ready">{{ transferReady }}</text>
+    <text id="transfer-events">success:{{ successes }};fail:{{ failures }};removed:{{ removed }}</text>
+    <text id="transfer-progress">{{ progress }}</text>
+    <text id="release-state">{{ releaseState }}</text>
+    <view class="controls">
+      <button id="retry-mode" class="control" @click="prepareTransfer('retry')">准备重试</button>
+      <button id="abort-mode" class="control" @click="prepareTransfer('abort')">准备取消</button>
+      <button id="submit" class="control" @click="upload?.submit()">手动提交</button>
+      <button id="abort" class="control" @click="upload?.abort()">取消上传</button>
+      <button id="release" class="control" @click="releaseHeld">释放旧响应</button>
+      <button id="resume" class="control" @click="action = 'http://127.0.0.1:18763/upload'">切换成功</button>
+      <button id="removal" class="control" @click="allowRemoval = !allowRemoval">删除拦截</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdUpload from '../../../uni_modules/wot-ui-x/components/wd-upload/wd-upload.vue'
+const changed = ref(false)
+import type { UploadFile, UploadSuccessEvent, UploadErrorEvent, UploadExpose } from '../../../uni_modules/wot-ui-x/components/wd-upload/types'
+const files = ref<UploadFile[]>([{ url: '/static/logo.png', status: 'success' }])
+const removed = ref(0)
+const nativeMode = ref(false)
+const successes = ref(0)
+const failures = ref(0)
+const chooseErrors = ref(0)
+const progress = ref(0)
+const response = ref('')
+const error = ref('')
+const action = ref('')
+const upload = ref<UploadExpose | null>(null)
+const transferMode = ref('')
+const transferReady = ref('')
+const releaseState = ref('')
+const allowRemoval = ref(true)
+function prepareTransfer(mode: string) {
+  changed.value = true
+  nativeMode.value = false
+  transferMode.value = mode
+  transferReady.value = 'downloading'
+  files.value = []
+  removed.value = 0
+  successes.value = 0
+  failures.value = 0
+  progress.value = 0
+  action.value = `http://127.0.0.1:18763/${mode === 'retry' ? 'fail-once' : 'hold'}`
+  uni.downloadFile({
+    url: 'http://127.0.0.1:18763/sample.png',
+    success(result) {
+      if (result.statusCode !== 200) {
+        transferReady.value = `download-http:${result.statusCode}`
+        return
+      }
+      files.value = [{ url: result.tempFilePath, name: 'wot-upload-network.png', status: 'pending', type: 'image' }]
+      transferReady.value = `ready:${mode}`
+    },
+    fail(error) {
+      transferReady.value = String(error.errMsg)
+    }
+  })
+}
+function releaseHeld() {
+  uni.request({
+    url: 'http://127.0.0.1:18763/release',
+    method: 'POST',
+    success() {
+      releaseState.value = 'released'
+    },
+    fail(error) {
+      releaseState.value = String(error.errMsg)
+    }
+  })
+}
+function startNativeMode() {
+  const info = uni.getSystemInfoSync()
+  const host = info.uniPlatform === 'app' && info.osName === 'android' ? '10.0.2.2' : '127.0.0.1'
+  action.value = `http://${host}:18762/upload`
+  files.value = []
+  removed.value = 0
+  successes.value = 0
+  failures.value = 0
+  chooseErrors.value = 0
+  progress.value = 0
+  response.value = ''
+  error.value = ''
+  changed.value = true
+  nativeMode.value = true
+}
+function onSuccess(event: UploadSuccessEvent) {
+  successes.value++
+  response.value = String(event.file.response)
+}
+function onFailure(event: UploadErrorEvent) {
+  failures.value++
+  error.value = String(event.error.errMsg)
+}
+function onChooseError(event: { error: unknown }) {
+  chooseErrors.value++
+  error.value = JSON.stringify(event.error)
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

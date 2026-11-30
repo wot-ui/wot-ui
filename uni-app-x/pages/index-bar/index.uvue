@@ -1,0 +1,118 @@
+<template>
+  <view class="page-index-bar">
+    <view v-if="showList.length" class="page-index-bar__stage">
+      <wd-index-bar sticky>
+        <view v-for="item in showList" :key="item.index" class="page-index-bar__group">
+          <wd-index-anchor :index="item.index" />
+          <wd-cell v-for="city in item.data" :key="city" border clickable :title="city" @click="handleClick(item.index, city)" />
+        </view>
+      </wd-index-bar>
+    </view>
+
+    <!--
+      扩展与专项验证：入口统一置底，但只保留一行紧凑标注。
+      page-index-bar__stage 是 height:0; flex:1，底栏必须可预测且不随说明文本长高，
+      否则小屏会挤占正式索引栏；完整用途/操作/预期放在 diagnostics 页内。
+    -->
+    <view class="page-index-bar__extras">
+      <view class="page-index-bar__entry" @click="openDiagnostics">
+        <text class="page-index-bar__entry-note">x 专项验证，非旧版示例</text>
+        <text class="page-index-bar__entry-text">搜索过滤与动态诊断 ›</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { nextTick, onMounted, ref } from 'vue'
+import WdIndexBar from '../../uni_modules/wot-ui-x/components/wd-index-bar/wd-index-bar.vue'
+import WdIndexAnchor from '../../uni_modules/wot-ui-x/components/wd-index-anchor/wd-index-anchor.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import { filterCityGroups, type CityGroup } from './demo-data'
+
+const showList = ref<CityGroup[]>([])
+
+onMounted(() => {
+  handleSearch()
+})
+
+/** 与旧页一致：先清空成员再 nextTick 恢复，覆盖空列表与锚点重新注册。 */
+function handleSearch() {
+  showList.value = []
+  nextTick(() => {
+    showList.value = filterCityGroups('')
+  })
+}
+
+function handleClick(index: string, city: string) {
+  uni.showToast({
+    title: `当前点击项：${index}，城市：${city}`,
+    icon: 'none'
+  })
+}
+
+function openDiagnostics() {
+  uni.navigateTo({ url: '/pages/index-bar/diagnostics' })
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-index-bar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* #ifdef MP-ALIPAY */
+  height: 100vh;
+  /* #endif */
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-index-bar__stage {
+  height: 0;
+  flex: 1;
+}
+
+.page-index-bar__group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-index-bar__extras {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+/* 紧凑单行入口：总高 44px（含上下 4px 内边距），不随说明文本长高。 */
+.page-index-bar__entry {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  height: $n-36;
+  padding: 0 $padding-loose;
+  border-top: 1px solid $border-light;
+  background-color: $filled-oppo;
+}
+
+.page-index-bar__entry-note {
+  flex: 1;
+  white-space: nowrap;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.page-index-bar__entry-text {
+  flex-shrink: 0;
+  margin-left: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $primary-6;
+}
+</style>

@@ -60,15 +60,15 @@ const beforeChange: SidebarBeforeChange = (value) => {
 
 ### 锚点用法示例
 
-sidebar 可以与 `scroll-view` 结合，实现长内容页的锚点切换。仓库中的示例可参考 `src/subPages/sidebar/demo1.vue`。
+sidebar 可以与 `scroll-view` 结合，实现长内容页的锚点切换。仓库中的示例可参考 `uni-app/src/subPages/sidebar/demo1.vue`。
 
 ### 切换页面用法示例
 
-sidebar 也可以作为左侧目录，右侧内容区按当前选中项整屏切换。仓库中的示例可参考 `src/subPages/sidebar/demo2.vue`。
+sidebar 也可以作为左侧目录，右侧内容区按当前选中项整屏切换。仓库中的示例可参考 `uni-app/src/subPages/sidebar/demo2.vue`。
 
 ### 自定义图标示例
 
-设置 `wd-sidebar-item` 的 `icon` 属性，可在导航项中显示不同图标。仓库中的示例可参考 `src/subPages/sidebar/demo3.vue`。
+设置 `wd-sidebar-item` 的 `icon` 属性，可在导航项中显示不同图标。仓库中的示例可参考 `uni-app/src/subPages/sidebar/demo3.vue`。
 
 ## Sidebar Attributes
 

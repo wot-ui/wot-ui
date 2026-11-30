@@ -1,0 +1,52 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:resize</text>
+    <wd-resize @resize="onResize">
+      <view
+        :style="
+          padded
+            ? 'box-sizing:border-box;width:120px;height:80px;padding:10px;border:2px solid #222222;'
+            : 'width:100px;height:' + (changed ? 80 : 40) + 'px;'
+        "
+      >
+        <text>测量内容</text>
+      </view>
+    </wd-resize>
+    <wd-resize v-if="multiple" @resize="onSecondResize">
+      <view :style="'width:60px;height:' + (secondChanged ? 90 : 30) + 'px;'"><text>第二实例</text></view>
+    </wd-resize>
+    <text id="height">height:{{ height }}</text>
+    <text id="rect">{{ JSON.stringify(rect) }}</text>
+    <text id="second">height:{{ secondHeight }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="padding" @click="padded = !padded">内边距边框</button>
+    <button id="multiple" @click="multiple = !multiple">第二实例挂载</button>
+    <button id="second-change" @click="secondChanged = !secondChanged">第二实例变化</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdResize from '../../../uni_modules/wot-ui-x/components/wd-resize/wd-resize.vue'
+import type { ResizeRect } from '../../../uni_modules/wot-ui-x/components/wd-resize/types'
+const changed = ref(false)
+const height = ref(0)
+const padded = ref(false)
+const rect = ref<ResizeRect | null>(null)
+const multiple = ref(false)
+const secondChanged = ref(false)
+const secondHeight = ref(0)
+function onSecondResize(event: ResizeRect) {
+  secondHeight.value = Math.round(event.height)
+}
+function onResize(event: ResizeRect) {
+  height.value = Math.round(event.height)
+  rect.value = event
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

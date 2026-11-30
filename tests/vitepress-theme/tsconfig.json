@@ -1,0 +1,8 @@
+{
+  "extends": "../../packages/vitepress-theme/tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    "strict": true
+  },
+  "include": ["*.test.ts", "../../packages/vitepress-theme/src/**/*.d.ts"]
+}

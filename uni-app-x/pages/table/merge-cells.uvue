@@ -1,0 +1,28 @@
+<template>
+  <scroll-view direction="vertical" class="page-table">
+    <view class="page-table__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="合并单元格">
+          <wd-table :data="spanData" :span-method="handleSpan" :height="400">
+            <wd-table-column prop="name" label="姓名" align="center" />
+            <wd-table-column prop="grade" label="分数" align="center" />
+            <wd-table-column prop="school" label="求学之所" />
+            <wd-table-column prop="major" label="专业" />
+          </wd-table>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdTable from '../../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+import { useTableDemoData, handleSpan } from './demo-state'
+
+const { spanData } = useTableDemoData()
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

@@ -1,0 +1,38 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:collapse-item</text>
+    <wd-collapse v-model="value">
+      <wd-collapse-item name="a" title="展开项" :disabled="!changed" :before-expend="beforeExpand"><text>展开内容</text></wd-collapse-item>
+    </wd-collapse>
+    <text id="value">value:{{ value.join(',') }}</text>
+    <text id="hook-state">calls:{{ hookCalls }};settled:{{ hookSettled }};allowed:{{ lastAllowed }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="allow" @click="allowExpand = !allowExpand">切换展开许可</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCollapse from '../../../uni_modules/wot-ui-x/components/wd-collapse/wd-collapse.vue'
+import WdCollapseItem from '../../../uni_modules/wot-ui-x/components/wd-collapse-item/wd-collapse-item.vue'
+const changed = ref(false)
+const value = ref<string[]>([])
+const allowExpand = ref(false)
+const hookCalls = ref(0)
+const hookSettled = ref(0)
+const lastAllowed = ref('none')
+async function beforeExpand() {
+  hookCalls.value++
+  const allowed = allowExpand.value
+  await new Promise<void>((resolve) => setTimeout(resolve, 50))
+  hookSettled.value++
+  lastAllowed.value = String(allowed)
+  return allowed
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

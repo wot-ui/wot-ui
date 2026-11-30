@@ -60,15 +60,15 @@ const beforeChange: SidebarBeforeChange = (value) => {
 
 ### Anchor Usage Example
 
-Sidebar can be combined with `scroll-view` to achieve anchor switching for long content pages. Examples in the repository can be found in `src/subPages/sidebar/demo1.vue`.
+Sidebar can be combined with `scroll-view` to achieve anchor switching for long content pages. Examples in the repository can be found in `uni-app/src/subPages/sidebar/demo1.vue`.
 
 ### Page Switching Usage Example
 
-Sidebar can also be used as a left-side directory, with the right content area switching full-screen based on the current selected item. Examples in the repository can be found in `src/subPages/sidebar/demo2.vue`.
+Sidebar can also be used as a left-side directory, with the right content area switching full-screen based on the current selected item. Examples in the repository can be found in `uni-app/src/subPages/sidebar/demo2.vue`.
 
 ### Custom Icon Example
 
-Set the `icon` property of `wd-sidebar-item` to display different icons in the navigation item. Examples in the repository can be found in `src/subPages/sidebar/demo3.vue`.
+Set the `icon` property of `wd-sidebar-item` to display different icons in the navigation item. Examples in the repository can be found in `uni-app/src/subPages/sidebar/demo3.vue`.
 
 ## Sidebar Attributes
 

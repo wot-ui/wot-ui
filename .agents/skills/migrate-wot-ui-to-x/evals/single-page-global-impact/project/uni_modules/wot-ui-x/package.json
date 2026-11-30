@@ -1,0 +1,6 @@
+{
+  "name": "@fixture/wot-ui-x",
+  "version": "0.0.0-x-fixture",
+  "main": "index.cjs",
+  "description": "合成 X 模块，仅供迁移边界验证，不代表实际 Wot UI X 能力"
+}

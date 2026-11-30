@@ -12,6 +12,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      NPM_PROVENANCE_ENABLED: ${{ github.event.repository.private && 'false' || 'true' }}
 
     steps:
       - name: Checkout code
@@ -42,7 +44,7 @@ jobs:
             ${{ runner.os }}-pnpm-store-
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Build web types
         run: pnpm build:web-types
@@ -56,53 +58,21 @@ jobs:
       - name: Check npm version
         run: npm -v
 
-      - name: Resolve npm dist-tag
-        shell: bash
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+      - name: Verify release tag and pack all npm artifacts
+        run: pnpm exec esno scripts/publish-packages.ts --prepare "$RUNNER_TEMP/wot-npm"
 
-          if [[ "$VERSION" =~ -([0-9A-Za-z]+)\.[0-9]+$ ]]; then
-            echo "NPM_DIST_TAG=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
-          else
-            echo "NPM_DIST_TAG=latest" >> "$GITHUB_ENV"
-          fi
+      - name: Publish @wot-ui/x
+        run: pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/x
 
-      - name: Resolve npm publish args
-        shell: bash
-        run: |
-          if [[ "${{ github.event.repository.private }}" == "true" ]]; then
-            echo "NPM_PUBLISH_ARGS=--access public --tag $NPM_DIST_TAG" >> "$GITHUB_ENV"
-            echo "NPM_PROVENANCE_ENABLED=false" >> "$GITHUB_ENV"
-          else
-            echo "NPM_PUBLISH_ARGS=--provenance --access public --tag $NPM_DIST_TAG" >> "$GITHUB_ENV"
-            echo "NPM_PROVENANCE_ENABLED=true" >> "$GITHUB_ENV"
-          fi
+      - name: Publish @wot-ui/ui
+        run: pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/ui
 
-      - name: Publish wot-ui package
-        run: |
-          cd lib
-          npm publish $NPM_PUBLISH_ARGS
-
-      - name: Publish vitepress-theme package
-        run: |
-          cd packages/vitepress-theme
-          npm publish $NPM_PUBLISH_ARGS
+      - name: Publish @wot-ui/vitepress-theme
+        run: pnpm exec esno scripts/publish-packages.ts --publish "$RUNNER_TEMP/wot-npm" @wot-ui/vitepress-theme
 
       - name: Generate GitHub changelog
+        if: ${{ !contains(github.ref_name, '-') }}
         run: pnpx changelogithub
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
-
-      - name: Release summary
-        run: |
-          echo "## Release Summary" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Version: ${{ github.ref_name }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "### npm dist-tag: $NPM_DIST_TAG" >> "$GITHUB_STEP_SUMMARY"
-          echo "### npm provenance: $NPM_PROVENANCE_ENABLED" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Published Packages" >> "$GITHUB_STEP_SUMMARY"
-          echo "- ✅ wot-ui" >> "$GITHUB_STEP_SUMMARY"
-          echo "- ✅ @wot-ui/vitepress-theme" >> "$GITHUB_STEP_SUMMARY"
-          echo "### Build Results" >> "$GITHUB_STEP_SUMMARY"
-          echo "✅ Build and publish completed" >> "$GITHUB_STEP_SUMMARY"
-

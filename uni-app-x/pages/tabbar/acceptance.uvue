@@ -1,0 +1,237 @@
+<template>
+  <view class="probe">
+    <scroll-view direction="vertical" class="probe__scroll">
+      <view class="probe__body">
+        <text class="probe__label">第十一轮边界验收</text>
+        <text class="probe__note">
+          本页是 uni-app x 专项验证页（第十一轮边界验收），非旧版对应示例。用途：复核 Navbar / Tabbar / Search 的
+          fixed、placeholder、安全区、高度、主题与拦截模式组合及事件次数。适用平台：H5、微信小程序、App。操作：切换下方模式与开关，增删重排子项，观察事件日志。预期：选中态与日志随操作变化，不重复提交、不崩溃。
+        </text>
+        <view class="probe__row">
+          <wd-button size="small" @click="mode = 'navbar'">Navbar</wd-button>
+          <wd-button size="small" @click="mode = 'tabbar'">Tabbar</wd-button>
+          <wd-button size="small" @click="mode = 'search'">Search</wd-button>
+          <wd-button size="small" @click="dark = !dark">切换主题</wd-button>
+        </view>
+        <text class="probe__label">{{ summary }}</text>
+        <view class="probe__row">
+          <wd-button size="small" @click="fixed = !fixed">fixed</wd-button>
+          <wd-button size="small" @click="placeholder = !placeholder">placeholder</wd-button>
+          <wd-button size="small" @click="safe = !safe">safe</wd-button>
+          <wd-button size="small" @click="large = !large">高度</wd-button>
+        </view>
+        <wd-config-provider :theme="dark ? 'dark' : 'light'" :theme-vars="themeVars">
+          <view v-if="mode === 'navbar'">
+            <wd-navbar
+              :fixed="fixed"
+              :placeholder="placeholder"
+              :safe-area-inset-top="safe"
+              :left-disabled="disabled"
+              :right-disabled="disabled"
+              title="主题标题"
+              left-text="左"
+              right-text="右"
+              @click-left="record('left')"
+              @click-right="record('right')"
+            />
+            <wd-button size="small" @click="disabled = !disabled">左右禁用</wd-button>
+            <wd-navbar title="被插槽替代" left-text="被替代" right-text="被替代" left-disabled>
+              <template #capsule><wd-navbar-capsule @back="record('capsule-back')" @back-home="record('capsule-home')" /></template>
+              <template #left><text :style="labelStyle">不应出现LEFT</text></template>
+              <template #title><text :style="labelStyle">TITLE SLOT</text></template>
+              <template #right><text :style="labelStyle">RIGHT SLOT</text></template>
+            </wd-navbar>
+          </view>
+          <view v-if="mode === 'tabbar'">
+            <view class="probe__row">
+              <wd-button size="small" @click="items = items.slice().reverse()">重排</wd-button>
+              <wd-button size="small" @click="toggleItem">增删B</wd-button>
+              <wd-button size="small" @click="round = !round">round</wd-button>
+              <wd-button size="small" @click="intercept = (intercept + 1) % 4">拦截模式</wd-button>
+              <wd-button size="small" @click="selected = selected === 0 ? 1 : 0">外部赋值</wd-button>
+            </view>
+            <text :style="labelStyle">
+              index={{ selected }}；拦截={{ ['通过', 'false', 'reject', '延迟'][intercept] }}；声明={{ items.join(',') }}
+            </text>
+            <wd-tabbar v-model="selected" :before-change="beforeChange" @change="record('index', $event)">
+              <view v-for="id in items" :key="id" class="probe__item"><wd-tabbar-item :title="id" icon="user" /></view>
+            </wd-tabbar>
+            <text :style="labelStyle">名称={{ typeof named }}:{{ named }}；次数={{ count }}</text>
+            <wd-tabbar v-model="named" @change="record('named', $event)">
+              <wd-tabbar-item :name="0" title="数字0" :value="0" />
+              <wd-tabbar-item name="0" title="字符串0" :badge-props="{ isDot: true }" />
+              <wd-tabbar-item name="" title="空串" />
+              <wd-tabbar-item name="slot">
+                <template #icon="{ active }">
+                  <text :style="labelStyle">{{ active ? 'ON' : 'OFF' }}</text>
+                </template>
+              </wd-tabbar-item>
+            </wd-tabbar>
+            <wd-tabbar model-value="inner"><wd-tabbar-item name="inner" title="独立组" /></wd-tabbar>
+          </view>
+          <view v-if="mode === 'search'">
+            <view class="probe__row">
+              <wd-button size="small" @click="disabled = !disabled">disabled</wd-button>
+              <wd-button size="small" @click="focusWhenClear = !focusWhenClear">清空聚焦</wd-button>
+              <wd-button size="small" @click="focus = !focus">focus prop</wd-button>
+              <wd-button size="small" @click="maxlength = maxlength === -1 ? 0 : maxlength === 0 ? 4 : -1">长度</wd-button>
+              <wd-button size="small" @click="value = '外部🙂'">外部赋值</wd-button>
+            </view>
+            <text :style="labelStyle">
+              值={{ value }}；禁用={{ disabled }}；清空聚焦={{ focusWhenClear }}；focus={{ focus }}；长度={{ maxlength }}
+            </text>
+            <wd-search
+              :model-value="value"
+              :disabled="disabled"
+              :focus="focus"
+              :focus-when-clear="focusWhenClear"
+              :maxlength="maxlength"
+              @update:model-value="updateSearchValue"
+              @change="record('change', $event)"
+              @clear="record('clear')"
+              @focus="record('focus', $event)"
+              @blur="record('blur', $event)"
+              @search="record('search', $event)"
+              @cancel="record('cancel', $event)"
+              @click="record('disabled-click')"
+            />
+            <wd-search placeholder-left variant="filled" placeholder="左对齐" />
+            <wd-search variant="light" placeholder="居中样式" placeholder-style="color:#ff0000;font-size:18px;" />
+          </view>
+        </wd-config-provider>
+        <text class="probe__label">事件 {{ count }}：{{ events.join(' | ') }}</text>
+        <wd-button size="small" @click="clearLog">清空日志</wd-button>
+        <text class="probe__label">窗口 {{ windowInfo }}</text>
+        <view class="probe__space"><text class="probe__label">滚动占位末尾</text></view>
+      </view>
+    </scroll-view>
+    <wd-config-provider v-if="mode === 'tabbar'" :theme="dark ? 'dark' : 'light'" :theme-vars="themeVars">
+      <wd-tabbar
+        v-model="footer"
+        :fixed="fixed"
+        :placeholder="placeholder"
+        :safe-area-inset-bottom="safe"
+        :shape="round ? 'round' : 'default'"
+        @change="record('footer', $event)"
+      >
+        <wd-tabbar-item name="a" title="底部A" icon="home" />
+        <wd-tabbar-item name="b" title="底部B" icon="user" />
+      </wd-tabbar>
+    </wd-config-provider>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { onReady } from '@dcloudio/uni-app'
+import type { TabbarValue } from '../../uni_modules/wot-ui-x'
+const mode = ref('navbar')
+const dark = ref(false)
+const fixed = ref(false)
+const placeholder = ref(true)
+const safe = ref(true)
+const large = ref(false)
+const disabled = ref(false)
+const round = ref(false)
+const selected = ref<TabbarValue>(1)
+const named = ref<TabbarValue>(0)
+const footer = ref<TabbarValue>('a')
+const items = ref(['A', 'B', 'C'])
+const intercept = ref(0)
+const value = ref('')
+const focus = ref(false)
+const focusWhenClear = ref(false)
+const maxlength = ref(-1)
+const count = ref(0)
+const events = ref<string[]>([])
+const windowInfo = ref('')
+const timers = new Set<ReturnType<typeof setTimeout>>()
+const themeVars = computed(() => ({ navbarHeight: large.value ? '64px' : '44px', tabbarHeight: large.value ? '72px' : '50px' }))
+const labelStyle = computed(() => `font-size:14px;color:${dark.value ? '#ffffff' : '#1d1f29'};`)
+const summary = computed(
+  () => `${mode.value} dark=${dark.value} fixed=${fixed.value} placeholder=${placeholder.value} safe=${safe.value} large=${large.value}`
+)
+function clearLog() {
+  events.value = []
+  count.value = 0
+}
+function record(name: string, payload?: unknown) {
+  count.value++
+  events.value = [...events.value.slice(-7), name + (payload === undefined ? '' : ':' + JSON.stringify(payload))]
+}
+function updateSearchValue(next: string) {
+  value.value = next
+  record('update', next)
+}
+function toggleItem() {
+  items.value = items.value.includes('B') ? items.value.filter((id) => id !== 'B') : [...items.value, 'B']
+}
+function beforeChange(next: TabbarValue) {
+  record('before', next)
+  if (intercept.value === 1) return false
+  if (intercept.value === 2) return Promise.reject(new Error('验收拒绝'))
+  if (intercept.value === 3)
+    return new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => {
+        timers.delete(timer)
+        resolve(true)
+      }, 1000)
+      timers.add(timer)
+    })
+  return true
+}
+onReady(() => {
+  windowInfo.value = JSON.stringify(uni.getWindowInfo())
+})
+onBeforeUnmount(() => {
+  timers.forEach(clearTimeout)
+  timers.clear()
+})
+</script>
+<style lang="scss">
+.probe {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: #f6f7f9;
+}
+.probe__scroll {
+  flex: 1;
+  height: 0;
+}
+.probe__body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.probe__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.probe__item {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+}
+.probe__label {
+  color: #1d1f29;
+  font-size: 14px;
+  line-height: 22px;
+  margin-bottom: 8px;
+}
+/* x 专项验证页的用途/平台/操作/预期说明。 */
+.probe__note {
+  width: 100%;
+  white-space: normal;
+  color: #7d7e80;
+  font-size: 12px;
+  line-height: 18px;
+  margin-bottom: 8px;
+}
+.probe__space {
+  height: 500px;
+  justify-content: flex-end;
+}
+</style>

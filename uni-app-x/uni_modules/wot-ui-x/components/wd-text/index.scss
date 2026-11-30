@@ -1,0 +1,29 @@
+@use '../../styles/bem' as *;
+
+/*
+ * 文字颜色、字号、行高与装饰仍由组件按基础/语义令牌解析成具体值内联下发：
+ * 这些名称尚未发布为组件级变量，不能伪造 SCSS 消费。
+ * 这里只承接与主题无关的静态排版和截断，落点在真实 text 节点。
+ */
+@include b(text) {
+  box-sizing: border-box;
+  flex-shrink: 1;
+  min-width: 0;
+  /* #ifndef APP */
+  display: block;
+  /* #endif */
+  @include e(content) {
+    flex-shrink: 1;
+    /* #ifndef APP */
+    display: inline;
+    /* #endif */
+    @include m(bold) {
+      font-weight: bold;
+    }
+    @each $lines in (1, 2, 3, 4, 5) {
+      @include m('lines-#{$lines}') {
+        text-overflow: ellipsis;
+      }
+    }
+  }
+}

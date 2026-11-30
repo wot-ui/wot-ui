@@ -1,0 +1,21 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:empty</text>
+    <wd-empty :icon="changed ? 'no-wifi' : 'no-result'" :tip="changed ? '' : '暂无数据'">
+      <template #bottom><text id="bottom">重试入口</text></template>
+    </wd-empty>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdEmpty from '../../../uni_modules/wot-ui-x/components/wd-empty/wd-empty.vue'
+const changed = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

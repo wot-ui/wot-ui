@@ -159,7 +159,7 @@ When `allow-null` is `false`, the input box can be temporarily cleared, but it w
 
 ### Keyboard Pops Up Without Pushing Page Up
 
-After setting `adjust-position="false"`, the page is not automatically pushed up when the keyboard pops up.
+After setting `:adjust-position="false"`, the page is not automatically pushed up when the keyboard pops up.
 
 ```html
 <wd-input-number v-model="value" :adjust-position="false" @change="handleChange" />
@@ -167,7 +167,7 @@ After setting `adjust-position="false"`, the page is not automatically pushed up
 
 ### Non-Immediate Update Mode
 
-After setting `immediate-change="false"`, the input box content change will not immediately trigger `change`, only triggered on blur or button click.
+After setting `:immediate-change="false"`, the input box content change will not immediately trigger `change`, only triggered on blur or button click.
 
 ```html
 <wd-input-number v-model="value1" :immediate-change="true" @change="handleChange" />

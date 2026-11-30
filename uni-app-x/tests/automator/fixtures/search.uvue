@@ -1,0 +1,56 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:search</text>
+    <wd-search
+      v-model="value"
+      :hide-cancel="changed"
+      placeholder-left
+      :focus-when-clear="false"
+      :disabled="disabled"
+      :focus="disabled"
+      @update:model-value="record('update:modelValue', $event)"
+      @change="record('change', $event)"
+      @focus="record('focus', $event)"
+      @search="record('search', $event)"
+      @cancel="record('cancel', $event)"
+      @clear="onClear"
+      @click="onClick"
+    />
+    <text id="value">value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="empty-value" @click="value = ''">外部设为空值</button>
+    <button id="disable-search" @click="disabled = true">禁用并请求聚焦</button>
+    <text id="search-events" class="fixture__events">{{ JSON.stringify(events) }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSearch from '../../../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
+const changed = ref(false)
+const value = ref('query')
+const disabled = ref(false)
+const events = ref<unknown[][]>([])
+
+function record(name: string, ...args: unknown[]) {
+  events.value.push([name, ...args])
+}
+
+function onClear(...args: unknown[]) {
+  record('clear', ...args)
+}
+
+function onClick(...args: unknown[]) {
+  record('click', ...args)
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__events {
+  color: #222222;
+  font-size: 12px;
+}
+</style>

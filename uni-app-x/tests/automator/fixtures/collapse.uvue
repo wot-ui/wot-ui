@@ -1,0 +1,57 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:collapse</text>
+    <wd-collapse ref="collapse" v-model="value" :accordion="accordion">
+      <wd-collapse-item name="a" title="展开项" :disabled="!changed" :before-expend="guarded ? beforeExpand : undefined">
+        <text>展开内容</text>
+      </wd-collapse-item>
+      <wd-collapse-item v-if="multiple" name="b" title="第二项">
+        <view style="height: 72px"><text>第二项内容</text></view>
+      </wd-collapse-item>
+      <wd-collapse-item v-if="multiple" name="c" title="禁用项" disabled><text>禁用内容</text></wd-collapse-item>
+    </wd-collapse>
+    <text id="value">value:{{ Array.isArray(value) ? value.join(',') : String(value) }}</text>
+    <text id="attempts">attempts:{{ attempts }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="multi" @click="prepareMultiple(false)">多项面板</button>
+    <button id="accordion" @click="prepareMultiple(true)">手风琴</button>
+    <button id="all" @click="collapse?.toggleAll({ expanded: true, skipDisabled: true })">展开全部可用项</button>
+    <button id="none" @click="collapse?.toggleAll({ expanded: false, skipDisabled: true })">收起全部可用项</button>
+    <button id="guard" @click="prepareGuard">异步展开拦截</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCollapse from '../../../uni_modules/wot-ui-x/components/wd-collapse/wd-collapse.vue'
+import WdCollapseItem from '../../../uni_modules/wot-ui-x/components/wd-collapse-item/wd-collapse-item.vue'
+import type { CollapseExpose, CollapseValue } from '../../../uni_modules/wot-ui-x/components/wd-collapse/types'
+const changed = ref(false)
+const value = ref<CollapseValue>([])
+const collapse = ref<CollapseExpose | null>(null)
+const multiple = ref(false)
+const accordion = ref(false)
+const guarded = ref(false)
+const attempts = ref(0)
+function prepareMultiple(single: boolean) {
+  changed.value = true
+  multiple.value = true
+  value.value = single ? '' : []
+  accordion.value = single
+}
+function prepareGuard() {
+  changed.value = true
+  guarded.value = true
+}
+function beforeExpand(): Promise<boolean> {
+  attempts.value++
+  const allowed = attempts.value > 1
+  return new Promise((resolve) => setTimeout(() => resolve(allowed), 100))
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

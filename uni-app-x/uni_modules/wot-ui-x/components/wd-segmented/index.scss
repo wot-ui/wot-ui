@@ -1,0 +1,120 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+/*
+ * 定位、层叠与 flex 是与主题无关的静态布局；outline 变体的边框样式同样静态。
+ * 容器圆角、outline 背景/内边距/边框、项内边距与圆角、文案颜色/字号/行高/字重、
+ * 滑块圆角与禁用透明度是普通视觉属性，走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * segmented-padding 不在消费表内：容器 padding 与滑块 top/left/bottom 共用同一具体值，
+ * 开放变量会让实测内缩与容器内边距不同步；滑块宽度与位移来自 boundingClientRect，
+ * 两者都属于几何，保留在逻辑层。按状态取不同令牌的属性用平坦 BEM modifier 承接
+ * （后缀＝令牌名去掉 segmented- 前缀）。
+ */
+@include b(segmented) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  @include theme-use('radius');
+  // outline 变体的边框样式是静态声明，宽度与颜色分别由各自令牌给出。
+  @include m(outline) {
+    border-style: solid;
+  }
+  @include m(outline-bg) {
+    @include theme-use('outline-bg');
+  }
+  @include m(outline-padding) {
+    @include theme-use('outline-padding');
+  }
+  @include m(border-width) {
+    @include theme-use('border-width');
+  }
+  @include m(outline-border-color) {
+    @include theme-use('outline-border-color');
+  }
+  @include e(item) {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    box-sizing: border-box;
+    // card（非 outline）主题的内边距、圆角与禁用透明度。
+    @include m(item-padding) {
+      @include theme-use('item-padding');
+    }
+    @include m(radius) {
+      @include theme-use('item-radius');
+    }
+    @include m(item-disabled-opacity) {
+      @include theme-use('item-disabled-opacity');
+    }
+    // outline 主题的内边距、圆角与选中底色。
+    @include m(outline-item-padding) {
+      @include theme-use('outline-item-padding');
+    }
+    @include m(outline-radius) {
+      @include theme-use('outline-radius');
+    }
+    @include m(outline-item-bg-active) {
+      @include theme-use('outline-item-bg-active');
+    }
+    @include m(outline-item-bg-active-disabled) {
+      @include theme-use('outline-item-bg-active-disabled');
+    }
+  }
+  @include e(item-label) {
+    width: 100%;
+    overflow: hidden;
+  }
+  @include e(text) {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @include theme-use('item-font-size');
+    @include theme-use('item-line-height');
+    // 颜色与字重按选中/禁用/主题互斥取一个令牌。
+    @include m(item-color) {
+      @include theme-use('item-color');
+    }
+    @include m(item-color-active) {
+      @include theme-use('item-color-active');
+    }
+    @include m(item-font-weight) {
+      @include theme-use('item-font-weight');
+    }
+    @include m(item-font-weight-active) {
+      @include theme-use('item-font-weight-active');
+    }
+    @include m(outline-item-color) {
+      @include theme-use('outline-item-color');
+    }
+    @include m(outline-item-color-active) {
+      @include theme-use('outline-item-color-active');
+    }
+    @include m(outline-item-disabled-color) {
+      @include theme-use('outline-item-disabled-color');
+    }
+  }
+  @include e(divider) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    @include theme-use('divider-width');
+    @include theme-use('divider-color');
+  }
+  @include e(slider) {
+    position: absolute;
+    z-index: 0;
+    @include theme-use('slider-radius');
+  }
+}

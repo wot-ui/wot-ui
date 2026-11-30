@@ -1,0 +1,137 @@
+<template>
+  <scroll-view direction="vertical" style="flex: 1">
+    <view class="page-loading">
+      <demo-group title="组件类型">
+        <demo-group-item title="类型">
+          <view class="page-loading__row">
+            <wd-loading custom-class="page-loading__indicator" />
+            <wd-loading custom-class="page-loading__indicator" type="spinner" />
+            <wd-loading custom-class="page-loading__indicator" type="dots" />
+            <wd-loading custom-class="page-loading__indicator" type="wave" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="颜色">
+          <view class="page-loading__row">
+            <wd-loading custom-class="page-loading__indicator" :color="pinkColor" />
+            <wd-loading custom-class="page-loading__indicator" type="spinner" :color="pinkColor" />
+            <wd-loading custom-class="page-loading__indicator" type="dots" :color="pinkColor" />
+            <wd-loading custom-class="page-loading__indicator" type="wave" :color="pinkColor" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="大小">
+          <view class="page-loading__row">
+            <wd-loading custom-class="page-loading__indicator" :size="20" />
+            <wd-loading custom-class="page-loading__indicator" type="spinner" :size="20" />
+            <wd-loading custom-class="page-loading__indicator" type="dots" :size="20" />
+            <wd-loading custom-class="page-loading__indicator" type="wave" :size="20" />
+          </view>
+          <view class="page-loading__row">
+            <wd-loading custom-class="page-loading__indicator" :size="30" />
+            <wd-loading custom-class="page-loading__indicator" type="spinner" :size="30" />
+            <wd-loading custom-class="page-loading__indicator" type="dots" :size="30" />
+            <wd-loading custom-class="page-loading__indicator" type="wave" :size="30" />
+          </view>
+          <view class="page-loading__row">
+            <wd-loading custom-class="page-loading__indicator" size="50px" />
+            <wd-loading custom-class="page-loading__indicator" type="spinner" size="50px" />
+            <wd-loading custom-class="page-loading__indicator" type="dots" size="50px" />
+            <wd-loading custom-class="page-loading__indicator" type="wave" size="50px" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态">
+        <demo-group-item title="显示文字">
+          <view class="page-loading__row">
+            <wd-loading custom-class="page-loading__indicator" text="加载中..."></wd-loading>
+            <wd-loading custom-class="page-loading__indicator">加载中...</wd-loading>
+            <wd-loading custom-class="page-loading__indicator" type="spinner">加载中...</wd-loading>
+            <wd-loading custom-class="page-loading__indicator" type="wave">加载中...</wd-loading>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="水平方向">
+          <view class="page-loading__row">
+            <wd-loading custom-class="page-loading__indicator" direction="horizontal" text="加载中..."></wd-loading>
+            <wd-loading custom-class="page-loading__indicator" direction="horizontal">加载中...</wd-loading>
+            <wd-loading custom-class="page-loading__indicator" direction="horizontal" type="spinner">加载中...</wd-loading>
+            <wd-loading custom-class="page-loading__indicator" direction="horizontal" type="wave">加载中...</wd-loading>
+          </view>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="uni-app x 扩展与验证">
+        <demo-group-item title="显隐、尺寸和主题">
+          <text class="page-loading__note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <text class="page-loading__note">
+            用途：验证显隐卸载、运行时尺寸与局部主题；平台：H5 / 微信小程序 /
+            App；操作：切换三个按钮；预期：加载图标按开关挂载或卸载，尺寸与主色随切换立即变化。
+          </text>
+          <view class="page-loading__row">
+            <wd-button text="显示 / 卸载" size="small" custom-class="page-loading__action" @click="visible = !visible" />
+            <wd-button text="切换尺寸" size="small" custom-class="page-loading__action" @click="large = !large" />
+            <wd-button text="切换主题" size="small" @click="alternate = !alternate" />
+          </view>
+          <wd-config-provider :theme-vars="{ primary6: alternate ? '#7C3AED' : '#3366FF' }" custom-style="width:100%;">
+            <view v-if="visible" class="page-loading__row">
+              <wd-loading
+                v-for="type in types"
+                :key="type"
+                :type="type"
+                :size="large ? 40 : 24"
+                text="加载中"
+                custom-class="page-loading__indicator"
+              />
+            </view>
+          </wd-config-provider>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useGlobalConfig, type LoadingType } from '../../uni_modules/wot-ui-x'
+
+const { tokens } = useGlobalConfig()
+const pinkColor = computed(() => tokens.value['pink-6'])
+const visible = ref(true)
+const large = ref(false)
+const alternate = ref(false)
+const types: LoadingType[] = ['circular', 'spinner', 'dots', 'wave']
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-loading {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $spacing-loose;
+}
+
+.page-loading__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  margin-bottom: $spacing-loose;
+}
+
+.page-loading__indicator {
+  margin-right: $spacing-super-loose;
+}
+
+.page-loading__action {
+  margin-right: $spacing-tight;
+}
+
+.page-loading__note {
+  width: 100%;
+  padding-bottom: $padding-tight;
+  color: $text-auxiliary;
+  font-size: $n-12;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

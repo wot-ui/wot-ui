@@ -1,0 +1,61 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明定位骨架、层级与排列；颜色、尺寸、圆角、间距由逻辑层解析令牌后内联。
+// 已验收的普通视觉属性由单层组件变量消费；未启用的平台与落点仍输出具体值。
+@include b(swiper-nav) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  z-index: 1;
+  @include m(vertical) {
+    flex-direction: column;
+  }
+  @include m(fraction) {
+    @include theme-use('fraction-border-radius');
+  }
+  @include e(btn) {
+    position: absolute;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    z-index: 1;
+    @include theme-use('btn-width');
+    @include theme-use('btn-height');
+    @include theme-use('btn-bg');
+    @include theme-use('btn-border-radius');
+    // 两侧按钮各自贴边，偏移方向不同，因此落在各自的平坦修饰类上。
+    @include m(prev) {
+      @include theme-use('btn-left');
+    }
+    @include m(next) {
+      @include theme-use('btn-right');
+    }
+  }
+  @include e(item) {
+    @include m(dots) {
+      // 旧版 v-for 生成的指示点依赖浏览器默认 display；原生 view 需要显式 flex 方向。
+      display: flex;
+      flex-direction: row;
+      flex-shrink: 0;
+      @include theme-use('dots-radius');
+    }
+    @include m(dots-bar) {
+      display: flex;
+      flex-direction: row;
+      flex-shrink: 0;
+      @include theme-use('dots-bar-radius');
+    }
+  }
+  @include e(fraction-text) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    @include theme-use('fraction-color');
+    @include theme-use('fraction-font-size');
+    @include theme-use('fraction-line-height');
+  }
+}

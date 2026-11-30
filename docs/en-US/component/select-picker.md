@@ -119,7 +119,7 @@ const beforeConfirm = (value: string[]) => {
 
 ### Auto-complete
 
-In `radio` mode, you can hide the confirm button with `show-confirm="false"` to automatically complete after selection.
+In `radio` mode, you can hide the confirm button with `:show-confirm="false"` to automatically complete after selection.
 
 ```html
 <wd-select-picker type="radio" :show-confirm="false" v-model="value" v-model:visible="show" :columns="columns" />

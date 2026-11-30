@@ -1,0 +1,30 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(overlay) {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  animation-timing-function: ease;
+  @include theme-use('bg');
+}
+@keyframes wd-overlay-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wd-overlay-leave {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

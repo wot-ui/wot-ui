@@ -1,0 +1,79 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:action-sheet</text>
+    <button id="show" @click="open = true">打开面板</button>
+    <wd-action-sheet
+      v-model="open"
+      :duration="0"
+      :actions="
+        mode === 'panels'
+          ? []
+          : [
+              { name: '操作', disabled: !changed, loading: loading },
+              { name: '第二项', description: '附加说明', key: 'second' }
+            ]
+      "
+      :panels="panels"
+      :close-on-click-action="!keepOpen"
+      :title="extended ? '动作验收' : undefined"
+      cancel-text="取消"
+      @select="handleSelect"
+      @cancel="cancelled++"
+      @close="closed++"
+    />
+    <text id="events">open:{{ open }};selected:{{ selected }};cancelled:{{ cancelled }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="payload">{{ payload }}</text>
+    <text id="closed">closed:{{ closed }}</text>
+    <button id="loading" @click="setupLoading">加载与保留打开</button>
+    <button id="row" @click="setupPanels(false)">单行宫格</button>
+    <button id="grid" @click="setupPanels(true)">二维宫格</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdActionSheet from '../../../uni_modules/wot-ui-x/components/wd-action-sheet/wd-action-sheet.vue'
+import type { Panels, ActionSheetSelectPayload } from '../../../uni_modules/wot-ui-x/components/wd-action-sheet/types'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+const open = ref(false)
+const selected = ref(0)
+const cancelled = ref(0)
+const closed = ref(0)
+const loading = ref(false)
+const extended = ref(false)
+const keepOpen = ref(false)
+const mode = ref('actions')
+const panels = ref<Panels>([])
+const payload = ref('')
+function handleSelect(event: ActionSheetSelectPayload) {
+  selected.value++
+  if ('rowIndex' in event) payload.value = `grid:${event.rowIndex}:${event.colIndex}:${event.item.title}`
+  else if ('name' in event.item) payload.value = `action:${event.index}:${event.item.name}:${event.item.key || ''}`
+  else payload.value = `row:${event.index}:${event.item.title}`
+}
+function setupLoading() {
+  changed.value = true
+  loading.value = true
+  extended.value = true
+  keepOpen.value = true
+}
+function setupPanels(grid: boolean) {
+  mode.value = 'panels'
+  extended.value = true
+  keepOpen.value = false
+  const first = { title: '收藏', icon: 'star' }
+  const second = { title: '分享', icon: 'share' }
+  panels.value = grid ? [[first], [first, second]] : [first, second]
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

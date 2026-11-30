@@ -1,0 +1,22 @@
+<template>
+  <scroll-view direction="vertical" class="page-calendar-view">
+    <view class="page-calendar-view__content">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item no-padding title="多个日期">
+          <wd-calendar-view v-model="value2" type="dates" />
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdCalendarView from '../../uni_modules/wot-ui-x/components/wd-calendar-view/wd-calendar-view.vue'
+import { createCalendarViewDemo } from './demo-state'
+
+const { value2 } = createCalendarViewDemo()
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

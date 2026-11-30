@@ -1,0 +1,580 @@
+<template>
+  <scroll-view direction="vertical" class="page-bar-code">
+    <view class="page-bar-code__body">
+      <demo-group title="组件类型">
+        <demo-group-item title="基础用法">
+          <view class="page-bar-code__item">
+            <wd-bar-code value="1234567890" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="常见格式">
+          <view v-for="item in commonFormatItems" :key="item.label" class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">{{ item.label }}</text>
+            </view>
+            <wd-bar-code :value="item.value" :format="item.format" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="导出图片">
+          <view class="page-bar-code__item">
+            <wd-bar-code ref="exportBarCodeRef" value="1234567890" @error="handleExportError" />
+            <view class="page-bar-code__actions">
+              <wd-button size="small" icon="download" @click="handleExportImage">导出图片</wd-button>
+            </view>
+            <wd-img
+              v-if="exportImageSrc"
+              class="page-bar-code__export-image"
+              width="200"
+              height="100"
+              mode="aspectFit"
+              :src="exportImageSrc"
+              :show-loading="false"
+              :show-error="false"
+            />
+            <text v-if="exportNote" class="page-bar-code__note">{{ exportNote }}</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="文字位置">
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">文字在上方</text>
+            </view>
+            <wd-bar-code value="1234567890" text-position="top" />
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">文字在下方</text>
+            </view>
+            <wd-bar-code value="1234567890" text-position="bottom" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="文字间距">
+          <view class="page-bar-code__item">
+            <wd-bar-code value="1234567890" :text-margin="10" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="隐藏文字">
+          <view class="page-bar-code__item">
+            <wd-bar-code value="1234567890" :display-value="false" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="自定义颜色">
+          <view class="page-bar-code__item">
+            <wd-bar-code value="1234567890" line-color="#4D80F0" background="#E0EAFF" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="自定义尺寸">
+          <view class="page-bar-code__item">
+            <wd-bar-code value="1234567890" :width="260" :height="80" />
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">长条紧凑尺寸</text>
+            </view>
+            <wd-bar-code value="1234567890" :width="320" :height="50" />
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">更高的条码</text>
+            </view>
+            <wd-bar-code value="1234567890" :height="140" />
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">紧凑尺寸</text>
+            </view>
+            <wd-bar-code value="1234567890" :height="60" :display-value="false" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="数字大小">
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">font-size: 14</text>
+            </view>
+            <wd-bar-code value="1234567890" :font-size="14" />
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">font-size: 24</text>
+            </view>
+            <wd-bar-code value="1234567890" :font-size="24" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="字体样式">
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">bold italic</text>
+            </view>
+            <wd-bar-code value="1234567890" font-options="bold italic" />
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">font-size: 18 + bold</text>
+            </view>
+            <wd-bar-code value="1234567890" :font-size="18" font-options="bold" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="支持格式">
+          <view v-for="item in allFormatItems" :key="item.label" class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">{{ item.label }}</text>
+            </view>
+            <wd-bar-code :value="item.value" :format="item.format" />
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="特殊格式尺寸">
+          <view v-for="item in specialSizeItems" :key="item.label" class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">{{ item.label }}</text>
+            </view>
+            <wd-bar-code :value="item.value" :format="item.format" :width="item.width" :height="item.height" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-bar-code__extension">
+          <text class="page-bar-code__extension-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        </view>
+        <demo-group-item title="DPR 与导出尺寸">
+          <view class="page-bar-code__extension">
+            <text class="page-bar-code__extension-text">用途：核对导出 PNG 的真实像素与设备像素比，确认整块画布没有被裁切。</text>
+            <text class="page-bar-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android），返回种类见下方说明。</text>
+            <text class="page-bar-code__extension-text">操作：点击「导出 DPR 样本」，读取输出文本中的像素与字节数。</text>
+            <text class="page-bar-code__extension-text">预期：导出 PNG 的像素边长为 ceil(逻辑尺寸 × 当前 DPR)，画布内是完整条码。</text>
+            <text class="page-bar-code__extension-text">可扫性需实测；失败时显示具体原因。</text>
+          </view>
+          <text class="page-bar-code__note">
+            当前 DPR：{{ pixelRatio }}。返回种类：{{ exportTargetLabel }}。导出后读取 PNG 实际像素，校验完整画布没有被裁切。
+          </text>
+          <view class="page-bar-code__item">
+            <wd-bar-code ref="dprBarCodeRef" value="DPR-SAMPLE-123" :width="220" :height="120" />
+          </view>
+          <view class="page-bar-code__actions">
+            <wd-button size="small" @click="handleDprExport">导出 DPR 样本</wd-button>
+          </view>
+          <text v-if="dprNote" class="page-bar-code__note">{{ dprNote }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="非法值恢复">
+          <view class="page-bar-code__extension">
+            <text class="page-bar-code__extension-text">用途：验证非法 value / format 下画布被清空、导出明确失败，恢复有效值后重新绘制。</text>
+            <text class="page-bar-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-bar-code__extension-text">操作：依次点击「写入非法值」「导出探针」「恢复有效值」「切换宽度」。</text>
+            <text class="page-bar-code__extension-text">预期：绘制失败会先清空画布并 emit error，随后的导出 reject，不残留上一张有效码。</text>
+            <text class="page-bar-code__extension-text">恢复有效值后重新绘制，可再次导出成功。</text>
+          </view>
+          <view class="page-bar-code__item">
+            <wd-bar-code
+              ref="probeBarCodeRef"
+              :value="probeValue"
+              :format="probeFormat"
+              :width="probeWidth"
+              @valid="handleProbeValid"
+              @error="handleProbeError"
+            />
+          </view>
+          <view class="page-bar-code__actions">
+            <wd-button size="small" @click="breakProbe">写入非法值</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="restoreProbe">恢复有效值</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="toggleProbeWidth">切换宽度</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="exportProbe">导出探针</wd-button>
+          </view>
+          <text class="page-bar-code__note">
+            当前值：{{ probeValue }}；格式：{{ probeFormat }}；宽度：{{ probeWidth }}；valid：{{ probeValid }}；错误次数：{{ probeErrorCount }}
+          </text>
+          <text v-if="probeError" class="page-bar-code__note">最近错误：{{ probeError }}</text>
+          <text class="page-bar-code__note">写入非法值后画布必须清空且导出 reject，不能残留上一张有效码；恢复有效值后应重新绘制。</text>
+        </demo-group-item>
+
+        <demo-group-item title="快速重绘与导出竞态">
+          <view class="page-bar-code__extension">
+            <text class="page-bar-code__extension-text">用途：验证连续重绘期间导出，只能拿到最后一次绘制的内容。</text>
+            <text class="page-bar-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-bar-code__extension-text">操作：点击「快速切换 8 次」，随即点击「立即导出当前」，再试「清空」「恢复」。</text>
+            <text class="page-bar-code__extension-text">预期：导出会等待最新绘制并核对代次，交付最后一次绘制结果而不是旧内容。</text>
+            <text class="page-bar-code__extension-text">空值或持续重绘导出明确失败。</text>
+          </view>
+          <view class="page-bar-code__item">
+            <wd-bar-code
+              ref="raceBarCodeRef"
+              :value="raceValue"
+              :format="raceFormat"
+              :width="raceWidth"
+              :height="raceHeight"
+              :line-color="raceColor"
+            />
+          </view>
+          <view class="page-bar-code__actions">
+            <wd-button size="small" @click="runRace">快速切换 8 次</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="exportRace">立即导出当前</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="clearRaceValue">清空</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="restoreRaceValue">恢复</wd-button>
+          </view>
+          <text class="page-bar-code__note">
+            当前内容：{{ raceValue || '（空）' }}；格式：{{ raceFormat }}；尺寸：{{ raceWidth }}x{{ raceHeight }}
+          </text>
+          <text v-if="raceNote" class="page-bar-code__note">{{ raceNote }}</text>
+          <text class="page-bar-code__note">导出必须等待最后一次绘制，不能返回旧内容；空值导出应明确失败。</text>
+        </demo-group-item>
+
+        <demo-group-item title="卸载与重复导出">
+          <view class="page-bar-code__extension">
+            <text class="page-bar-code__extension-text">用途：验证卸载与重复导出时的生命周期收口，避免悬空 Promise 或误删已交付文件。</text>
+            <text class="page-bar-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-bar-code__extension-text">操作：点击「连续导出两次」，再点击「卸载实例 / 重新挂载」后重复导出。</text>
+            <text class="page-bar-code__extension-text">预期：两次导出都返回有效结果。</text>
+            <text class="page-bar-code__extension-text">已交付路径不因卸载删除；卸载后新的导出直接 reject，而不是永远 pending。</text>
+          </view>
+          <view class="page-bar-code__actions">
+            <wd-button size="small" @click="toggleRebuild">{{ showRebuild ? '卸载实例' : '重新挂载' }}</wd-button>
+            <wd-button size="small" custom-style="margin-left:8px;" @click="handleRepeatExport">连续导出两次</wd-button>
+          </view>
+          <view v-if="showRebuild" class="page-bar-code__item">
+            <wd-bar-code ref="repeatBarCodeRef" value="REBUILD-123456" :width="220" :height="100" />
+          </view>
+          <text v-if="repeatNote" class="page-bar-code__note">{{ repeatNote }}</text>
+          <text class="page-bar-code__note">已成功返回的路径不会因卸载被删除；卸载中的导出必须 reject，不能永远 pending。</text>
+        </demo-group-item>
+
+        <demo-group-item title="自定义文本">
+          <view class="page-bar-code__extension">
+            <text class="page-bar-code__extension-text">用途：补充展示 text 覆盖条码下方数字，以及清空后回退分段数字。</text>
+            <text class="page-bar-code__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-bar-code__extension-text">操作：对比下面两个 EAN13 条码的底部文字。</text>
+            <text class="page-bar-code__extension-text">预期：传 text 时用它替换默认显示文本，第一个显示「WOT-UI」。</text>
+            <text class="page-bar-code__extension-text">未传 text 时用编码器输出拼接，第二个显示 EAN13 的分段数字。</text>
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">WOT-UI 覆盖默认数字</text>
+            </view>
+            <wd-bar-code value="690123456789" format="EAN13" text="WOT-UI" />
+          </view>
+          <view class="page-bar-code__item">
+            <view class="page-bar-code__label">
+              <text class="page-bar-code__label-text">空文本恢复分段数字</text>
+            </view>
+            <wd-bar-code value="690123456789" format="EAN13" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdBarCode from '../../uni_modules/wot-ui-x/components/wd-bar-code/wd-bar-code.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdImg from '../../uni_modules/wot-ui-x/components/wd-img/wd-img.vue'
+import { inspectCanvasExport, detectCanvasExportTarget } from '../../uni_modules/wot-ui-x/adapters/canvas-export'
+import type { BarCodeFormat, BarCodeInstance } from '../../uni_modules/wot-ui-x/components/wd-bar-code/types'
+
+type FormatItem = {
+  label: string
+  value: string
+  format: BarCodeFormat
+}
+
+type SizeFormatItem = FormatItem & {
+  width: number
+  height: number
+}
+
+const exportBarCodeRef = ref<BarCodeInstance>()
+const dprBarCodeRef = ref<BarCodeInstance>()
+const probeBarCodeRef = ref<BarCodeInstance>()
+const raceBarCodeRef = ref<BarCodeInstance>()
+const repeatBarCodeRef = ref<BarCodeInstance>()
+
+const exportImageSrc = ref('')
+const exportNote = ref('')
+const dprNote = ref('')
+const probeValue = ref('12345670')
+const probeFormat = ref<BarCodeFormat>('EAN8')
+const probeWidth = ref(200)
+const probeValid = ref(true)
+const probeErrorCount = ref(0)
+const probeError = ref('')
+const raceValue = ref('RACE-0')
+const raceFormat = ref<BarCodeFormat>('CODE128')
+const raceWidth = ref(200)
+const raceHeight = ref(100)
+const raceColor = ref('#000000')
+const raceNote = ref('')
+const showRebuild = ref(true)
+const repeatNote = ref('')
+const pixelRatio = safePixelRatio()
+const exportTarget = detectCanvasExportTarget()
+const exportTargetLabel = computed(() => {
+  if (exportTarget === 'data-url') return 'Web PNG Data URL'
+  if (exportTarget === 'app-file') return 'App 缓存文件路径'
+  if (exportTarget === 'weixin-temp-file') return '微信临时文件路径'
+  return '未支持'
+})
+let raceTimers: ReturnType<typeof setTimeout>[] = []
+
+const commonFormatItems: FormatItem[] = [
+  { label: 'EAN13', value: '690123456789', format: 'EAN13' },
+  { label: 'CODE39', value: 'CODE39', format: 'CODE39' },
+  { label: 'ITF14', value: '1234567890123', format: 'ITF14' }
+]
+
+const allFormatItems: FormatItem[] = [
+  { label: 'CODE128', value: 'CODE128', format: 'CODE128' },
+  { label: 'CODE128A', value: 'CODE128A', format: 'CODE128A' },
+  { label: 'CODE128B', value: 'CODE128B', format: 'CODE128B' },
+  { label: 'CODE128C', value: '123456', format: 'CODE128C' },
+  { label: 'EAN13', value: '690123456789', format: 'EAN13' },
+  { label: 'EAN8', value: '1234567', format: 'EAN8' },
+  { label: 'UPC', value: '12345678901', format: 'UPC' },
+  { label: 'UPCE', value: '123456', format: 'UPCE' },
+  { label: 'CODE39', value: 'CODE39', format: 'CODE39' },
+  { label: 'ITF14', value: '1234567890123', format: 'ITF14' },
+  { label: 'MSI', value: '123456', format: 'MSI' },
+  { label: 'MSI10', value: '123456', format: 'MSI10' },
+  { label: 'MSI11', value: '123456', format: 'MSI11' },
+  { label: 'MSI1010', value: '123456', format: 'MSI1010' },
+  { label: 'MSI1110', value: '123456', format: 'MSI1110' },
+  { label: 'pharmacode', value: '1234', format: 'pharmacode' },
+  { label: 'codabar', value: 'A123456A', format: 'codabar' }
+]
+
+const specialSizeItems: SizeFormatItem[] = [
+  { label: 'EAN8', value: '1234567', format: 'EAN8', width: 240, height: 140 },
+  { label: 'UPC', value: '12345678901', format: 'UPC', width: 280, height: 150 },
+  { label: 'UPCE', value: '123456', format: 'UPCE', width: 220, height: 130 }
+]
+
+function safePixelRatio() {
+  const windowInfo = uni.getWindowInfo?.()
+  return windowInfo?.pixelRatio ?? uni.getDeviceInfo?.()?.devicePixelRatio ?? 1
+}
+
+function describeError(error: unknown) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+async function describeExport(result: string) {
+  const info = await inspectCanvasExport(result)
+  const bytes = info.byteLength != null ? `，${info.byteLength} 字节` : ''
+  return `PNG ${info.width}x${info.height}${bytes}`
+}
+
+function handleExportError(error: unknown) {
+  exportNote.value = `绘制失败：${describeError(error)}`
+}
+
+async function handleExportImage() {
+  try {
+    const result = await exportBarCodeRef.value?.exportImage()
+    if (!result) throw new Error('导出结果为空')
+    exportImageSrc.value = result
+    exportNote.value = `${exportTargetLabel.value}；${await describeExport(result)}`
+    uni.showToast({ title: '导出成功', icon: 'success' })
+  } catch (error) {
+    exportImageSrc.value = ''
+    exportNote.value = describeError(error)
+    uni.showToast({ title: '导出失败', icon: 'none' })
+  }
+}
+
+async function handleDprExport() {
+  try {
+    const result = await dprBarCodeRef.value?.exportImage()
+    if (!result) throw new Error('导出结果为空')
+    const info = await inspectCanvasExport(result)
+    dprNote.value = `PNG ${info.width}x${info.height}（逻辑 220x120，DPR ${pixelRatio}）`
+  } catch (error) {
+    dprNote.value = describeError(error)
+  }
+}
+
+function handleProbeValid(valid: boolean) {
+  probeValid.value = valid
+}
+
+function handleProbeError(error: unknown) {
+  probeErrorCount.value++
+  probeError.value = describeError(error)
+}
+
+function toggleProbeWidth() {
+  probeWidth.value = probeWidth.value === 200 ? 260 : 200
+}
+
+function breakProbe() {
+  probeValue.value = '12345671'
+  probeFormat.value = 'EAN8'
+}
+
+function restoreProbe() {
+  probeValue.value = '12345670'
+  probeFormat.value = 'EAN8'
+  probeWidth.value = 200
+}
+
+async function exportProbe() {
+  try {
+    const result = await probeBarCodeRef.value?.exportImage()
+    probeError.value = result ? `导出成功：${await describeExport(result)}` : '导出结果为空'
+  } catch (error) {
+    probeError.value = describeError(error)
+  }
+}
+
+function runRace() {
+  clearRaceTimers()
+  probeError.value = ''
+  for (let index = 1; index <= 8; index++) {
+    const timer = setTimeout(() => {
+      raceValue.value = `RACE-${index}`
+      raceWidth.value = 190 + (index % 3) * 20
+      raceHeight.value = index % 2 === 0 ? 110 : 100
+      raceColor.value = index % 2 === 0 ? '#1C64FD' : '#000000'
+    }, index * 40)
+    raceTimers.push(timer)
+  }
+}
+
+async function exportRace() {
+  try {
+    const result = await raceBarCodeRef.value?.exportImage()
+    if (!result) throw new Error('导出结果为空')
+    raceNote.value = `竞态导出：${raceValue.value} / ${await describeExport(result)}`
+  } catch (error) {
+    raceNote.value = describeError(error)
+  }
+}
+
+function clearRaceValue() {
+  clearRaceTimers()
+  raceValue.value = ''
+}
+
+function restoreRaceValue() {
+  raceValue.value = 'RACE-RESTORED'
+  raceWidth.value = 200
+  raceHeight.value = 100
+  raceColor.value = '#000000'
+}
+
+function toggleRebuild() {
+  showRebuild.value = !showRebuild.value
+  if (showRebuild.value) repeatNote.value = ''
+}
+
+async function handleRepeatExport() {
+  try {
+    const first = await repeatBarCodeRef.value?.exportImage()
+    const second = await repeatBarCodeRef.value?.exportImage()
+    if (!first || !second) throw new Error('导出结果为空')
+    repeatNote.value = `连续导出：${await describeExport(first)} / ${await describeExport(second)}`
+  } catch (error) {
+    repeatNote.value = describeError(error)
+  }
+}
+
+function clearRaceTimers() {
+  for (const timer of raceTimers) clearTimeout(timer)
+  raceTimers = []
+}
+
+onBeforeUnmount(clearRaceTimers)
+</script>
+
+<style lang="scss" scoped>
+@use '../../demo-theme.scss' as *;
+
+.page-bar-code {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-bar-code__body {
+  display: flex;
+  flex-direction: column;
+  padding: $padding-loose;
+}
+
+.page-bar-code__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-bottom: $spacing-extra-loose;
+  padding: $padding-loose;
+  background-color: $filled-oppo;
+  border-radius: $radius-main;
+}
+
+.page-bar-code__label {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  margin-bottom: $spacing-tight;
+}
+
+.page-bar-code__label-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-bar-code__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  margin-top: $spacing-tight;
+}
+
+.page-bar-code__export-image {
+  margin-top: $spacing-tight;
+}
+
+.page-bar-code__note {
+  width: 100%;
+  margin-top: $spacing-tight;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-bar-code__extension {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding: $padding-zero $padding-zero $padding-tight;
+}
+
+.page-bar-code__extension-text {
+  width: 100%;
+  margin-bottom: $padding-super-tight;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

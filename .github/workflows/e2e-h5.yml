@@ -4,14 +4,17 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'src/**'
+      - 'uni-app/src/**'
       - 'tests/e2e/**'
       - 'playwright.config.ts'
       - 'tsconfig.json'
-      - 'vite.config.ts'
+      - 'uni-app/vite.config.ts'
       - 'vite-plugins/**'
-      - 'index.html'
+      - 'uni-app/index.html'
       - 'package.json'
+      - 'uni-app/package.json'
+      - 'uni-app/scripts/**'
+      - 'uni-app/tsconfig.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.npmrc'
@@ -21,14 +24,17 @@ on:
   push:
     branches: [main]
     paths:
-      - 'src/**'
+      - 'uni-app/src/**'
       - 'tests/e2e/**'
       - 'playwright.config.ts'
       - 'tsconfig.json'
-      - 'vite.config.ts'
+      - 'uni-app/vite.config.ts'
       - 'vite-plugins/**'
-      - 'index.html'
+      - 'uni-app/index.html'
       - 'package.json'
+      - 'uni-app/package.json'
+      - 'uni-app/scripts/**'
+      - 'uni-app/tsconfig.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.npmrc'

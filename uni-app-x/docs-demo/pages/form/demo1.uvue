@@ -1,0 +1,145 @@
+<template>
+  <view class="page-form-demo1">
+    <scroll-view direction="vertical" class="page-form-demo1__scroll">
+      <wd-form ref="form" :model="model" :schema="activeSchema" :title-width="120" border>
+        <wd-form-item title="校验引擎">
+          <wd-switch v-model="useZod" size="20" active-text="Zod" inactive-text="自定义" />
+        </wd-form-item>
+        <wd-form-item title="歪比巴卜名" prop="name">
+          <wd-input v-model="model.name" clearable placeholder="请输入歪比巴卜" />
+        </wd-form-item>
+        <wd-form-item
+          v-for="(item, index) in model.phoneNumbers"
+          :key="item.key"
+          :title="'玛卡巴卡单号' + index"
+          :prop="'phoneNumbers.' + index + '.value'"
+        >
+          <wd-input v-model="item.value" clearable placeholder="请填写玛卡巴卡单号" />
+        </wd-form-item>
+
+        <wd-cell title-width="0px">
+          <view class="page-form-demo1__footer">
+            <wd-button size="small" type="info" variant="plain" custom-style="margin-right:8px;" @click="addPhone">添加</wd-button>
+            <wd-button size="small" type="info" variant="plain" custom-style="margin-right:8px;" @click="removePhone">删除</wd-button>
+            <wd-button size="small" type="info" variant="plain" custom-style="margin-right:8px;" @click="reset">重置</wd-button>
+            <wd-button type="primary" size="small" @click="submit">提交</wd-button>
+          </view>
+        </wd-cell>
+      </wd-form>
+    </scroll-view>
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import { z } from 'zod'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x'
+import { zodAdapter } from '../../uni_modules/wot-ui-x/components/wd-form'
+import type { FormExpose, FormSchema } from '../../uni_modules/wot-ui-x/components/wd-form/types'
+
+interface PhoneItem {
+  key: number
+  value: string
+}
+
+const toast = useToast()
+
+const model = reactive<{ name: string; phoneNumbers: PhoneItem[] }>({
+  name: '',
+  phoneNumbers: [{ key: Date.now(), value: '' }]
+})
+
+const form = ref<FormExpose | null>(null)
+const useZod = ref(true)
+
+const customSchema: FormSchema = {
+  validate(formModel) {
+    const issues: Array<{ path: Array<string | number>; message: string }> = []
+    if (!formModel.name) {
+      issues.push({ path: ['name'], message: '请输入歪比巴卜' })
+    }
+    formModel.phoneNumbers.forEach((item: PhoneItem, index: number) => {
+      if (!item.value) {
+        issues.push({ path: ['phoneNumbers', index, 'value'], message: '请填写玛卡巴卡单号' + index })
+      }
+    })
+    return issues
+  },
+  isRequired(path: string) {
+    return path === 'name' || /^phoneNumbers\.\d+\.value$/.test(path)
+  }
+}
+
+const zodSchema = zodAdapter(
+  z
+    .object({
+      name: z.string().min(1, '请输入歪比巴卜'),
+      phoneNumbers: z.array(z.object({ key: z.number(), value: z.string() }))
+    })
+    .superRefine((formModel, ctx) => {
+      formModel.phoneNumbers.forEach((item, index) => {
+        if (!item.value) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['phoneNumbers', index, 'value'],
+            message: '请填写玛卡巴卡单号' + index
+          })
+        }
+      })
+    }),
+  {
+    isRequired(path: string) {
+      return path === 'name' || /^phoneNumbers\.\d+\.value$/.test(path)
+    }
+  }
+)
+
+const activeSchema = computed<FormSchema>(() => (useZod.value ? zodSchema : customSchema))
+
+function removePhone() {
+  model.phoneNumbers.splice(model.phoneNumbers.length - 1, 1)
+}
+
+function addPhone() {
+  model.phoneNumbers.push({ key: Date.now(), value: '' })
+}
+
+function reset() {
+  form.value?.reset()
+}
+
+function submit() {
+  form.value?.validate().then(({ valid }) => {
+    if (valid) toast.success('校验通过')
+  })
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-form-demo1 {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-form-demo1__scroll {
+  flex: 1;
+}
+
+.page-form-demo1__footer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+}
+</style>

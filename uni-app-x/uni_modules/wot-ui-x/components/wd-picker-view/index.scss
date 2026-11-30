@@ -1,0 +1,95 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局与原生节点复位保留具体值；颜色、圆角、内边距等普通视觉属性走令牌通道，
+// 行高继续由 props.itemHeight 派生，避免原生样式输出以 var 为值的布局变量。
+@include b(picker-view) {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  @include m(bg) {
+    @include theme-use('root-background');
+  }
+  @include m(padding) {
+    @include theme-use('padding');
+  }
+  @include e(stage) {
+    position: relative;
+    width: 100%;
+  }
+  @include e(main) {
+    width: 100%;
+  }
+  @include e(mask-bg-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    /* #ifndef APP */
+    @include theme-use('mask-bg');
+    /* #endif */
+  }
+  @include e(mask-start-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('mask-start-color');
+  }
+  @include e(mask-end-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('mask-end-color');
+  }
+  @include e(column) {
+    flex: 1;
+  }
+  @include e(roller) {
+    @include m(bg) {
+      @include theme-use('roller-bg');
+    }
+    @include m(border-radius) {
+      @include theme-use('roller-border-radius');
+    }
+  }
+  @include e(column-item) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    @include m(padding) {
+      @include theme-use('column-item-padding');
+    }
+    /* 行级状态类只标记行状态：visual 属性落在 __column-item-text（不支持后代选择器）。 */
+    @include m(active) {
+      /* 选中行字重见 .wd-picker-view__column-item-text--font-weight-active。 */
+    }
+    @include m(disabled) {
+      /* 禁用行颜色与透明度见 .wd-picker-view__column-item-text--disabled-color / --disabled-opacity。 */
+    }
+  }
+  @include e(column-item-text) {
+    width: 100%;
+    /* #ifdef WEB */
+    display: block;
+    /* #endif */
+    @include m(color) {
+      @include theme-use('column-item-color');
+    }
+    @include m(disabled-color) {
+      @include theme-use('column-item-disabled-color');
+    }
+    @include m(font-size) {
+      @include theme-use('column-item-font-size');
+    }
+    @include m(font-weight-active) {
+      @include theme-use('column-item-font-weight-active');
+    }
+    @include m(disabled-opacity) {
+      @include theme-use('disabled-opacity');
+    }
+  }
+}

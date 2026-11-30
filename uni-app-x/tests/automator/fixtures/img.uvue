@@ -1,0 +1,31 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:img</text>
+    <wd-img :src="src || (changed ? '/static/automation-missing.png' : '')" :width="100" :height="80" @load="loads++" @error="errors++" />
+    <text id="events">errors:{{ errors }}</text>
+    <text id="loads">loads:{{ loads }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="valid" @click="src = '/static/logo.png'">加载本地图片</button>
+    <button id="invalid" @click="src = '/static/automation-missing.png'">失败资源</button>
+    <button id="empty" @click="clearSource">清空资源</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdImg from '../../../uni_modules/wot-ui-x/components/wd-img/wd-img.vue'
+const changed = ref(false)
+const errors = ref(0)
+const loads = ref(0)
+const src = ref('')
+function clearSource() {
+  src.value = ''
+  changed.value = false
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

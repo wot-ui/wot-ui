@@ -1,0 +1,127 @@
+<template>
+  <view class="page-form-demo4">
+    <scroll-view direction="vertical" class="page-form-demo4__scroll">
+      <wd-form ref="form" :model="model" :schema="activeSchema" :error-type="errorType" :title-width="100" border>
+        <wd-cell-group title="配置切换">
+          <wd-form-item title="校验引擎" value-align="left">
+            <wd-switch v-model="useZodSchema" size="20" active-text="Zod" inactive-text="自定义" />
+          </wd-form-item>
+          <wd-form-item title="提示方式" value-align="left">
+            <wd-radio-group v-model="errorType" direction="horizontal">
+              <wd-radio value="toast">toast</wd-radio>
+              <wd-radio value="message">message</wd-radio>
+              <wd-radio value="none">none</wd-radio>
+            </wd-radio-group>
+          </wd-form-item>
+        </wd-cell-group>
+        <wd-cell-group title="表单内容" custom-style="margin-top:8px;">
+          <wd-form-item title="歪比巴卜" prop="value1">
+            <wd-input v-model="model.value1" clearable placeholder="请输入歪比巴卜" />
+          </wd-form-item>
+          <wd-form-item title="沙卡拉卡" prop="value2">
+            <wd-input v-model="model.value2" show-password clearable placeholder="请输入沙卡拉卡" />
+          </wd-form-item>
+        </wd-cell-group>
+        <view class="page-form-demo4__footer">
+          <wd-button type="primary" size="large" block @click="handleSubmit">提交</wd-button>
+        </view>
+      </wd-form>
+    </scroll-view>
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { z } from 'zod'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x'
+import { zodAdapter } from '../../uni_modules/wot-ui-x/components/wd-form'
+import type { FormExpose, FormSchema } from '../../uni_modules/wot-ui-x/components/wd-form/types'
+
+type ErrorType = 'toast' | 'message' | 'none'
+
+const toast = useToast()
+
+const model = reactive<{ value1: string; value2: string }>({
+  value1: '',
+  value2: ''
+})
+
+const useZodSchema = ref(true)
+const errorType = ref<ErrorType>('toast')
+const form = ref<FormExpose | null>(null)
+
+const customSchema: FormSchema = {
+  validate(formModel) {
+    const issues: Array<{ path: Array<string | number>; message: string }> = []
+    if (!formModel.value1) {
+      issues.push({ path: ['value1'], message: '请输入歪比巴卜' })
+    }
+    if (!formModel.value2) {
+      issues.push({ path: ['value2'], message: '请输入沙卡拉卡' })
+    }
+    return issues
+  },
+  isRequired(path: string) {
+    return path === 'value1' || path === 'value2'
+  }
+}
+
+const zodSchema = zodAdapter(
+  z.object({
+    value1: z.string().min(1, '请输入歪比巴卜'),
+    value2: z.string().min(1, '请输入沙卡拉卡')
+  }),
+  {
+    isRequired(path: string) {
+      return path === 'value1' || path === 'value2'
+    }
+  }
+)
+
+const activeSchema = computed<FormSchema>(() => (useZodSchema.value ? zodSchema : customSchema))
+
+watch(
+  () => errorType.value,
+  () => {
+    form.value?.reset()
+  }
+)
+
+function handleSubmit() {
+  form.value
+    ?.validate()
+    .then(({ valid }) => {
+      if (valid) toast.success('校验通过')
+    })
+    .catch((error) => {
+      console.log(error, 'error')
+    })
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-form-demo4 {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-form-demo4__scroll {
+  flex: 1;
+}
+
+.page-form-demo4__footer {
+  padding: $padding-main;
+}
+</style>

@@ -1,0 +1,145 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/* 布局与原生节点复位保留在样式表；颜色、尺寸、间距、圆角、边框与透明度由主题落点提供。 */
+@include b(checkbox) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  @include m(disabled) {
+    @include theme-use('opacity-disabled');
+  }
+  @include m(member-margin) {
+    @include theme-use('horizontal-margin');
+  }
+  @include m(button-min-width) {
+    @include theme-use('button-min-width');
+  }
+  @include m(button-max-width) {
+    @include theme-use('button-max-width');
+  }
+  @include m(button-margin) {
+    @include theme-use('button-margin');
+  }
+  @include m(button-radius) {
+    @include theme-use('button-border-radius');
+  }
+  @include m(button-border-width) {
+    @include theme-use('button-border-width');
+  }
+  /* 未选中描边与底色同源，选中描边用主题选中色；两点位分开声明。 */
+  @include m(button-border) {
+    @include theme-use('button-border-color');
+  }
+  @include m(button-border-checked) {
+    @include theme-use('button-border-checked');
+  }
+  @include m(button-bg-checked) {
+    @include theme-use('button-bg-checked');
+  }
+  @include m(button-font-size) {
+    @include theme-use('button-font-size');
+  }
+  @include m(button-line-height) {
+    @include theme-use('button-line-height');
+  }
+  @include m(button-color-checked) {
+    @include theme-use('button-color-checked');
+  }
+  @include e(label) {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 1;
+    min-width: 0;
+    @include m(button-padding) {
+      @include theme-use('button-padding');
+    }
+    @include m(margin-left) {
+      @include theme-use('label-margin-left');
+    }
+    @include m(margin-right) {
+      @include theme-use('label-margin-right');
+    }
+  }
+  @include e(label-text) {
+    flex-shrink: 1;
+    min-width: 0;
+    @include m(font-size) {
+      @include theme-use('label-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('label-line-height');
+    }
+    @include m(color) {
+      @include theme-use('label-color');
+    }
+    @include m(button-font-size) {
+      @include theme-use('label-button-font-size');
+    }
+    @include m(button-line-height) {
+      @include theme-use('label-button-line-height');
+    }
+  }
+  @include e(shape) {
+    /* 非 button 形状是行内图标容器；button 形状由逻辑层改成绝对定位的角标。 */
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @include m(top) {
+      @include theme-use('button-shape-top');
+    }
+    @include m(size) {
+      @include theme-use('shape-width');
+      @include theme-use('shape-height');
+    }
+    @include m(radius) {
+      @include theme-use('button-shape-border-radius');
+    }
+    @include m(bg) {
+      @include theme-use('shape-bg');
+    }
+    @include m(left) {
+      @include theme-use('button-shape-left');
+    }
+    @include m(right) {
+      @include theme-use('button-shape-right');
+    }
+  }
+  @include e(icon) {
+    /* 图标尺寸与颜色由 wd-icon 的内联值承载，样式落点只做后续单层 var 升级占位。 */
+    @include m(button-top) {
+      @include theme-use('button-icon-top');
+    }
+    @include m(button-left) {
+      @include theme-use('button-icon-left');
+    }
+    @include m(button-right) {
+      @include theme-use('button-icon-right');
+    }
+    @include m(button-color) {
+      @include theme-use('button-icon-color');
+    }
+    @include m(checked) {
+      @include theme-use('icon-checked');
+    }
+    @include m(unchecked) {
+      @include theme-use('unchecked-color');
+    }
+    @include m(button-size) {
+      @include theme-use('button-icon-font-size');
+      @include theme-use('button-icon-width');
+      @include theme-use('button-icon-height');
+    }
+    @include m(size) {
+      @include theme-use('icon-font-size');
+      @include theme-use('icon-width');
+      @include theme-use('icon-height');
+    }
+  }
+}

@@ -1,0 +1,29 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:backtop</text>
+    <wd-backtop :scroll-top="scrolling ? pageTop : changed ? 401 : 400" :top="400" :duration="0" text="返回顶部" />
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="long-page" @click="scrolling = true">实际页面滚动</button>
+    <text id="page-top">{{ pageTop }}</text>
+    <view v-if="scrolling" style="height: 1800px; flex-shrink: 0"><text>页面长内容</text></view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdBacktop from '../../../uni_modules/wot-ui-x/components/wd-backtop/wd-backtop.vue'
+import { onPageScroll } from '@dcloudio/uni-app'
+const changed = ref(false)
+const scrolling = ref(false)
+const pageTop = ref(0)
+onPageScroll((event) => {
+  pageTop.value = event.scrollTop
+})
+</script>
+<style>
+.fixture {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,62 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/* 布局由 FormItem 根节点承担；普通视觉属性由令牌落点提供，字号与行高仍跟随 Cell 令牌内联。 */
+@include b(form-item) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  @include e(title) {
+    @include m(disabled) {
+      /*
+       * 禁用标题色：通过 Cell 的 custom-title-class 外部类下传，不改 Cell 内部实现。
+       * 默认值由 theme-use 生成，未验收平台仍由 FormItem 内联同值回退。
+       */
+      @include theme-use('disabled-label');
+    }
+  }
+  @include e(value) {
+    /* 取值文本：字号、行高与常态颜色仍由 Cell 令牌内联，禁用色由令牌落点提供。 */
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(disabled) {
+      @include theme-use('disabled-value');
+    }
+  }
+  @include e(placeholder) {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(normal) {
+      @include theme-use('placeholder-color');
+    }
+    @include m(disabled) {
+      @include theme-use('disabled-placeholder');
+    }
+  }
+  @include e(error-message) {
+    /* 错误提示容器；顶部间距由令牌落点提供。 */
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(margin-top) {
+      @include theme-use('error-message-margin-top');
+    }
+  }
+  @include e(error-text) {
+    /* 错误提示文本；颜色、字号与行高由令牌落点提供。 */
+    @include m(color) {
+      @include theme-use('error-message-color');
+    }
+    @include m(font-size) {
+      @include theme-use('error-message-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('error-message-line-height');
+    }
+  }
+}

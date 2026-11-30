@@ -142,6 +142,7 @@ describe('WdCountDown 倒计时组件', () => {
 
     // 重置倒计时
     vm.reset()
+    await nextTick()
 
     // 验证重置后时间恢复到初始值
     expect(wrapper.text()).toContain('00:00:01')

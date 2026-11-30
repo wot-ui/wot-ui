@@ -87,7 +87,7 @@
 
 ### 快捷操作
 
-设置 `show-confirm="false"` 后，选中即确认。
+设置 `:show-confirm="false"` 后，选中即确认。
 
 ```html
 <wd-cell-group border>

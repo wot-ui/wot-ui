@@ -1,0 +1,3316 @@
+{
+  "schemaVersion": 1,
+  "updated": "2026-11-02",
+  "note": "pending-review means existing per-round evidence has not been consolidated; it does not mean never tested. Structural validation is not runtime acceptance.",
+  "evidenceIndex": "uni-app-x/tasks/2026-11-02-migration-gap-audit/acceptance-backlog.md",
+  "components": [
+    {
+      "component": "wd-action-sheet",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-avatar",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "点我 click Toast 点击头像 after Web dev service restart; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "点我 click Toast 点击头像 after Web dev service restart"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-avatar-group",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-backtop",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-badge",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-bar-code",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-button",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Native default loading and optional dots/wave; leaf button and normal click. Other API scenarios pending consolidation.",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/button-h5.json",
+              "sourceSnapshot": "sha256:36f3db374c06836df1f5ae01161090caacdccf436a863af82e169e2578ff9fad (source map stored in evidence file)",
+              "environment": "HBuilder V compiler 5.33 Web VDOM; IAB http://localhost:5173",
+              "scenario": "Native default loading and optional dots/wave; leaf button and normal click. Other API scenarios pending consolidation."
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "loadingProps dots/wave visual display and normal/disabled/loading click suppression only; native open-type and full component coverage pending",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/button-targets.json",
+              "sourceSnapshot": "source SHA-256 map in button-targets.json",
+              "environment": "HBuilder V 5.33; WeChat DevTools Stable2.01.2510290; base library3.17.5; iPhone12/13 Pro simulator",
+              "scenario": "Formal Button bottom section; custom loading visible and effective click count 0 -> 1"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "partial",
+          "scope": "loadingProps dots/wave visual display and normal/disabled/loading click suppression only; native open-type and full component coverage pending",
+          "evidence": [
+            {
+              "platform": "ios",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/button-targets.json",
+              "sourceSnapshot": "source SHA-256 map in button-targets.json",
+              "environment": "HBuilder V desktop Run to iOS Simulator; compiler 5.33 Vapor; iPhone 16 / iOS18.3",
+              "scenario": "Formal Button bottom section; custom loading visible and effective click count 0 -> 1"
+            }
+          ]
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-calendar",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-calendar-view",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-card",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-cascader",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-cell",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-cell-group",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-checkbox",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-checkbox-group",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-circle",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-col",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-collapse",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Basic third item loading then replacement content expands; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Basic third item loading then replacement content expands"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-collapse-item",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-config-provider",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Tag round config reaches JSON/preview/portal Popup; discount Picker 满减 writes back; component dark tokens update, static demo-group remains light; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Tag round config reaches JSON/preview/portal Popup; discount Picker 满减 writes back; component dark tokens update, static demo-group remains light"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-count-down",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Manual start runs 3 seconds to zero and Toast 倒计时结束; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Manual start runs 3 seconds to zero and Toast 倒计时结束"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "手动归零、重置后再开始显示倒计时结束 Toast；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "WeChat DevTools Stable2.01.2510290 / lib3.17.5 / iPhone12/13Pro simulator; HBuilder compile15:51:13.918",
+              "scenario": "手动归零、重置后再开始显示倒计时结束 Toast"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-count-to",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-curtain",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-datetime-picker",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-datetime-picker-view",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-dialog",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "Alert 连续两轮打开和确认关闭；无完整动画帧证据；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "WeChat DevTools Stable2.01.2510290 / lib3.17.5 / iPhone12/13Pro simulator; HBuilder compile15:51:13.918",
+              "scenario": "Alert 连续两轮打开和确认关闭；无完整动画帧证据"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-divider",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-drop-menu",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-drop-menu-item",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-empty",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-fab",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-floating-panel",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-form",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-form-item",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-gap",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-grid",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-grid-item",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-icon",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-image-preview",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-img",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-img-cropper",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-index-anchor",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-index-bar",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-input",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Formal Form demo typed value and disabled row only; keyboard/IME and all API coverage remain open.",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task01-h5.json",
+              "sourceSnapshot": "sha256:af9b9d28b400dbd0119db882a7719b55bc874d1069ba9836b83609f6200d52e4 (source map stored in evidence file)",
+              "environment": "HBuilder V 5.33 Web VDOM; IAB localhost:5173",
+              "scenario": "Formal Form demo typed value and disabled row only; keyboard/IME and all API coverage remain open."
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "正式表单输入及禁用行未改变；IME/软键盘未验；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "WeChat DevTools Stable2.01.2510290 / lib3.17.5 / iPhone12/13Pro simulator; HBuilder compile15:51:13.918",
+              "scenario": "正式表单输入及禁用行未改变；IME/软键盘未验"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "partial",
+          "scope": "正式表单基本输入、禁用行不获取焦点、密码显隐及清空；软键盘/IME/全部校验未验；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "ios",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "HBuilder V Alpha5.33 desktop Run to iOS Simulator; iPhone16/iOS18.3 Vapor; started15:55:04.933",
+              "scenario": "正式表单基本输入、禁用行不获取焦点、密码显隐及清空；软键盘/IME/全部校验未验"
+            }
+          ]
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-input-number",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-keyboard",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-loading",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-loadmore",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-navbar",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Right ordinary button Toast 按钮; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Right ordinary button Toast 按钮"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-navbar-capsule",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-notice-bar",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-notify",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-overlay",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "双遮罩关上层仍锁定、关下层解锁；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 current wide viewport",
+              "scenario": "双遮罩关上层仍锁定、关下层解锁"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "两层遮罩关上层仍锁定；下层最终关闭恢复可滚动，滚动事件 0→1；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "WeChat DevTools Stable2.01.2510290 / lib3.17.5 / iPhone12/13Pro simulator; HBuilder compile15:51:13.918",
+              "scenario": "两层遮罩关上层仍锁定；下层最终关闭恢复可滚动，滚动事件 0→1"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-pagination",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-password-input",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-picker",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-picker-view",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-popover",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-popup",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "主层/第二层开关和滚动锁计数单轮正确；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 current wide viewport",
+              "scenario": "主层/第二层开关和滚动锁计数单轮正确"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "partial",
+          "scope": "center、bottom、无遮罩 bottom、rootPortal center 各两轮，捕获帧未见起始亮闪或关闭闪回；快速关闭有采样缺口，完整反向/参数矩阵/其他场景待补。",
+          "evidence": [
+            {
+              "platform": "android",
+              "path": "uni-app-x/tasks/2026-11-02-overlay-flicker/android-acceptance.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-overlay-flicker/android-evidence.json",
+              "environment": "HBuilder V 5.33 desktop / Vapor bytecode / Pixel_9 Android16 API36 emulator / base5.33.101358",
+              "scenario": "Popup 正式页四类开关各两轮及受限快速关闭录屏"
+            }
+          ]
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-progress",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-qr-code",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-radio",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-radio-group",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-rate",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-resize",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-rich-text",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-root-portal",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-row",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-search",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Prefix menu visible after overflow fix; 订单号 selected; suffix three menu items visible; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Prefix menu visible after overflow fix; 订单号 selected; suffix three menu items visible"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "Formal Demo prefix/suffix Popover open/select/outside close only",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/search-weixin.json",
+              "sourceSnapshot": "source SHA-256 map in search-weixin.json",
+              "environment": "HBuilder V5.33; WeChat Stable2.01.2510290 library3.17.5 iPhone12/13Pro simulator",
+              "scenario": "Prefix order selection, suffix menu visible, blank-area close"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-segmented",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-select-picker",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-sidebar",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Third group third item loading then selected; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Third group third item loading then selected"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-sidebar-item",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-signature",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-skeleton",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Real Switch off shows 5 camera/text slots; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Real Switch off shows 5 camera/text slots"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-slide-verify",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-slider",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-sort-button",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-step",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-steps",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-sticky",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-sticky-box",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-swipe-action",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Controlled open-right reveals real Cell actions; no gesture/async close/Toast acceptance; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Controlled open-right reveals real Cell actions; no gesture/async close/Toast acceptance"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-swiper",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-swiper-nav",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-switch",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Formal before-change Dialog confirm/cancel and scroll lock/release only; other scenes pending consolidation.",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task01-h5.json",
+              "sourceSnapshot": "sha256:af9b9d28b400dbd0119db882a7719b55bc874d1069ba9836b83609f6200d52e4 (source map stored in evidence file)",
+              "environment": "HBuilder V 5.33 Web VDOM; IAB localhost:5173",
+              "scenario": "Formal before-change Dialog confirm/cancel and scroll lock/release only; other scenes pending consolidation."
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "before-change Dialog 取消保持关闭、确认开启；完整表单继承待补；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "WeChat DevTools Stable2.01.2510290 / lib3.17.5 / iPhone12/13Pro simulator; HBuilder compile15:51:13.918",
+              "scenario": "before-change Dialog 取消保持关闭、确认开启；完整表单继承待补"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-tab",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-tabbar",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Raised entry Dialog visible above fixed bar; confirm closes, 分类 selection retained; scroll lock inspected; other scenarios pending",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task02-03-h5.json",
+              "sourceSnapshot": "source SHA-256 map in task02-03-h5.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 mobile390x844",
+              "scenario": "Raised entry Dialog visible above fixed bar; confirm closes, 分类 selection retained; scroll lock inspected"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "partial",
+          "scope": "Formal Demo publish Dialog opens and confirms closed, category stays selected; async Loading preserves prior selection then switches category to album to home; full API and continuous animation not covered",
+          "evidence": [
+            {
+              "platform": "ios",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "HBuilder V Alpha5.33.2026102115 desktop Run to iOS Simulator; iPhone16/iOS18.3 Vapor; started15:55:04.933",
+              "scenario": "Formal Demo publish Dialog opens and confirms closed, category stays selected; async Loading preserves prior selection then switches category to album to home; full API and continuous animation not covered"
+            }
+          ]
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-tabbar-item",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-table",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-table-column",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-tabs",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-tag",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-text",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-textarea",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Formal Form demo multiline auto-height and disabled/readonly rendering only; native keyboard and all API coverage remain open.",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task01-h5.json",
+              "sourceSnapshot": "sha256:af9b9d28b400dbd0119db882a7719b55bc874d1069ba9836b83609f6200d52e4 (source map stored in evidence file)",
+              "environment": "HBuilder V 5.33 Web VDOM; IAB localhost:5173",
+              "scenario": "Formal Form demo multiline auto-height and disabled/readonly rendering only; native keyboard and all API coverage remain open."
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "正式表单自适应行三行文本可见；高度边界未量测；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "WeChat DevTools Stable2.01.2510290 / lib3.17.5 / iPhone12/13Pro simulator; HBuilder compile15:51:13.918",
+              "scenario": "正式表单自适应行三行文本可见；高度边界未量测"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-toast",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-tooltip",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-tour",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-transition",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "zoom-in 两轮、反转后隐藏、离场部分 opacity/scale DOM 样本；不等于完整动画无闪帧；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "HBuilder V compiler5.33 Web VDOM; IAB localhost5173 current wide viewport",
+              "scenario": "zoom-in 两轮、反转后隐藏、离场部分 opacity/scale DOM 样本；不等于完整动画无闪帧"
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-upload",
+      "platforms": {
+        "h5": {
+          "status": "partial",
+          "scope": "Formal Form disabled inheritance/false override rendered states only; file chooser, upload and privacy permissions not executed.",
+          "evidence": [
+            {
+              "platform": "h5",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/task01-h5.json",
+              "sourceSnapshot": "sha256:af9b9d28b400dbd0119db882a7719b55bc874d1069ba9836b83609f6200d52e4 (source map stored in evidence file)",
+              "environment": "HBuilder V 5.33 Web VDOM; IAB localhost:5173",
+              "scenario": "Formal Form disabled inheritance/false override rendered states only; file chooser, upload and privacy permissions not executed."
+            }
+          ]
+        },
+        "mp-weixin": {
+          "status": "partial",
+          "scope": "表单继承禁用不打开选择器，显式 false 打开选择器后取消；未选文件/上传；仅限定场景，完整组件验收待补。",
+          "evidence": [
+            {
+              "platform": "mp-weixin",
+              "path": "uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/target-followup.md",
+              "sourceSnapshot": "SHA-256 in uni-app-x/tasks/2026-11-02-migration-closeout/batch-01/acceptance/target-followup-sources.json",
+              "environment": "WeChat DevTools Stable2.01.2510290 / lib3.17.5 / iPhone12/13Pro simulator; HBuilder compile15:51:13.918",
+              "scenario": "表单继承禁用不打开选择器，显式 false 打开选择器后取消；未选文件/上传"
+            }
+          ]
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-video-preview",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-watermark",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    }
+  ]
+}

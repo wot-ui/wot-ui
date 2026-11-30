@@ -1,0 +1,431 @@
+<template>
+  <view :id="targetId" class="page-popup">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-popup__scroll">
+      <view class="page-popup__groups">
+        <demo-group title="组件类型" transparent>
+          <demo-group-item title="基础用法" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="弹出层" is-link @click="openPopup('basic')" />
+            </wd-cell-group>
+          </demo-group-item>
+          <demo-group-item title="弹出位置" no-padding>
+            <wd-cell-group border>
+              <wd-cell v-for="item in positionItems" :key="item.key" :title="item.title" is-link @click="openPopup(item.key)" />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态" transparent>
+          <demo-group-item title="关闭按钮" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="关闭按钮" is-link @click="openPopup('closable')" />
+            </wd-cell-group>
+          </demo-group-item>
+          <demo-group-item title="禁用遮罩点击" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="禁用遮罩点击" is-link @click="openPopup('blockModal')" />
+            </wd-cell-group>
+          </demo-group-item>
+          <demo-group-item title="禁用遮罩" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="禁用遮罩" is-link @click="openPopup('noModal')" />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式" transparent>
+          <demo-group-item title="开启底部安全区" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="开启底部安全区" is-link @click="openPopup('safeArea')" />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式" transparent>
+          <demo-group-item title="锁定滚动" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="锁定滚动" is-link @click="openPopup('lockScroll')" />
+            </wd-cell-group>
+          </demo-group-item>
+          <demo-group-item title="嵌套弹窗与 root-portal" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="嵌套弹窗测试" is-link @click="openPopup('nested')" />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <!-- 旧版 safeAreaInsetBottom 未迁移，这里如实说明页面近似范围，不新增同名 prop。 -->
+        <view class="page-popup__gap">
+          <text class="page-popup__gap-title">未迁移能力说明</text>
+          <text class="page-popup__gap-text">
+            「开启底部安全区」：旧版 Popup 的 safeAreaInsetBottom 尚未迁移到 x 组件，示例只在页面 custom-style 里加 padding-bottom:
+            env(safe-area-inset-bottom) 近似，不是组件能力。仅在运行环境提供非零底部安全区时可见，实际效果待设备验证。
+          </text>
+          <text class="page-popup__gap-text">「锁定滚动」：只验证 lock-scroll，没有叠加旧版的安全区，所以底部不会出现额外留白。</text>
+        </view>
+
+        <demo-group title="uni-app x 扩展与验证" transparent>
+          <demo-group-item title="事件与滚动锁观测">
+            <text class="page-popup__hint">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+            <text class="page-popup__hint">用途：逐项核对 Popup 的 @after-enter / @after-leave / @close / @click-modal / @error。</text>
+            <text class="page-popup__hint">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-popup__hint">操作与预期（按组件 handler 逐项对照）：</text>
+            <text class="page-popup__hint">1. 打开观测弹层：after-enter +1，页面滚动锁生效。</text>
+            <text class="page-popup__hint">2. 点右上关闭图标：触发 close，随后离场 after-leave；不会触发 click-modal。</text>
+            <text class="page-popup__hint">3. 点遮罩（close-on-click-modal 默认 true）：click-modal → close → 离场，三者各 +1。</text>
+            <text class="page-popup__hint">
+              4. 点「关闭主层」或页面外部把 v-model 置 false：只走离场（after-leave），不产生 close 与 click-modal。
+            </text>
+            <text class="page-popup__hint">5. 「禁用遮罩点击」的普通示例只发 click-modal，不离场；「禁用遮罩」不发 click-modal。</text>
+            <text class="page-popup__hint">预期：计数按上述组合增加，不要求每种操作都让所有计数递增；没有 @error 输出。</text>
+            <text class="page-popup__status">
+              锁：{{ locked }}；页面：{{ active ? '活跃' : '隐藏' }}；进入 {{ entered }} / 离场 {{ left }} / close {{ closed }} / click-modal
+              {{ modalClicks }}
+            </text>
+            <text class="page-popup__status">{{ errorMessage }}</text>
+            <view class="page-popup__row">
+              <wd-button text="打开观测弹层" size="small" custom-style="margin:8px 4px 0 0;" @click="openExt" />
+            </view>
+          </demo-group-item>
+          <demo-group-item title="外移与页面根节点">
+            <text class="page-popup__hint">用途：验证 rootPortal 外移到页面根节点，以及页面隐藏和恢复后的行为。</text>
+            <text class="page-popup__hint">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-popup__hint">
+              操作：打开观测弹层后，可在弹层内点「暂停页面」暂停当前页面（弹层随宿主隐藏），再用这里的「恢复页面」恢复；也可以先点「外移弹层」单独验证外移。
+            </text>
+            <text class="page-popup__hint">预期：弹层渲染在页面根节点；暂停时移除弹层并释放滚动锁，恢复时重新挂载，失败时显示 @error 文案。</text>
+            <text class="page-popup__status">页面：{{ active ? '活跃' : '隐藏' }}；滚动锁：{{ locked ? '锁定' : '释放' }}</text>
+            <view class="page-popup__row">
+              <wd-button text="外移弹层" size="small" custom-style="margin:8px 4px 0 0;" @click="openPortal" />
+              <wd-button :text="active ? '暂停页面' : '恢复页面'" size="small" custom-style="margin:8px 4px 0 0;" @click="toggleActive" />
+            </view>
+          </demo-group-item>
+          <demo-group-item title="局部主题与第二层">
+            <text class="page-popup__hint">用途：验证 config-provider 局部主题向弹层传递，以及 root-portal 第二层叠放。</text>
+            <text class="page-popup__hint">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-popup__hint">操作：打开观测弹层后切换局部主题、打开第二层。</text>
+            <text class="page-popup__hint">预期：面板底色随局部主题变化，第二层位于主层之上，关闭第二层后主层仍在且滚动锁定。</text>
+            <view class="page-popup__row">
+              <wd-button text="打开观测弹层" size="small" custom-style="margin:8px 4px 0 0;" @click="openExt" />
+            </view>
+          </demo-group-item>
+          <demo-group-item title="圆角">
+            <text class="page-popup__hint">用途：演示 Popup 的 round 圆角属性，旧版 Demo 未演示，x 组件保留同一能力。</text>
+            <text class="page-popup__hint">平台：H5 / 微信小程序 / App。</text>
+            <text class="page-popup__hint">操作：点击底部圆角。</text>
+            <text class="page-popup__hint">预期：底部弹层上沿出现圆角。</text>
+            <view class="page-popup__row">
+              <wd-button text="底部圆角" size="small" custom-style="margin:8px 4px 0 0;" @click="openRound" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-popup v-model="popupState.basic" custom-style="border-radius:16px;">
+      <view class="page-popup__text">
+        <text class="page-popup__text-label">弹弹弹</text>
+      </view>
+    </wd-popup>
+    <wd-popup v-model="popupState.top" position="top" custom-style="height:200px;"></wd-popup>
+    <wd-popup v-model="popupState.right" position="right" custom-style="width:200px;"></wd-popup>
+    <wd-popup v-model="popupState.bottom" position="bottom" custom-style="height:200px;"></wd-popup>
+    <wd-popup v-model="popupState.left" position="left" custom-style="width:200px;"></wd-popup>
+    <wd-popup v-model="popupState.closable" position="bottom" closable custom-style="height:200px;"></wd-popup>
+    <wd-popup v-model="popupState.blockModal" position="bottom" :close-on-click-modal="false" closable custom-style="height:200px;"></wd-popup>
+    <wd-popup v-model="popupState.noModal" position="bottom" :modal="false" closable custom-style="height:200px;"></wd-popup>
+    <wd-popup v-model="popupState.safeArea" position="bottom" :custom-style="safeAreaStyle"></wd-popup>
+    <wd-popup v-model="popupState.lockScroll" position="bottom" :lock-scroll="true" custom-style="height:200px;"></wd-popup>
+    <wd-popup v-model="popupState.round" position="bottom" round custom-style="height:200px;"></wd-popup>
+
+    <wd-popup
+      v-model="popupState.portal"
+      root-portal
+      position="center"
+      custom-style="padding:20px;width:280px;"
+      @error="errorMessage = $event.message"
+    >
+      <text class="nested-popup__title">外移弹层</text>
+      <text class="nested-popup__desc">弹层内容渲染到当前页面的根布局。</text>
+    </wd-popup>
+
+    <wd-popup v-model="popupState.nested" position="center" custom-style="padding:20px;border-radius:16px;" @close="closeNestedPopup">
+      <view class="nested-popup__content">
+        <text class="nested-popup__title">父弹窗（普通模式）</text>
+        <text class="nested-popup__desc">点击下方按钮，分别打开普通子弹窗和启用 root-portal 的子弹窗。</text>
+        <view class="nested-popup__buttons">
+          <wd-button type="primary" size="small" @click="openChildPopup(false)">打开普通子弹窗</wd-button>
+          <wd-button type="success" size="small" @click="openChildPopup(true)">打开传送子弹窗</wd-button>
+        </view>
+      </view>
+
+      <wd-popup v-model="popupState.child" position="center" custom-style="padding:20px;height:300px;width:300px;border-radius:16px;">
+        <view class="nested-popup__content">
+          <text class="nested-popup__title">子弹窗（普通模式）</text>
+          <text class="nested-popup__desc">这个子弹窗和父弹窗处于同一层级。</text>
+          <wd-button type="primary" size="small" @click="closePopup('child')">关闭</wd-button>
+        </view>
+      </wd-popup>
+
+      <wd-popup
+        v-model="popupState.childPortal"
+        root-portal
+        position="center"
+        custom-style="padding:20px;height:300px;width:300px;border-radius:16px;"
+      >
+        <view class="nested-popup__content">
+          <text class="nested-popup__title">子弹窗（传送模式）</text>
+          <text class="nested-popup__desc">开启 root-portal 后，子弹窗会脱离父层级渲染。</text>
+          <wd-button type="success" size="small" @click="closePopup('childPortal')">关闭</wd-button>
+        </view>
+      </wd-popup>
+    </wd-popup>
+
+    <wd-config-provider :theme-vars="extThemeVars">
+      <wd-popup
+        v-model="popupState.ext"
+        position="center"
+        root-portal
+        closable
+        custom-style="padding:24px;width:300px;"
+        @after-enter="entered++"
+        @after-leave="left++"
+        @close="closed++"
+        @click-modal="modalClicks++"
+        @error="errorMessage = $event.message"
+      >
+        <text class="nested-popup__title">观测弹层</text>
+        <text class="page-popup__sub-text">点击 {{ clicks }}；锁 {{ locked }}；页面 {{ active ? '活跃' : '隐藏' }}</text>
+        <wd-button text="计数 +1" size="small" custom-style="margin-top:12px;" @click="clicks++" />
+        <wd-button text="切换局部主题" size="small" custom-style="margin-top:12px;" @click="purple = !purple" />
+        <wd-button text="打开第二层" size="small" custom-style="margin-top:12px;" @click="popupState.second = true" />
+        <wd-button text="暂停页面" size="small" custom-style="margin-top:12px;" @click="pausePage" />
+        <wd-button text="关闭主层" size="small" custom-style="margin-top:12px;" @click="popupState.ext = false" />
+      </wd-popup>
+      <wd-popup v-model="popupState.second" root-portal :z-index="20" round closable custom-style="width:280px;padding:24px;">
+        <text class="nested-popup__title">第二层</text>
+        <text class="page-popup__sub-text">关闭这一层，主层仍保持滚动锁。</text>
+        <wd-button text="关闭第二层" size="small" custom-style="margin-top:16px;" @click="popupState.second = false" />
+      </wd-popup>
+    </wd-config-provider>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal, type PopupType } from '../../uni_modules/wot-ui-x'
+
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
+
+const popupState = reactive({
+  basic: false,
+  top: false,
+  right: false,
+  bottom: false,
+  left: false,
+  closable: false,
+  blockModal: false,
+  noModal: false,
+  safeArea: false,
+  lockScroll: false,
+  nested: false,
+  child: false,
+  childPortal: false,
+  round: false,
+  portal: false,
+  ext: false,
+  second: false
+})
+
+type PopupStateKey = keyof typeof popupState
+
+interface PositionItem {
+  key: PopupStateKey
+  title: string
+}
+
+const positionItems: PositionItem[] = [
+  { key: 'top', title: '顶部' },
+  { key: 'right', title: '右侧' },
+  { key: 'bottom', title: '底部' },
+  { key: 'left', title: '左侧' }
+]
+// x Popup 没有 safeAreaInsetBottom，示例只用页面样式预留系统底部安全区。
+const safeAreaStyle = 'height:200px;padding-bottom:env(safe-area-inset-bottom);'
+
+const purple = ref(true)
+const clicks = ref(0)
+const entered = ref(0)
+const left = ref(0)
+const closed = ref(0)
+const modalClicks = ref(0)
+const errorMessage = ref('')
+const extThemeVars = computed(() => ({
+  primary6: purple.value ? '#7C3AED' : '#E5484D',
+  popupBg: purple.value ? '#FFFFFF' : '#FFF0EE'
+}))
+
+function openPopup(key: PopupStateKey) {
+  popupState[key] = true
+}
+
+function closePopup(key: PopupStateKey) {
+  popupState[key] = false
+}
+
+function closeNestedPopup() {
+  popupState.nested = false
+  popupState.child = false
+  popupState.childPortal = false
+}
+
+function openChildPopup(useRootPortal: boolean) {
+  if (useRootPortal) {
+    popupState.childPortal = true
+  } else {
+    popupState.child = true
+  }
+}
+
+function openExt() {
+  errorMessage.value = ''
+  popupState.ext = true
+}
+
+function openPortal() {
+  errorMessage.value = ''
+  popupState.portal = true
+}
+
+function openRound() {
+  popupState.round = true
+}
+
+const active = ref(true)
+
+function toggleActive() {
+  active.value = !active.value
+  setActive(active.value)
+}
+
+/** 观测弹层内的暂停入口：只暂停页面，恢复入口固定在页面底部，避免隐藏后无法点击。 */
+function pausePage() {
+  active.value = false
+  setActive(false)
+}
+
+function switchActive(value: boolean) {
+  active.value = value
+  setActive(value)
+}
+
+onHide(() => switchActive(false))
+onShow(() => switchActive(true))
+onUnload(dispose)
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-popup {
+  flex: 1;
+}
+
+.page-popup__scroll {
+  flex: 1;
+}
+
+.page-popup__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-popup__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.page-popup__gap {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-main $padding-loose;
+  background-color: $filled-content;
+}
+
+.page-popup__gap-title {
+  color: $text-main;
+  font-size: $n-14;
+  font-weight: $font-weight-medium;
+}
+
+.page-popup__gap-text {
+  padding-top: $padding-super-tight;
+  color: $text-auxiliary;
+  font-size: $n-12;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-popup__status {
+  padding: 4px 12px;
+  color: $text-secondary;
+  font-size: $n-14;
+}
+
+.page-popup__hint {
+  padding: 4px 12px;
+  color: $text-auxiliary;
+  font-size: $n-12;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-popup__text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.page-popup__sub-text {
+  color: $text-secondary;
+  font-size: $n-14;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-popup__text-label {
+  width: 200px;
+  color: $text-main;
+  font-size: $n-20;
+  text-align: center;
+  line-height: 200px;
+}
+
+.nested-popup__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.nested-popup__title {
+  color: $text-main;
+  font-size: $typography-title-size-main;
+  font-weight: $font-weight-semibold;
+  text-align: center;
+}
+
+.nested-popup__desc {
+  margin: $spacing-main 0px;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  text-align: center;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.nested-popup__buttons {
+  display: flex;
+  flex-direction: row;
+  margin-top: $spacing-super-loose;
+}
+</style>

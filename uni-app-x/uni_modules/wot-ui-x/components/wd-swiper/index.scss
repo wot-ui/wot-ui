@@ -1,0 +1,39 @@
+@use '../../styles/bem' as *;
+
+// 只声明布局与裁剪；颜色、尺寸、圆角、内边距由逻辑层解析令牌后内联。
+@include b(swiper) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  @include e(track) {
+    width: 100%;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  @include e(item) {
+    // App 由公开轨道的内联绝对定位控制子项，其他平台保留原生 swiper 布局。
+    /* #ifndef APP-IOS || APP-HARMONY || APP-ANDROID */
+    position: relative;
+    /* #endif */
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+  }
+  @include e(image) {
+    width: 100%;
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+  }
+  @include e(video) {
+    width: 100%;
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+  }
+  @include e(text) {
+    position: absolute;
+  }
+}

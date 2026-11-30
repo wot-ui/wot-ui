@@ -1,0 +1,314 @@
+<template>
+  <view class="page-segmented">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-segmented__scroll">
+      <view class="page-segmented__examples">
+        <demo-group title="组件类型">
+          <demo-group-item no-padding title="基础用法">
+            <view class="page-segmented__section">
+              <!-- 初始值“详情”不在选项内，挂载后由组件回写第一项“评论”。 -->
+              <wd-segmented v-model:value="currentBasic" :options="list" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态">
+          <demo-group-item no-padding title="禁用分段器">
+            <view class="page-segmented__section">
+              <wd-segmented v-model:value="currentDisabled" :options="list" disabled />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件变体">
+          <demo-group-item no-padding title="轮廓主题">
+            <view class="page-segmented__section">
+              <wd-segmented v-model:value="currentOutline" :options="list" theme="outline" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式">
+          <demo-group-item no-padding title="自定义渲染分段器标签">
+            <view class="page-segmented__section">
+              <wd-segmented v-model:value="currentCustom" :options="list1" :vibrate-short="true" @change="handleChange">
+                <template #label="{ option }">
+                  <view class="page-segmented__section-slot">
+                    <image class="page-segmented__avatar" :src="option.payload.avatar" />
+                    <text class="page-segmented__name">{{ option.value }}</text>
+                  </view>
+                </template>
+              </wd-segmented>
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item no-padding title="带振动效果的分段器">
+            <view class="page-segmented__section">
+              <wd-segmented v-model:value="currentVibrate" :options="list" :vibrate-short="true" />
+            </view>
+          </demo-group-item>
+          <demo-group-item no-padding title="在弹出框中使用">
+            <view class="page-segmented__section">
+              <wd-button text="打开弹窗" @click="handleClick" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <!-- 扩展与专项验证：固定放在旧版全部示例之后。 -->
+        <demo-group title="uni-app x 扩展与验证">
+          <text class="page-segmented__note page-segmented__note--lead">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item no-padding title="空数组与动态选项">
+            <view class="page-segmented__section">
+              <text class="page-segmented__note">
+                用途：验证空选项渲染与动态增删/重排后的选中回写。适用平台：H5、微信小程序、App。操作：依次点击重置 / 重排 / 删除当前项 /
+                清空。预期：当前值与选项同步，清空后无选中项，恢复后按有效值重新定位。
+              </text>
+              <wd-segmented v-model:value="probeValue" :options="probeOptions" />
+              <text class="page-segmented__note">当前值：{{ probeValue }}；选项数：{{ probeOptions.length }}</text>
+              <view class="page-segmented__row">
+                <wd-button size="small" text="重置" @click="resetProbe" />
+                <wd-button size="small" text="重排" @click="reorderProbe" />
+                <wd-button size="small" text="删除当前项" @click="removeProbeActive" />
+                <wd-button size="small" text="清空" @click="clearProbe" />
+              </view>
+            </view>
+          </demo-group-item>
+          <demo-group-item no-padding title="空选项恢复">
+            <view class="page-segmented__section">
+              <text class="page-segmented__note">
+                用途：验证 0 项到 4
+                项的空/非空切换。适用平台：H5、微信小程序、App。操作：点击填充按钮，再点击再次清空。预期：空数组显示为空；恢复后按有效值重新定位。
+              </text>
+              <wd-segmented v-model:value="emptyValue" :options="emptyOptions" />
+              <view class="page-segmented__row">
+                <wd-button size="small" text="填充评论/点赞/贡献/打赏" @click="fillEmpty" />
+                <wd-button size="small" text="再次清空" @click="clearEmpty" />
+              </view>
+            </view>
+          </demo-group-item>
+          <demo-group-item no-padding title="显式重测">
+            <view class="page-segmented__section">
+              <text class="page-segmented__note">
+                用途：验证容器宽度变化后不自动观测，需要显式 updateActiveStyle()
+                才重测。适用平台：H5、微信小程序、App。操作：切换宽度后点击显式重测。预期：切换宽度后滑块可能偏移，显式重测后回到当前项。
+              </text>
+              <view class="page-segmented__probe" :style="probeBoxStyle">
+                <wd-segmented ref="probeRef" v-model:value="remeasureValue" :options="list" />
+              </view>
+              <view class="page-segmented__row">
+                <wd-button size="small" text="切换宽度" @click="toggleProbeWidth" />
+                <wd-button size="small" text="显式重测" @click="handleRemeasure" />
+              </view>
+            </view>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-popup v-model="showPopup" position="bottom" closable :custom-style="popupStyle" @after-enter="handlePopupShow">
+      <view class="page-segmented__title">
+        <text class="page-segmented__title-text">在弹出框中使用</text>
+      </view>
+      <wd-segmented ref="segmentedRef" v-model:value="currentPopup" :options="list" @change="handleChange" />
+    </wd-popup>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal, useGlobalConfig } from '../../uni_modules/wot-ui-x'
+import type { SegmentedInstance, SegmentedOption } from '../../uni_modules/wot-ui-x/components/wd-segmented/types'
+
+const { locked, setActive, dispose } = providePagePortal()
+const { tokens } = useGlobalConfig()
+
+const list = ['评论', '点赞', '贡献', '打赏']
+const list1: SegmentedOption[] = [
+  {
+    value: '李雷',
+    disabled: true,
+    payload: {
+      avatar: 'https://wot-ui.cn/assets/redpanda.jpg'
+    }
+  },
+  {
+    value: '韩梅梅',
+    disabled: false,
+    payload: {
+      avatar: 'https://wot-ui.cn/assets/capybara.jpg'
+    }
+  },
+  {
+    value: '林涛',
+    disabled: true,
+    payload: {
+      avatar: 'https://wot-ui.cn/assets/panda.jpg'
+    }
+  },
+  {
+    value: 'Tom',
+    disabled: false,
+    payload: {
+      avatar: 'https://wot-ui.cn/assets/meng.jpg'
+    }
+  }
+]
+
+const currentBasic = ref('详情')
+const currentDisabled = ref('评论')
+const currentOutline = ref('评论')
+const currentCustom = ref('韩梅梅')
+const currentVibrate = ref('打赏')
+const currentPopup = ref('点赞')
+const showPopup = ref(false)
+const segmentedRef = ref<SegmentedInstance | null>(null)
+
+/** Popup 高度沿用旧页面的 200px 局部值；横向内边距使用当前令牌解析值。 */
+const popupStyle = computed(() => `height:200px;padding:0px ${tokens.value['padding-loose']};`)
+
+const probeValue = ref('贡献')
+const probeOptions = ref<string[]>(['评论', '点赞', '贡献', '打赏'])
+const emptyValue = ref('评论')
+const emptyOptions = ref<string[]>([])
+
+const remeasureValue = ref('打赏')
+const probeRef = ref<SegmentedInstance | null>(null)
+const probeBoxWidth = ref('100%')
+const probeBoxStyle = computed(() => `width:${probeBoxWidth.value};`)
+
+function handleChange(option: SegmentedOption) {
+  console.log(option)
+}
+
+function handleClick() {
+  showPopup.value = true
+}
+
+/** after-enter 时弹层布局才可测量；显式重测而不是依赖固定均分宽度。 */
+function handlePopupShow() {
+  segmentedRef.value?.updateActiveStyle()
+}
+
+function resetProbe() {
+  probeOptions.value = ['评论', '点赞', '贡献', '打赏']
+  probeValue.value = '贡献'
+}
+function reorderProbe() {
+  probeOptions.value = ['打赏', '评论', '贡献', '点赞']
+}
+function removeProbeActive() {
+  probeOptions.value = probeOptions.value.filter((item) => item !== probeValue.value)
+}
+function clearProbe() {
+  probeOptions.value = []
+}
+function fillEmpty() {
+  emptyOptions.value = ['评论', '点赞', '贡献', '打赏']
+}
+function clearEmpty() {
+  emptyOptions.value = []
+}
+function toggleProbeWidth() {
+  probeBoxWidth.value = probeBoxWidth.value === '100%' ? '70%' : '100%'
+}
+function handleRemeasure() {
+  probeRef.value?.updateActiveStyle()
+}
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-segmented {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  flex: 1;
+}
+
+.page-segmented__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-segmented__examples {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex-shrink: 0;
+}
+
+.page-segmented__section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 $padding-loose;
+}
+
+.page-segmented__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: $spacing-super-tight;
+}
+
+.page-segmented__probe {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.page-segmented__section-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $padding-super-tight;
+}
+
+.page-segmented__avatar {
+  width: $n-32;
+  height: $n-32;
+  border-radius: $radius-full;
+}
+
+.page-segmented__name {
+  color: $text-main;
+  font-size: $typography-body-size-extra-large;
+  line-height: $typography-body-line-height-size-extra-large;
+}
+
+.page-segmented__title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: $padding-loose 0;
+}
+
+.page-segmented__title-text {
+  color: $text-main;
+  font-size: $typography-body-size-extra-large;
+}
+
+.page-segmented__note {
+  width: 100%;
+  margin-top: $spacing-super-tight;
+  white-space: normal;
+  color: $text-secondary;
+  font-size: $n-14;
+  line-height: $n-20;
+}
+/* 扩展组首行说明与 demo-group-item 容器的横向内边距对齐。 */
+.page-segmented__note--lead {
+  padding: 0 $padding-loose;
+}
+</style>

@@ -1,0 +1,92 @@
+<template>
+  <view class="page-sidebar-demo3">
+    <wd-sidebar v-model="active" @change="handleChange">
+      <wd-sidebar-item v-for="(item, index) in categories" :key="index" :value="index" :label="item.label" :icon="item.icon" />
+    </wd-sidebar>
+    <scroll-view
+      id="page-sidebar-demo3-scroll"
+      direction="vertical"
+      class="page-sidebar-demo3__content"
+      scroll-with-animation
+      :scroll-top="scrollTop"
+      @scroll="onScroll"
+    >
+      <view v-for="(item, index) in categories" :key="index" class="page-sidebar-demo3__category">
+        <wd-cell-group :title="item.title" border>
+          <wd-cell v-for="(cell, cellIndex) in item.items" :key="cellIndex" :title="cell.title" :label="cell.label">
+            <wd-icon name="code" size="24px" />
+          </wd-cell>
+        </wd-cell-group>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { onShow, onUnload } from '@dcloudio/uni-app'
+import WdSidebar from '../../uni_modules/wot-ui-x/components/wd-sidebar/wd-sidebar.vue'
+import WdSidebarItem from '../../uni_modules/wot-ui-x/components/wd-sidebar-item/wd-sidebar-item.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import { createSidebarAnchor, readSidebarAnchorOffsets } from './anchor'
+import { createSidebarDemoCategories, SIDEBAR_DEMO_ANCHOR_ICONS } from './demo-data'
+
+interface SidebarScrollEvent {
+  detail?: { scrollTop?: number }
+}
+interface SidebarChangePayload {
+  value: number | string
+  label: string
+}
+
+const SCROLL_ID = '#page-sidebar-demo3-scroll'
+const CATEGORY_SELECTOR = '.page-sidebar-demo3__category'
+
+const categories = createSidebarDemoCategories({ icons: SIDEBAR_DEMO_ANCHOR_ICONS })
+const active = ref<number>(1)
+const scrollTop = ref<number>(0)
+
+const anchor = createSidebarAnchor({
+  read: (top, done) => readSidebarAnchorOffsets(null, SCROLL_ID, CATEGORY_SELECTOR, top, done),
+  setScrollTop: (value) => {
+    scrollTop.value = value
+  },
+  setActive: (value) => {
+    active.value = value
+  },
+  initialIndex: 1
+})
+
+onMounted(() => anchor.measure(0, true))
+onShow(() => anchor.measure())
+onUnload(() => anchor.dispose())
+
+function handleChange(payload: SidebarChangePayload) {
+  anchor.select(Number(payload.value))
+}
+
+function onScroll(event: SidebarScrollEvent) {
+  anchor.handleScroll(Number(event.detail?.scrollTop) || 0)
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-sidebar-demo3 {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.page-sidebar-demo3__content {
+  flex: 1;
+  height: 100%;
+  background-color: $filled-oppo;
+}
+
+.page-sidebar-demo3__category {
+  width: 100%;
+}
+</style>

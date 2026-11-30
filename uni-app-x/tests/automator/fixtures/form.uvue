@@ -1,0 +1,82 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:form</text>
+    <wd-form ref="form" :model="model" :schema="schema" :disabled="disabled">
+      <wd-form-item prop="name" title="姓名" :value="model.name" placeholder="请填写姓名" />
+      <wd-form-item prop="enabled" title="启用"><wd-switch v-model="model.enabled" /></wd-form-item>
+    </wd-form>
+    <button id="validate" @click="validate">校验</button>
+    <button id="fill" @click="model.name = '张三'">填写</button>
+    <text id="result">{{ result }}</text>
+    <text id="model">{{ JSON.stringify(model) }}</text>
+    <text id="race-state">old:{{ oldResult }};new:{{ newResult }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="reset" @click="form?.reset()">重置提示</button>
+    <button id="race" @click="beginRace">异步旧结果竞态</button>
+    <button id="release" @click="releaseOld">返回旧校验</button>
+    <button id="reject" @click="rejectSchema">schema 拒绝</button>
+    <button id="disable" @click="disabled = !disabled">禁用表单</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import WdForm from '../../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdSwitch from '../../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+const changed = ref(false)
+import type { FormExpose, FormSchema, FormSchemaIssue } from '../../../uni_modules/wot-ui-x/components/wd-form/types'
+const model = ref({ name: '', enabled: false })
+const form = ref<FormExpose | null>(null)
+const result = ref('')
+const disabled = ref(false)
+const oldResult = ref('pending')
+const newResult = ref('pending')
+let schemaMode = 'normal'
+let pending: ((issues: FormSchemaIssue[]) => void) | undefined
+const schema: FormSchema = {
+  validate: (data) => {
+    if (schemaMode === 'deferred')
+      return new Promise((resolve) => {
+        pending = resolve
+      })
+    if (schemaMode === 'reject') return Promise.reject(new Error('验收 schema 拒绝'))
+    return data.name ? [] : [{ path: ['name'], message: '姓名必填' }]
+  }
+}
+async function validate() {
+  try {
+    const response = await form.value?.validate()
+    result.value = response?.valid ? 'valid' : 'invalid'
+  } catch (error) {
+    result.value = error instanceof Error ? error.name : String(error)
+  }
+}
+async function beginRace() {
+  schemaMode = 'deferred'
+  const old = form.value?.validate()
+  if (!old) return
+  void old.then((response) => {
+    oldResult.value = response.valid ? 'valid' : 'invalid'
+  })
+  schemaMode = 'normal'
+  model.value.name = '张三'
+  await nextTick()
+  const response = await form.value?.validate()
+  newResult.value = response?.valid ? 'valid' : 'invalid'
+}
+function releaseOld() {
+  pending?.([{ path: ['name'], message: '过期姓名错误' }])
+}
+async function rejectSchema() {
+  schemaMode = 'reject'
+  await validate()
+  schemaMode = 'normal'
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

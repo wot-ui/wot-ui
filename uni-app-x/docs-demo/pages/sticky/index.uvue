@@ -1,0 +1,123 @@
+<template>
+  <scroll-view direction="vertical" class="page-sticky">
+    <view class="page-sticky__stage" :style="stageStyle">
+      <demo-group title="组件类型">
+        <demo-group-item overflow-visible title="基本用法">
+          <view class="page-sticky__container">
+            <wd-sticky custom-style="margin-left: 20px;">
+              <wd-button type="success" text="基础用法" />
+            </wd-sticky>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="相对容器">
+          <view class="page-sticky__container">
+            <wd-sticky-box>
+              <view class="page-sticky__box">
+                <wd-sticky custom-style="margin-left: 220px">
+                  <wd-button type="warning" text="相对容器" />
+                </wd-sticky>
+              </view>
+            </wd-sticky-box>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item overflow-visible title="吸顶距离">
+          <view class="page-sticky__container">
+            <wd-sticky :offset-top="50" custom-style="margin-left: 120px">
+              <wd-button text="吸顶距离" />
+            </wd-sticky>
+          </view>
+        </demo-group-item>
+        <demo-group-item overflow-visible title="相对容器+吸顶距离">
+          <view class="page-sticky__container">
+            <wd-sticky-box>
+              <view class="page-sticky__box">
+                <wd-sticky :offset-top="150">
+                  <wd-button type="warning" text="相对容器+吸顶距离" />
+                </wd-sticky>
+              </view>
+            </wd-sticky-box>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item overflow-visible title="动态插入">
+          <view class="page-sticky__container">
+            <wd-button type="info" variant="plain" @click="insert" text="点击插入" />
+            <wd-sticky custom-style="margin-left: 220px">
+              <wd-button v-if="show" type="danger" text="动态生成" />
+            </wd-sticky>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+<script lang="ts" setup>
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdSticky from '../../uni_modules/wot-ui-x/components/wd-sticky/wd-sticky.vue'
+import WdStickyBox from '../../uni_modules/wot-ui-x/components/wd-sticky-box/wd-sticky-box.vue'
+
+import { onBeforeUnmount } from 'vue'
+import { onShow, onHide } from '@dcloudio/uni-app'
+import { ref } from 'vue'
+const show = ref<boolean>(false)
+let stageStyle = ''
+// #ifdef APP
+// 原生视图不使用 vh，保持旧 Demo 的 2.5 屏滚动长度。
+stageStyle = `height:${uni.getWindowInfo().windowHeight * 2.5}px;`
+// #endif
+
+function display() {
+  show.value = true
+}
+function insert() {
+  display()
+}
+let timer: ReturnType<typeof setTimeout> | undefined
+function clearTimer() {
+  if (timer !== undefined) clearTimeout(timer)
+}
+onShow(() => {
+  clearTimer()
+  timer = setTimeout(display, 5000)
+})
+onHide(clearTimer)
+onBeforeUnmount(clearTimer)
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-sticky {
+  flex: 1;
+  /* #ifndef APP */
+  height: 100vh;
+  /* #endif */
+  background-color: $filled-bottom;
+}
+/* 旧版用 2.5 屏高度留出吸顶与滚动空间；APP 由脚本换算像素（原生视图不支持 vh）。 */
+.page-sticky__stage {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* #ifndef APP */
+  height: 250vh;
+  /* #endif */
+}
+.page-sticky__container {
+  padding: $padding-extra-loose 0px;
+  width: 100%;
+  color: $text-auxiliary;
+}
+.page-sticky__box {
+  width: 100%;
+  height: 120px;
+  background-color: $filled-oppo;
+}
+</style>

@@ -1,0 +1,8 @@
+@use '../../styles/bem' as *;
+
+// 面板根仅做纵向布局，具体尺寸由子面板按令牌内联。
+@include b(calendar-view) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}

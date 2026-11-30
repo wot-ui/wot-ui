@@ -1,0 +1,34 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:rich-text</text>
+    <wd-rich-text ref="rich" :content="content" @link-click="onLink"><text id="empty">暂无内容</text></wd-rich-text>
+    <button id="read" @click="value = rich?.getText() || ''">读取内容</button>
+    <text id="result">text:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="links" @click="links = true">链接文本</button>
+    <text id="link-event">{{ linkEvent }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdRichText from '../../../uni_modules/wot-ui-x/components/wd-rich-text/wd-rich-text.vue'
+const changed = ref(false)
+import type { RichTextExpose } from '../../../uni_modules/wot-ui-x/components/wd-rich-text/types'
+const rich = ref<RichTextExpose | null>(null)
+const value = ref('')
+const links = ref(false)
+const linkEvent = ref('')
+const content = computed(() =>
+  changed.value ? '' : links.value ? '<p>前文<a href="https://example.com/wot-test">本地事件链接</a>后文</p>' : '<p>自动化富文本</p>'
+)
+function onLink(event: { href: string }) {
+  linkEvent.value = event.href
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,33 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:navbar</text>
+    <wd-navbar
+      :title="changed ? '新标题' : '旧标题'"
+      left-text="返回"
+      :left-disabled="!changed"
+      right-text="更多"
+      :right-disabled="!changed"
+      :bordered="bordered"
+      @click-left="clicks++"
+      @click-right="rightClicks++"
+    />
+    <text id="value">clicks:{{ clicks }};right:{{ rightClicks }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="toggle-border" @click="bordered = !bordered">切换下边框</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdNavbar from '../../../uni_modules/wot-ui-x/components/wd-navbar/wd-navbar.vue'
+const changed = ref(false)
+const bordered = ref(false)
+const clicks = ref(0)
+const rightClicks = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

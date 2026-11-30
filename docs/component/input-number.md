@@ -159,7 +159,7 @@ const value = ref<number | string>('')
 
 ### 键盘弹起不上推页面
 
-设置 `adjust-position="false"` 后，键盘弹起时不自动上推页面。
+设置 `:adjust-position="false"` 后，键盘弹起时不自动上推页面。
 
 ```html
 <wd-input-number v-model="value" :adjust-position="false" @change="handleChange" />
@@ -167,7 +167,7 @@ const value = ref<number | string>('')
 
 ### 非立即更新模式
 
-设置 `immediate-change="false"` 后，输入框内容变化时不会立即触发 `change`，仅在失焦或点击按钮时触发。
+设置 `:immediate-change="false"` 后，输入框内容变化时不会立即触发 `change`，仅在失焦或点击按钮时触发。
 
 ```html
 <wd-input-number v-model="value1" :immediate-change="true" @change="handleChange" />

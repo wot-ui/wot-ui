@@ -323,7 +323,7 @@ describe('WdTableColumn 虚拟插槽', () => {
   })
 
   test('视口裁剪只在虚拟模式生效，关闭 virtual 后移除', async () => {
-    const css = compileScss('src/uni_modules/wot-ui/components/wd-table/index.scss').css
+    const css = compileScss('uni-app/src/uni_modules/wot-ui/components/wd-table/index.scss').css
     const style = document.createElement('style')
     style.textContent = css
     document.head.appendChild(style)
@@ -351,7 +351,7 @@ describe('WdTableColumn 虚拟插槽', () => {
 
   test.each([true, false])('去底边框样式只匹配逻辑末行（virtual=%s）', async (virtual) => {
     // 使用实际编译的样式选择器，确保样式仍使用 :last-child 时也能捕获回归。
-    const css = compileScss('src/uni_modules/wot-ui/components/wd-table-column/index.scss').css
+    const css = compileScss('uni-app/src/uni_modules/wot-ui/components/wd-table-column/index.scss').css
     const style = document.createElement('style')
     style.textContent = css
     document.head.appendChild(style)
@@ -414,7 +414,7 @@ describe('WdTableColumn 虚拟插槽', () => {
     const weixinRequire = createRequire(require.resolve('@dcloudio/uni-mp-weixin/package.json'))
     const mpRequire = createRequire(weixinRequire.resolve('@dcloudio/uni-mp-vite/package.json'))
     const { compile } = mpRequire('@dcloudio/uni-mp-compiler')
-    const source = readFileSync(resolve('src/uni_modules/wot-ui/components/wd-table-column/wd-table-column.vue'), 'utf8')
+    const source = readFileSync(resolve('uni-app/src/uni_modules/wot-ui/components/wd-table-column/wd-table-column.vue'), 'utf8')
     const template = source.match(/<template>([\s\S]*?)<\/template>/)![1]
     const result = compile(template, {
       mode: 'function',

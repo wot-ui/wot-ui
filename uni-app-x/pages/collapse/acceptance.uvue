@@ -1,0 +1,247 @@
+<template>
+  <scroll-view direction="vertical" class="probe">
+    <view class="probe__intro">
+      <text class="probe__intro-title">Collapse 动态状态与主题验收页（uni-app x 平台验证）</text>
+      <text class="probe__intro-body">
+        用途：验证 Collapse 的动态成员、before-expend 拦截（allow / false / reject /
+        delay500）、toggleAll、外部值与局部/全局主题切换，并累计事件载荷。适用平台：App、Web、微信小程序。操作：用顶部按钮切换组件、深浅色、局部主题和卸载重挂，再在
+        Collapse 区块点击删除首项 / 插入X / 重排 / toggleAll / 全开 / 全关 / 外部值B / 拦截 /
+        内容增高。预期：状态行与事件行同步更新，取消或拒绝的展开不改变模型，卸载重挂后按新模型重建。本页同时保留 Sidebar 与 Pagination
+        两个同类联动区块，用于横向观察同一主题与事件机制。
+      </text>
+    </view>
+    <view class="probe__controls">
+      <button class="probe__control" @click="mode = 'collapse'">Collapse</button>
+      <button class="probe__control" @click="mode = 'sidebar'">Sidebar</button>
+      <button class="probe__control" @click="mode = 'pagination'">Pagination</button>
+      <button class="probe__control" @click="dark = !dark">{{ dark ? '切浅色' : '切深色' }}</button>
+      <button class="probe__control" @click="local = !local">局部主题</button>
+      <button class="probe__control" @click="mounted = !mounted">卸载/重挂</button>
+    </view>
+    <text class="probe__status">{{ mode }} | {{ dark ? 'dark' : 'light' }} | local={{ local }} | mounted={{ mounted }}</text>
+    <wd-config-provider :theme="dark ? 'dark' : 'light'" :theme-vars="themeVars">
+      <view v-if="mounted" class="probe__area">
+        <view v-if="mode === 'collapse'">
+          <view class="probe__controls">
+            <button class="probe__control" @click="names.shift()">删除首项</button>
+            <button class="probe__control" @click="insertName">插入X</button>
+            <button class="probe__control" @click="names.reverse()">重排</button>
+            <button class="probe__control" @click="collapseRef?.toggleAll()">toggleAll</button>
+            <button class="probe__control" @click="collapseRef?.toggleAll(true)">全开</button>
+            <button class="probe__control" @click="collapseRef?.toggleAll(false)">全关</button>
+            <button class="probe__control" @click="collapseValue = ['B']">外部值B</button>
+            <button class="probe__control" @click="nextHook">{{ '拦截 ' + hookMode }}</button>
+            <button class="probe__control" @click="lines = lines === 1 ? 6 : 1">内容增高</button>
+          </view>
+          <text class="probe__status">顺序={{ names.join(',') }}；模型={{ collapseValue.join(',') }}；钩子={{ hookMode }}</text>
+          <wd-collapse ref="collapseRef" v-model="collapseValue" @change="record('collapse', $event)">
+            <wd-collapse-item v-for="name in names" :key="name" :name="name" :title="name" :before-expend="beforeExpand">
+              <text class="probe__body">{{ ('动态内容 ' + name + '。').repeat(lines * 8) }}</text>
+            </wd-collapse-item>
+          </wd-collapse>
+        </view>
+        <view v-if="mode === 'sidebar'">
+          <view class="probe__controls">
+            <button class="probe__control" @click="sideValue = 0">数字0</button>
+            <button class="probe__control" @click="sideValue = '0'">字符串0</button>
+            <button class="probe__control" @click="sideValue = 'missing'">无active</button>
+            <button class="probe__control" @click="sideItems.shift()">删除首项</button>
+            <button class="probe__control" @click="sideInserted = !sideInserted">条件插入</button>
+            <button class="probe__control" @click="sideItems.reverse()">重排</button>
+            <button class="probe__control" @click="nextHook">{{ '拦截 ' + hookMode }}</button>
+          </view>
+          <text class="probe__status">模型={{ typeof sideValue }}:{{ sideValue }}；钩子={{ hookMode }}</text>
+          <view class="probe__side">
+            <wd-sidebar v-model="sideValue" :before-change="beforeSide" @change="record('sidebar', $event)">
+              <wd-sidebar-item v-if="sideInserted" value="inserted" label="插入项" />
+              <wd-sidebar-item
+                v-for="item in sideItems"
+                :key="item.key"
+                :value="item.value"
+                :label="item.label"
+                :disabled="item.value === 2"
+                icon="home"
+              />
+            </wd-sidebar>
+          </view>
+        </view>
+        <view v-if="mode === 'pagination'">
+          <view class="probe__controls">
+            <button class="probe__control" @click="nextPagination">下一场景</button>
+            <button class="probe__control" @click="togglePresentation">动态文案/图标</button>
+            <button class="probe__control" @click="total = 100">total变100</button>
+            <button class="probe__control" @click="pageSize = 25">pageSize变25</button>
+          </view>
+          <text class="probe__status">
+            {{ pageCases[pageCase] }}；model={{ page }} total={{ total }} totalPage={{ totalPage }} pageSize={{ pageSize }}
+          </text>
+          <wd-pagination
+            :model-value="page"
+            :total="total"
+            :total-page="totalPage"
+            :page-size="pageSize"
+            :hide-if-one-page="hide"
+            :show-icon="showIcon"
+            :prev-text="customText ? '前一项' : ''"
+            :next-text="customText ? '后一项' : ''"
+            show-message
+            @change="record('pagination', $event)"
+            @update:model-value="updatePage"
+          />
+        </view>
+      </view>
+    </wd-config-provider>
+    <text class="probe__status">事件（最新在前）：{{ events }}</text>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdCollapse from '../../uni_modules/wot-ui-x/components/wd-collapse/wd-collapse.vue'
+import WdCollapseItem from '../../uni_modules/wot-ui-x/components/wd-collapse-item/wd-collapse-item.vue'
+import WdSidebar from '../../uni_modules/wot-ui-x/components/wd-sidebar/wd-sidebar.vue'
+import WdSidebarItem from '../../uni_modules/wot-ui-x/components/wd-sidebar-item/wd-sidebar-item.vue'
+import WdPagination from '../../uni_modules/wot-ui-x/components/wd-pagination/wd-pagination.vue'
+import type { CollapseInstance } from '../../uni_modules/wot-ui-x/components/wd-collapse/types'
+const mode = ref('collapse')
+const dark = ref(false)
+const local = ref(false)
+const mounted = ref(true)
+const events = ref('无')
+const themeVars = computed(() =>
+  local.value
+    ? {
+        collapseItemTitleColor: '#b23a48',
+        collapseItemBodyPadding: '8px 24px',
+        sidebarItemColorActive: '#b23a48',
+        sidebarWidth: '130px',
+        paginationSizeCurrentColor: '#b23a48',
+        paginationIconSize: '28px'
+      }
+    : {}
+)
+const collapseRef = ref<CollapseInstance | null>(null)
+const names = ref(['A', 'B', 'C'])
+const collapseValue = ref<string[]>([])
+const lines = ref(1)
+const hookModes = ['allow', 'false', 'reject', 'delay500']
+const hookMode = ref('allow')
+const timers = new Set<ReturnType<typeof setTimeout>>()
+function nextHook() {
+  hookMode.value = hookModes[(hookModes.indexOf(hookMode.value) + 1) % hookModes.length]
+}
+function beforeExpand(): boolean | Promise<boolean> {
+  if (hookMode.value === 'false') return false
+  if (hookMode.value === 'reject') return Promise.reject(new Error('验收：预期拒绝'))
+  if (hookMode.value !== 'delay500') return true
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      timers.delete(timer)
+      resolve(true)
+    }, 500)
+    timers.add(timer)
+  })
+}
+function beforeSide() {
+  return beforeExpand()
+}
+function insertName() {
+  if (!names.value.includes('X')) names.value.splice(1, 0, 'X')
+}
+function record(source: string, payload: unknown) {
+  events.value = (source + ':' + JSON.stringify(payload) + ' | ' + events.value).slice(0, 500)
+}
+const sideValue = ref<number | string>(0)
+const sideInserted = ref(false)
+const sideItems = ref([
+  { key: 'number0', value: 0, label: '数字0' },
+  { key: 'string0', value: '0', label: '字符串0' },
+  ...Array.from({ length: 12 }, (_, i) => ({ key: 'n' + (i + 1), value: i + 1, label: '标签' + (i + 1) }))
+])
+const pageCases = ['受控回写', '无父回写', 'total=0回退5页', '0页不隐藏', '1页隐藏', '越界模型99']
+const pageCase = ref(0)
+const page = ref(1)
+const total = ref(20)
+const totalPage = ref(1)
+const pageSize = ref(10)
+const hide = ref(false)
+const showIcon = ref(false)
+const customText = ref(false)
+function togglePresentation() {
+  showIcon.value = !showIcon.value
+  customText.value = !customText.value
+}
+function updatePage(value: number) {
+  if (pageCase.value !== 1) page.value = value
+}
+function nextPagination() {
+  pageCase.value = (pageCase.value + 1) % pageCases.length
+  page.value = pageCase.value === 5 ? 99 : 1
+  total.value = pageCase.value < 2 ? 20 : 0
+  totalPage.value = pageCase.value === 2 ? 5 : pageCase.value === 3 ? 0 : 1
+  pageSize.value = 10
+  hide.value = pageCase.value === 3 || pageCase.value === 4
+}
+onBeforeUnmount(() => {
+  timers.forEach(clearTimeout)
+  timers.clear()
+})
+</script>
+<style lang="scss">
+.probe {
+  flex: 1;
+  background-color: #f5f6f8;
+}
+.probe__intro {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px 0px;
+}
+.probe__intro-title {
+  font-size: 14px;
+  line-height: 20px;
+  color: #222222;
+}
+.probe__intro-body {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
+  color: #666666;
+}
+.probe__controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 8px;
+}
+.probe__status {
+  font-size: 12px;
+  color: #444444;
+  line-height: 20px;
+  padding: 8px;
+}
+.probe__area {
+  padding: 8px;
+}
+.probe__body {
+  font-size: 14px;
+  color: #777777;
+  line-height: 20px;
+}
+.probe__side {
+  height: 260px;
+  display: flex;
+  flex-direction: row;
+}
+
+// 诊断控制器使用原生叶子按钮，避免把 Button 的命中层加入被测状态链路。
+.probe__control {
+  margin: 2px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 24px;
+  color: #ffffff;
+  background-color: #4265ec;
+  border-radius: 4px;
+}
+</style>

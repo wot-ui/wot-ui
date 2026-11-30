@@ -1,0 +1,296 @@
+<template>
+  <view class="page-search-page" @click="closeOutside">
+    <scroll-view direction="vertical" class="page-search__scroll">
+      <view class="page-search">
+        <demo-group transparent title="组件类型">
+          <demo-group-item no-padding title="基础用法">
+            <wd-search v-model="valueBasic" @search="handleSearch" @change="handleChange" @cancel="handleCancel" @clear="handleClear" />
+          </demo-group-item>
+          <demo-group-item no-padding title="数字类型">
+            <wd-search v-model="valueNumber" type="number" placeholder="请输入手机号" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件状态">
+          <demo-group-item no-padding title="自动聚焦">
+            <wd-search v-model="valueFocus" focus />
+          </demo-group-item>
+          <demo-group-item no-padding title="清空后自动聚焦">
+            <wd-search v-model="valueFocusWhenClear" focus-when-clear />
+          </demo-group-item>
+          <demo-group-item no-padding title="禁用且隐藏取消按钮">
+            <wd-search disabled hide-cancel @click="handleDisabledClick" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件变体">
+          <demo-group-item no-padding title="样式变体">
+            <wd-search v-model="valuePlain" variant="plain" />
+            <wd-search v-model="valueFilled" variant="filled" custom-class="page-search__mt" />
+            <wd-search v-model="valueLight" variant="light" custom-class="page-search__mt" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件样式">
+          <demo-group-item no-padding title="搜索占位符居左">
+            <wd-search placeholder-left />
+          </demo-group-item>
+          <demo-group-item no-padding title="设置最大长度">
+            <wd-search v-model="valueMaxlength" :maxlength="4" />
+          </demo-group-item>
+          <demo-group-item no-padding title="自定义右侧文案">
+            <wd-search placeholder="请输入订单号/订单名称" cancel-txt="搜索" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent overflow-visible :style="{ zIndex: typeMenuOpen || showPopover ? 2 : 0 }" title="特殊样式">
+          <demo-group-item no-padding overflow-visible :style="{ zIndex: typeMenuOpen ? 2 : 0 }" title="自定义左侧插槽">
+            <wd-search v-model="valuePrefix">
+              <template #prefix>
+                <wd-popover mode="menu" :content="menu" @menuclick="changeSearchType" @open="typeMenuOpen = true" @close="typeMenuOpen = false">
+                  <view class="page-search__type">
+                    <text class="page-search__type-text">{{ searchType }}</text>
+                    <wd-icon name="arrow-down" size="18px" :color="iconSecondary" custom-class="page-search__type-icon" />
+                    <view class="page-search__type-divider" />
+                  </view>
+                </wd-popover>
+              </template>
+            </wd-search>
+          </demo-group-item>
+
+          <demo-group-item no-padding overflow-visible title="自定义输入框右侧图标">
+            <wd-search v-model="valueInputSuffix">
+              <template #input-suffix>
+                <wd-icon name="scan" size="20px" :color="iconSecondary" custom-class="page-search__scan-icon" />
+              </template>
+            </wd-search>
+          </demo-group-item>
+
+          <demo-group-item no-padding overflow-visible :style="{ zIndex: showPopover ? 2 : 0 }" title="自定义右侧插槽">
+            <wd-search variant="plain" v-model="valueSuffix">
+              <template #input-suffix>
+                <wd-icon name="scan" size="20px" :color="iconSecondary" custom-class="page-search__scan-icon" />
+              </template>
+              <template #suffix>
+                <wd-popover v-model="showPopover" mode="menu" :content="menu2" placement="bottom">
+                  <view class="page-search__suffix">
+                    <text class="page-search__suffix-text">筛选条件</text>
+                    <wd-icon
+                      :name="showPopover ? 'caret-up' : 'caret-down'"
+                      size="16px"
+                      :color="iconSecondary"
+                      custom-class="page-search__suffix-icon"
+                    />
+                  </view>
+                </wd-popover>
+              </template>
+            </wd-search>
+          </demo-group-item>
+
+          <demo-group-item no-padding overflow-visible title="多种插槽组合">
+            <wd-search variant="plain" v-model="valueMultiPlain">
+              <template #input-suffix>
+                <wd-icon name="scan" size="20px" :color="iconSecondary" custom-class="page-search__scan-icon" />
+              </template>
+              <template #suffix>
+                <view class="page-search__action-icons">
+                  <wd-icon name="filter" size="20px" :color="iconSecondary" custom-class="page-search__filter-icon" />
+                  <wd-icon name="plus-circle-fill" size="20px" :color="primaryColor" custom-class="page-search__plus-icon" />
+                </view>
+              </template>
+            </wd-search>
+
+            <wd-search variant="filled" v-model="valueMultiFilled" custom-class="page-search__mt">
+              <template #input-suffix>
+                <wd-icon name="scan" size="20px" :color="iconSecondary" custom-class="page-search__scan-icon" />
+              </template>
+              <template #suffix>
+                <view class="page-search__action-icons">
+                  <wd-icon name="filter" size="20px" :color="iconSecondary" custom-class="page-search__filter-icon" />
+                  <wd-icon name="plus-circle-fill" size="20px" :color="primaryColor" custom-class="page-search__plus-icon" />
+                </view>
+              </template>
+            </wd-search>
+
+            <view class="page-search__light-demo page-search__mt">
+              <wd-search variant="light" v-model="valueMultiLight">
+                <template #input-suffix>
+                  <wd-icon name="scan" size="20px" :color="iconSecondary" custom-class="page-search__scan-icon" />
+                </template>
+                <template #suffix>
+                  <view class="page-search__action-icons">
+                    <wd-icon name="filter" size="20px" :color="iconSecondary" custom-class="page-search__filter-icon" />
+                    <wd-icon name="plus-circle-fill" size="20px" :color="primaryColor" custom-class="page-search__plus-icon" />
+                  </view>
+                </template>
+              </wd-search>
+            </view>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdPopover from '../../uni_modules/wot-ui-x/components/wd-popover/wd-popover.vue'
+import WdSearch from '../../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
+import { useFloatingQueue } from '../../uni_modules/wot-ui-x/components/wd-popover/queue'
+import type { PopoverMenuItem } from '../../uni_modules/wot-ui-x/components/wd-popover/types'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+
+/** 页面级浮层队列：点击根节点收起当前 Popover，打开新菜单时互斥关闭。 */
+const { closeOutside } = useFloatingQueue()
+const { tokens } = useGlobalConfig()
+const iconSecondary = computed(() => tokens.value['icon-secondary'])
+const primaryColor = computed(() => tokens.value['primary-6'])
+
+const valueBasic = ref<string>('')
+const valueNumber = ref<string>('')
+const valuePlain = ref<string>('')
+const valueFilled = ref<string>('')
+const valueLight = ref<string>('')
+const valueMaxlength = ref<string>('初始文案')
+const valuePrefix = ref<string>('')
+const valueFocusWhenClear = ref<string>('')
+const valueFocus = ref<string>('')
+const valueSuffix = ref<string>('')
+const valueInputSuffix = ref<string>('')
+const valueMultiPlain = ref<string>('')
+const valueMultiFilled = ref<string>('')
+const valueMultiLight = ref<string>('')
+
+const showPopover = ref<boolean>(false)
+const typeMenuOpen = ref<boolean>(false)
+const searchType = ref<string>('全部')
+
+/** 旧 Demo 的菜单文案与顺序。 */
+const menu: PopoverMenuItem[] = [{ content: '全部' }, { content: '订单号' }, { content: '退款单号' }]
+const menu2: PopoverMenuItem[] = [{ content: '气泡文本' }, { content: '气泡文本' }, { content: '气泡文本' }]
+
+/** 旧版筛选菜单只更新文案，Popover 自身负责收起。 */
+function changeSearchType({ item }: { item: PopoverMenuItem }) {
+  searchType.value = item.content
+}
+
+/** 旧版统一使用 uni.showToast；保留文案与触发时机，不用页面内假面板替代。 */
+function handleSearch(event: { value?: string }) {
+  uni.showToast({ title: '搜索' + (event?.value ?? '') })
+}
+
+function handleChange(event: { value?: string }) {
+  console.log(event?.value)
+}
+
+function handleCancel() {
+  uni.showToast({ title: '取消' })
+}
+
+function handleClear() {
+  uni.showToast({ title: '清空' })
+}
+
+function handleDisabledClick() {
+  uni.showToast({ title: '禁用状态点击' })
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-search-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-search__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-search {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  color: $text-secondary;
+}
+
+.page-search__mt {
+  margin-top: $n-10;
+}
+
+.page-search__type {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: $n-36;
+  padding: 0 $n-8 0 $n-16;
+}
+
+.page-search__type-text {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-main;
+}
+
+.page-search__type-icon {
+  margin-left: $n-4;
+}
+
+.page-search__type-divider {
+  position: absolute;
+  /* 旧版 $n-5 未在 x 变量中提供，本页局部 5px。 */
+  top: 5px;
+  right: 0;
+  width: $n-1;
+  height: $n-26;
+  background-color: $border-main;
+}
+
+.page-search__suffix {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: $n-36;
+  padding-left: $n-16;
+}
+
+.page-search__suffix-text {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-main;
+}
+
+.page-search__suffix-icon {
+  margin-left: $n-4;
+}
+
+.page-search__action-icons {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding-left: $padding-tight;
+}
+
+.page-search__scan-icon {
+  margin-left: $n-8;
+}
+
+.page-search__filter-icon {
+  margin-left: 0;
+}
+
+.page-search__plus-icon {
+  margin-left: $n-14;
+}
+
+.page-search__light-demo {
+  width: 100%;
+  padding: $n-10 0;
+  background-color: $filled-bottom;
+}
+</style>

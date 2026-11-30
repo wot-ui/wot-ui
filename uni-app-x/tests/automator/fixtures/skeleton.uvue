@@ -1,0 +1,37 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:skeleton</text>
+    <wd-skeleton :loading="!changed" :row-col="rowCol" :theme="theme" animation=""><text id="content">已加载内容</text></wd-skeleton>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="custom" @click="customRows">自定义行列</button>
+    <button id="avatar" @click="useAvatar">头像结构</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSkeleton from '../../../uni_modules/wot-ui-x/components/wd-skeleton/wd-skeleton.vue'
+import type { SkeletonRowCol, SkeletonTheme } from '../../../uni_modules/wot-ui-x/components/wd-skeleton/types'
+const changed = ref(false)
+const rowCol = ref<SkeletonRowCol[]>([1, 1])
+const theme = ref<SkeletonTheme>('text')
+function customRows() {
+  rowCol.value = [
+    [
+      { type: 'circle', size: 40 },
+      { type: 'rect', width: 80, height: 24, marginLeft: 12 }
+    ],
+    { width: 140, height: 18 }
+  ]
+}
+function useAvatar() {
+  rowCol.value = []
+  theme.value = 'avatar'
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

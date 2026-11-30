@@ -1,0 +1,76 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:checkbox-group</text>
+    <view v-if="!showLimits">
+      <wd-checkbox-group ref="group" v-model="value" :max="changed ? 2 : 1" :type="multiple ? 'button' : 'circle'">
+        <wd-checkbox name="a" custom-class="option-a">A</wd-checkbox>
+        <wd-checkbox v-if="!removed" name="b" custom-class="option-b">B</wd-checkbox>
+        <wd-checkbox v-if="multiple" name="c" disabled>C</wd-checkbox>
+      </wd-checkbox-group>
+      <text id="value">value:{{ value.join(',') }}</text>
+      <button id="change" @click="changed = !changed">切换状态</button>
+      <button id="multi" @click="prepareMultiple">禁用项已选</button>
+      <button id="all" @click="group?.toggleAll({ checked: true, skipDisabled: true })">全选跳过禁用</button>
+      <button id="none" @click="group?.toggleAll({ checked: false, skipDisabled: true })">取消可用项</button>
+      <button id="remove" @click="removed = true">删除第二项</button>
+      <button id="limits" @click="showLimits = true">范围与保护</button>
+    </view>
+    <view v-else>
+      <wd-checkbox-group
+        v-model="limitValue"
+        :min="1"
+        :max="2"
+        :readonly="protection === 'readonly'"
+        :disabled="protection === 'disabled'"
+        type="button"
+        @update:model-value="recordUpdate"
+        @change="recordChange"
+      >
+        <wd-checkbox :name="0">数字 0</wd-checkbox>
+        <wd-checkbox name="0" :readonly="false" :disabled="protection === 'disabled' ? false : null">字符串 0</wd-checkbox>
+        <wd-checkbox :name="false">布尔 false</wd-checkbox>
+      </wd-checkbox-group>
+      <button id="limit-readonly" @click="protection = 'readonly'">组只读</button>
+      <button id="limit-disabled" @click="protection = 'disabled'">组禁用</button>
+      <button id="limit-enabled" @click="protection = 'enabled'">解除保护</button>
+      <text id="limit-value">{{ JSON.stringify(limitValue) }}</text>
+      <text id="limit-events">{{ JSON.stringify(limitEvents) }}</text>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCheckbox from '../../../uni_modules/wot-ui-x/components/wd-checkbox/wd-checkbox.vue'
+import WdCheckboxGroup from '../../../uni_modules/wot-ui-x/components/wd-checkbox-group/wd-checkbox-group.vue'
+import type { CheckboxGroupExpose } from '../../../uni_modules/wot-ui-x/components/wd-checkbox-group/types'
+import type { CheckboxValue } from '../../../uni_modules/wot-ui-x/components/wd-checkbox/types'
+const changed = ref(false)
+const value = ref<string[]>([])
+const group = ref<CheckboxGroupExpose | null>(null)
+const multiple = ref(false)
+const removed = ref(false)
+const showLimits = ref(false)
+const protection = ref<'enabled' | 'readonly' | 'disabled'>('enabled')
+const limitValue = ref<CheckboxValue[]>([0])
+const limitEvents = ref<Array<[string, CheckboxValue[] | { value: CheckboxValue[] }]>>([])
+
+function prepareMultiple() {
+  multiple.value = true
+  value.value = ['c']
+}
+
+function recordUpdate(value: CheckboxValue[]) {
+  limitEvents.value.push(['update:modelValue', value])
+}
+
+function recordChange(payload: { value: CheckboxValue[] }) {
+  limitEvents.value.push(['change', payload])
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

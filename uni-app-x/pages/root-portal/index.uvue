@@ -1,0 +1,262 @@
+<template>
+  <view :id="targetId" class="page-portal">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本用法">
+          <wd-button type="primary" text="显示基本弹窗" @click="showBasic = true" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item title="与弹层组件配合使用" no-padding>
+          <wd-cell title="选择商品分类" :value="selectedLabel" is-link @click="showPicker = true" />
+          <wd-select-picker v-model="selectedValues" v-model:visible="showPicker" :columns="columns" root-portal @confirm="handlePickerConfirm" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="使用注意" transparent>
+        <demo-group-item title="适用场景">
+          <view class="page-portal__tips">
+            <text class="page-portal__tip">适用于弹窗、弹出层等 fixed 定位容易失效的场景。</text>
+            <text class="page-portal__tip">建议只在需要脱离父层级或避免被 transform、overflow 影响时开启。</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-portal__ext-note">
+          <text class="page-portal__ext-note-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        </view>
+        <demo-group-item title="页面外移生命周期">
+          <text class="page-portal__ext-desc">{{ EXT_DESC_HOST }}</text>
+          <view class="page-portal__actions">
+            <wd-button text="重新检查" size="small" @click="refresh" />
+            <wd-button text="暂停 / 恢复页面" size="small" @click="toggleActive" />
+          </view>
+          <text class="page-portal__status">页面外移：{{ status }}；锁：{{ locked }}；成功挂载：{{ readyCount }}；点击：{{ clicks }}</text>
+          <text class="page-portal__status">{{ targetId }}</text>
+          <text class="page-portal__error">{{ errorMessage }}</text>
+        </demo-group-item>
+        <demo-group-item title="声明位置裁剪与局部主题">
+          <text class="page-portal__ext-desc">{{ EXT_DESC_SOURCE }}</text>
+          <wd-button text="打开诊断弹层" size="small" @click="show = true" />
+          <view class="page-portal__source">
+            <text class="page-portal__text">声明位置：仅 40px 高，裁剪内容</text>
+            <wd-config-provider :theme-vars="{ primary6: purple ? '#7C3AED' : '#E5484D' }">
+              <wd-root-portal v-if="show" @ready="handleReady" @error="errorMessage = $event.message">
+                <wd-overlay :show="true" @click="show = false">
+                  <view class="page-portal__wrapper">
+                    <view class="page-portal__card" @click.stop="noop">
+                      <text class="page-portal__theme-text">CSS 变量使用声明位置主题</text>
+                      <wd-button text="计数 +1" @click="clicks++" />
+                      <wd-button text="切换局部主题" @click="purple = !purple" />
+                      <wd-button text="打开第二个同类页面" @click="openAnotherPage" />
+                      <wd-button text="暂停页面" @click="toggleActive" />
+                      <wd-button text="关闭" @click="show = false" />
+                    </view>
+                  </view>
+                </wd-overlay>
+              </wd-root-portal>
+            </wd-config-provider>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="页内模式对比">
+          <text class="page-portal__ext-desc">{{ EXT_DESC_INLINE }}</text>
+          <wd-root-portal :root-portal="false">
+            <wd-button text="页内点击" @click="clicks++" />
+          </wd-root-portal>
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <!-- 旧页「基础用法」弹窗：内容由根 portal 外移到页面宿主。 -->
+    <wd-root-portal v-if="showBasic">
+      <view class="page-portal__modal">
+        <view class="page-portal__modal-content">
+          <text class="page-portal__modal-title">基本弹窗</text>
+          <text class="page-portal__modal-text">这是一个使用 root-portal 的基本弹窗示例</text>
+          <wd-button type="primary" text="关闭" @click="showBasic = false" />
+        </view>
+      </view>
+    </wd-root-portal>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal } from '../../uni_modules/wot-ui-x'
+import type { SelectPickerConfirmPayload } from '../../uni_modules/wot-ui-x/components/wd-select-picker/types'
+
+/** 扩展与验证分组的固定说明，与其他批次保持同一口径。 */
+const EXT_GROUP_NOTE = '以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。'
+const EXT_DESC_HOST = '打开诊断弹层后暂停页面，恢复时确认弹层重新挂载与滚动锁恢复。测量失败时可重新检查。'
+const EXT_DESC_SOURCE = '打开诊断弹层后，检查弹层是否脱离裁剪，并可切换当前弹层的局部主题。打开第二个页面可检查页面间隔离。'
+const EXT_DESC_INLINE =
+  '用途：对比 root-portal=false 的页内渲染；适用平台：App、Web、微信小程序；操作：点击“页内点击”；预期：内容留在声明位置，点击可计数，主题继承当前页而不是外移宿主。'
+/** 旧页「显示基本弹窗」开关。 */
+const showBasic = ref(false)
+/** 弹层配合示例：选项与旧页一致。 */
+const selectedValues = ref<string[]>([])
+const selectedLabel = ref('')
+const showPicker = ref(false)
+const columns: { value: string; label: string }[] = [
+  { value: '101', label: '男装' },
+  { value: '102', label: '奢侈品' },
+  { value: '103', label: '女装' },
+  { value: '104', label: '鞋靴' },
+  { value: '105', label: '内衣配饰' },
+  { value: '106', label: '箱包' },
+  { value: '107', label: '美妆护肤' },
+  { value: '108', label: '个性清洁' },
+  { value: '109', label: '钟表珠宝' },
+  { value: '110', label: '手机' },
+  { value: '111', label: '数码' },
+  { value: '112', label: '电脑办公' }
+]
+
+const show = ref(false)
+const purple = ref(true)
+const active = ref(true)
+const readyCount = ref(0)
+const clicks = ref(0)
+const errorMessage = ref('')
+const { status, locked, targetId, refresh, setActive, dispose } = providePagePortal({ usePageRoot: true })
+onHide(() => setActive(false))
+onShow(() => {
+  active.value = true
+  setActive(true)
+})
+onUnload(dispose)
+function handlePickerConfirm({ value }: SelectPickerConfirmPayload) {
+  const selected = Array.isArray(value) ? value : [value]
+  selectedLabel.value = columns
+    .filter((item) => selected.indexOf(item.value) > -1)
+    .map((item) => item.label)
+    .join('、')
+}
+function handleReady() {
+  readyCount.value++
+  errorMessage.value = ''
+}
+function toggleActive() {
+  active.value = !active.value
+  setActive(active.value)
+}
+function openAnotherPage() {
+  uni.navigateTo({ url: '/pages/root-portal/index' })
+}
+function noop() {}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-portal {
+  flex: 1;
+}
+.page-portal__tips {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-portal__tip {
+  width: 100%;
+  margin-bottom: $spacing-tight;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-large;
+}
+.page-portal__status {
+  color: $text-secondary;
+  font-size: $n-14;
+  padding: 4px 12px;
+}
+.page-portal__error {
+  color: $danger-main;
+  font-size: $n-14;
+  padding: 4px 12px;
+}
+.page-portal__actions {
+  display: flex;
+  flex-direction: column;
+}
+.page-portal__source {
+  height: 40px;
+  overflow: hidden;
+  background-color: $filled-bottom;
+}
+.page-portal__text {
+  color: $text-main;
+  font-size: $n-14;
+}
+.page-portal__wrapper {
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+}
+.page-portal__card {
+  width: 300px;
+  padding: 16px;
+  background-color: $filled-content;
+  border-radius: 12px;
+}
+.page-portal__theme-text {
+  color: var(--wot-primary-6);
+  font-size: 16px;
+  line-height: 22px;
+  margin-bottom: 12px;
+}
+.page-portal__modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: $opacfilled-main-cover;
+}
+.page-portal__modal-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 280px;
+  padding: $padding-ultra-loose;
+  border-radius: $radius-super-large;
+  background-color: $filled-oppo;
+}
+.page-portal__modal-title {
+  width: 100%;
+  margin-bottom: $spacing-loose;
+  font-size: $typography-title-size-main;
+  font-weight: $font-weight-semibold;
+  color: $text-main;
+  text-align: center;
+}
+.page-portal__modal-text {
+  width: 100%;
+  margin-bottom: $spacing-super-loose;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+  text-align: center;
+}
+.page-portal__ext-note {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-loose;
+}
+.page-portal__ext-note-text {
+  width: 100%;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+.page-portal__ext-desc {
+  width: 100%;
+  margin-bottom: $spacing-tight;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-auxiliary;
+}
+</style>

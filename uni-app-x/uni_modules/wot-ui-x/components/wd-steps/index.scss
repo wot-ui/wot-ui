@@ -1,0 +1,24 @@
+@use '../../styles/bem' as *;
+
+// Steps 只声明外层排列。横向显式 row，纵向显式 column；不改变子 Step 的宽度百分比语义。
+@include b(steps) {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  box-sizing: border-box;
+}
+.wd-steps.is-vertical {
+  flex-direction: column;
+}
+@include b(steps) {
+  @include e(body) {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+.wd-steps__body.is-vertical {
+  flex-direction: column;
+}

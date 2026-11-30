@@ -97,7 +97,7 @@ generateWebTypes({
   name,
   version,
   entry,
-  outDir: path.resolve(__dirname, '../src/uni_modules/wot-ui'),
+  outDir: path.resolve(__dirname, '../uni-app/src/uni_modules/wot-ui'),
   reComponentName,
   reDocUrl,
   reWebTypesSource,

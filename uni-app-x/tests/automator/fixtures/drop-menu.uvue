@@ -1,0 +1,94 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:drop-menu</text>
+    <view class="fixture__controls">
+      <button id="change" class="fixture__control" @click="changed = !changed">切换状态</button>
+      <button id="multiple" class="fixture__control" @click="prepareMultiple">两个菜单</button>
+      <button id="guard" class="fixture__control" @click="prepareGuard">切换拦截</button>
+    </view>
+    <wd-drop-menu :duration="0">
+      <wd-drop-menu-item
+        ref="first"
+        v-model="value"
+        :disabled="!changed"
+        :title="multiple ? '菜单一' : undefined"
+        :options="[{ value: 'b', label: '选项乙' }]"
+        :before-toggle="guarded ? beforeToggle : undefined"
+        @opened="readStates"
+        @closed="readStates"
+      />
+      <wd-drop-menu-item
+        v-if="multiple"
+        ref="second"
+        v-model="secondValue"
+        title="菜单二"
+        :options="[{ value: 'd', label: '选项丁' }]"
+        @opened="readStates"
+        @closed="readStates"
+      />
+    </wd-drop-menu>
+    <text id="result">{{ value }}</text>
+    <text id="second-value">{{ secondValue }}</text>
+    <text id="states">first:{{ firstShown }};second:{{ secondShown }}</text>
+    <text id="attempts">attempts:{{ attempts }};target:{{ target }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdDropMenu from '../../../uni_modules/wot-ui-x/components/wd-drop-menu/wd-drop-menu.vue'
+import WdDropMenuItem from '../../../uni_modules/wot-ui-x/components/wd-drop-menu-item/wd-drop-menu-item.vue'
+import type { DropMenuItemExpose, DropMenuItemBeforeToggleOption } from '../../../uni_modules/wot-ui-x/components/wd-drop-menu-item/types'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+const value = ref('a')
+const secondValue = ref('c')
+const multiple = ref(false)
+const guarded = ref(false)
+const first = ref<DropMenuItemExpose | null>(null)
+const second = ref<DropMenuItemExpose | null>(null)
+const firstShown = ref(false)
+const secondShown = ref(false)
+const attempts = ref(0)
+const target = ref('')
+function prepareMultiple() {
+  changed.value = true
+  multiple.value = true
+}
+function prepareGuard() {
+  changed.value = true
+  guarded.value = true
+}
+function readStates() {
+  firstShown.value = first.value?.getShowPop() || false
+  secondShown.value = second.value?.getShowPop() || false
+}
+function beforeToggle(option: DropMenuItemBeforeToggleOption): Promise<boolean> {
+  attempts.value++
+  target.value = String(option.status)
+  const allowed = attempts.value > 1
+  return new Promise((resolve) => setTimeout(() => resolve(allowed), 100))
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.fixture__control {
+  width: 100px;
+  height: 28px;
+  font-size: 12px;
+  line-height: 28px;
+  margin: 2px;
+  padding: 0;
+}
+</style>

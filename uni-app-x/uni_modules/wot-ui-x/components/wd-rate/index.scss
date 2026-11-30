@@ -1,0 +1,101 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(rate) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  line-height: 1;
+  @include m(block) {
+    width: 100%;
+  }
+  @include m(disabled-opacity) {
+    @include theme-use('disabled-opacity');
+  }
+  @include e(item) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include m(space) {
+      @include theme-use('item-space');
+    }
+  }
+  /* 选中/未选中色由公开 props activeColor / color 优先，主题只提供未传值时的默认色。 */
+  @include e(icon) {
+    flex-shrink: 0;
+    @include m(active-color) {
+      @include theme-use('active-color');
+    }
+    @include m(color) {
+      @include theme-use('color');
+    }
+  }
+  @include e(size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('size-width');
+    @include theme-use('size-height');
+    @include theme-use('size-font-size');
+    @include theme-use('size-line-height');
+  }
+  @include e(fill) {
+    /* 整选不裁剪字体超出行盒的部分；半选单独限制横向可见范围。 */
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    z-index: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    overflow: visible;
+    @include m(half) {
+      /* 扩大纵向裁剪范围并保持图标居中，避免半星的顶部也被行盒截断。 */
+      top: -50%;
+      height: 200%;
+      overflow: hidden;
+    }
+  }
+  @include e(zone) {
+    /* 点击热区与视觉层分离：左半区给半星，右半区给整星，不依赖命中测量。 */
+    position: absolute;
+    top: 0;
+    z-index: 2;
+    height: 100%;
+    @include m(half) {
+      left: 0;
+      width: 50%;
+    }
+    @include m(rest) {
+      left: 0;
+      width: 100%;
+    }
+  }
+}
+/* #ifndef APP */
+/* 非 App 局部字形着色：只作用于 Rate 自己的 text 节点，不改公共 Icon 与字体。
+   App 不支持 background-clip: text，编译期整块剔除，改用渐变首个颜色纯色。 */
+@include b(rate) {
+  @include e(glyph) {
+    @include m(gradient) {
+      display: block;
+      font-family: 'wd-icons-x';
+      text-align: center;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      color: transparent;
+    }
+  }
+}
+/* #endif */
+
+/* #ifdef WEB */
+.wd-rate.is-disabled {
+  cursor: not-allowed;
+}
+/* #endif */

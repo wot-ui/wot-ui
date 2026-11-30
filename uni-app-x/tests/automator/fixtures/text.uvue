@@ -1,0 +1,118 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:text</text>
+    <view class="controls">
+      <button id="change" @click="changed = !changed">切换状态</button>
+      <button id="zero" @click="mode = 'zero'">数字零</button>
+      <button id="phone" @click="showPhone">电话号码</button>
+      <button id="mask" @click="masked = !masked">切换脱敏</button>
+      <button id="name" @click="showName">姓名脱敏</button>
+      <button id="price" @click="mode = 'price'">金额格式</button>
+      <button id="date" @click="mode = 'date'">固定日期</button>
+      <button id="slots" @click="mode = 'slots'">前后插槽</button>
+      <button id="prefix-slot" @click="mode = 'prefix-slot'">单边插槽</button>
+      <button id="style" @click="mode = 'style'">排版属性</button>
+      <button id="custom" @click="mode = 'custom'">根样式覆盖</button>
+      <button id="type" @click="typeIndex = (typeIndex + 1) % types.length">切换类型</button>
+      <button id="lines" @click="showLines">两行截断</button>
+      <button id="unclamp" @click="lineLimit = 0">解除截断</button>
+      <button id="blank-call" @click="mode = 'blank-call'">空号码保护</button>
+    </view>
+    <wd-text v-if="mode === 'slots'" text="123" prefix="属性前" suffix="属性后" @click="onClick">
+      <template #prefix><text>槽前</text></template>
+      <template #suffix><text>槽后</text></template>
+    </wd-text>
+    <wd-text v-else-if="mode === 'prefix-slot'" text="123" prefix="属性前" suffix="属性后" @click="onClick">
+      <template #prefix><text>槽前</text></template>
+    </wd-text>
+    <wd-text
+      v-else
+      :text="value"
+      :mode="textMode"
+      :format="masked"
+      :call="mode === 'blank-call'"
+      :prefix="mode === 'basic' ? '前:' : ''"
+      :suffix="mode === 'basic' ? ':后' : ''"
+      :type="types[typeIndex]"
+      :bold="mode === 'style' || mode === 'custom'"
+      :decoration="mode === 'style' ? 'underline' : 'none'"
+      :lines="mode === 'long' ? lineLimit : undefined"
+      :line-height="mode === 'style' ? '30px' : '20px'"
+      :size="mode === 'style' ? '20px' : changed ? '24px' : '16px'"
+      :color="mode === 'custom' ? '#ff0000' : ''"
+      custom-class="subject"
+      :custom-style="customStyle"
+      @click="onClick"
+    />
+    <text id="events">{{ `clicks:${clicks};payload:${payload}` }}</text>
+    <text id="state">{{ `mode:${mode};type:${types[typeIndex]};lines:${lineLimit}` }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdText from '../../../uni_modules/wot-ui-x/components/wd-text/wd-text.vue'
+import type { TextMode, TextType } from '../../../uni_modules/wot-ui-x/components/wd-text/types'
+const changed = ref(false)
+const mode = ref('basic')
+const masked = ref(false)
+const lineLimit = ref(2)
+const typeIndex = ref(0)
+const types: TextType[] = ['default', 'primary', 'success', 'warning', 'error']
+const clicks = ref(0)
+const payload = ref('none')
+const value = computed(() => {
+  if (mode.value === 'zero') return 0
+  if (mode.value === 'phone') return '18888888888'
+  if (mode.value === 'name') return '张长三'
+  if (mode.value === 'price') return '16354.156'
+  if (mode.value === 'date') return new Date(2026, 0, 2, 12).getTime()
+  if (mode.value === 'blank-call') return ''
+  if (mode.value === 'long') return '这是用于实际测量多行截断和恢复的固定长文本。'.repeat(8)
+  return changed.value ? '第二段' : '第一段'
+})
+const textMode = computed<TextMode>(() => {
+  if (mode.value === 'blank-call') return 'phone'
+  return ['phone', 'name', 'price', 'date'].includes(mode.value) ? (mode.value as TextMode) : 'text'
+})
+const customStyle = computed(() => {
+  if (mode.value === 'long') return 'width:120px;'
+  if (mode.value === 'custom') return 'color:#123456;font-size:22px;line-height:32px;font-weight:400;text-decoration:line-through;'
+  return ''
+})
+function onClick(event: unknown) {
+  clicks.value++
+  payload.value = event !== null && typeof event === 'object' ? 'object' : typeof event
+}
+function showPhone() {
+  mode.value = 'phone'
+  masked.value = false
+}
+function showName() {
+  mode.value = 'name'
+  masked.value = true
+}
+function showLines() {
+  mode.value = 'long'
+  lineLimit.value = 2
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+button {
+  width: 48%;
+  height: 32px;
+  margin: 0 1% 4px;
+  font-size: 12px;
+}
+.subject {
+  background-color: #fef3c7;
+}
+</style>

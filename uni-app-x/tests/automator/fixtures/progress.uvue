@@ -1,0 +1,60 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:progress</text>
+    <wd-progress
+      :percentage="percentage ?? (changed ? 100 : 0)"
+      :duration="0"
+      :color="
+        segmented
+          ? [
+              { color: '#ed1122', percentage: 50 },
+              { color: '#2b9939', percentage: 100 }
+            ]
+          : undefined
+      "
+      :percent-position="{ type: inner ? 'inner' : 'outer', align: 'center' }"
+      :hide-text="hideText"
+      :status="status"
+    />
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <view class="controls">
+      <button id="quarter" class="control" @click="percentage = 25">四分之一</button>
+      <button id="three-quarter" class="control" @click="percentage = 75">四分之三</button>
+      <button id="zero" class="control" @click="percentage = 0">归零</button>
+      <button id="full" class="control" @click="percentage = 100">满进度</button>
+      <button id="segmented" class="control" @click="segmented = true">分段颜色</button>
+      <button id="inner" class="control" @click="inner = !inner">内外文字</button>
+      <button id="hide" class="control" @click="hideText = !hideText">隐藏文字</button>
+      <button id="danger" class="control" @click="status = 'danger'">危险状态</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdProgress from '../../../uni_modules/wot-ui-x/components/wd-progress/wd-progress.vue'
+const changed = ref(false)
+const percentage = ref<number | undefined>(undefined)
+const segmented = ref(false)
+const inner = ref(false)
+const hideText = ref(false)
+const status = ref<'success' | 'danger' | 'warning' | undefined>(undefined)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

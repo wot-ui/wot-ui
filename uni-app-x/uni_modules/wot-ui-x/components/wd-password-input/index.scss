@@ -1,0 +1,153 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只保留布局、定位与复位声明；按索引决定的首末格圆角与右分隔线仍由逻辑层计算后内联具体值，
+// 颜色、字号、行高、圆角、边框与尺寸等普通视觉属性改由令牌落点接管。
+@include b(password-input) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  @include theme-use('padding-left');
+  @include theme-use('padding-right');
+  /* #ifndef APP */
+  user-select: none;
+  /* #endif */
+  @include e(security) {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(height) {
+      @include theme-use('height');
+    }
+  }
+  @include e(item) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    @include m(bg) {
+      @include theme-use('item-background');
+    }
+    @include m(border) {
+      @include theme-use('border-width');
+      @include theme-use('border-color');
+    }
+    // 必须排在 m(border) 之后：末格保留右分隔线，其余格取消。
+    @include m(border-right) {
+      @include theme-use('border-right-width');
+    }
+    @include m(border-right-none) {
+      border-right-width: 0px;
+    }
+    @include m(radius-top-left) {
+      @include theme-use('radius-top-left');
+    }
+    @include m(radius-top-right) {
+      @include theme-use('radius-top-right');
+    }
+    @include m(radius-bottom-left) {
+      @include theme-use('radius-bottom-left');
+    }
+    @include m(radius-bottom-right) {
+      @include theme-use('radius-bottom-right');
+    }
+  }
+  @include e(value) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+  @include e(text) {
+    @include m(font-size) {
+      @include theme-use('font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('line-height');
+    }
+    @include m(color) {
+      @include theme-use('text-color');
+    }
+  }
+  @include e(mask) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    @include m(size) {
+      @include theme-use('dot-width');
+      @include theme-use('dot-height');
+    }
+    @include m(color) {
+      @include theme-use('dot-color');
+    }
+    @include m(radius) {
+      @include theme-use('dot-radius');
+    }
+  }
+  @include e(cursor) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    animation-name: wd-password-input-cursor;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    @include m(width) {
+      @include theme-use('cursor-width');
+    }
+    @include m(height) {
+      @include theme-use('cursor-height');
+    }
+    @include m(color) {
+      @include theme-use('cursor-color');
+    }
+    @include m(duration) {
+      @include theme-use('cursor-duration');
+    }
+  }
+  @include e(info) {
+    text-align: center;
+    @include m(margin-top) {
+      @include theme-use('info-margin-top');
+    }
+    @include m(font-size) {
+      @include theme-use('info-font-size');
+    }
+    @include m(color) {
+      @include theme-use('info-color');
+    }
+    @include m(error) {
+      @include theme-use('error-info-color');
+    }
+  }
+  @include e(info-text) {
+    @include m(font-size) {
+      @include theme-use('info-text-font-size');
+    }
+    @include m(color) {
+      @include theme-use('info-text-color');
+    }
+    @include m(error) {
+      @include theme-use('error-info-text-color');
+    }
+  }
+}
+@keyframes wd-password-input-cursor {
+  0% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}

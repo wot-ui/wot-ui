@@ -1,0 +1,24 @@
+@use '../../styles/bem' as *;
+
+// 布局与命中语义已由逻辑层内联输出（position/inset/overflow/pointer-events/z-index/opacity），
+// 这里只保留 BEM 根节点与 canvas 的原生节点复位，避免依赖 deep、关系选择器或伪元素。
+@include b(watermark) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wd-watermark.is-fullscreen {
+  position: fixed;
+}
+@include b(watermark) {
+  @include e(canvas) {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+}

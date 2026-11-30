@@ -1,0 +1,253 @@
+<template>
+  <view class="page-calendar">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-calendar__scroll">
+      <demo-group title="组件类型">
+        <wd-cell-group border>
+          <wd-cell title="单个日期选择" :value="formatCalendarValue(value1, 'date')" is-link @click="show1 = true" />
+        </wd-cell-group>
+        <wd-calendar v-model="value1" v-model:visible="show1" :switch-mode="switchMode" @confirm="handleConfirm1" />
+
+        <wd-cell-group border>
+          <wd-cell title="多个日期选择" :value="formatCalendarValue(value2, 'dates')" is-link @click="show2 = true" />
+        </wd-cell-group>
+        <wd-calendar type="dates" v-model="value2" v-model:visible="show2" :switch-mode="switchMode" @confirm="handleConfirm2" />
+
+        <wd-cell-group border>
+          <wd-cell title="日期范围选择" :value="formatCalendarValue(value3, 'daterange')" is-link @click="show3 = true" />
+        </wd-cell-group>
+        <wd-calendar type="daterange" v-model="value3" v-model:visible="show3" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="日期时间选择" :value="formatCalendarValue(value4, 'datetime')" is-link @click="show4 = true" />
+        </wd-cell-group>
+        <wd-calendar type="datetime" v-model="value4" v-model:visible="show4" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="日期时间范围选择" :value="formatCalendarValue(value5, 'datetimerange')" is-link @click="show5 = true" />
+        </wd-cell-group>
+        <wd-calendar type="datetimerange" v-model="value5" v-model:visible="show5" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="周选择" :value="formatCalendarValue(value6, 'week')" is-link @click="show6 = true" />
+        </wd-cell-group>
+        <wd-calendar type="week" v-model="value6" v-model:visible="show6" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="月选择" :value="formatCalendarValue(value7, 'month')" is-link @click="show7 = true" />
+        </wd-cell-group>
+        <wd-calendar type="month" :min-date="minDate" v-model="value7" v-model:visible="show7" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="周范围选择" :value="formatCalendarValue(value8, 'weekrange')" is-link @click="show8 = true" />
+        </wd-cell-group>
+        <wd-calendar :first-day-of-week="1" type="weekrange" v-model="value8" v-model:visible="show8" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="月范围选择" :value="formatCalendarValue(value9, 'monthrange')" is-link @click="show9 = true" />
+        </wd-cell-group>
+        <wd-calendar type="monthrange" v-model="value9" v-model:visible="show9" :switch-mode="switchMode" />
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <wd-cell-group border>
+          <wd-cell title="快捷操作" :value="formatCalendarValue(value16, 'date')" is-link @click="show16 = true" />
+        </wd-cell-group>
+        <wd-calendar v-model="value16" v-model:visible="show16" :show-confirm="false" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="before-confirm" :value="formatCalendarValue(value14, 'date')" is-link @click="show14 = true" />
+        </wd-cell-group>
+        <wd-calendar v-model="value14" v-model:visible="show14" :before-confirm="beforeConfirm" :switch-mode="switchMode" />
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="切换模式">
+          <wd-radio-group v-model="switchMode" type="button" direction="horizontal">
+            <wd-radio value="none">none</wd-radio>
+            <wd-radio value="month">month</wd-radio>
+            <wd-radio value="year-month">year-month</wd-radio>
+          </wd-radio-group>
+        </demo-group-item>
+
+        <wd-cell-group border>
+          <wd-cell title="日周月切换" :value="formatCalendarValue(value10, 'date')" is-link @click="show10 = true" />
+        </wd-cell-group>
+        <wd-calendar :first-day-of-week="1" show-type-switch v-model="value10" v-model:visible="show10" :switch-mode="switchMode" />
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <wd-cell-group border>
+          <wd-cell title="日期格式化" :value="formatCalendarValue(value11, 'daterange')" is-link @click="show11 = true" />
+        </wd-cell-group>
+        <wd-calendar type="daterange" v-model="value11" v-model:visible="show11" :formatter="formatter" :switch-mode="switchMode" />
+
+        <wd-cell-group border>
+          <wd-cell title="自定义展示" :value="formatCalendarDisplayRange(value13)" is-link @click="show13 = true" />
+        </wd-cell-group>
+        <wd-calendar
+          type="daterange"
+          v-model="value13"
+          v-model:visible="show13"
+          :inner-display-format="innerDisplayFormat"
+          :switch-mode="switchMode"
+        />
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <wd-cell-group border>
+          <wd-cell title="快捷选项" :value="formatCalendarValue(value12, 'daterange')" is-link @click="show12 = true" />
+        </wd-cell-group>
+        <wd-calendar
+          :shortcuts="shortcuts"
+          :on-shortcuts-click="onShortcutsClick"
+          type="daterange"
+          v-model="value12"
+          v-model:visible="show12"
+          :switch-mode="switchMode"
+          @confirm="handleConfirm3"
+        />
+
+        <wd-cell-group border>
+          <wd-cell title="拓展确定区域" :value="formatCalendarValue(value19, 'date')" is-link @click="show19 = true" />
+        </wd-cell-group>
+        <wd-calendar v-model="value19" v-model:visible="show19" :switch-mode="switchMode">
+          <template #confirm-right>
+            <wd-button block variant="plain" custom-style="margin-left:10px;" @click="selectToday">选择今天</wd-button>
+          </template>
+        </wd-calendar>
+      </demo-group>
+    </scroll-view>
+
+    <wd-toast />
+    <wd-dialog />
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { nextTick } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCalendar from '../../uni_modules/wot-ui-x/components/wd-calendar/wd-calendar.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
+import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { useToast } from '../../uni_modules/wot-ui-x'
+import {
+  calendarInnerDisplayFormat,
+  calendarShortcutRange,
+  createCalendarBeforeConfirm,
+  createCalendarDemo,
+  createCalendarFormatter,
+  createCalendarShortcuts,
+  formatCalendarDisplayRange,
+  formatCalendarValue,
+  getCalendarToday
+} from './demo-state'
+
+const toast = useToast()
+const { locked, setActive, dispose } = providePagePortal()
+
+const {
+  minDate,
+  switchMode,
+  value1,
+  value2,
+  value3,
+  value4,
+  value5,
+  value6,
+  value7,
+  value8,
+  value9,
+  value10,
+  value11,
+  value12,
+  value13,
+  value14,
+  value16,
+  value19,
+  show1,
+  show2,
+  show3,
+  show4,
+  show5,
+  show6,
+  show7,
+  show8,
+  show9,
+  show10,
+  show11,
+  show12,
+  show13,
+  show14,
+  show16,
+  show19
+} = createCalendarDemo()
+
+const formatter = createCalendarFormatter()
+const shortcuts = createCalendarShortcuts()
+const innerDisplayFormat = calendarInnerDisplayFormat
+
+/** 旧 Demo 的确定前校验：晚于今天时提示并保持弹窗打开。 */
+const beforeConfirm = createCalendarBeforeConfirm((message) => toast.error(message))
+
+/** 旧 Demo 的快捷项回调：以昨天为终点向前推 id 天。 */
+function onShortcutsClick({ item }: { item: Record<string, any> }): number[] {
+  return calendarShortcutRange(item)
+}
+
+/** 拓展确定区域：写入今天 00:00:00，先写当前时间触发一次更新。 */
+function selectToday() {
+  value19.value = Date.now()
+  nextTick(() => {
+    value19.value = getCalendarToday()
+  })
+}
+
+/** 旧 Demo 的 confirm 处理器只打印结果，页面展示值由 v-model 回写。 */
+function handleConfirm1({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm2({ value }: { value: unknown }) {
+  console.log(value)
+}
+function handleConfirm3({ value }: { value: unknown }) {
+  console.log(value)
+}
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(() => {
+  dispose()
+  toast.close()
+})
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-calendar {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  /* #ifndef APP */
+  flex: none;
+  height: 100vh;
+  /* #endif */
+  background-color: $filled-bottom;
+}
+
+.page-calendar__scroll {
+  flex: 1;
+  width: 100%;
+}
+</style>

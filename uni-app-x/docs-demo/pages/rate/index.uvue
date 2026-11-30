@@ -1,0 +1,111 @@
+<template>
+  <scroll-view direction="vertical" class="page-rate">
+    <view class="page-rate__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-rate v-model="basicValue" @change="handleChange" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="只读状态 readonly">
+          <wd-rate v-model="readonlyValue" readonly />
+        </demo-group-item>
+        <demo-group-item title="禁用状态">
+          <wd-rate v-model="disabledValue" disabled />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="修改选中颜色">
+          <view class="page-rate__row">
+            <wd-rate v-model="colorValue" :active-color="SINGLE_GRADIENT" @change="handleChange" />
+          </view>
+          <view class="page-rate__row page-rate__row--last">
+            <wd-rate v-model="gradientValue" :active-color="SEGMENT_GRADIENTS" />
+          </view>
+          <!-- #ifdef APP -->
+          <text class="page-rate__note">{{ APP_GRADIENT_NOTE }}</text>
+          <!-- #endif -->
+        </demo-group-item>
+        <demo-group-item title="修改icon和选中颜色">
+          <view class="page-rate__row">
+            <wd-rate v-model="fireValue" block icon="Fire" active-icon="Fire" :active-color="FIRE_COLOR" />
+          </view>
+          <view class="page-rate__row page-rate__row--last">
+            <wd-rate v-model="thumbValue" block icon="thumb-down-fill" active-icon="thumb-up-fill" :active-color="THUMB_COLOR" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="修改size、space">
+          <wd-rate v-model="sizeValue" space="12px" size="36" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="允许半选">
+          <wd-rate v-model="halfValue" allow-half />
+        </demo-group-item>
+        <demo-group-item title="允许清空评分">
+          <view class="page-rate__row">
+            <wd-rate v-model="clearableValue" clearable />
+          </view>
+          <view class="page-rate__row page-rate__row--last">
+            <wd-rate v-model="clearableHalfValue" clearable allow-half />
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdRate from '../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
+import { SINGLE_GRADIENT, SEGMENT_GRADIENTS, FIRE_COLOR, THUMB_COLOR, APP_GRADIENT_NOTE, createRateDemo } from './demo-state'
+
+const {
+  basicValue,
+  readonlyValue,
+  disabledValue,
+  colorValue,
+  gradientValue,
+  fireValue,
+  thumbValue,
+  sizeValue,
+  halfValue,
+  clearableValue,
+  clearableHalfValue,
+  handleChange
+} = createRateDemo()
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-rate {
+  flex: 1;
+  background-color: $filled-oppo;
+  padding-bottom: $padding-loose;
+}
+
+.page-rate__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-rate__row {
+  width: 100%;
+  margin-bottom: $spacing-loose;
+}
+
+.page-rate__row--last {
+  margin-bottom: 0;
+}
+
+.page-rate__note {
+  width: 100%;
+  padding-top: $padding-loose;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

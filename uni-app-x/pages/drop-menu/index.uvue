@@ -1,0 +1,268 @@
+<template>
+  <view class="page-drop-menu">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-drop-menu__scroll">
+      <view class="page-drop-menu__groups">
+        <demo-group transparent title="组件类型">
+          <demo-group-item title="基本用法" no-padding>
+            <wd-drop-menu>
+              <wd-drop-menu-item v-model="value1" :options="option1" @change="handleChange" />
+              <wd-drop-menu-item v-model="value2" :options="option2" @change="handleChange" />
+            </wd-drop-menu>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件状态">
+          <demo-group-item title="禁用" no-padding>
+            <wd-drop-menu>
+              <wd-drop-menu-item v-model="value8" disabled :options="option1" @change="handleChange" />
+              <wd-drop-menu-item v-model="value9" :options="option2" @change="handleChange" />
+            </wd-drop-menu>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件变体">
+          <demo-group-item title="异步打开/关闭" no-padding>
+            <wd-drop-menu>
+              <wd-drop-menu-item v-model="value10" :options="option1" :before-toggle="handleBeforeToggle" @change="handleChange" />
+            </wd-drop-menu>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件样式">
+          <demo-group-item title="自定义菜单选项" no-padding>
+            <view class="page-drop-menu__custom-menu">
+              <wd-drop-menu custom-style="flex:1;min-width:0;">
+                <wd-drop-menu-item v-model="value4" :options="option1" @change="handleChange" />
+              </wd-drop-menu>
+              <view class="page-drop-menu__sort-button">
+                <wd-sort-button v-model="value5" title="上架时间" @change="handleSortChange" />
+              </view>
+            </view>
+          </demo-group-item>
+          <demo-group-item title="自定义菜单图标" no-padding>
+            <wd-drop-menu>
+              <wd-drop-menu-item title="地图" icon="location" icon-size="14px" />
+            </wd-drop-menu>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="特殊样式">
+          <demo-group-item title="向上弹出" no-padding>
+            <wd-drop-menu direction="up">
+              <wd-drop-menu-item v-model="value6" :options="option1" @change="handleChange" />
+              <wd-drop-menu-item v-model="value7" :options="option2" @change="handleChange" />
+            </wd-drop-menu>
+          </demo-group-item>
+
+          <demo-group-item title="自定义菜单内容" no-padding>
+            <wd-drop-menu direction="up">
+              <wd-drop-menu-item v-model="value3" :options="option1" @change="handleChange" />
+              <wd-drop-menu-item ref="dropMenuItem" title="筛选" @opened="handleOpened">
+                <view class="page-drop-menu__custom-content">
+                  <view class="page-drop-menu__slider">
+                    <wd-slider ref="slider" v-model="valuetest" />
+                  </view>
+                  <wd-cell title="标题文字" value="内容" />
+                  <wd-cell title="标题文字" label="描述信息" value="内容" />
+                  <view class="page-drop-menu__footer">
+                    <wd-button block size="large" @click="confirm">主要按钮</wd-button>
+                  </view>
+                </view>
+              </wd-drop-menu-item>
+            </wd-drop-menu>
+          </demo-group-item>
+        </demo-group>
+
+        <!-- 正式 7 例保持旧页顺序；以下为 x 专项验证，排在最后。 -->
+        <demo-group transparent title="uni-app x 扩展与验证">
+          <text class="page-drop-menu__note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item title="rootPortal、层级与自定义高度" no-padding>
+            <wd-drop-menu :z-index="30">
+              <wd-drop-menu-item
+                v-model="portalValue"
+                :options="option2"
+                root-portal
+                popup-height="240px"
+                custom-popup-class="page-drop-menu__portal-popup"
+                @change="handleChange"
+              />
+            </wd-drop-menu>
+            <text class="page-drop-menu__note">
+              用途：验证 root-portal 外移与自定义高度；平台：H5 / 微信小程序 / App；操作：展开菜单；预期：遮罩与面板一起外移到页面宿主，遮罩 zIndex
+              30、面板 31，高度固定 240px。
+            </text>
+          </demo-group-item>
+
+          <demo-group-item title="无遮罩" no-padding>
+            <wd-drop-menu :modal="false">
+              <wd-drop-menu-item v-model="noModalValue" :options="option1" @change="handleChange" />
+            </wd-drop-menu>
+            <text class="page-drop-menu__note">
+              用途：验证 modal=false 的渲染与滚动锁；平台：H5 / 微信小程序 / App；操作：展开菜单并滚动页面；预期：不渲染遮罩，也不锁定页面滚动。
+            </text>
+          </demo-group-item>
+
+          <demo-group-item title="遮罩不关闭" no-padding>
+            <wd-drop-menu :close-on-click-modal="false">
+              <wd-drop-menu-item v-model="noCloseValue" :options="option2" @change="handleChange" />
+            </wd-drop-menu>
+            <text class="page-drop-menu__note">
+              用途：验证 close-on-click-modal=false；平台：H5 / 微信小程序 / App；操作：展开菜单后点击遮罩；预期：遮罩只拦截页面操作，不关闭当前菜单。
+            </text>
+          </demo-group-item>
+
+          <demo-group-item title="长列表、0 与空字符串" no-padding>
+            <wd-drop-menu>
+              <wd-drop-menu-item v-model="longValue" :options="DROP_MENU_LONG_OPTIONS" @change="handleChange" />
+            </wd-drop-menu>
+            <text class="page-drop-menu__note">
+              用途：验证 12 项长列表与 0、空字符串取值；平台：H5 / 微信小程序 / App；操作：逐项切换选项；预期：面板可滚动，空字符串与 0 都能正常回传。
+            </text>
+            <text class="page-drop-menu__note">当前值：{{ String(longValue) }}；最近 change：{{ lastChange }}。</text>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-dialog />
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+import WdDropMenu from '../../uni_modules/wot-ui-x/components/wd-drop-menu/wd-drop-menu.vue'
+import WdDropMenuItem from '../../uni_modules/wot-ui-x/components/wd-drop-menu-item/wd-drop-menu-item.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdSlider from '../../uni_modules/wot-ui-x/components/wd-slider/wd-slider.vue'
+import WdSortButton from '../../uni_modules/wot-ui-x/components/wd-sort-button/wd-sort-button.vue'
+import type { DropMenuItemInstance } from '../../uni_modules/wot-ui-x/components/wd-drop-menu-item/types'
+import type { SliderInstance } from '../../uni_modules/wot-ui-x/components/wd-slider/types'
+import type { SortButtonChangeDetail } from '../../uni_modules/wot-ui-x/components/wd-sort-button/types'
+import { providePagePortal } from '../../uni_modules/wot-ui-x'
+import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
+import { DROP_MENU_LONG_OPTIONS, createDropMenuDemo } from './demo-state'
+
+const page = providePagePortal()
+const { locked } = page
+const dialog = useDialog()
+
+const dropMenuItem = ref<DropMenuItemInstance>()
+const slider = ref<SliderInstance>()
+
+const {
+  value1,
+  value2,
+  value3,
+  value4,
+  value5,
+  value6,
+  value7,
+  value8,
+  value9,
+  value10,
+  valuetest,
+  portalValue,
+  noModalValue,
+  noCloseValue,
+  longValue,
+  option1,
+  option2,
+  lastChange,
+  handleChange,
+  handleBeforeToggle
+} = createDropMenuDemo({ dialog })
+
+function handleSortChange({ value }: SortButtonChangeDetail) {
+  console.log(value)
+  lastChange.value = String(value)
+}
+
+function handleOpened() {
+  slider.value?.initSlider()
+}
+
+function confirm() {
+  dropMenuItem.value?.close()
+}
+
+onShow(() => page.setActive(true))
+onHide(() => page.setActive(false))
+onUnload(() => page.dispose())
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-drop-menu {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-drop-menu__scroll {
+  flex: 1;
+}
+
+.page-drop-menu__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: $padding-loose;
+}
+
+.page-drop-menu__custom-menu {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  background-color: $filled-oppo;
+  text-align: center;
+}
+
+.page-drop-menu__sort-button {
+  flex: 1;
+  min-width: 0;
+}
+
+.page-drop-menu__custom-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-drop-menu__slider {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.page-drop-menu__footer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-main $padding-loose;
+  box-sizing: border-box;
+}
+
+.page-drop-menu__portal-popup {
+  border-top-left-radius: $radius-main;
+  border-top-right-radius: $radius-main;
+}
+
+.page-drop-menu__note {
+  width: 100%;
+  padding: $padding-main $padding-loose $padding-zero;
+  color: $text-auxiliary;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

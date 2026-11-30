@@ -1,0 +1,107 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+@use '../../styles/generated/variable.scss' as *;
+
+/*
+ * 布局、过渡与原生复位保留；头部内边距、标题文字、内容文字与内容四向内边距走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 逻辑层未验收时仍按同一令牌内联具体值，因此内联优先于这里的规则。
+ * 留在逻辑层：展开高度与 0.3s 高度过渡时序（几何/动画）、1px 分隔线颜色（border-main 基础令牌）、
+ * 禁用透明度（opacity-disabled 没有组件样式消费者）、箭头尺寸/颜色（wd-icon 的 :size / :color 是原生参数）。
+ */
+@include b(collapse-item) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include m(border) {
+    /*
+     * 旧版 is-border 用伪元素画顶部半像素分隔线；原生版换成 __border 真实节点（absolute + 1px 高），
+     * 根节点因此只在启用边框时充当定位上下文，其余子节点各自声明 position。
+     */
+    position: relative;
+  }
+  @include m(disabled) {
+    /*
+     * 禁用透明度仍由逻辑层内联（opacity-disabled 未进入组件样式准入表）；
+     * 这里保留与旧版 when(disabled) 一致的静态兜底，让变体类有真实规则。
+     */
+    opacity: $opacity-disabled;
+  }
+  @include e(border) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+  @include e(header) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    @include theme-use('header-padding');
+    @include m(custom) {
+      /* 旧版 __header.is-custom：使用 title 插槽时头部改为纵向撑满。 */
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+    }
+  }
+  @include e(header-border) {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+  }
+  @include e(title) {
+    flex-shrink: 1;
+    @include theme-use('title-color');
+    @include theme-use('title-font-size');
+    @include theme-use('title-line-height');
+  }
+  @include e(arrow) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    transition-property: transform;
+    transition-duration: 0.3s;
+    @include m(retract) {
+      /* 旧版 __arrow.is-retract：展开时箭头翻转。 */
+      transform: rotate(-180deg);
+    }
+  }
+  @include e(icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('arrow-color');
+  }
+  @include e(icon-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('arrow-font-size');
+  }
+  @include e(wrapper) {
+    position: relative;
+    overflow: hidden;
+    transition-property: height;
+    transition-timing-function: ease-in-out;
+  }
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    @include theme-use('body-color');
+    @include theme-use('body-font-size');
+    @include theme-use('body-line-height');
+    /* 令牌对四方向各声明一次，不能写成 padding 简写。 */
+    @include theme-use('body-padding');
+  }
+}

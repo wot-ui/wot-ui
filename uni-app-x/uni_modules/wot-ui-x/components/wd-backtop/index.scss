@@ -1,0 +1,74 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+@use '../../styles/generated/variable.scss' as *;
+/*
+ * 固定定位、对齐与 1px 边框是与主题无关的静态布局；宽度、高度、边框色、前景色与圆角是普通视觉属性，
+ * 走公共 Sass 消费入口：已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * 图标颜色/尺寸经 wd-icon 的 prop 落地，属于原生参数，继续由逻辑层按具体值下发。
+ * z-index: $backtop-z-index 是旧组件令牌 backtop-z-index 的 fallback；模板内联的 zIndex prop（默认 10）
+ * 始终覆盖它，二者都与旧版一致。显隐与进场/离场时长属于逻辑层时序，不在令牌内。
+ */
+@include b(backtop) {
+  position: fixed;
+  z-index: $backtop-z-index;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-style: solid;
+  border-width: 1px;
+  @include theme-use('width');
+  @include theme-use('height');
+  @include theme-use('color');
+  @include theme-use('border-color');
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include m(circle) {
+    @include theme-use('radius-circle');
+  }
+  @include m(square) {
+    @include theme-use('radius');
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(icon-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-size');
+  }
+  @include e(text) {
+    @include theme-use('text-color');
+    @include theme-use('text-font-size');
+    @include theme-use('text-line-height');
+  }
+}
+/*
+ * 局部 fade：display:none -> flex 与 opacity 在同一帧合并时不会触发 transition，
+ * 因此用 300ms 关键帧完成进场/离场；时长与旧 wd-transition 默认值一致。
+ */
+@keyframes wd-backtop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wd-backtop-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

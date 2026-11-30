@@ -1,0 +1,25 @@
+html[data-wot-docs-theme] {
+  background-color: var(--wot-docs-filled-bottom);
+  color: var(--wot-docs-text-main);
+}
+
+html[data-wot-docs-theme='light'] {
+  color-scheme: light;
+}
+
+html[data-wot-docs-theme='dark'] {
+  color-scheme: dark;
+}
+
+html[data-wot-docs-theme] uni-page-body {
+  background-color: var(--wot-docs-filled-bottom);
+}
+
+html[data-wot-docs-theme] .demo-group {
+  background-color: var(--wot-docs-filled-oppo);
+}
+
+html[data-wot-docs-theme] .demo-group__title,
+html[data-wot-docs-theme] .demo-group-item__title {
+  color: var(--wot-docs-text-main);
+}

@@ -1,0 +1,67 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 尺寸、层叠与重叠量属于几何适配，仍由逻辑层解析成具体值内联；
+// 圆角、文字颜色与字号按单层组件变量落到真实节点。
+@include b(avatar) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include m(border-radius) {
+    @include theme-use('border-radius');
+  }
+  @include m(border-radius-full) {
+    @include theme-use('border-radius-full');
+  }
+  @include e(icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-color');
+  }
+  @include e(text) {
+    flex-shrink: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    @include m(color) {
+      @include theme-use('color');
+    }
+    @include m(font-weight) {
+      @include theme-use('font-weight');
+    }
+    @include m(font-size) {
+      @include theme-use(font-size, 'font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('line-height');
+    }
+    @include m(font-size-large) {
+      @include theme-use(font-size, 'font-size-large');
+    }
+    @include m(font-size-medium) {
+      @include theme-use(font-size, 'font-size-medium');
+    }
+    @include m(font-size-small) {
+      @include theme-use(font-size, 'font-size-small');
+    }
+    @include m(line-height-large) {
+      @include theme-use('line-height-large');
+    }
+    @include m(line-height-medium) {
+      @include theme-use('line-height-medium');
+    }
+    @include m(line-height-small) {
+      @include theme-use('line-height-small');
+    }
+  }
+}

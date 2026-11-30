@@ -1,0 +1,727 @@
+<template>
+  <!--
+    正式 Tour 示例：沿用旧页四张目标卡片、七个示例与文案。
+    本页刻意不使用根 scroll-view，由 Vapor 页面自身滚动，uni.pageScrollTo 才能作用于页面；
+    路由不得 disableScroll（pages.json 由 Codex 注册）。
+  -->
+  <view class="page-tour">
+    <view class="page-tour__container">
+      <view id="step1" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第一步</text>
+          <text class="page-tour__content">这是引导的第一步，介绍基本功能</text>
+        </view>
+      </view>
+
+      <view id="step2" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第二步</text>
+          <text class="page-tour__content">这是引导的第二步，展示更多功能</text>
+        </view>
+      </view>
+
+      <view id="step3" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第三步</text>
+          <text class="page-tour__content">这是引导的第三步，深入功能介绍</text>
+        </view>
+      </view>
+
+      <view id="step4" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第四步</text>
+          <text class="page-tour__content">这是引导的最后一步，总结功能</text>
+        </view>
+      </view>
+    </view>
+
+    <demo-group title="组件类型">
+      <demo-group-item title="基本用法">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startBasicTour">开始引导</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件状态">
+      <demo-group-item title="点击蒙版继续">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startMaskNextTour">点击蒙版继续</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="关闭蒙版">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startNoMaskTour">关闭蒙版</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件样式">
+      <demo-group-item title="自定义蒙版">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startCustomMaskTour">自定义蒙版</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="自定义高亮区域">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startCustomHighlightTour">自定义高亮</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="自定义内容和按钮">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startCustomContentTour">自定义内容</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="特殊样式">
+      <demo-group-item title="控制当前步骤">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startControlTour">跳转到第三步开始引导</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <!-- 扩展与专项验证：固定追加在正式示例之后。 -->
+    <demo-group title="uni-app x 扩展与验证">
+      <text class="page-tour__hint page-tour__hint--lead">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+      <demo-group-item title="缺失目标策略">
+        <text class="page-tour__hint">
+          用途：验证目标元素不存在时 skip / stop / hide 三种策略的真实分支。适用平台：H5、微信小程序、App。操作：依次点击缺失 skip / 缺失 stop / 缺失
+          hide。预期：skip 跳到下一步、stop 停在当前步、hide 收起当前步，并各自触发 error 或 change 日志。
+        </text>
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startMissingTour('skip')">缺失 skip</wd-button>
+          <wd-button type="primary" @click="startMissingTour('stop')">缺失 stop</wd-button>
+          <wd-button type="primary" @click="startMissingTour('hide')">缺失 hide</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="公开方法">
+        <text class="page-tour__hint">
+          用途：验证 handlePrev / handleNext / handleSkip / handleFinish 公开方法与会连续调用、0ms
+          时长的终态。适用平台：H5、微信小程序、App。操作：先打开方法示例，再点击四个方法与“连续 handleNext ×3”“0ms
+          引导”。预期：步骤与子元素高亮同步推进，连续调用不重复触发 finish，0ms 立即到达目标位。
+        </text>
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="showMethodTour = true">打开方法示例</wd-button>
+          <wd-button @click="callMethod('prev')">handlePrev</wd-button>
+          <wd-button @click="callMethod('next')">handleNext</wd-button>
+          <wd-button @click="callMethod('skip')">handleSkip</wd-button>
+          <wd-button @click="callMethod('finish')">handleFinish</wd-button>
+        </view>
+        <view class="page-tour__button-group">
+          <wd-button @click="rapidNext">连续 handleNext ×3</wd-button>
+          <wd-button @click="startZeroDurationTour">0ms 引导</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="事件反馈">
+        <text class="page-tour__hint">
+          用途：集中查看 change / prev / next / finish / skip / error
+          的实际触发顺序与参数。适用平台：H5、微信小程序、App。操作：打开任一示例后点击上一步、下一步、跳过或完成。预期：最近 8
+          条事件按时间倒序显示，参数与按钮动作一一对应。
+        </text>
+        <view class="page-tour__log-list">
+          <text class="page-tour__log-title">最近事件</text>
+          <text v-if="eventLog.length === 0" class="page-tour__log">暂无事件；打开任一示例后点击按钮。</text>
+          <text v-for="(line, index) in eventLog" :key="index" class="page-tour__log">{{ line }}</text>
+        </view>
+        <text class="page-tour__hint">目标为页面级 #step1~#step4；微信节点查询不穿透其他自定义组件内部 id，跨组件目标属于平台边界。</text>
+      </demo-group-item>
+      <demo-group-item title="查询范围">
+        <text class="page-tour__hint">
+          用途：记录公开 SelectorQuery 在页面级、demo-group
+          插槽内与自定义组件内部的查询结果，界定可定位范围。适用平台：H5、微信小程序、App（结果随平台不同）。操作：点击“运行查询诊断”。预期：逐行输出选择器与原始
+          rect 或“未找到 / 无查询能力”，不抛异常。
+        </text>
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="runScopeProbe">运行查询诊断</wd-button>
+        </view>
+        <!-- 诊断目标：demo-group 插槽节点、wd-button 组件内部原生按钮 id。 -->
+        <view id="tour-inside-group" class="page-tour__probe-target">
+          <text class="page-tour__probe-text">demo-group 插槽内节点</text>
+        </view>
+        <view class="page-tour__probe-target">
+          <wd-button button-id="tour-scope-native">组件内部按钮</wd-button>
+        </view>
+        <view class="page-tour__log-list">
+          <text v-if="scopeLines.length === 0" class="page-tour__log">点击后记录公开 SelectorQuery 的原始结果。</text>
+          <text v-for="(line, index) in scopeLines" :key="index" class="page-tour__log">{{ line }}</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <!-- 基本用法 -->
+    <wd-tour
+      v-model="showBasicTour"
+      :steps="basicSteps"
+      v-model:current="current"
+      :padding="10"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    />
+
+    <!-- 点击蒙版继续 -->
+    <wd-tour
+      v-model="showClickMaskTour"
+      :steps="basicSteps"
+      :click-mask-next="true"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    />
+
+    <!-- 自定义蒙版 -->
+    <wd-tour
+      v-model="showCustomMaskTour"
+      :steps="customMaskSteps"
+      :mask="true"
+      mask-color="red"
+      :offset="40"
+      :border-radius="15"
+      :padding="10"
+      next-text="下一步"
+      prev-text="上一步"
+      skip-text="跳过"
+      finish-text="完成"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    />
+
+    <!-- 关闭蒙版 -->
+    <wd-tour
+      v-model="showNoMaskTour"
+      :steps="noMaskSteps"
+      :mask="false"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    />
+
+    <!-- 自定义高亮区域 -->
+    <wd-tour
+      v-model="showCustomHighlightTour"
+      :steps="customHighlightSteps"
+      :padding="10"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    >
+      <template #highlight="{ elementInfo }">
+        <view class="page-tour__custom-highlight" :style="elementInfo + customHighlightStyle" />
+      </template>
+    </wd-tour>
+
+    <!-- 自定义内容和按钮 -->
+    <wd-tour
+      v-model="showCustomContentTour"
+      :steps="customContentSteps"
+      :next-text="nextText"
+      :prev-text="prevText"
+      :skip-text="skipText"
+      :finish-text="finishText"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    >
+      <template #content>
+        <view class="page-tour__custom-content">
+          <wd-icon name="help-circle-filled" size="22px" />
+          <text class="page-tour__custom-text">自定义引导内容区域</text>
+        </view>
+      </template>
+
+      <template #next>
+        <view class="page-tour__custom-button page-tour__custom-button--next">下一步</view>
+      </template>
+
+      <template #finish>
+        <view class="page-tour__custom-button page-tour__custom-button--finish">完成</view>
+      </template>
+    </wd-tour>
+
+    <!-- 控制当前步骤 -->
+    <wd-tour
+      v-model="showControlTour"
+      :steps="basicSteps"
+      v-model:current="controlCurrent"
+      :padding="10"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    />
+
+    <!-- 诊断：缺失目标策略 -->
+    <wd-tour
+      v-model="showMissingTour"
+      :steps="missingSteps"
+      :missing-strategy="missingStrategy"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @error="handleError"
+    />
+
+    <!-- 诊断：公开方法与连续切换 -->
+    <wd-tour
+      ref="methodTour"
+      v-model="showMethodTour"
+      :steps="basicSteps"
+      :padding="10"
+      :duration="300"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    />
+
+    <!-- 诊断：0ms 时长 -->
+    <wd-tour
+      v-model="showZeroTour"
+      :steps="basicSteps"
+      :padding="10"
+      :duration="0"
+      @finish="handleFinish"
+      @skip="handleSkip"
+      @change="handleChange"
+      @prev="handlePrev"
+      @next="handleNext"
+      @error="handleError"
+    />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdTour from '../../uni_modules/wot-ui-x/components/wd-tour/wd-tour.vue'
+import type { TourChangeDetail, TourErrorDetail, TourExpose, TourSwitchDetail } from '../../uni_modules/wot-ui-x/components/wd-tour/types'
+import { resolveTheme } from '../../uni_modules/wot-ui-x/styles/theme'
+
+const tokens = resolveTheme()
+/** 旧页用 CSS 变量；原生内联样式输出解析后的具体值。 */
+const customHighlightStyle =
+  `border:2px dashed ${tokens['danger-main']};border-radius:${tokens['radius-large']};` +
+  `background:${tokens['danger-surface']};box-sizing:border-box;`
+
+const showBasicTour = ref(false)
+const showClickMaskTour = ref(false)
+const showCustomMaskTour = ref(false)
+const showNoMaskTour = ref(false)
+const showCustomHighlightTour = ref(false)
+const showCustomContentTour = ref(false)
+const showControlTour = ref(false)
+const showMissingTour = ref(false)
+const showMethodTour = ref(false)
+const showZeroTour = ref(false)
+const missingStrategy = ref<'skip' | 'stop' | 'hide'>('stop')
+const methodTour = ref<TourExpose | null>(null)
+
+const nextText = ref('继续')
+const prevText = ref('返回')
+const skipText = ref('跳过')
+const finishText = ref('知道了')
+const current = ref(0)
+const controlCurrent = ref(0)
+
+const eventLog = ref<string[]>([])
+
+function log(line: string) {
+  eventLog.value = [line, ...eventLog.value].slice(0, 8)
+}
+
+/** 查询范围诊断：只用公开 SelectorQuery，从页面作用域读取原始结果。 */
+interface ProbeRect {
+  top?: number
+  left?: number
+  width?: number
+  height?: number
+}
+interface ProbeNode {
+  boundingClientRect: (callback: (rect: ProbeRect | null) => void) => ProbeQuery
+}
+interface ProbeQuery {
+  select: (selector: string) => ProbeNode
+  exec: () => void
+}
+interface ProbeUniApi {
+  createSelectorQuery?: () => ProbeQuery
+  pageScrollTo?: (options: { scrollTop?: number; duration?: number }) => unknown
+}
+declare const uni: ProbeUniApi
+
+const scopeLines = ref<string[]>([])
+
+function readPageRect(selector: string): Promise<string> {
+  return new Promise<string>((resolve) => {
+    let finished = false
+    const finish = (text: string) => {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      resolve(text)
+    }
+    const timer = setTimeout(() => finish('超时'), 800)
+    try {
+      if (typeof uni === 'undefined' || typeof uni.createSelectorQuery !== 'function') {
+        finish('无查询能力')
+        return
+      }
+      uni
+        .createSelectorQuery()
+        .select(selector)
+        .boundingClientRect((rect) => {
+          if (!rect) {
+            finish('未找到')
+            return
+          }
+          finish(`top=${Number(rect.top)} left=${Number(rect.left)} width=${Number(rect.width)} height=${Number(rect.height)}`)
+        })
+        .exec()
+    } catch {
+      finish('查询异常')
+    }
+  })
+}
+
+async function runScopeProbe() {
+  const selectors = ['#step1', '#tour-inside-group', '.page-tour >>> #tour-inside-group', '#tour-scope-native']
+  const lines: string[] = []
+  for (const selector of selectors) {
+    const result = await readPageRect(selector)
+    lines.push(`${selector} → ${result}`)
+    log(`查询 ${selector} → ${result}`)
+  }
+  scopeLines.value = lines
+}
+
+const basicSteps = [
+  { element: '#step1', content: '欢迎使用引导组件，这是第一步的说明' },
+  { element: '#step2', content: '这是第二步，展示了另一个功能点' },
+  { element: '#step3', content: '这里可以是<H1 style="line-height:1">富文本</H1>' },
+  { element: '#step4', content: '这是最后一步，完成引导流程' }
+]
+
+const customMaskSteps = [
+  { element: '#step1', content: '这是<strong>自定义蒙版</strong>示例，使用了<strong>红色半透明</strong>蒙版' },
+  { element: '#step2', content: '蒙版颜色设置为<code>rgba(255, 0, 0, 0.6)</code>' },
+  { element: '#step3', content: '同时调整了<em>高亮区域的圆角</em>、<u>内边距</u>和<code>偏移量</code>' },
+  { element: '#step4', content: '完成了自定义蒙版样式的展示' }
+]
+
+const noMaskSteps = [
+  { element: '#step1', content: '这是<strong>无蒙版</strong>引导模式' },
+  { element: '#step2', content: '只高亮目标元素，<em>不显示</em>半透明遮罩' },
+  { element: '#step3', content: '适用于需要保持页面可见性的场景' },
+  { element: '#step4', content: '引导完成，<u>不干扰</u>用户查看页面其他内容' }
+]
+
+const customHighlightSteps = [
+  { element: '#step1', content: '这是<strong>自定义高亮区域</strong>示例' },
+  { element: '#step2', content: '使用了<em>红色虚线边框</em>和<code>半透明背景</code>' },
+  { element: '#step3', content: '通过插槽实现完全自定义的高亮样式' },
+  { element: '#step4', content: '完成了自定义高亮区域的展示' }
+]
+
+const customContentSteps = [
+  { element: '#step1', content: '这是<H1>自定义样式</H1>的引导，可以修改<em>蒙版颜色</em>、<u>圆角大小</u>等属性' },
+  { element: '#step2', content: '可以自定义按钮文字，如"继续"、"返回"等' },
+  { element: '#step3', content: '通过属性配置实现个性化引导体验' },
+  { element: '#step4', content: '这是最后一步，完成引导流程' }
+]
+
+/** 诊断：目标不存在，用于验证 skip / stop / hide 的真实事件与可见性。 */
+const missingSteps = [{ element: '#tour-missing-target', content: '目标元素不存在时的诊断步骤' }]
+
+/** 旧页每次开始前把页面滚回顶部；不阻塞打开，由 Tour 自身再按目标校正。 */
+function scrollToTop() {
+  try {
+    if (typeof uni !== 'undefined' && typeof uni.pageScrollTo === 'function') uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+  } catch {
+    // 页面滚动能力缺失时仍允许打开引导，由 Tour 的定位/滚动路径处理。
+  }
+}
+
+function startBasicTour() {
+  scrollToTop()
+  log('开始引导：基本用法')
+  showBasicTour.value = true
+}
+
+function startMaskNextTour() {
+  scrollToTop()
+  log('开始引导：点击蒙版继续')
+  showClickMaskTour.value = true
+}
+
+function startCustomMaskTour() {
+  scrollToTop()
+  log('开始引导：自定义蒙版')
+  showCustomMaskTour.value = true
+}
+
+function startNoMaskTour() {
+  scrollToTop()
+  log('开始引导：关闭蒙版')
+  showNoMaskTour.value = true
+}
+
+function startCustomHighlightTour() {
+  scrollToTop()
+  log('开始引导：自定义高亮区域')
+  showCustomHighlightTour.value = true
+}
+
+function startCustomContentTour() {
+  scrollToTop()
+  log('开始引导：自定义内容和按钮')
+  showCustomContentTour.value = true
+}
+
+function startControlTour() {
+  scrollToTop()
+  controlCurrent.value = 2
+  showControlTour.value = true
+  log('开始引导：从第三步开始')
+}
+
+function startMissingTour(strategy: 'skip' | 'stop' | 'hide') {
+  missingStrategy.value = strategy
+  showMissingTour.value = true
+  log(`开始引导：缺失策略 ${strategy}`)
+}
+
+function startZeroDurationTour() {
+  showZeroTour.value = true
+  log('开始引导：duration 0')
+}
+
+function callMethod(name: 'prev' | 'next' | 'skip' | 'finish') {
+  const target = methodTour.value
+  if (!target) return
+  if (name === 'prev') target.handlePrev()
+  else if (name === 'next') target.handleNext()
+  else if (name === 'skip') target.handleSkip()
+  else target.handleFinish()
+}
+
+function rapidNext() {
+  const target = methodTour.value
+  if (!target) return
+  target.handleNext()
+  target.handleNext()
+  target.handleNext()
+}
+
+function handleFinish(detail: { current: number; total: number }) {
+  log(`finish: current=${detail.current} total=${detail.total}`)
+  showBasicTour.value = false
+  showClickMaskTour.value = false
+  showCustomMaskTour.value = false
+  showNoMaskTour.value = false
+  showCustomHighlightTour.value = false
+  showCustomContentTour.value = false
+  showControlTour.value = false
+  showZeroTour.value = false
+}
+
+function handleSkip(detail: { current: number; total: number }) {
+  log(`skip: current=${detail.current} total=${detail.total}`)
+  showBasicTour.value = false
+  showClickMaskTour.value = false
+  showCustomMaskTour.value = false
+  showNoMaskTour.value = false
+  showCustomHighlightTour.value = false
+  showCustomContentTour.value = false
+  showControlTour.value = false
+  showZeroTour.value = false
+}
+
+function handleChange(detail: TourChangeDetail) {
+  log(`change: current=${detail.current}`)
+}
+
+function handlePrev(detail: TourSwitchDetail) {
+  log(`prev: ${detail.prevCurrent}→${detail.current} isElementInTop=${detail.isElementInTop}`)
+}
+
+function handleNext(detail: TourSwitchDetail) {
+  log(`next: ${detail.prevCurrent}→${detail.current} isElementInTop=${detail.isElementInTop}`)
+}
+
+function handleError(detail: TourErrorDetail) {
+  log(`error: ${detail.message} (${detail.element})`)
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-tour {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: 40px;
+  background-color: $filled-bottom;
+}
+
+.page-tour__container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-top: $spacing-super-loose;
+}
+
+/*
+ * 旧页用 width:fit-content + margin:0 auto + min-width:250px；
+ * 原生改用固定 292px（250 内容 + 40 内边距 + 2 边框）并居中，保持卡片观感。
+ */
+.page-tour__step {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  width: 292px;
+  margin-bottom: $spacing-super-loose;
+}
+
+.page-tour__item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-super-loose;
+  border: $stroke-main solid $border-light;
+  border-radius: $radius-large;
+  background-color: $filled-bottom;
+}
+
+.page-tour__title {
+  display: flex;
+  margin-bottom: $spacing-main;
+  color: $text-secondary;
+  font-size: $typography-title-size-main;
+  font-weight: 600;
+}
+
+.page-tour__content {
+  display: flex;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: 21px;
+}
+
+.page-tour__button-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: $padding-main 0;
+}
+
+.page-tour__custom-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $padding-main;
+}
+
+.page-tour__custom-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+}
+
+.page-tour__custom-button {
+  padding: $spacing-extra-tight $spacing-loose;
+  border-radius: $radius-main;
+  font-size: $typography-label-size-main;
+}
+
+.page-tour__custom-button--next,
+.page-tour__custom-button--finish {
+  color: $text-white;
+  background-color: $success-main;
+}
+
+.page-tour__custom-highlight {
+  position: fixed;
+  box-sizing: border-box;
+  transition: all 0.3s ease-in-out;
+}
+
+.page-tour__log-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-main;
+  background-color: $filled-oppo;
+  border-radius: $radius-main;
+}
+
+.page-tour__log-title {
+  margin-bottom: $spacing-extra-tight;
+  color: $text-main;
+  font-size: $typography-label-size-main;
+  font-weight: 600;
+}
+
+.page-tour__log {
+  color: $text-auxiliary;
+  font-size: $typography-label-size-main;
+  line-height: 18px;
+}
+
+.page-tour__hint {
+  width: 100%;
+  white-space: normal;
+  margin-top: $spacing-tight;
+  color: $text-auxiliary;
+  font-size: $typography-label-size-main;
+  line-height: 18px;
+}
+
+/* 扩展组首行说明与 demo-group-item 容器的横向内边距对齐。 */
+.page-tour__hint--lead {
+  margin-top: 0px;
+  margin-bottom: $spacing-super-tight;
+  padding: 0 $padding-loose;
+}
+
+.page-tour__probe-target {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  padding: 8px 0;
+}
+
+.page-tour__probe-text {
+  color: $text-secondary;
+  font-size: $typography-label-size-main;
+}
+</style>

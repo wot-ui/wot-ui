@@ -1,0 +1,59 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:divider</text>
+    <view class="stage">
+      <wd-divider v-if="plain" :content-position="position" />
+      <wd-divider
+        v-else
+        :vertical="changed"
+        :content-position="position"
+        :color="colored ? '#0f766e' : undefined"
+        :dashed="dashed"
+        :hairline="hairline"
+        custom-class="subject"
+        :custom-style="custom ? 'width:280px;margin-top:4px;background-color:#dbeafe;' : ''"
+      >
+        <template #default="{ textStyle }"><text id="slot-content" :style="textStyle">分隔文案</text></template>
+      </wd-divider>
+    </view>
+    <text id="state">{{ `position:${position};dashed:${dashed};hairline:${hairline}` }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="left" @click="position = 'left'">内容居左</button>
+    <button id="right" @click="position = 'right'">内容居右</button>
+    <button id="plain" @click="plain = !plain">无内容</button>
+    <button id="dashed" @click="dashed = !dashed">切换虚线</button>
+    <button id="hairline" @click="hairline = !hairline">切换细线</button>
+    <button id="color" @click="colored = !colored">切换文本颜色</button>
+    <button id="custom" @click="custom = !custom">根样式覆盖</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdDivider from '../../../uni_modules/wot-ui-x/components/wd-divider/wd-divider.vue'
+import type { DividerPosition } from '../../../uni_modules/wot-ui-x/components/wd-divider/types'
+const changed = ref(false)
+const position = ref<DividerPosition>('center')
+const plain = ref(false)
+const dashed = ref(false)
+const hairline = ref(true)
+const colored = ref(false)
+const custom = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.stage {
+  width: 300px;
+}
+.subject {
+  background-color: #fef3c7;
+}
+button {
+  height: 36px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+</style>

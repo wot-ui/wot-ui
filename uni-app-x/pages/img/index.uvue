@@ -1,0 +1,221 @@
+<template>
+  <!-- 使用原生端可解析的屏宽单位：202.5rpx 对应 27vw，165rpx 对应 22vw。 -->
+  <scroll-view direction="vertical" class="page-img">
+    <view class="page-img__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本使用">
+          <wd-img :width="100" :height="100" :src="imgURL" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="加载中">
+          <view class="page-img__grid page-img__grid--two">
+            <view class="page-img__col page-img__col--half">
+              <wd-img width="100%" height="202.5rpx" />
+              <text class="page-img__text">默认提示</text>
+            </view>
+            <view class="page-img__col page-img__col--half">
+              <wd-img width="100%" height="202.5rpx">
+                <template #loading>
+                  <wd-loading />
+                </template>
+              </wd-img>
+              <text class="page-img__text">自定义提示</text>
+            </view>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="加载失败">
+          <view class="page-img__grid page-img__grid--two">
+            <view class="page-img__col page-img__col--half">
+              <wd-img width="100%" height="202.5rpx" :src="failURL" />
+              <text class="page-img__text">默认提示</text>
+            </view>
+            <view class="page-img__col page-img__col--half">
+              <wd-img width="100%" height="202.5rpx" :src="failURL">
+                <template #error>
+                  <view class="page-img__error"><text class="page-img__error-text">加载失败</text></view>
+                </template>
+              </wd-img>
+              <text class="page-img__text">自定义提示</text>
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="填充">
+          <view class="page-img__grid">
+            <view v-for="mode in modes" :key="mode" class="page-img__col">
+              <wd-img width="100%" height="202.5rpx" :src="imgURL" :mode="mode" />
+              <text class="page-img__text">{{ mode }}</text>
+            </view>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="圆形">
+          <view class="page-img__grid">
+            <view v-for="mode in modes" :key="`round-${mode}`" class="page-img__col">
+              <wd-img round width="165rpx" height="165rpx" :src="imgURL" :mode="mode" />
+              <text class="page-img__text">{{ mode }}</text>
+            </view>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="圆角">
+          <view class="page-img__grid">
+            <view v-for="mode in modes" :key="`radius-${mode}`" class="page-img__col">
+              <wd-img width="100%" height="202.5rpx" :radius="5" :src="imgURL" :mode="mode" />
+              <text class="page-img__text">{{ mode }}</text>
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊用法">
+        <demo-group-item title="可预览">
+          <view class="page-img__grid page-img__grid--two">
+            <view class="page-img__col page-img__col--half">
+              <wd-img width="100%" mode="widthFix" :src="imgURL" :enable-preview="true" />
+              <text class="page-img__text">默认预览图</text>
+            </view>
+            <view class="page-img__col page-img__col--half">
+              <wd-img width="100%" mode="widthFix" :src="imgURL" :preview-src="previewURL" :enable-preview="true" />
+              <text class="page-img__text">指定预览图</text>
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-img__extension">
+          <text class="page-img__extension-text">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        </view>
+        <demo-group-item title="自定义尺寸">
+          <view class="page-img__extension">
+            <text class="page-img__extension-text">用途：确认 width / height 同时接受数值与百分比、px 字符串，并叠加 radius 与 aspectFit。</text>
+            <text class="page-img__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-img__extension-text">操作：观察两张图的渲染尺寸，必要时用调试器核对实际占位。</text>
+            <text class="page-img__extension-text">预期：左侧按 120 × 80 渲染。</text>
+            <text class="page-img__extension-text">右侧按宽 50%、高 100px、圆角 8px 渲染，mode=aspectFit 等比缩放完整显示（不裁切）。</text>
+          </view>
+          <view class="page-img__grid page-img__grid--two">
+            <view class="page-img__col page-img__col--half">
+              <wd-img :width="120" :height="80" :src="imgURL" />
+              <text class="page-img__text">120 × 80</text>
+            </view>
+            <view class="page-img__col page-img__col--half">
+              <wd-img width="50%" height="100px" :radius="8" :src="imgURL" mode="aspectFit" />
+              <text class="page-img__text">50% × 100px</text>
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="尺寸为 0">
+          <view class="page-img__extension">
+            <text class="page-img__extension-text">用途：验证显式 0 与缺省值的区别，避免把 0 当成未传值而回退默认尺寸。</text>
+            <text class="page-img__extension-text">适用平台：H5、微信小程序、App（iOS/Android）。</text>
+            <text class="page-img__extension-text">操作：观察下面这个 width / height 均为 0 的图片，并与同页其他示例对比。</text>
+            <text class="page-img__extension-text">预期：宽高保留 0px（源码只把 null / undefined 当未设置），根节点占位为 0。</text>
+            <text class="page-img__extension-text">同页其他实例尺寸不受影响。</text>
+          </view>
+          <view class="page-img__row">
+            <wd-img :width="0" :height="0" :src="imgURL" />
+            <text class="page-img__text">宽高显式 0 时保留 0px，不回退默认尺寸</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import type { ImageMode } from '../../uni_modules/wot-ui-x/components/wd-img/types'
+
+const imgURL = '/static/deepseek-round-4/01/black-mao.png'
+const previewURL = '/static/demo/curtain/black-mao-1.png'
+// 使用不存在的本地图片稳定展示失败态，避免依赖 DNS、网络超时与域名白名单。
+const failURL = '/static/deepseek-round-4/01/missing-image.png'
+
+const modes: ImageMode[] = [
+  'top left',
+  'top right',
+  'bottom left',
+  'bottom right',
+  'right',
+  'left',
+  'center',
+  'bottom',
+  'top',
+  'heightFix',
+  'widthFix',
+  'scaleToFill',
+  'aspectFit',
+  'aspectFill'
+]
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-img {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-img__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-img__grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.page-img__col {
+  box-sizing: border-box;
+  width: 33.3333%;
+  padding: 0 $padding-main $spacing-super-loose;
+}
+.page-img__col--half {
+  width: 50%;
+}
+.page-img__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+.page-img__text {
+  margin-top: $spacing-tight;
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+.page-img__error {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  background-color: $danger-main;
+}
+.page-img__error-text {
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-white;
+}
+.page-img__extension {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0px $padding-loose $padding-tight;
+}
+.page-img__extension-text {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-auxiliary;
+}
+</style>

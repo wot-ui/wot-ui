@@ -1,0 +1,44 @@
+@use '../../../styles/bem' as *;
+@use '../../../styles/theme-role' as *;
+
+// 布局仍由本组件样式表声明；普通视觉的令牌落点使用归属组件 wd-calendar-view 的平坦 BEM 类
+//（子组件样式隔离，因此年面板的同类节点使用带 year-panel 后缀的落点）。
+@include b(year-panel) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(controls) {
+    width: 100%;
+  }
+  @include e(control) {
+    flex-shrink: 0;
+  }
+  @include e(controls-title) {
+    flex-shrink: 0;
+    text-align: center;
+  }
+  @include e(title) {
+    width: 100%;
+  }
+  @include e(container) {
+    width: 100%;
+  }
+  @include e(year) {
+    flex-shrink: 0;
+    width: 100%;
+  }
+}
+
+@include b(calendar-view) {
+  @include e(year-panel-title) {
+    @include theme-use('year-panel-title-color');
+    @include theme-use('year-panel-title-font-size');
+    @include theme-use('year-panel-title-font-weight');
+  }
+  @include e(year-panel-controls) {
+    @include theme-use('year-panel-controls-padding-top');
+    @include theme-use('year-panel-controls-padding-right');
+    @include theme-use('year-panel-controls-padding-bottom');
+    @include theme-use('year-panel-controls-padding-left');
+  }
+}

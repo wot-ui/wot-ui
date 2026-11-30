@@ -50,7 +50,7 @@
 
 ### 禁用遮罩点击
 
-通过设置 `close-on-click-modal="false"`，可以禁用点击遮罩层关闭弹出层。
+通过设置 `:close-on-click-modal="false"`，可以禁用点击遮罩层关闭弹出层。
 
 ```html
 <wd-popup v-model="show" position="bottom" :close-on-click-modal="false" closable custom-style="height: 200px;" @close="handleClose"></wd-popup>
@@ -58,7 +58,7 @@
 
 ### 禁用遮罩
 
-通过设置 `modal="false"`，可以关闭遮罩层，使底层内容仍可交互。
+通过设置 `:modal="false"`，可以关闭遮罩层，使底层内容仍可交互。
 
 ```html
 <wd-popup v-model="show" position="bottom" :modal="false" closable custom-style="height: 200px;" @close="handleClose"></wd-popup>
@@ -68,7 +68,7 @@
 
 ### 底部安全区
 
-通过设置 `safe-area-inset-bottom="true"`，可以确保底部弹层在刘海屏机型上不会被安全区域遮挡。
+通过设置 `:safe-area-inset-bottom="true"`，可以确保底部弹层在刘海屏机型上不会被安全区域遮挡。
 
 ```html
 <wd-popup v-model="show" position="bottom" :safe-area-inset-bottom="true" custom-style="height: 200px;" @close="handleClose"></wd-popup>

@@ -1,0 +1,243 @@
+<template>
+  <scroll-view direction="vertical" class="page-index-bar-diag">
+    <view class="page-index-bar-diag__body">
+      <text class="page-index-bar-diag__note page-index-bar-diag__note--lead">
+        本页是 IndexBar
+        的扩展与专项验证页，非旧版对应示例。用途：动态插入/删除/反转、多实例隔离、数字与字符串身份、空列表恢复、关键字过滤，以及旧版没有输入控件的过滤逻辑。适用平台：H5、微信小程序、App（动态顺序差异随平台不同）。操作：逐组点击页内按钮，或在“搜索过滤”输入“北”后回车、再清空。预期：每次操作都有可读结果，清空关键字恢复
+        A–H，不抛异常；具体断言写在组内说明。
+      </text>
+      <demo-group title="动态子项与吸顶">
+        <demo-group-item title="插入 / 删除 / 反转">
+          <view class="page-index-bar-diag__actions">
+            <wd-button size="small" text="插入 D" @click="insertD" />
+            <wd-button size="small" type="warning" text="删除首项" @click="removeFirst" />
+            <wd-button size="small" type="info" text="反转" @click="reverse" />
+          </view>
+          <view class="page-index-bar-diag__bar">
+            <wd-index-bar sticky>
+              <view v-for="item in dynamic" :key="item.index" class="page-index-bar-diag__group">
+                <wd-index-anchor :index="item.index" />
+                <wd-cell v-for="city in item.data" :key="city" border :title="city" />
+              </view>
+            </wd-index-bar>
+          </view>
+          <text class="page-index-bar-diag__note">
+            微信按注册顺序；仅移动已有 key 不会重排侧栏，新增/恢复项追加到末尾。App 读实际元素树，Web 读隔离 VNode，三端动态差异需分别观察。
+          </text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="多实例隔离">
+        <demo-group-item title="两个独立 IndexBar">
+          <view class="page-index-bar-diag__bar page-index-bar-diag__bar--small">
+            <wd-index-bar>
+              <view v-for="item in first" :key="item.index" class="page-index-bar-diag__group">
+                <wd-index-anchor :index="item.index" />
+                <wd-cell v-for="city in item.data" :key="city" border :title="city" />
+              </view>
+            </wd-index-bar>
+          </view>
+          <view class="page-index-bar-diag__bar page-index-bar-diag__bar--small">
+            <wd-index-bar>
+              <view v-for="item in second" :key="item.index" class="page-index-bar-diag__group">
+                <wd-index-anchor :index="item.index" />
+                <wd-cell v-for="city in item.data" :key="city" border :title="city" />
+              </view>
+            </wd-index-bar>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="数字与字符串身份">
+        <demo-group-item title="0 与 '0' 严格区分">
+          <view class="page-index-bar-diag__bar page-index-bar-diag__bar--small">
+            <wd-index-bar>
+              <view v-for="item in mixed" :key="typeof item.index + ':' + String(item.index)" class="page-index-bar-diag__group">
+                <wd-index-anchor :index="item.index" />
+                <wd-cell v-for="city in item.data" :key="city" border :title="city" />
+              </view>
+            </wd-index-bar>
+          </view>
+          <text class="page-index-bar-diag__note">侧栏与高亮按值严格相等；点击定位按稳定身份，重复显示值仍能滚到各自锚点。</text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="空列表与恢复">
+        <demo-group-item title="切换空/非空">
+          <view class="page-index-bar-diag__actions">
+            <wd-button size="small" type="success" text="清空" @click="clearEmpty" />
+            <wd-button size="small" text="恢复 A/B" @click="restoreEmpty" />
+          </view>
+          <view class="page-index-bar-diag__bar page-index-bar-diag__bar--small">
+            <wd-index-bar sticky>
+              <view v-for="item in emptyList" :key="item.index" class="page-index-bar-diag__group">
+                <wd-index-anchor :index="item.index" />
+                <wd-cell v-for="city in item.data" :key="city" border :title="city" />
+              </view>
+            </wd-index-bar>
+          </view>
+          <text class="page-index-bar-diag__note">空列表不渲染侧栏项，触摸/滚动不访问未定义锚点；恢复后重新测量并回到首项。</text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="搜索过滤">
+        <demo-group-item title="关键字过滤分组">
+          <text class="page-index-bar-diag__note">
+            用途：旧版只有“组内是否有城市包含关键字”的过滤逻辑、没有输入控件；这里提供可操作的过滤入口，用于观察过滤后锚点重新注册。操作：输入“北”并回车，再点击清空。预期：只保留包含“北”的分组（组内城市不裁剪），清空后恢复
+            A–H 全部城市。
+          </text>
+          <view class="page-index-bar-diag__search">
+            <wd-search v-model="keyword" hide-cancel placeholder="我要去哪里？" @search="handleFilter" @clear="handleClear" />
+          </view>
+          <view class="page-index-bar-diag__bar">
+            <wd-index-bar sticky>
+              <view v-for="item in filtered" :key="item.index" class="page-index-bar-diag__group">
+                <wd-index-anchor :index="item.index" />
+                <wd-cell v-for="city in item.data" :key="city" border :title="city" />
+              </view>
+            </wd-index-bar>
+          </view>
+          <text class="page-index-bar-diag__note">当前关键字：{{ keyword || '（空）' }}；匹配分组：{{ filtered.length }} 个。</text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import DemoGroup from '../../components/demo-group/demo-group.vue'
+import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdIndexBar from '../../uni_modules/wot-ui-x/components/wd-index-bar/wd-index-bar.vue'
+import WdIndexAnchor from '../../uni_modules/wot-ui-x/components/wd-index-anchor/wd-index-anchor.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdSearch from '../../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
+import { filterCityGroups, type CityGroup } from './demo-data'
+
+const dynamic = ref<CityGroup[]>([
+  { index: 'A', data: ['安康', '安庆', '安顺'] },
+  { index: 'B', data: ['北京', '保定', '包头'] },
+  { index: 'C', data: ['成都', '长沙', '长春'] }
+])
+
+const first = ref<CityGroup[]>([
+  { index: 'A', data: ['阿坝', '阿拉善'] },
+  { index: 'B', data: ['北京', '白银'] },
+  { index: 'C', data: ['成都', '长沙'] }
+])
+
+const second = ref<CityGroup[]>([
+  { index: 'X', data: ['西安', '西宁'] },
+  { index: 'Y', data: ['烟台', '扬州'] },
+  { index: 'Z', data: ['郑州', '株洲'] }
+])
+
+const mixed = ref<Array<{ index: number | string; data: string[] }>>([
+  { index: 0, data: ['数字 0'] },
+  { index: '0', data: ['字符串 0'] },
+  { index: 1, data: ['数字 1'] }
+])
+
+const emptyList = ref<CityGroup[]>([])
+
+const keyword = ref('')
+const filtered = ref<CityGroup[]>(filterCityGroups(''))
+
+/** 与旧页过滤语义一致：先把成员清空再 nextTick 恢复，覆盖锚点重新注册。 */
+function handleFilter() {
+  filtered.value = []
+  nextTick(() => {
+    filtered.value = filterCityGroups(keyword.value)
+  })
+}
+
+function handleClear() {
+  keyword.value = ''
+  handleFilter()
+}
+
+function insertD() {
+  if (dynamic.value.some((item) => item.index === 'D')) return
+  dynamic.value.splice(1, 0, { index: 'D', data: ['大连', '东莞'] })
+}
+
+function removeFirst() {
+  dynamic.value.shift()
+}
+
+function reverse() {
+  dynamic.value.reverse()
+}
+
+function clearEmpty() {
+  emptyList.value = []
+}
+
+function restoreEmpty() {
+  emptyList.value = [
+    { index: 'A', data: ['安康', '安庆'] },
+    { index: 'B', data: ['北京', '保定'] }
+  ]
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-index-bar-diag {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-index-bar-diag__body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-index-bar-diag__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  padding-bottom: $spacing-super-tight;
+}
+
+.page-index-bar-diag__bar {
+  width: 100%;
+  height: 320px;
+  margin-top: $spacing-super-tight;
+  background-color: $filled-oppo;
+}
+
+.page-index-bar-diag__bar--small {
+  height: 200px;
+}
+
+.page-index-bar-diag__group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-index-bar-diag__note {
+  width: 100%;
+  padding-top: $spacing-super-tight;
+  white-space: normal;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+/* 页首用途说明：与 demo-group 的横向排版对齐。 */
+.page-index-bar-diag__note--lead {
+  padding: $padding-loose;
+}
+
+.page-index-bar-diag__search {
+  width: 100%;
+  margin-top: $spacing-super-tight;
+}
+</style>

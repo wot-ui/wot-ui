@@ -1,0 +1,413 @@
+<template>
+  <view class="page-toast">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本用法">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="toast" @click="showToast" />
+            <wd-button :custom-style="buttonStyle" text="长文案" @click="showLongToast" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="类型toast">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="成功toast" @click="showSuccessToast" />
+            <wd-button :custom-style="buttonStyle" text="错误toast" @click="showErrorToast" />
+            <wd-button :custom-style="buttonStyle" text="警告toast" @click="showWarnToast" />
+            <wd-button :custom-style="buttonStyle" text="常规toast" @click="showNormalToast" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态" transparent>
+        <demo-group-item title="Loading">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="circular (默认)" @click="showLoadingToast" />
+            <wd-button :custom-style="buttonStyle" text="spinner" @click="showSpinnerLoading" />
+            <wd-button :custom-style="buttonStyle" text="dots" @click="showDotsLoading" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="纵向布局loading">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="circular" @click="showVerticalCircularLoading" />
+            <wd-button :custom-style="buttonStyle" text="spinner" @click="showVerticalSpinnerLoading" />
+            <wd-button :custom-style="buttonStyle" text="dots" @click="showVerticalDotsLoading" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式" transparent>
+        <demo-group-item title="使用图标">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="内部图标" @click="showInnerIconToast" />
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              自定义图标（旧 fish 字体）未迁移：现有 Icon 没有 classPrefix/cssIcon 字体机制，本项不提供替代图标按钮。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="提示位置">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="顶部toast" @click="showTopToast" />
+            <wd-button :custom-style="buttonStyle" text="居中toast" @click="showMiddletoast" />
+            <wd-button :custom-style="buttonStyle" text="底部toast" @click="showBottomToast" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="排版方向">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="横向排版" @click="showHorizonToast" />
+            <wd-button :custom-style="buttonStyle" text="纵向排版" @click="showVerticalToast" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证" transparent>
+        <text class="page-toast__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="位置与形态">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="middle-top" @click="showMiddleTopToast" />
+            <wd-button :custom-style="buttonStyle" text="无文字 loading" @click="showTextlessLoading" />
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证 middle-top 位置与无文字 loading 的布局；适用平台：App、H5、微信小程序；操作：分别点击两个按钮。
+              预期：提示出现在中上位置；无文字 loading 只显示加载图形、不出现空白文案行。演示显式设置 3 秒后自动关闭，遮罩期间页面按钮不可点击。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="时长与覆盖">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="3 秒提示" @click="showOverrideFirst" />
+            <wd-button :custom-style="buttonStyle" text="替换为常驻" @click="showOverrideSecond" />
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证显式 duration 与后一条提示覆盖前一条；适用平台：App、H5、微信小程序；操作：先点“3 秒提示”，1
+              秒内再点“替换为常驻”；预期：第二条立即替换第一条并保持常驻，旧 timer 不再关闭新提示。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="两个 selector">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="显示第二个" @click="showSecondSelector" />
+            <wd-button :custom-style="buttonStyle" text="关闭第二个" @click="closeSecondSelector" />
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证两个 selector 各自独立的状态与关闭；适用平台：App、H5、微信小程序；操作：点“显示第二个”，再点上方任一主 selector
+              提示，然后点“关闭第二个”；预期：两个 selector 各有一个组件实例、互不改写状态，关闭 second 不会关闭主
+              toast；两者默认都在屏幕中部，同时显示时重叠属于预期。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="局部主题">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="显示局部主题" @click="showThemedToast" />
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证 ConfigProvider 局部主题只作用于声明位置内的 wd-toast；适用平台：App、H5、微信小程序；操作：点“显示局部主题”；预期：只有该
+              toast 使用覆盖后的圆角与文字色，主 toast 保持默认主题。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="遮罩与点击">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="显示遮罩" @click="showCoverToast" />
+            <wd-button :custom-style="buttonStyle" text="关闭 toast" @click="closeToast" />
+            <wd-button :custom-style="buttonStyle" :text="`背景点击计数：${backgroundClicks}`" @click="countBackground" />
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证 cover 遮罩期间页面不可点、遮罩结束后恢复；适用平台：App、H5、微信小程序；操作：点“显示遮罩”，在遮罩期间点“背景点击计数”，2.5
+              秒后再点一次；预期：遮罩期间计数不变且页面不滚动，遮罩关闭后计数正常 +1。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="消费者卸载重进">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" :text="toastMounted ? '卸载 wd-toast' : '重新挂载 wd-toast'" @click="toggleToastMounted" />
+            <wd-button :custom-style="buttonStyle" text="显示常驻提示" @click="showPersistentToast" />
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证宿主 wd-toast 卸载与重新挂载后的行为；适用平台：App、H5、微信小程序；操作：点“卸载 wd-toast”后点“显示常驻提示”，再点“重新挂载
+              wd-toast”，最后再点一次“显示常驻提示”；预期：卸载期间调用不报错也不出现弹层（只写控制器）；控制器仍为展示态时重新挂载会立即恢复，而本页的挂载按钮会先
+              close()，所以挂载后是隐藏态，再次显示可正常出现且没有残留旧弹层。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="进入/离开回调">
+          <view class="page-toast__button-group">
+            <wd-button :custom-style="buttonStyle" text="触发回调" @click="showEventToast" />
+          </view>
+          <view class="page-toast__status">
+            <text class="page-toast__status-text">opened：{{ openedCount }} 次；closed：{{ closedCount }} 次</text>
+          </view>
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证 opened/closed
+              回调次数；适用平台：App、H5、微信小程序；操作：点“触发回调”，等提示完成进入动画并自动关闭后再点下一次，每次留出完整的一轮显示与关闭；预期：每轮完整显示到关闭时
+              opened 与 closed 各 +1；若在进入/离场动画结束前就发起新提示，被覆盖的旧请求会被有意丢弃（settleOpened/settleLeft
+              忽略过期请求），此时不按点击次数计一对回调，读数以实现契约为准。
+            </text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="真实页面隔离">
+          <wd-button text="打开同路由第二页" @click="openSamePage" />
+          <view class="page-toast__note">
+            <text class="page-toast__note-text">
+              用途：验证同路由两个页面实例的 toast
+              互不串扰；适用平台：App、H5、微信小程序；操作：点“打开同路由第二页”，在新页面显示提示后返回；预期：两个页面各自持有独立控制器，新页面的提示不会出现在本页，本页的计数也不会被新页面的操作改写。
+            </text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <wd-toast v-if="toastMounted" />
+    <wd-toast selector="second" />
+    <wd-config-provider :theme-vars="themedVars">
+      <wd-toast selector="themed" />
+    </wd-config-provider>
+  </view>
+</template>
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+
+const buttonStyle = 'margin-right:8px;margin-bottom:8px;'
+const poem =
+  '芦叶满汀洲，寒沙带浅流。二十年重过南楼。柳下系船犹未稳，能几日，又中秋。黄鹤断矶头，故人曾到否？旧江山浑是新愁。欲买桂花同载酒，终不似，少年游。'
+const longText = '这是一段很长很长很长很长很长很长很长很长很长很长很长很长很长很长很长的文案'
+/** 局部主题只覆盖声明位置的 wd-toast，不修改公共令牌。 */
+const themedVars = { radiusLarge: '20px', textWhite: '#FFE58A' }
+
+const toast = useToast()
+const secondToast = useToast('second')
+const themedToast = useToast('themed')
+const { locked, setActive, dispose } = providePageScrollLock()
+
+const backgroundClicks = ref(0)
+const openedCount = ref(0)
+const closedCount = ref(0)
+const toastMounted = ref(true)
+
+function openSamePage() {
+  uni.navigateTo({ url: '/pages/toast/index' })
+}
+
+let demoTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Demo 的 3s 关闭必须可取消，重复点击时旧 timer 不能关闭新 Toast。 */
+function clearDemoTimer() {
+  if (demoTimer === undefined) return
+  clearTimeout(demoTimer)
+  demoTimer = undefined
+}
+
+function scheduleClose() {
+  clearDemoTimer()
+  demoTimer = setTimeout(() => {
+    demoTimer = undefined
+    toast.close()
+  }, 3000)
+}
+
+onBeforeUnmount(clearDemoTimer)
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+
+/** 任何新提示都先取消上一轮 Demo 的 3s 定时器，旧 timer 不得关闭新 Toast。 */
+function present(action: () => void) {
+  clearDemoTimer()
+  action()
+}
+
+function showToast() {
+  present(() => toast.show('提示信息'))
+}
+
+function showLongToast() {
+  present(() => toast.show(longText))
+}
+
+function showSuccessToast() {
+  present(() => toast.success('操作成功'))
+}
+
+function showErrorToast() {
+  present(() => toast.error('错误提示错误提示'))
+}
+
+function showWarnToast() {
+  present(() => toast.warning('提示信息'))
+}
+
+function showNormalToast() {
+  present(() => toast.info('常规提示常规提示'))
+}
+
+function showLoadingToast() {
+  present(() => toast.loading('3s后自动关闭'))
+  scheduleClose()
+}
+
+function showSpinnerLoading() {
+  present(() => toast.loading({ msg: '3s后自动关闭', loadingType: 'spinner', loadingColor: '#ffffff' }))
+  scheduleClose()
+}
+
+function showDotsLoading() {
+  present(() => toast.loading({ msg: '3s后自动关闭', loadingType: 'dots', loadingColor: '#ffffff' }))
+  scheduleClose()
+}
+
+function showVerticalCircularLoading() {
+  present(() => toast.loading({ msg: poem, direction: 'vertical' }))
+  scheduleClose()
+}
+
+function showVerticalSpinnerLoading() {
+  present(() => toast.loading({ msg: poem, direction: 'vertical', loadingType: 'spinner', loadingColor: '#ffffff' }))
+  scheduleClose()
+}
+
+function showVerticalDotsLoading() {
+  present(() => toast.loading({ msg: poem, direction: 'vertical', loadingType: 'dots', loadingColor: '#ffffff' }))
+  scheduleClose()
+}
+
+function showTopToast() {
+  present(() => toast.show({ position: 'top', iconClass: 'star', msg: '提示信息', closed() {}, opened() {} }))
+}
+
+function showMiddletoast() {
+  present(() => toast.show({ position: 'middle', iconClass: 'star', msg: '提示信息', closed() {}, opened() {} }))
+}
+
+function showBottomToast() {
+  present(() => toast.show({ position: 'bottom', msg: '提示信息' }))
+}
+
+function showInnerIconToast() {
+  present(() => toast.show({ iconClass: 'star', msg: '使用组件库内部图标' }))
+}
+
+function showHorizonToast() {
+  present(() => toast.success('横向排版'))
+}
+
+function showVerticalToast() {
+  present(() => toast.success({ msg: poem, direction: 'vertical' }))
+}
+
+function showMiddleTopToast() {
+  present(() => toast.show({ msg: '提示信息', position: 'middle-top' }))
+}
+
+function showTextlessLoading() {
+  present(() => toast.loading({ duration: 3000 }))
+}
+
+function showOverrideFirst() {
+  present(() => toast.show({ msg: '3 秒后关闭', duration: 3000 }))
+}
+
+function showOverrideSecond() {
+  present(() => toast.show({ msg: '替换为常驻（不自动关闭）', duration: 0 }))
+}
+
+function showSecondSelector() {
+  present(() => secondToast.show({ msg: '第二个 selector', duration: 0 }))
+}
+
+function closeSecondSelector() {
+  secondToast.close()
+}
+
+function showThemedToast() {
+  present(() => themedToast.show({ msg: '局部主题', duration: 0 }))
+}
+
+function showCoverToast() {
+  present(() => toast.show({ msg: '遮罩期间背景不可点（2.5 秒后关闭）', cover: true, duration: 2500 }))
+}
+
+function closeToast() {
+  toast.close()
+}
+
+function countBackground() {
+  backgroundClicks.value++
+}
+
+function showPersistentToast() {
+  present(() => toast.show({ msg: '常驻提示', duration: 0 }))
+}
+
+function toggleToastMounted() {
+  clearDemoTimer()
+  toast.close()
+  toastMounted.value = !toastMounted.value
+}
+
+function showEventToast() {
+  toast.show({
+    msg: '进入/离开回调',
+    duration: 1000,
+    opened() {
+      openedCount.value++
+    },
+    closed() {
+      closedCount.value++
+    }
+  })
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-toast {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-toast__button-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.page-toast__note {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+.page-toast__note-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-toast__status {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+.page-toast__status-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-toast__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+</style>

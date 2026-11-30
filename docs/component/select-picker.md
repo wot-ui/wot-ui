@@ -119,7 +119,7 @@ const beforeConfirm = (value: string[]) => {
 
 ### 自动完成
 
-`radio` 模式下可通过 `show-confirm="false"` 隐藏确认按钮，选中后自动完成。
+`radio` 模式下可通过 `:show-confirm="false"` 隐藏确认按钮，选中后自动完成。
 
 ```html
 <wd-select-picker type="radio" :show-confirm="false" v-model="value" v-model:visible="show" :columns="columns" />

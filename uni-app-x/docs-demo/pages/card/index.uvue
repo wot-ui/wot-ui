@@ -1,0 +1,573 @@
+<template>
+  <scroll-view direction="vertical" class="page-card">
+    <view class="page-card__groups">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本使用" no-padding>
+          <view class="page-card__stack">
+            <wd-card title="岳阳楼记">
+              <text class="page-card__content-text">
+                至若春和景明，波澜不惊，上下天光，一碧万顷，沙鸥翔集，锦鳞游泳，岸芷汀兰，郁郁青青。而或长烟一空，皓月千里，浮光跃金，静影沉璧，渔歌互答，此乐何极！登斯楼也，则有心旷神怡，宠辱偕忘，把酒临风，其喜洋洋者矣。
+              </text>
+              <template #footer>
+                <view class="footer-group">
+                  <view class="footer-group__item footer-group__item--last">
+                    <wd-button size="small" variant="plain">阅读全文</wd-button>
+                  </view>
+                </view>
+              </template>
+            </wd-card>
+
+            <wd-card title="个人名片">
+              <view class="user-card">
+                <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="user-card__avatar" />
+                <view class="user-card__content">
+                  <text class="user-card__title">小黑猫的故事</text>
+                  <text class="user-card__desc">一只温柔的黑色小猫，喜欢在午后的阳光下打滚，追逐蝴蝶。</text>
+                  <text class="user-card__meta">粉丝 12.5w | 关注 28</text>
+                </view>
+              </view>
+              <template #footer>
+                <view class="footer-group">
+                  <view class="footer-group__item footer-group__item--last">
+                    <wd-button size="small" variant="plain">关注</wd-button>
+                  </view>
+                </view>
+              </template>
+            </wd-card>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="矩形卡片" no-padding>
+          <view class="page-card__stack">
+            <wd-card title="生活记录" type="rectangle">
+              <view class="list-group">
+                <view class="list-item">
+                  <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="list-item__image" />
+                  <view class="list-item__content">
+                    <text class="list-item__title">今天天气真好</text>
+                    <text class="list-item__desc">2026年2月11日 晴天 22℃</text>
+                  </view>
+                </view>
+                <view class="list-item list-item--last">
+                  <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="list-item__image" />
+                  <view class="list-item__content">
+                    <text class="list-item__title">慵懒的午睡时光</text>
+                    <text class="list-item__desc">阳光洒进房间，舒服得不想动</text>
+                  </view>
+                </view>
+              </view>
+              <template #footer>
+                <view class="footer-group footer-group--right">
+                  <view class="footer-group__item">
+                    <wd-button size="small" variant="plain">点赞</wd-button>
+                  </view>
+                  <view class="footer-group__item footer-group__item--last">
+                    <wd-button size="small" variant="plain">评论</wd-button>
+                  </view>
+                </view>
+              </template>
+            </wd-card>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式" transparent>
+        <demo-group-item title="复杂卡片" no-padding>
+          <view class="page-card__stack">
+            <wd-card title="宠物档案">
+              <view class="info-card">
+                <view class="info-card__image-box">
+                  <image class="info-card__image" src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" />
+                  <view class="info-card__badge">
+                    <text class="info-card__badge-text">人气之星</text>
+                  </view>
+                </view>
+
+                <view class="info-card__content">
+                  <text class="info-card__header">小黑：治愈系黑色小猫咪</text>
+                  <view class="info-card__meta-row">
+                    <text class="info-card__tag">萌宠日常</text>
+                    <text class="info-card__time">2小时前发布</text>
+                  </view>
+
+                  <view class="info-card__props">
+                    <view
+                      v-for="(column, columnIndex) in petProps"
+                      :key="columnIndex"
+                      class="info-card__prop-col"
+                      :class="{ 'info-card__prop-col--first': columnIndex === 0 }"
+                    >
+                      <view
+                        v-for="(item, itemIndex) in column"
+                        :key="item.label"
+                        class="info-card__prop-item"
+                        :class="{ 'info-card__prop-item--last': itemIndex === column.length - 1 }"
+                      >
+                        <text class="info-card__label">{{ item.label }}</text>
+                        <text class="info-card__value">{{ item.value }}</text>
+                      </view>
+                    </view>
+                  </view>
+                </view>
+              </view>
+
+              <template #footer>
+                <view class="footer-group footer-group--right">
+                  <view class="footer-group__item">
+                    <wd-button size="small" variant="plain">点赞 (1.2w)</wd-button>
+                  </view>
+                  <view class="footer-group__item">
+                    <wd-button size="small" variant="plain">收藏</wd-button>
+                  </view>
+                  <view class="footer-group__item footer-group__item--last">
+                    <wd-button size="small" variant="plain">分享</wd-button>
+                  </view>
+                </view>
+              </template>
+            </wd-card>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="内容形态" transparent>
+        <demo-group-item title="自定义标题" no-padding>
+          <view class="page-card__stack">
+            <wd-card type="rectangle">
+              <template #title>
+                <view class="page-card__custom-title">
+                  <text class="page-card__custom-title-text">兴趣爱好</text>
+                  <view class="page-card__custom-title-tip">
+                    <view class="page-card__custom-title-icon">
+                      <wd-icon name="heart" size="14px" />
+                    </view>
+                    <text class="page-card__custom-title-tip-text">快乐源泉</text>
+                  </view>
+                </view>
+              </template>
+
+              <view class="list-group">
+                <view class="list-item">
+                  <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="list-item__image" />
+                  <view class="list-item__content">
+                    <text class="list-item__title">窗边的午睡</text>
+                    <text class="list-item__desc">最喜欢在温暖的阳光下打盹</text>
+                  </view>
+                </view>
+                <view class="list-item list-item--last">
+                  <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="list-item__image" />
+                  <view class="list-item__content">
+                    <text class="list-item__title">毛线球游戏</text>
+                    <text class="list-item__desc">追逐毛线球时最专注最可爱</text>
+                  </view>
+                </view>
+              </view>
+              <template #footer>
+                <view class="footer-group footer-group--right">
+                  <view class="footer-group__item">
+                    <wd-button size="small" variant="plain">点赞</wd-button>
+                  </view>
+                  <view class="footer-group__item footer-group__item--last">
+                    <wd-button size="small" variant="plain">分享</wd-button>
+                  </view>
+                </view>
+              </template>
+            </wd-card>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item title="去除 Footer" no-padding>
+          <view class="page-card__stack">
+            <wd-card title="精彩瞬间" type="rectangle">
+              <view class="moment-card">
+                <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="moment-card__image" />
+                <view class="moment-card__content">
+                  <text class="moment-card__title">午后阳光下的惬意时光</text>
+                  <text class="moment-card__text">
+                    今天的天气真好，阳光洒在身上暖洋洋的。小黑在窗台上睡得正香，偶尔动动耳朵，大概是梦见了好吃的鱼罐头吧。
+                  </text>
+                  <text class="moment-card__meta">阅读 3.5w | 评论 128</text>
+                </view>
+              </view>
+            </wd-card>
+
+            <wd-card type="rectangle">
+              <template #title>
+                <view class="page-card__custom-title">
+                  <text class="page-card__custom-title-text">更多动态</text>
+                  <view class="page-card__custom-title-tip">
+                    <view class="page-card__custom-title-icon">
+                      <!-- 旧 Demo 使用 warning 图标，当前 x 图标集没有该名称，改用最接近的 exclamation-circle。 -->
+                      <wd-icon name="exclamation-circle" size="14px" />
+                    </view>
+                    <text class="page-card__custom-title-tip-text">每日更新</text>
+                  </view>
+                </view>
+              </template>
+
+              <view class="list-group">
+                <view class="list-item">
+                  <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="list-item__image" />
+                  <view class="list-item__content">
+                    <text class="list-item__title">翻肚皮打滚特技</text>
+                    <text class="list-item__desc">超级可爱的示范表演，萌化你的心</text>
+                  </view>
+                </view>
+                <view class="list-item list-item--last">
+                  <image src="/static/deepseek-round-4/01/black-mao.png" mode="aspectFill" class="list-item__image" />
+                  <view class="list-item__content">
+                    <text class="list-item__title">高空跳跃绝技</text>
+                    <text class="list-item__desc">展现猫咪的灵活身手，惊叹连连</text>
+                  </view>
+                </view>
+              </view>
+            </wd-card>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+interface PetProp {
+  label: string
+  value: string
+}
+
+/** 旧 Demo 的两列宠物属性，保持原有分组与顺序。 */
+const petProps: PetProp[][] = [
+  [
+    { label: '品种', value: '中华田园猫' },
+    { label: '性格', value: '活泼好动' },
+    { label: '特技', value: '高能跳跃' }
+  ],
+  [
+    { label: '年龄', value: '0.5岁' },
+    { label: '性别', value: '女' },
+    { label: '坐标', value: '上海' }
+  ]
+]
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-card {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-card__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-card__stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-card__content-text {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+  text-align: justify;
+}
+
+.page-card__custom-title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.page-card__custom-title-text {
+  font-size: $typography-body-size-extra-large;
+  line-height: $typography-body-line-height-size-extra-large;
+  color: $text-main;
+}
+
+.page-card__custom-title-tip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.page-card__custom-title-icon {
+  margin-right: $spacing-super-tight;
+}
+
+.page-card__custom-title-tip-text {
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.footer-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.footer-group--right {
+  justify-content: flex-end;
+}
+
+.footer-group__item {
+  margin-right: $spacing-tight;
+}
+
+.footer-group__item--last {
+  margin-right: 0px;
+}
+
+.user-card {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+}
+
+.user-card__avatar {
+  width: 88px;
+  height: 88px;
+  margin-right: $spacing-loose;
+  border-radius: $radius-large;
+  flex-shrink: 0;
+}
+
+.user-card__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.user-card__title {
+  margin-bottom: 2px;
+  font-size: $typography-body-size-extra-large;
+  line-height: $typography-body-line-height-size-extra-large;
+  font-weight: $font-weight-medium;
+  color: $text-main;
+}
+
+.user-card__desc {
+  margin-bottom: 2px;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+
+.user-card__meta {
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.info-card {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+
+.info-card__image-box {
+  position: relative;
+  margin-right: $spacing-loose;
+  flex-shrink: 0;
+}
+
+.info-card__image {
+  width: 98px;
+  height: 98px;
+  border-radius: $radius-large;
+}
+
+.info-card__badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 2px 6px;
+  border-radius: $radius-large 0px $radius-large 0px;
+  background-color: $primary-6;
+}
+
+.info-card__badge-text {
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-white;
+}
+
+.info-card__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.info-card__header {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  font-weight: $font-weight-medium;
+  color: $text-main;
+}
+
+.info-card__meta-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: $spacing-tight;
+}
+
+.info-card__tag {
+  margin-right: $spacing-tight;
+  padding: 2px 6px;
+  border-radius: $radius-small;
+  background-color: rgba(28, 100, 253, 0.1);
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $primary-6;
+}
+
+.info-card__time {
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-auxiliary;
+}
+
+.info-card__props {
+  display: flex;
+  flex-direction: row;
+  margin-top: $spacing-ultra-tight;
+}
+
+.info-card__prop-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.info-card__prop-col--first {
+  margin-right: $spacing-loose;
+}
+
+.info-card__prop-item {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+
+.info-card__prop-item--last {
+  margin-bottom: 0px;
+}
+
+.info-card__label {
+  width: 36px;
+  margin-right: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+  /* #ifdef WEB */
+  text-align-last: justify;
+  /* #endif */
+  flex-shrink: 0;
+}
+
+.info-card__value {
+  flex: 1;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+}
+
+.moment-card {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+}
+
+.moment-card__image {
+  width: 88px;
+  height: 88px;
+  margin-right: $spacing-loose;
+  border-radius: $radius-large;
+  flex-shrink: 0;
+}
+
+.moment-card__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.moment-card__title {
+  margin-bottom: $spacing-tight;
+  font-size: $typography-body-size-extra-large;
+  line-height: $typography-body-line-height-size-extra-large;
+  font-weight: $font-weight-medium;
+  color: $text-main;
+}
+
+.moment-card__text {
+  margin-bottom: $spacing-tight;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+
+.moment-card__meta {
+  margin-top: auto;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+
+.list-group {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.list-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: $spacing-loose;
+}
+
+.list-item--last {
+  margin-bottom: 0px;
+}
+
+.list-item__image {
+  width: 98px;
+  height: 98px;
+  margin-right: $spacing-loose;
+  border-radius: $radius-large;
+  flex-shrink: 0;
+}
+
+.list-item__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.list-item__title {
+  margin-bottom: 2px;
+  font-size: $typography-body-size-large;
+  line-height: $typography-body-line-height-size-large;
+  font-weight: $font-weight-medium;
+  color: $text-main;
+}
+
+.list-item__desc {
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+</style>

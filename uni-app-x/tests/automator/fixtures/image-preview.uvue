@@ -1,0 +1,81 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:image-preview</text>
+    <button id="show" @click="preview?.open({ images: ['/static/logo.png', '/static/logo.png'], closeable: true })">预览图片</button>
+    <button id="gesture" @click="openGesture">不同图片切换验收</button>
+    <wd-image-preview ref="preview" :root-portal="false" @close="handleSharedClose" @open="handleOpen" @change="handleChange">
+      <template #indicator="{ current, total }">
+        <text id="indicator">{{ current + 1 }} / {{ total }}</text>
+      </template>
+    </wd-image-preview>
+    <text id="opened">opened:{{ opened }}</text>
+    <text id="result">closed:{{ closed }}</text>
+    <text id="callbacks">callbacks:{{ callbacks }}</text>
+    <text id="last-index">index:{{ lastIndex }}</text>
+    <button id="request" @click="openRequest">带独立回调预览</button>
+    <button id="same" @click="openSame">共用监听器预览</button>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdImagePreview from '../../../uni_modules/wot-ui-x/components/wd-image-preview/wd-image-preview.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+import type { ImagePreviewExpose } from '../../../uni_modules/wot-ui-x/components/wd-image-preview/types'
+const preview = ref<ImagePreviewExpose | null>(null)
+const closed = ref(0)
+const opened = ref(false)
+const lastIndex = ref(-1)
+function handleChange(event: number | { index: number }) {
+  lastIndex.value = typeof event === 'number' ? event : event.index
+}
+function openGesture() {
+  preview.value?.open({ images: ['/static/logo.png', '/static/deepseek-round-4/01/black-mao.png'], closeable: true })
+}
+function handleOpen() {
+  opened.value = true
+}
+const callbacks = ref(0)
+let sharedClosePending = false
+function handleRequestClose() {
+  callbacks.value++
+}
+function openRequest() {
+  preview.value?.open({ images: ['/static/logo.png'], onClose: handleRequestClose })
+}
+function openSame() {
+  preview.value?.open({ images: ['/static/logo.png'], onClose: handleSharedClose })
+}
+function handleSharedClose() {
+  if (sharedClosePending) return
+  sharedClosePending = true
+  handleClose()
+  setTimeout(() => {
+    sharedClosePending = false
+  }, 0)
+}
+function handleClose() {
+  opened.value = false
+  closed.value++
+}
+function dispatchGalleryMouse(type: string, clientX: number, clientY: number) {
+  // #ifdef WEB
+  const frame = document.querySelector('.wd-image-preview .uni-swiper-slide-frame')
+  if (!frame) throw new Error('缺少预览实际滑动框架')
+  const target = type === 'mousedown' ? frame : document
+  target.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0, buttons: type === 'mouseup' ? 0 : 1 }))
+  // #endif
+}
+defineExpose({ dispatchGalleryMouse })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -9,7 +9,10 @@
  */
 import { createWotVitePressTheme } from '@wot-ui/vitepress-theme'
 
-export default createWotVitePressTheme({
+import { h } from 'vue'
+import PlatformSwitch from './PlatformSwitch.vue'
+
+const theme = createWotVitePressTheme({
   analytics: {
     trackBaiduRoute: true
   },
@@ -18,6 +21,7 @@ export default createWotVitePressTheme({
   },
   contributors: {
     dataUrl: '/data/component-contributors.json',
+    excludePatterns: ['/x/'],
     maxCount: 8
   },
   banner: {
@@ -62,3 +66,8 @@ export default createWotVitePressTheme({
     urls: ['https://sponsor.wot-ui.cn/sponsor.json', 'https://wot-sponsors.pages.dev/sponsor.json']
   }
 })
+
+export default {
+  ...theme,
+  Layout: () => h(theme.Layout, null, { 'sidebar-nav-before': () => h(PlatformSwitch) })
+}

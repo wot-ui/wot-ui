@@ -1,0 +1,66 @@
+<template>
+  <scroll-view direction="vertical" class="page-gap">
+    <view class="page-gap__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本使用">
+          <wd-gap bg-color="#F14646"></wd-gap>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="自定义背景颜色">
+          <wd-gap bg-color="#1C64FD"></wd-gap>
+        </demo-group-item>
+        <demo-group-item title="自定义高度">
+          <wd-gap bg-color="#1C64FD" height="120rpx"></wd-gap>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="自定义样式">
+          <wd-gap custom-class="page-gap__custom-gap"></wd-gap>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <view class="page-gap__fixed-bottom">
+          <demo-group-item title="底部安全区">
+            <wd-gap bg-color="#FFFFFF" safe-area-bottom height="120rpx"></wd-gap>
+          </demo-group-item>
+        </view>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts"></script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-gap {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+/* 旧版把 300px 内边距放在内容容器上；原生 scroll-view 的 padding 不产生滚动内容，改由内层内容容器承载。 */
+.page-gap__groups {
+  flex-shrink: 0;
+  width: 100%;
+  padding-bottom: 300px;
+}
+
+.page-gap__custom-gap {
+  box-sizing: content-box;
+  padding-bottom: 120rpx;
+  background-color: #12b886;
+}
+
+.page-gap__fixed-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+}
+</style>

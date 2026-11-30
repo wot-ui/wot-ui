@@ -1,0 +1,98 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:datetime-picker</text>
+    <button id="show" @click="open = true">打开时间选择</button>
+    <wd-datetime-picker
+      v-model="value"
+      v-model:visible="open"
+      type="time"
+      title="选择时间"
+      :min-hour="10"
+      :max-hour="11"
+      :min-minute="30"
+      :max-minute="31"
+      :before-confirm="beforeConfirm"
+      @cancel="cancelled++"
+      @confirm="handleConfirm"
+      @change="handleChange"
+    />
+    <text id="result">open:{{ open }};cancel:{{ cancelled }};confirm:{{ confirmed }};value:{{ value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="draft">draft:{{ draft }}</text>
+    <text id="changes">changes:{{ changes }}</text>
+    <text id="payload">confirm:{{ payload }}</text>
+    <text id="gate">calls:{{ calls }};settled:{{ settled }}</text>
+    <view class="controls">
+      <button id="gate-mode" class="control" @click="gateMode = 'deny-once'">先拒绝再允许</button>
+      <button id="late-mode" class="control" @click="gateMode = 'late'">迟到校验</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdDatetimePicker from '../../../uni_modules/wot-ui-x/components/wd-datetime-picker/wd-datetime-picker.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+import type { DatetimePickerValue, DatetimePickerValuePayload } from '../../../uni_modules/wot-ui-x/components/wd-datetime-picker/types'
+const open = ref(false)
+const value = ref<DatetimePickerValue>('10:30')
+const cancelled = ref(0)
+const confirmed = ref(0)
+const draft = ref('')
+const changes = ref(0)
+const payload = ref('')
+const calls = ref(0)
+const settled = ref(0)
+const gateMode = ref('')
+function handleChange(event: DatetimePickerValuePayload) {
+  changes.value++
+  draft.value = String(event.value)
+}
+function handleConfirm(event: DatetimePickerValuePayload) {
+  confirmed.value++
+  payload.value = `${typeof event.value}:${event.value}`
+}
+function beforeConfirm() {
+  if (!gateMode.value) return true
+  const sequence = ++calls.value
+  const mode = gateMode.value
+  return new Promise<boolean>((resolve) => {
+    setTimeout(
+      () => {
+        settled.value++
+        resolve(mode === 'late' || sequence > 1)
+      },
+      mode === 'late' ? 2000 : 300
+    )
+  })
+}
+function wheel(deltaY: number, columnIndex: number) {
+  // #ifdef WEB
+  const column = document.querySelectorAll('.wd-picker-view__column .uni-picker-view-group')[columnIndex]
+  if (!column) throw new Error('缺少原生时间滚轮容器')
+  column.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY }))
+  // #endif
+}
+defineExpose({ wheel })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+}
+.control {
+  width: 140px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

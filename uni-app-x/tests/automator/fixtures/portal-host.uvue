@@ -1,0 +1,51 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:portal-host</text>
+    <wd-portal-host v-if="!changed" />
+    <text id="status">{{ portal.status.value }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="show-content" @click="content = true">显示外移内容</button>
+    <button id="hide-content" @click="content = false">卸载外移内容</button>
+    <text id="ready-count">ready:{{ readyCount }}</text>
+    <text id="clicks">clicks:{{ clicks }}</text>
+    <text id="error">{{ error }}</text>
+    <view id="clipped-source" style="width: 80px; height: 30px; overflow: hidden; transform: translateX(0px)">
+      <wd-config-provider :theme-vars="{ primary6: purple ? '#7c3aed' : '#e5484d' }">
+        <wd-root-portal v-if="content" @ready="readyCount++" @error="error = $event.code">
+          <view style="position: fixed; top: 180px; left: 20px; width: 160px">
+            <view id="portal-counter">
+              <wd-button button-id="portal-counter-button" text="外移计数" custom-style="width:160px;height:44px;" @click="clicks++" />
+            </view>
+            <view id="portal-theme">
+              <wd-button button-id="portal-theme-button" text="切换逻辑主题" custom-style="width:160px;height:44px;" @click="purple = true" />
+            </view>
+          </view>
+        </wd-root-portal>
+      </wd-config-provider>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdPortalHost from '../../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdRootPortal from '../../../uni_modules/wot-ui-x/components/wd-root-portal/wd-root-portal.vue'
+import WdConfigProvider from '../../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdButton from '../../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+const content = ref(false)
+const purple = ref(false)
+const readyCount = ref(0)
+const clicks = ref(0)
+const error = ref('')
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,155 @@
+<template>
+  <view class="icon-page">
+    <view class="icon-page__search">
+      <view class="icon-page__search-field">
+        <wd-icon name="search-line" :size="18" :color="secondaryColor" />
+        <input class="icon-page__input" :value="keyword" placeholder="搜你所想" confirm-type="search" @input="handleSearch" />
+        <view v-if="keyword.length > 0" class="icon-page__clear" @click="keyword = ''">
+          <wd-icon name="close-circle-fill" :size="18" :color="secondaryColor" />
+        </view>
+      </view>
+    </view>
+    <scroll-view direction="vertical" class="icon-page__content">
+      <view v-for="category in filteredCategories" :key="category.id" class="icon-page__category">
+        <text class="icon-page__category-title">{{ category.title }}</text>
+        <view class="icon-page__list">
+          <view v-for="name in category.list" :key="name" class="icon-page__item" hover-class="icon-page__item--active" @click="handleClick(name)">
+            <view class="icon-page__icon-wrapper"><wd-icon :name="name" :size="24" /></view>
+            <text class="icon-page__name">{{ name }}</text>
+          </view>
+        </view>
+      </view>
+      <view v-if="filteredCategories.length === 0" class="icon-page__empty">
+        <wd-icon name="search-line" :size="44" :color="secondaryColor" />
+        <text class="icon-page__empty-text">当前无相关图标</text>
+      </view>
+    </scroll-view>
+    <wd-notify />
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { iconCategories } from './categories'
+import { useNotify } from '../../uni_modules/wot-ui-x'
+import { resolveTheme } from '../../uni_modules/wot-ui-x/styles/theme'
+const { showNotify } = useNotify()
+const keyword = ref('')
+const secondaryColor = resolveTheme()['text-secondary']
+const filteredCategories = computed(() =>
+  iconCategories
+    .map((category) => ({
+      ...category,
+      list: category.list.filter((name) => name.includes(keyword.value.trim().toLowerCase()))
+    }))
+    .filter((category) => category.list.length > 0)
+)
+function handleSearch(event: Event | { detail: { value: string } }) {
+  if (!('detail' in event)) return
+  keyword.value = event.detail.value
+}
+function handleClick(name: string) {
+  // 与旧版一致，Web 点击复制图标用法。
+  // #ifdef WEB
+  uni.setClipboardData({
+    data: `<wd-icon name="${name}" size="24px"></wd-icon>`,
+    showToast: false,
+    success: () => {
+      // 旧页由 page-wraper 内置的 wd-notify 承担反馈，这里显式挂载同一组件。
+      showNotify({ type: 'success', duration: 1500, message: `复制成功 <wd-icon name="${name}" size="24px"></wd-icon>` })
+    }
+  })
+  // #endif
+}
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.icon-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $text-white;
+}
+.icon-page__search {
+  padding: $n-12 $n-16;
+  background-color: $text-white;
+}
+.icon-page__search-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  background-color: $filled-bottom;
+  border-radius: $radius-main;
+  padding: 0 $n-12;
+}
+.icon-page__input {
+  flex: 1;
+  height: $n-40;
+  margin-left: $n-8;
+  font-size: $n-14;
+  color: $text-main;
+}
+.icon-page__clear {
+  padding: $n-8 0 $n-8 $n-8;
+}
+.icon-page__content {
+  flex: 1;
+}
+.icon-page__category {
+  display: flex;
+  flex-direction: column;
+}
+.icon-page__category-title {
+  padding: $n-12 $n-16;
+  font-size: $n-12;
+  line-height: $n-16;
+  font-weight: 600;
+  color: $text-secondary;
+  background-color: $filled-bottom;
+}
+.icon-page__list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: $n-12;
+}
+.icon-page__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 25%;
+  padding: $n-10 $n-4;
+  border-radius: $radius-main;
+}
+.icon-page__item--active {
+  background-color: $filled-bottom;
+}
+.icon-page__icon-wrapper {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: ($n-12 * 4);
+  height: ($n-12 * 4);
+  margin-bottom: $padding-main;
+  border-radius: $n-8;
+  background-color: $filled-bottom;
+}
+.icon-page__name {
+  font-size: 11px;
+  line-height: $n-16;
+  color: $text-secondary;
+  text-align: center;
+  width: 100%;
+}
+.icon-page__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: ($n-12 * 2) $n-10;
+}
+.icon-page__empty-text {
+  margin-top: $n-12;
+  font-size: $n-14;
+  color: $text-secondary;
+}
+</style>

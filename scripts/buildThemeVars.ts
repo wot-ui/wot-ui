@@ -12,9 +12,9 @@ type ThemeVarGroup = {
   fields: ThemeVarField[]
 }
 
-const themeVarsFilePath = path.resolve(__dirname, '../src/uni_modules/wot-ui/components/wd-config-provider/theme-vars.ts')
-const globalScssPath = path.resolve(__dirname, '../src/uni_modules/wot-ui/styles/variable.scss')
-const componentsRootPath = path.resolve(__dirname, '../src/uni_modules/wot-ui/components')
+const themeVarsFilePath = path.resolve(__dirname, '../uni-app/src/uni_modules/wot-ui/components/wd-config-provider/theme-vars.ts')
+const globalScssPath = path.resolve(__dirname, '../uni-app/src/uni_modules/wot-ui/styles/variable.scss')
+const componentsRootPath = path.resolve(__dirname, '../uni-app/src/uni_modules/wot-ui/components')
 
 const toCamelCase = (value: string) => {
   const segments = value.split('-').filter(Boolean)

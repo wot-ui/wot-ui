@@ -23,8 +23,7 @@ function parseScssVariables(scssContent: string) {
   // // background
   // $picker-bg: var(--wot-picker-bg, $filled) !default;
   // A previous line's trailing comment must not become the next variable's description.
-  const VARIABLE_REGEX =
-    /^\$([a-zA-Z0-9-]+):\s*var\(--wot-([a-zA-Z0-9-]+),\s*(.+)\)(?:\s*!default)?\s*;(?:\s*\/\/\s*(.*))?$/
+  const VARIABLE_REGEX = /^\$([a-zA-Z0-9-]+):\s*var\(--wot-([a-zA-Z0-9-]+),\s*(.+)\)(?:\s*!default)?\s*;(?:\s*\/\/\s*(.*))?$/
 
   const variables: Array<{ name: string; defaultValue: string; desc: string }> = []
   let pendingDesc = ''
@@ -60,13 +59,13 @@ function parseScssVariables(scssContent: string) {
   return variables
 }
 
-export function mdScssVarsPlugin(options: WotMdScssVarsOptions): Plugin {
+export function mdScssVarsPlugin(options: WotMdScssVarsOptions, includePage?: (id: string) => boolean): Plugin {
   const componentMap = options.componentMap || COMPONENT_MAP
   return {
     name: 'md-scss-vars',
     enforce: 'pre',
     async transform(code, id) {
-      if (!id.endsWith('.md')) return
+      if (!id.endsWith('.md') || (includePage && !includePage(id))) return
       if (!id.includes('/component/')) return
       if (id.includes('/use-')) return
 
@@ -90,17 +89,23 @@ export function mdScssVarsPlugin(options: WotMdScssVarsOptions): Plugin {
         return { code }
       }
 
+      const isEnglish = id.includes('/en-US/')
+      const isX = id.includes('/x/component/')
+      const configProviderPath = `${isEnglish ? '/en-US' : ''}${isX ? '/x' : ''}/component/config-provider`
+
       // Format markdown table
-      let tableMd =
-        '\n## 主题定制\n\n### CSS 变量\n\n组件提供了下列 CSS 变量，可用于自定义样式，使用方法请参考 [ConfigProvider 全局配置](/component/config-provider)。\n\n| 名称 | 默认值 | 描述 |\n| --- | --- | --- |\n'
+      let tableMd = isEnglish
+        ? `\n## Theme Customization\n\n### CSS Variables\n\nThe component provides the following CSS variables for custom styles. See [ConfigProvider](/en-US${
+            isX ? '/x' : ''
+          }/component/config-provider) for usage.\n\n| Name | Default Value | Description |\n| --- | --- | --- |\n`
+        : `\n## 主题定制\n\n### CSS 变量\n\n组件提供了下列 CSS 变量，可用于自定义样式，使用方法请参考 [ConfigProvider 全局配置](${configProviderPath})。\n\n| 名称 | 默认值 | 描述 |\n| --- | --- | --- |\n`
 
       for (const v of allVariables) {
         tableMd += `| ${v.name} | ${v.defaultValue} | ${v.desc} |\n`
       }
 
-      // Replace existing "## 主题定制" section or append it
-      // This regex matches "## 主题定制" and everything after it until the next H2 ("## ") or EOF
-      const themeSectionRegex = /\n*##\s+主题定制[\s\S]*?(?=\n##\s+|$)/
+      // Replace an existing generated section or append it.
+      const themeSectionRegex = isEnglish ? /\n*##\s+Theme Customization[\s\S]*?(?=\n##\s+|$)/ : /\n*##\s+主题定制[\s\S]*?(?=\n##\s+|$)/
       let newCode = code
       if (themeSectionRegex.test(code)) {
         newCode = code.replace(themeSectionRegex, tableMd)

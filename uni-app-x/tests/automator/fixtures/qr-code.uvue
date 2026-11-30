@@ -1,0 +1,115 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:qr-code</text>
+    <view class="codes">
+      <wd-qr-code
+        ref="code"
+        :text="empty ? '' : changed ? 'WOT-UPDATED' : 'WOT-AUTOMATION'"
+        :size="160"
+        :margin="invalidMargin ? 80 : 0"
+        :logo="badLogo ? '/static/automation-missing.png' : ''"
+        @error="recordError"
+        @click="clicks++"
+      />
+      <wd-qr-code v-if="multiple" ref="secondCode" text="WOT-SECOND" :size="160" />
+    </view>
+    <text id="qr-text">{{ changed ? 'WOT-UPDATED' : 'WOT-AUTOMATION' }}</text>
+    <button id="export" @click="exportImage">导出并读取图片</button>
+    <text id="result">{{ result }}</text>
+    <text id="file-data" style="height: 1px; font-size: 1px">{{ fileData }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="errors">errors:{{ errorStages.join(',') }}</text>
+    <text id="clicks">clicks:{{ clicks }}</text>
+    <text id="second-result">{{ secondResult }}</text>
+    <text id="second-data" style="height: 1px; font-size: 1px">{{ secondData }}</text>
+    <view class="controls">
+      <button id="invalid-margin" class="control" @click="invalidMargin = true">非法边距</button>
+      <button id="recover" class="control" @click="recover">恢复有效值</button>
+      <button id="bad-logo" class="control" @click="badLogo = true">无效logo</button>
+      <button id="empty" class="control" @click="empty = true">空内容</button>
+      <button id="multiple" class="control" @click="multiple = !multiple">第二实例</button>
+      <button id="second-export" class="control" @click="exportSecond">导出第二个</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdQrCode from '../../../uni_modules/wot-ui-x/components/wd-qr-code/wd-qr-code.vue'
+const changed = ref(false)
+const invalidMargin = ref(false)
+const badLogo = ref(false)
+const empty = ref(false)
+const multiple = ref(false)
+const errorStages = ref<string[]>([])
+const clicks = ref(0)
+import type { QrCodeExpose } from '../../../uni_modules/wot-ui-x/components/wd-qr-code/types'
+import { readExportedImageBase64 } from './export-data'
+const code = ref<QrCodeExpose | null>(null)
+const secondCode = ref<QrCodeExpose | null>(null)
+const result = ref('')
+const fileData = ref('')
+const secondResult = ref('')
+const secondData = ref('')
+let exportSequence = 0
+let secondSequence = 0
+function errorStage(error: unknown) {
+  return String((error as { stage?: string })?.stage || 'unknown')
+}
+function recordError(error: unknown) {
+  errorStages.value.push(errorStage(error))
+}
+function recover() {
+  invalidMargin.value = false
+  badLogo.value = false
+  empty.value = false
+}
+async function exportImage() {
+  const sequence = ++exportSequence
+  fileData.value = ''
+  result.value = `exporting:${sequence}`
+  try {
+    const path = await code.value?.exportImage()
+    if (!path) throw new Error('导出路径为空')
+    fileData.value = await readExportedImageBase64(path)
+    result.value = `exported:${sequence}`
+  } catch (error) {
+    result.value = `rejected:${errorStage(error)}:${sequence}`
+  }
+}
+async function exportSecond() {
+  const sequence = ++secondSequence
+  secondData.value = ''
+  secondResult.value = `exporting:${sequence}`
+  try {
+    const path = await secondCode.value?.exportImage()
+    if (!path) throw new Error('第二实例路径为空')
+    secondData.value = await readExportedImageBase64(path)
+    secondResult.value = `exported:${sequence}`
+  } catch (error) {
+    secondResult.value = `rejected:${errorStage(error)}:${sequence}`
+  }
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.codes {
+  display: flex;
+  flex-direction: row;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  line-height: 36px;
+  font-size: 12px;
+  margin: 0;
+}
+</style>

@@ -1,0 +1,34 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:grid</text>
+    <view id="grid-column">
+      <wd-grid :column="changed ? 1 : 2">
+        <wd-grid-item text="A" />
+        <wd-grid-item text="B" />
+      </wd-grid>
+    </view>
+    <view id="grid-auto">
+      <wd-grid>
+        <wd-grid-item text="A" />
+        <wd-grid-item text="B" />
+        <wd-grid-item v-if="hasThirdItem" text="C" />
+      </wd-grid>
+    </view>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="toggle-third" @click="hasThirdItem = !hasThirdItem">切换成员</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdGrid from '../../../uni_modules/wot-ui-x/components/wd-grid/wd-grid.vue'
+import WdGridItem from '../../../uni_modules/wot-ui-x/components/wd-grid-item/wd-grid-item.vue'
+const changed = ref(false)
+const hasThirdItem = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

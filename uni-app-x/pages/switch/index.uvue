@@ -1,0 +1,135 @@
+<template>
+  <view class="page-switch__root">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-switch__scroll">
+      <view class="page-switch">
+        <demo-group title="组件类型">
+          <demo-group-item title="基本用法">
+            <wd-switch v-model="checked1" @change="handleChange1" />
+          </demo-group-item>
+          <demo-group-item title="修改值 active-value 、 inactive-value">
+            <view class="page-switch__column">
+              <text class="page-switch__value">{{ checked2 }}</text>
+              <wd-switch v-model="checked2" active-value="上班" inactive-value="下班" @change="handleChange2" />
+            </view>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态">
+          <demo-group-item title="加载状态">
+            <wd-switch v-model="checked9" loading active-text="上班" inactive-text="下班" />
+            <wd-switch v-model="checked10" loading active-text="上班" inactive-text="下班" custom-style="margin-left:12px;" />
+          </demo-group-item>
+          <demo-group-item title="禁用状态">
+            <wd-switch v-model="checked5" disabled />
+            <wd-switch v-model="checked6" disabled custom-style="margin-left:12px;" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式">
+          <demo-group-item title="自定义颜色 active-color 、 inactive-color">
+            <wd-switch v-model="checked3" active-color="#12B886" inactive-color="#F14646" @change="handleChange3" />
+          </demo-group-item>
+          <demo-group-item title="文字描述">
+            <wd-switch v-model="checked8" active-text="上班" inactive-text="下班" />
+          </demo-group-item>
+          <demo-group-item title="自定义显示图标">
+            <wd-switch v-model="checked11" active-icon="check" inactive-icon="close" />
+          </demo-group-item>
+          <demo-group-item title="自定义动作图标">
+            <wd-switch v-model="checked12" active-action-icon="check" inactive-action-icon="close" />
+          </demo-group-item>
+          <demo-group-item title="形状">
+            <wd-switch v-model="checked9" shape="round" active-text="全圆" inactive-text="全圆" />
+            <wd-switch v-model="checked10" shape="square" active-text="直角" inactive-text="直角" custom-style="margin-left:12px;" />
+          </demo-group-item>
+          <demo-group-item title="自定义大小">
+            <wd-switch v-model="checked4" :size="24" />
+            <wd-switch v-model="checked4" :size="32" custom-style="margin-left:12px;" />
+            <wd-switch v-model="checked4" :size="40" custom-style="margin-left:12px;" />
+            <wd-switch v-model="checked4" :size="48" custom-style="margin-left:12px;" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="搭配表单使用" no-padding>
+            <wd-form-item title="搭配表单使用" center>
+              <wd-switch v-model="checked13" size="20" />
+            </wd-form-item>
+          </demo-group-item>
+          <demo-group-item title="before-change 修改前钩子函数">
+            <wd-switch v-model="checked7" :before-change="beforeChange" @change="handleChange5" />
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+    <wd-dialog></wd-dialog>
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
+import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
+import { createSwitchDemo } from './demo-state'
+
+const page = providePagePortal()
+const { locked } = page
+const dialog = useDialog()
+
+const {
+  checked1,
+  checked2,
+  checked3,
+  checked4,
+  checked5,
+  checked6,
+  checked7,
+  checked8,
+  checked9,
+  checked10,
+  checked11,
+  checked12,
+  checked13,
+  beforeChange,
+  handleChange1,
+  handleChange2,
+  handleChange3,
+  handleChange5
+} = createSwitchDemo(dialog)
+
+onShow(() => page.setActive(true))
+onHide(() => page.setActive(false))
+onUnload(() => page.dispose())
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-switch__root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.page-switch__scroll {
+  flex: 1;
+}
+.page-switch {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $n-12;
+}
+.page-switch__column {
+  display: flex;
+  flex-direction: column;
+}
+.page-switch__value {
+  margin-bottom: $spacing-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-main;
+}
+</style>

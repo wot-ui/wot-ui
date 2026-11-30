@@ -1,0 +1,39 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/generated/variable.scss' as *;
+@include b(resize) {
+  position: relative;
+  box-sizing: border-box;
+  min-width: $resize-container-min-size;
+  min-height: $resize-container-min-size;
+  @include e(container) {
+    /* 容器绝对定位，尺寸由插槽内容决定；root 只用测量结果占位，不会锁死后续收缩。 */
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-sizing: border-box;
+    min-width: $resize-container-min-size;
+    min-height: $resize-container-min-size;
+  }
+  @include e(sensor) {
+    /* 微信局部分支：传感器只铺满本组件容器，隐藏滚动条且不参与页面命中。 */
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: $resize-wrapper-z-index;
+    overflow: hidden;
+    visibility: hidden;
+  }
+  @include e(sensor-content) {
+    @include m(expand) {
+      width: 100000px;
+      height: 100000px;
+    }
+    @include m(shrink) {
+      width: 250%;
+      height: 250%;
+    }
+  }
+}

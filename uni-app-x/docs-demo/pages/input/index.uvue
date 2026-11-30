@@ -1,0 +1,261 @@
+<template>
+  <scroll-view direction="vertical" class="page-input">
+    <view class="page-input__examples">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本使用" no-padding>
+          <wd-input v-model="value" type="text" placeholder="请输入歪比巴卜" @input="handleEvent" @blur="handleEvent" />
+        </demo-group-item>
+        <demo-group-item title="数字类型" no-padding>
+          <wd-input v-model="value9" type="number" @input="handleEvent" />
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="组件状态" transparent>
+        <demo-group-item title="禁用状态" no-padding>
+          <wd-input v-model="value1" type="text" disabled @input="handleEvent" />
+        </demo-group-item>
+        <demo-group-item title="只读状态" no-padding>
+          <wd-input v-model="value2" type="text" readonly @input="handleEvent" />
+        </demo-group-item>
+        <demo-group-item title="错误状态" no-padding>
+          <wd-input v-model="value3" type="text" placeholder="请输入歪比巴卜" error @input="handleEvent" />
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="组件变体" transparent>
+        <demo-group-item title="清空按钮" no-padding>
+          <wd-input v-model="value4" type="text" clearable @input="handleEvent" @clear="handleEvent" />
+        </demo-group-item>
+        <demo-group-item title="有值且聚焦时展示清空按钮" no-padding>
+          <wd-input v-model="value20" type="text" clear-trigger="focus" clearable @input="handleEvent" @clear="handleEvent" />
+        </demo-group-item>
+        <demo-group-item title="点击清除按钮时不自动聚焦" no-padding>
+          <wd-input v-model="value21" type="text" :focus-when-clear="false" clearable @input="handleEvent" @clear="handleEvent" />
+        </demo-group-item>
+        <demo-group-item title="密码框" no-padding>
+          <wd-input v-model="value5" type="text" clearable show-password @input="handleEvent" />
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="内容形态" transparent>
+        <demo-group-item title="设置前后Icon" no-padding>
+          <wd-input
+            v-model="value6"
+            type="text"
+            prefix-icon="sound"
+            suffix-icon="send"
+            clearable
+            @input="handleEvent"
+            @clickprefixicon="handleEvent"
+            @clicksuffixicon="handleEvent"
+          />
+        </demo-group-item>
+        <demo-group-item title="后缀插槽" no-padding>
+          <wd-input v-model="slotValue" type="text" placeholder="请输入歪比巴卜" clearable @input="handleEvent">
+            <template #suffix>
+              <view class="page-input__button"><wd-button size="small">获取验证码</wd-button></view>
+            </template>
+          </wd-input>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="组件样式" transparent>
+        <demo-group-item title="字数限制" no-padding>
+          <wd-input v-model="value7" type="text" :maxlength="20" show-word-limit @input="handleEvent" />
+        </demo-group-item>
+        <demo-group-item title="紧凑布局">
+          <view class="page-input__compact-row">
+            <wd-input v-model="value8" compact placeholder="请输入价格" custom-style="width:70px;" @input="handleEvent" />
+            <text class="page-input__text">元</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="特殊用法" transparent>
+        <demo-group-item title="结合表单使用" no-padding>
+          <wd-form :model="formData" border title-width="98px">
+            <wd-form-item title="基础用法" prop="basic">
+              <wd-input v-model="formData.basic" type="text" placeholder="请输入" compact @input="handleEvent" />
+            </wd-form-item>
+            <wd-form-item title="禁用" prop="disabled">
+              <wd-input v-model="formData.disabled" type="text" disabled placeholder="外比巴卜" compact @input="handleEvent" />
+            </wd-form-item>
+            <wd-form-item title="清除密码" prop="password">
+              <wd-input v-model="formData.password" type="text" placeholder="请输入" clearable show-password compact @input="handleEvent" />
+            </wd-form-item>
+            <wd-form-item title="错误状态" prop="error">
+              <wd-input v-model="formData.error" type="text" placeholder="请输入外比巴卜" error compact @input="handleEvent" />
+            </wd-form-item>
+            <wd-form-item title="必填" prop="required" required>
+              <wd-input v-model="formData.required" type="text" placeholder="请输入外比巴卜" compact @input="handleEvent" />
+            </wd-form-item>
+            <wd-form-item title="字数限制" prop="limit">
+              <wd-input v-model="formData.limit" type="text" placeholder="请输入" :maxlength="20" show-word-limit clearable compact />
+            </wd-form-item>
+            <wd-form-item title="图标" prop="icon" prefix-icon="sound">
+              <wd-input v-model="formData.icon" type="text" placeholder="请输入" compact suffix-icon="send" @input="handleEvent" />
+            </wd-form-item>
+            <wd-form-item title="自定义插槽" prop="slot" center>
+              <wd-input v-model="formData.slot" type="text" placeholder="请输入" clearable compact @input="handleEvent">
+                <template #suffix>
+                  <view class="page-input__button"><wd-button size="small">获取验证码</wd-button></view>
+                </template>
+              </wd-input>
+            </wd-form-item>
+          </wd-form>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="uni-app x 扩展与验证" transparent>
+        <text class="page-input__extra-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="受控值与焦点">
+          <wd-input
+            v-model="probeValue"
+            :focus="probeFocus"
+            :disabled="probeDisabled"
+            :readonly="probeReadonly"
+            clearable
+            @input="recordInput"
+            @focus="focusCount++"
+            @blur="blurCount++"
+            @clear="clearCount++"
+            @confirm="confirmCount++"
+          />
+          <text class="page-input__note">
+            值：{{ probeValue }}；input={{ inputCount }}；focus={{ focusCount }}；blur={{ blurCount }}；clear={{ clearCount }}；confirm={{
+              confirmCount
+            }}
+          </text>
+          <wd-button @click="probeValue = '外部更新'">外部赋值</wd-button>
+          <wd-button @click="requestFocus">请求焦点</wd-button>
+          <wd-button @click="probeDisabled = !probeDisabled">切换禁用</wd-button>
+          <wd-button @click="probeReadonly = !probeReadonly">切换只读</wd-button>
+          <text class="page-input__note">用途：核验受控值、焦点与 input/focus/blur/clear/confirm；平台：App、H5、微信小程序。</text>
+          <text class="page-input__note">操作：手动输入、点右侧清除图标、按键盘完成键，再依次点下方四个按钮。</text>
+          <text class="page-input__note">预期：input 只随真实输入 +1；clear 只在点清除图标时 +1，外部赋空值不触发。</text>
+          <text class="page-input__note">预期：focus/blur 只在真实聚焦、失焦时 +1（请求焦点成功也会 +1）；confirm 只在完成键触发。</text>
+        </demo-group-item>
+        <demo-group-item title="中文组合输入">
+          <wd-input
+            v-model="compositionValue"
+            :ignore-composition-event="false"
+            placeholder="使用中文输入法输入后点击外部赋值"
+            @input="compositionCount++"
+          />
+          <text class="page-input__note">值：{{ compositionValue }}；input={{ compositionCount }}。组合期间事件由平台原生 input 决定。</text>
+          <wd-button @click="compositionValue = '外部更新'">更新组合输入值</wd-button>
+          <text class="page-input__note">用途：确认组合输入期间平台是否派发 input；平台：H5（中文输入法）、App 真机。</text>
+          <text class="page-input__note">操作：用中文输入法逐字输入后点「更新组合输入值」。</text>
+          <text class="page-input__note">预期：最终显示「外部更新」；组合期间的 input 次数由平台原生实现决定，不作统一承诺。</text>
+        </demo-group-item>
+        <demo-group-item title="Unicode 初始化与外部赋值">
+          <wd-input v-model="unicodeValue" :maxlength="3" show-word-limit />
+          <text class="page-input__note">初值 😀😀，maxlength=3；父级当前值：{{ unicodeValue }}；初始化回写后应为 😀，计数 1/3。</text>
+          <view class="page-input__external">
+            <wd-input v-model="externalValue" :maxlength="5" show-word-limit />
+          </view>
+          <text class="page-input__note">外部赋 abcdefgh 后父级值：{{ externalValue }}；显示完整值，计数应为 8/5，不是 5/5。</text>
+          <wd-button @click="externalValue = 'abcdefgh'">外部赋超长值</wd-button>
+          <text class="page-input__note">用途：核验 emoji 初始化截断与超长外部赋值回写；平台：App、H5、微信小程序。</text>
+          <text class="page-input__note">操作：先看首行值与计数，再点「外部赋超长值」。</text>
+          <text class="page-input__note">预期：初值 😀😀 截断为 1 个 emoji、计数 1/3；外部赋 abcdefgh 后完整保留、计数 8/5。</text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdForm from '../../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
+import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
+
+const value = ref('')
+const value1 = ref('这是禁用状态')
+const value2 = ref('这是只读状态')
+const value3 = ref('123456')
+const value4 = ref('支持清空')
+const value5 = ref('password')
+const value6 = ref('')
+const value7 = ref('1234')
+const value8 = ref('')
+const value9 = ref<string | number>('')
+const slotValue = ref('')
+const value20 = ref('')
+const value21 = ref('')
+
+const formData = ref({
+  basic: '',
+  disabled: '该输入框禁用',
+  password: '12345678',
+  error: '',
+  required: '',
+  limit: '',
+  icon: '',
+  slot: ''
+})
+
+const probeValue = ref('')
+const probeFocus = ref(false)
+const probeDisabled = ref(false)
+const probeReadonly = ref(false)
+const inputCount = ref(0)
+const focusCount = ref(0)
+const blurCount = ref(0)
+const clearCount = ref(0)
+const confirmCount = ref(0)
+const compositionValue = ref('')
+const compositionCount = ref(0)
+const unicodeValue = ref('😀😀')
+const externalValue = ref('abc')
+
+function handleEvent(event: unknown) {
+  console.log('Input Demo', event)
+}
+function recordInput() {
+  inputCount.value++
+}
+async function requestFocus() {
+  probeFocus.value = false
+  await nextTick()
+  probeFocus.value = true
+}
+</script>
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-input {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-input__examples {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-input__compact-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.page-input__text {
+  margin-left: $spacing-tight;
+  font-size: $input-inner-font-size;
+  color: $text-main;
+}
+.page-input__button {
+  margin-left: $spacing-tight;
+}
+.page-input__external {
+  width: 100%;
+  margin-top: $spacing-tight;
+}
+.page-input__note {
+  width: 100%;
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-secondary;
+  white-space: normal;
+}
+.page-input__extra-note {
+  width: 100%;
+  padding: $padding-tight $padding-loose;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+  white-space: normal;
+}
+</style>

@@ -1,0 +1,14 @@
+@use '../../styles/bem' as *;
+
+@include b(sticky) {
+  @include e(placeholder) {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+  }
+}
+@include b(sticky) {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+}

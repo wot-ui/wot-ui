@@ -1,0 +1,16 @@
+@use '../../styles/bem' as *;
+
+// 组本身只负责外层排列；成员为 body 的直接子节点，保证 App z-index 比较的是同父兄弟。
+@include b(avatar-group) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  @include e(body) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.wd-avatar-group__body.is-vertical {
+  flex-direction: column;
+}

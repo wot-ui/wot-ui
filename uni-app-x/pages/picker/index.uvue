@@ -1,0 +1,155 @@
+<template>
+  <view class="page-picker">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+      <demo-group transparent title="基础用法">
+        <!-- 基础用法（单列） -->
+        <demo-group-item no-padding title="单列选项">
+          <wd-cell-group border>
+            <wd-cell title="单列选项" placeholder="请选择" :value="value0[0]" is-link @click="show0 = true" />
+          </wd-cell-group>
+          <wd-picker v-model="value0" v-model:visible="show0" :columns="columns0" />
+        </demo-group-item>
+
+        <!-- 多列 -->
+        <demo-group-item no-padding title="多列">
+          <wd-cell-group border>
+            <wd-cell title="多列" :value="displayValue4" is-link @click="show4 = true" />
+          </wd-cell-group>
+          <wd-picker v-model="value4" v-model:visible="show4" :columns="columns4" @confirm="handleConfirm4" />
+        </demo-group-item>
+
+        <!-- 多级联动 -->
+        <demo-group-item no-padding title="多级联动">
+          <wd-cell-group border>
+            <wd-cell title="多级联动" :value="displayValue5" is-link @click="show5 = true" />
+          </wd-cell-group>
+          <wd-picker v-model="value5" v-model:visible="show5" :columns="cascadeColumns" cascade @confirm="handleConfirm5" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="内容形态">
+        <!-- 标题 -->
+        <demo-group-item no-padding title="文案标题">
+          <wd-cell-group border>
+            <wd-cell title="标题" :value="value9[0]" is-link @click="show9 = true" />
+          </wd-cell-group>
+          <wd-picker v-model="value9" v-model:visible="show9" :columns="columns7" title="文案标题" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="组件样式">
+        <!-- 大小 -->
+        <demo-group-item no-padding title="大小">
+          <wd-cell-group border>
+            <wd-cell title="单列选项" :value="value13[0]" size="large" is-link @click="show13 = true" />
+          </wd-cell-group>
+          <wd-picker v-model="value13" v-model:visible="show13" :columns="columns0" />
+        </demo-group-item>
+
+        <!-- 靠右 -->
+        <demo-group-item no-padding title="值靠右显示">
+          <wd-cell-group border>
+            <wd-cell title="单列选项" :value="value14[0]" is-link @click="show14 = true" />
+          </wd-cell-group>
+          <wd-picker v-model="value14" v-model:visible="show14" :columns="columns0" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="特殊交互">
+        <!-- 格式化展示 -->
+        <demo-group-item no-padding title="分隔符">
+          <wd-cell-group border>
+            <wd-cell title="分隔符" :value="displayValue6" is-link @click="show6 = true" />
+          </wd-cell-group>
+          <wd-picker v-model="value6" v-model:visible="show6" :columns="columns6" @confirm="handleConfirm6" />
+        </demo-group-item>
+
+        <!-- 确定前校验 -->
+        <demo-group-item no-padding title="确定前校验">
+          <wd-cell-group border>
+            <wd-cell title="before-confirm" :value="value7[0]" is-link @click="show7 = true" />
+          </wd-cell-group>
+          <wd-picker :columns="columns0" v-model="value7" v-model:visible="show7" :before-confirm="beforeConfirm" />
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <wd-toast />
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import { providePagePortal, useToast } from '../../uni_modules/wot-ui-x'
+import type { PickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-picker/types'
+import { PICKER_BEFORE_CONFIRM_DELAY, createPickerDemo, isPickerBeforeConfirmRejected } from './demo-state'
+
+const toast = useToast()
+const { locked, setActive, dispose } = providePagePortal()
+
+const {
+  show0,
+  show4,
+  show5,
+  show6,
+  show7,
+  show9,
+  show13,
+  show14,
+  columns0,
+  value0,
+  columns4,
+  value4,
+  displayValue4,
+  cascadeColumns,
+  value5,
+  displayValue5,
+  columns6,
+  value6,
+  displayValue6,
+  columns7,
+  value9,
+  value13,
+  value14,
+  value7,
+  handleConfirm4,
+  handleConfirm5,
+  handleConfirm6
+} = createPickerDemo()
+
+/** 旧 Demo 固定 2 秒后校验：选项 2/3 失败并 Toast 提示，其余通过。 */
+const beforeConfirm: PickerBeforeConfirm = (value) => {
+  toast.loading('处理中...')
+  return new Promise<boolean>((resolve) => {
+    setTimeout(() => {
+      if (isPickerBeforeConfirmRejected(value)) {
+        toast.close()
+        toast.error('选项校验不通过，请重新选择')
+        resolve(false)
+      } else {
+        toast.close()
+        resolve(true)
+      }
+    }, PICKER_BEFORE_CONFIRM_DELAY)
+  })
+}
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(() => {
+  dispose()
+  toast.close()
+})
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+/* 旧页 page-wraper 底色为 $filled-bottom；四组示例均为 transparent，保持灰底 + 透明分组。 */
+.page-picker {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+</style>

@@ -1,0 +1,237 @@
+<template>
+  <view class="page-tabs">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-tabs__scroll">
+      <view class="page-tabs__examples">
+        <demo-group transparent title="组件类型">
+          <demo-group-item no-padding title="基本用法">
+            <wd-tabs v-model="tab1" @change="handleChange">
+              <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ tab1 + 1 }}</text>
+                  <view class="page-tabs__next"><wd-button text="下一个" @click="tab1 = tab1 < 3 ? tab1 + 1 : 0" /></view>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding title="name匹配">
+            <wd-tabs v-model="tab" @change="handleChange">
+              <wd-tab v-for="name in tabs" :key="name" :title="name" :name="name">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ tab }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding title="name匹配 (数字类型)">
+            <wd-tabs v-model="numericTab" @change="handleChange">
+              <wd-tab v-for="name in numericTabs" :key="name" :title="'标签' + name" :name="name" :disabled="name === 0">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ name }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+        </demo-group>
+        <demo-group transparent title="组件状态">
+          <demo-group-item no-padding title="禁用tab">
+            <wd-tabs v-model="tab3" @change="handleChange">
+              <wd-tab v-for="item in 4" :key="item" :title="'标签' + item" :disabled="item === 1">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ tab3 + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+        </demo-group>
+        <demo-group transparent title="组件样式">
+          <demo-group-item no-padding title="底部条样式">
+            <view v-for="theme in lineThemes" :key="theme" class="page-tabs__theme">
+              <text class="page-tabs__label">Theme: {{ theme }}</text>
+              <wd-tabs v-model="tabLineTheme[theme]" :line-theme="theme" @change="handleChange">
+                <wd-tab v-for="item in 4" :key="item" :title="theme + ' ' + item">
+                  <view class="page-tabs__content">
+                    <text class="page-tabs__text">内容{{ item }}</text>
+                  </view>
+                </wd-tab>
+              </wd-tabs>
+            </view>
+          </demo-group-item>
+        </demo-group>
+        <demo-group transparent title="特殊样式">
+          <demo-group-item no-padding title="点击事件">
+            <wd-tabs v-model="tab4" @click="handleClick" @change="handleChange">
+              <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ tab4 + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding title="在弹出框中使用">
+            <view class="page-tabs__section"><wd-button text="打开弹窗" @click="showPopup = true" /></view>
+          </demo-group-item>
+        </demo-group>
+        <!-- 能力差异：普通示例之后、扩展组之前，明确 x 尚未支持的旧版能力（逐项查 wd-tabs/wd-tab 的 types.ts）。 -->
+        <demo-group transparent title="未迁移能力提示">
+          <demo-group-item title="x 尚未支持的旧版示例">
+            <text class="page-tabs__note">
+              除 custom-class / custom-style 等 base props 外，x 的 wd-tabs 只有 modelValue / color / inactiveColor / lineTheme / lineWidth /
+              lineHeight，wd-tab 只有 name / title / disabled /
+              lazy。因此以下旧版能力尚未实现，对应示例本页不呈现：badgeProps（使用徽标）、swipeable（手势滑动）、sticky（粘性布局）、animated（切换动画）、slidable
+              / slidableNum（数量大于6滚动、左对齐超出可滚）、mapNum（数量大于10的导航地图）。
+            </text>
+            <text class="page-tabs__note">数字类型示例只演示名称匹配与禁用，不含旧版的 map-num 与 swipeable。</text>
+          </demo-group-item>
+        </demo-group>
+        <!-- 扩展与专项验证：固定放在旧版全部示例之后，入口统一置底。 -->
+        <demo-group transparent title="uni-app x 扩展与验证">
+          <text class="page-tabs__note page-tabs__note--lead">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item title="动态子项与关系验证">
+            <text class="page-tabs__note">
+              用途：复核动态增删/重排子项、名称与索引归一化、嵌套 Tabs
+              显隐恢复、指示线形态与颜色语义。适用平台：H5、微信小程序、App（顺序策略不同）。操作：进入验证页后按页内按钮重排、删除当前项、显示/隐藏、切换形态与颜色。预期：App
+              按真实元素树、H5 按隔离 VNode 跟随新渲染顺序；微信按注册顺序，移动已有项不重排、新增项追加到末尾；仅重排且选中名称仍有效时不发 change /
+              update，只有点击切换或外部绑定值解析结果变化时才按契约通知（逐项说明见验证页）。
+            </text>
+            <view class="page-tabs__section page-tabs__section--inline"><wd-button text="打开关系验证" @click="openRelations" /></view>
+          </demo-group-item>
+          <!-- #ifdef MP-WEIXIN -->
+          <demo-group-item title="微信顺序诊断">
+            <text class="page-tabs__note">
+              用途：读取微信自定义组件边界下 SelectorQuery 的真实返回顺序，判断 VNode
+              树策略的可用范围。适用平台：仅微信小程序。操作：进入诊断页后依次点击“读取查询矩阵 / 反转并读取 / 增删并读取 /
+              隐藏切换并读取”。预期：日志按作用域与选择器逐行输出原始 id 顺序，不抛异常。
+            </text>
+            <view class="page-tabs__section page-tabs__section--inline"><wd-button text="打开顺序诊断" @click="openOrderProbe" /></view>
+          </demo-group-item>
+          <!-- #endif -->
+        </demo-group>
+      </view>
+    </scroll-view>
+    <wd-popup v-model="showPopup" position="bottom" closable :custom-style="popupStyle" @after-enter="handlePopupShow">
+      <view class="page-tabs__popup-title"><text class="page-tabs__popup-text">在弹出框中使用</text></view>
+      <wd-tabs ref="popupTabs" v-model="tab10">
+        <wd-tab v-for="name in tabs" :key="name" :title="name" :name="name">
+          <view class="page-tabs__content">
+            <text class="page-tabs__text">内容{{ tab10 }}</text>
+          </view>
+        </wd-tab>
+      </wd-tabs>
+    </wd-popup>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, reactive, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal, useGlobalConfig, type TabsChange, type TabsExpose, type TabsLineTheme } from '../../uni_modules/wot-ui-x'
+const { locked, setActive, dispose } = providePagePortal()
+const { tokens } = useGlobalConfig()
+const tabs = ['this', 'is', 'a', 'individual', 'example']
+const numericTabs = [-1, 0, 1, 3, 2]
+const tab1 = ref(0)
+const tab = ref('a')
+const numericTab = ref(-1)
+const tab3 = ref(1)
+const tab4 = ref(2)
+// 沿用旧版初始索引 3；有效注册后定位第 4 项，并依次回写 change 与名称 individual。
+const tab10 = ref<string | number>(3)
+const lineThemes: TabsLineTheme[] = ['normal', 'text', 'underline', 'dot']
+const tabLineTheme = reactive<Record<TabsLineTheme, number>>({ normal: 0, text: 0, underline: 0, dot: 0 })
+const showPopup = ref(false)
+const popupTabs = ref<TabsExpose | null>(null)
+/** 旧页弹窗为 `padding: 0 var(--wot-padding-loose)`：左右用令牌解析值，上下不留白。 */
+const popupStyle = computed(() => `padding:0px ${tokens.value['padding-loose']};`)
+function handleChange(value: TabsChange) {
+  console.log('change', value)
+}
+function handleClick(value: TabsChange) {
+  uni.showToast({ title: '点击了标签' + value.name, icon: 'none' })
+}
+function handlePopupShow() {
+  void popupTabs.value?.updateLineStyle(false)
+}
+function openRelations() {
+  uni.navigateTo({ url: '/pages/tabs/relations' })
+}
+// #ifdef MP-WEIXIN
+function openOrderProbe() {
+  uni.navigateTo({ url: '/pages/tabs/order-probe' })
+}
+// #endif
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-tabs {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+}
+.page-tabs__scroll {
+  height: 0;
+  flex: 1;
+}
+.page-tabs__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  height: 120px;
+}
+.page-tabs__examples {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-tabs__next {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+}
+.page-tabs__text {
+  color: $text-main;
+  font-size: $n-16;
+}
+.page-tabs__theme {
+  width: 100%;
+  margin-bottom: $spacing-super-loose;
+}
+.page-tabs__label {
+  margin-bottom: $spacing-main;
+  padding-left: 15px;
+  font-size: $n-14;
+  color: $text-auxiliary;
+}
+.page-tabs__section {
+  padding: 0 $padding-loose;
+}
+/* 扩展组内的说明与按钮已被 demo-group-item 容器约束，不再叠加横向内边距。 */
+.page-tabs__section--inline {
+  padding: 0px;
+}
+.page-tabs__note--lead {
+  padding: 0 $padding-loose;
+}
+.page-tabs__popup-title {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: $padding-loose 0;
+}
+.page-tabs__popup-text {
+  font-size: $n-16;
+  color: $text-main;
+}
+.page-tabs__note {
+  width: 100%;
+  white-space: normal;
+  color: $text-secondary;
+  font-size: $n-14;
+  line-height: $n-20;
+  margin-bottom: $spacing-main;
+}
+</style>

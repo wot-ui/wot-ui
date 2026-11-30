@@ -1,0 +1,171 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/* 普通视觉默认值来自生成的单层组件变量；未启用 CSS 的平台与落点
+ * 由逻辑层在同名平坦 BEM 类上继续输出当前主题的具体值。
+ * 图标尺寸/颜色通过 props 交给 wd-icon，仍为具体值。 */
+@include b(cell) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  @include theme-use('padding');
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include m(bg-active) {
+    @include theme-use('bg-active');
+  }
+  @include m(padding-large) {
+    @include theme-use('padding-large');
+  }
+  @include e(border) {
+    position: absolute;
+    top: 0;
+    height: 1px;
+    transform: scaleY(0.5);
+    transform-origin: 0 0;
+    @include theme-use('border-left');
+    @include theme-use('border-right');
+    @include theme-use('border-color');
+  }
+  @include e(wrapper) {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+  }
+  @include e(left) {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+  }
+  @include e(right) {
+    flex: 1;
+    min-width: 0;
+    @include m(vertical) {
+      // 纵向布局右侧不参与拉伸，保持旧版 flex:none（0 0 auto）语义。
+      flex: 0 0 auto;
+      @include theme-use('vertical-padding-top');
+    }
+  }
+  @include e(body) {
+    width: 100%;
+    display: flex;
+    flex-direction: row;
+    min-width: 0;
+  }
+  @include e(title) {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  // 标题/标签/值文本必须落在真实 text 节点，不能依赖 view 继承。
+  @include e(title-text) {
+    @include theme-use('title-color');
+    @include theme-use('title-font-size');
+    @include theme-use('title-line-height');
+    @include m(large) {
+      @include theme-use('title-font-size-large');
+      @include theme-use('title-line-height-large');
+    }
+  }
+  @include e(label) {
+    flex-shrink: 0;
+    @include theme-use('label-margin-top');
+    @include theme-use('label-color');
+    @include theme-use('label-font-size');
+    @include theme-use('label-line-height');
+    @include m(large) {
+      @include theme-use('label-font-size-large');
+      @include theme-use('label-line-height-large');
+    }
+  }
+  @include e(value) {
+    flex: 1;
+    min-width: 0;
+    @include m(ellipsis) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+  @include e(value-text) {
+    @include theme-use('value-color');
+    @include theme-use('value-font-size');
+    @include theme-use('value-line-height');
+    @include m(large) {
+      @include theme-use('value-font-size-large');
+      @include theme-use('value-line-height-large');
+    }
+    @include m(placeholder) {
+      @include theme-use('placeholder-color');
+      @include theme-use('placeholder-font-size');
+      @include theme-use('placeholder-line-height');
+    }
+  }
+  @include e(required) {
+    flex-shrink: 0;
+    @include theme-use('required-color');
+    @include theme-use('required-font-size');
+    @include theme-use('required-line-height');
+    @include m(left) {
+      @include theme-use('required-left');
+    }
+    @include m(right) {
+      @include theme-use('required-right');
+    }
+  }
+  @include e(prefix) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include theme-use('icon-spacing-right');
+  }
+  @include e(suffix) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include theme-use('suffix-margin-left');
+  }
+  @include e(arrow) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include theme-use('arrow-margin-left');
+  }
+  @include e(icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-color');
+  }
+  @include e(arrow-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('arrow-color');
+  }
+  @include e(icon-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-size');
+  }
+  @include e(arrow-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('arrow-size');
+  }
+}

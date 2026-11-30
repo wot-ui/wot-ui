@@ -1,0 +1,81 @@
+<template>
+  <scroll-view direction="vertical" class="page-loadmore" @scrolltolower="reachBottom">
+    <view class="page-loadmore__list">
+      <view v-for="index in num" :key="index" class="page-loadmore__item" :style="itemStyle">
+        <image class="page-loadmore__image" :src="blackMao" :style="imageStyle" />
+        <view class="page-loadmore__content">
+          <text class="page-loadmore__text" :style="textStyle">{{ formatLoadmoreItem(index) }}</text>
+        </view>
+      </view>
+      <wd-loadmore :state="state" @reload="reload" />
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted } from 'vue'
+import WdLoadmore from '../../uni_modules/wot-ui-x/components/wd-loadmore/wd-loadmore.vue'
+import { styleToString } from '../../uni_modules/wot-ui-x/common/props'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import { formatLoadmoreItem, useLoadmoreDemo } from './demo-state'
+
+/** 旧 Demo 的黑猫图片按原始字节复制到本轮独占静态目录；文件实际为 JPEG 数据。 */
+const blackMao = '/static/deepseek-round-4/01/black-mao.png'
+const { tokens, config } = useGlobalConfig()
+const { state, num, start, reload, reachBottom } = useLoadmoreDemo()
+
+onMounted(start)
+
+const textStyle = computed(() =>
+  styleToString({
+    color: tokens.value['text-secondary'],
+    'font-size': tokens.value['typography-body-size-main'],
+    'line-height': tokens.value['typography-body-line-height-size-main']
+  })
+)
+
+const imageStyle = computed(() =>
+  styleToString({
+    width: '120px',
+    height: '78px',
+    'margin-right': tokens.value['padding-extra-loose']
+  })
+)
+
+/** 旧版用 ::after + scaleY(0.5) 画 0.5px 分隔线；改为 item 的 1px 底边框，渲染差异记入 handoff。 */
+const itemStyle = computed(() =>
+  styleToString({
+    padding: `${tokens.value['padding-main']} ${tokens.value['padding-extra-loose']}`,
+    color: tokens.value['text-secondary'],
+    'background-color': tokens.value['filled-oppo'],
+    'border-bottom-width': tokens.value['stroke-main'],
+    'border-bottom-style': 'solid',
+    'border-bottom-color': tokens.value[config.value.theme === 'dark' ? 'opacwhite-2_04' : 'opac-2_04']
+  })
+)
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-loadmore {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-loadmore__list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-loadmore__item {
+  display: flex;
+  flex-direction: row;
+  box-sizing: border-box;
+  width: 100%;
+}
+.page-loadmore__content {
+  display: flex;
+  flex: 1;
+  flex-direction: row;
+  align-items: center;
+}
+</style>

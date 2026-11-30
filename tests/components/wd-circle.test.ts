@@ -1,3 +1,4 @@
+import { createCanvasContextMock } from '../mocks/canvas-context'
 import { mount } from '@vue/test-utils'
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { nextTick } from 'vue'
@@ -6,9 +7,13 @@ import WdCircle from '@/uni_modules/wot-ui/components/wd-circle/wd-circle.vue'
 describe('WdCircle', () => {
   beforeEach(() => {
     vi.useFakeTimers()
+    if (process.env.UNI_PLATFORM === 'mp-weixin') {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(createCanvasContextMock() as unknown as CanvasRenderingContext2D)
+    }
   })
 
   afterEach(() => {
+    if (process.env.UNI_PLATFORM === 'mp-weixin') vi.mocked(HTMLCanvasElement.prototype.getContext).mockRestore()
     vi.useRealTimers()
   })
 
@@ -23,7 +28,11 @@ describe('WdCircle', () => {
     await nextTick()
 
     expect(wrapper.classes()).toContain('wd-circle')
-    expect(wrapper.find('canvas').exists()).toBe(true)
+    const canvas = wrapper.get('canvas')
+    if (process.env.UNI_PLATFORM === 'mp-weixin') {
+      expect(canvas.element.getContext).toHaveBeenCalledWith('2d')
+      expect(canvas.element.width).toBe(120 * uni.getWindowInfo().pixelRatio)
+    }
     // 当没有 text 属性但有插槽时，.wd-circle__text 元素应该存在
     expect(wrapper.find('.wd-circle__text').exists()).toBe(true)
     // 但内容应该为空

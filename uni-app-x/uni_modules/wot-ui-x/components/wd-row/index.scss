@@ -1,0 +1,12 @@
+@use '../../styles/bem' as *;
+
+/*
+ * 旧库 Row 只声明 display:flex 与 flex-wrap:wrap，交叉轴依赖 CSS 默认的 stretch；
+ * 这里显式写出方向与等效的 flex-start 主轴起点，但保持 top 不设置 align-items。
+ */
+@include b(row) {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}

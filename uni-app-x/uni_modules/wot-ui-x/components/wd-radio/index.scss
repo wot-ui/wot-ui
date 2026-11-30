@@ -1,0 +1,175 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/*
+ * Radio 只保留布局与文本裁剪；颜色、字号、间距、圆角、尺寸、边框与透明度由主题落点提供，
+ * 未验收平台继续由逻辑层内联具体值。
+ *
+ * 排列方式：Group 是宽度 100% 的换行 flex 行。vertical 子项占整行，horizontal/button
+ * 子项按内容宽度与相邻项同排；这对应旧版块级子项与 inline-flex/inline-block 子项的
+ * 视觉结果，同时不依赖 native 不确定支持的 inline-flex。
+ */
+@include b(radio) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  @include m(no-label) {
+    /* 无 Label 时按内容宽度收缩，避免在 Cell 等窄容器内撑满可用宽度。 */
+    width: auto;
+  }
+  @include m(horizontal) {
+    width: auto;
+    justify-content: flex-start;
+  }
+  @include m(left) {
+    /* 默认 left：图标在左、文案在右；旧版用 row-reverse + flex-end 达到同样结果。 */
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+  @include m(right) {
+    /* right：文案在左、图标在右。 */
+    flex-direction: row;
+    justify-content: space-between;
+  }
+  @include m(disabled) {
+    @include theme-use('disabled');
+  }
+  @include m(member-margin) {
+    @include theme-use('horizontal-margin');
+  }
+  @include m(button-min-width) {
+    @include theme-use('button-min-width');
+  }
+  @include m(button-max-width) {
+    @include theme-use('button-max-width');
+  }
+  @include m(button-margin) {
+    @include theme-use('button-margin');
+  }
+  @include m(button-radius) {
+    @include theme-use('button-border-radius');
+  }
+  @include m(button-border-width) {
+    @include theme-use('button-border-width');
+  }
+  /* 未选中描边与底色同源，选中描边用主题选中色；两点位分开声明。 */
+  @include m(button-border) {
+    @include theme-use('button-border-color');
+  }
+  @include m(button-border-checked) {
+    @include theme-use('button-border-checked');
+  }
+  @include m(button-bg-checked) {
+    @include theme-use('button-bg-checked');
+  }
+  @include m(button-font-size) {
+    @include theme-use('button-font-size');
+  }
+}
+.wd-radio.is-button {
+  width: auto;
+  justify-content: flex-start;
+}
+@include b(radio) {
+  @include e(label) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 1;
+    min-width: 0;
+    @include m(button-padding) {
+      @include theme-use('button-padding');
+    }
+    @include m(margin-left) {
+      @include theme-use('label-margin-left');
+    }
+    @include m(margin-right) {
+      @include theme-use('label-margin-right');
+    }
+  }
+  @include e(label-text) {
+    text-align: center;
+    word-break: break-all;
+    @include m(font-size) {
+      @include theme-use('label-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('label-line-height');
+    }
+    @include m(color) {
+      @include theme-use('label-color');
+    }
+    @include m(button) {
+      /* 按钮形态文案单行省略，与旧版 lineEllipsis 一致。 */
+      display: flex;
+      width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      word-break: normal;
+    }
+  }
+  @include e(shape) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @include m(top) {
+      @include theme-use('button-shape-top');
+    }
+    @include m(size) {
+      @include theme-use('button-shape-width');
+      @include theme-use('button-shape-height');
+    }
+    @include m(radius) {
+      @include theme-use('button-shape-border-radius');
+    }
+    @include m(bg) {
+      @include theme-use('shape-bg');
+    }
+    @include m(left) {
+      @include theme-use('button-shape-left');
+    }
+    @include m(right) {
+      @include theme-use('button-shape-right');
+    }
+  }
+  @include e(icon) {
+    /* 图标尺寸与颜色由 wd-icon 的内联值承载，样式落点只做后续单层 var 升级占位。 */
+    @include m(button-top) {
+      @include theme-use('button-icon-top');
+    }
+    @include m(button-left) {
+      @include theme-use('button-icon-left');
+    }
+    @include m(button-right) {
+      @include theme-use('button-icon-right');
+    }
+    @include m(button-color) {
+      @include theme-use('button-icon-color');
+    }
+    @include m(checked) {
+      @include theme-use('icon-checked');
+    }
+    @include m(unchecked) {
+      @include theme-use('unchecked-color');
+    }
+    @include m(button-size) {
+      @include theme-use('button-icon-font-size');
+      @include theme-use('button-icon-width');
+      @include theme-use('button-icon-height');
+    }
+    @include m(size) {
+      @include theme-use('icon-font-size');
+      @include theme-use('icon-width');
+      @include theme-use('icon-height');
+    }
+  }
+}

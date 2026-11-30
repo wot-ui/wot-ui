@@ -1,0 +1,36 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:circle</text>
+    <wd-circle
+      :model-value="pixels ? progress : changed ? 100 : 0"
+      :size="pixels ? 120 : changed ? 160 : 120"
+      :text="pixels ? '' : changed ? '完成' : '开始'"
+      :speed="pixels ? 0 : 50"
+      :color="pixels ? '#ed1122' : '#1c64fd'"
+      :layer-color="pixels ? '#aaaaaa' : '#f2f3f5'"
+      :stroke-width="pixels ? 20 : 18"
+      :clockwise="clockwise"
+    />
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="pixels" @click="pixels = true">实际绘制检查</button>
+    <button id="quarter" @click="progress = 25">四分之一</button>
+    <button id="full" @click="progress = 100">完整圆环</button>
+    <button id="zero" @click="progress = 0">零进度</button>
+    <button id="reverse" @click="clockwise = false">逆时针</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCircle from '../../../uni_modules/wot-ui-x/components/wd-circle/wd-circle.vue'
+const changed = ref(false)
+const pixels = ref(false)
+const progress = ref(0)
+const clockwise = ref(true)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

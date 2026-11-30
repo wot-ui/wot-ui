@@ -1,0 +1,188 @@
+<template>
+  <scroll-view direction="vertical" class="page-tabbar">
+    <view class="page-tabbar__groups">
+      <demo-group transparent title="组件类型">
+        <demo-group-item no-padding overflow-visible title="基础用法">
+          <wd-tabbar v-model="basicValue" bordered @change="handleChange">
+            <wd-tabbar-item title="首页" icon="home" />
+            <wd-tabbar-item title="分类" icon="store" />
+            <wd-tabbar-item title="我的" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+        <demo-group-item no-padding overflow-visible title="通过名称匹配">
+          <wd-tabbar v-model="namedValue" bordered @change="handleChange">
+            <wd-tabbar-item name="home" title="首页" icon="home" />
+            <wd-tabbar-item name="cart" title="分类" icon="store" />
+            <wd-tabbar-item name="setting" title="设置" icon="settings" />
+            <wd-tabbar-item name="user" title="我的" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="组件状态">
+        <demo-group-item no-padding overflow-visible title="徽标提示">
+          <wd-tabbar v-model="badgeValue">
+            <wd-tabbar-item is-dot :value="2" title="点状" icon="home" />
+            <wd-tabbar-item :value="2" title="分类" icon="store" />
+            <wd-tabbar-item :value="30" title="我的" icon="user" />
+            <wd-tabbar-item :value="200" title="最大值" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="组件变体">
+        <demo-group-item no-padding overflow-visible title="悬浮标签栏">
+          <wd-tabbar v-model="roundValue" shape="round">
+            <wd-tabbar-item title="首页" is-dot :value="2" icon="home" />
+            <wd-tabbar-item title="分类" :value="2" icon="store" />
+            <wd-tabbar-item title="相册" :value="30" icon="image" />
+            <wd-tabbar-item title="我的" :value="200" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="组件样式">
+        <demo-group-item no-padding overflow-visible title="自定义图标">
+          <wd-tabbar v-model="customIconValue">
+            <wd-tabbar-item title="首页" icon="home" />
+            <wd-tabbar-item title="分类" icon="store">
+              <template #icon>
+                <wd-img round height="40rpx" width="40rpx" src="https://wot-ui.cn/assets/panda.jpg" />
+              </template>
+            </wd-tabbar-item>
+            <wd-tabbar-item title="我的" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+        <demo-group-item no-padding overflow-visible title="自定义颜色">
+          <wd-tabbar v-model="colorValue" active-color="#ee0a24" inactive-color="#7d7e80">
+            <wd-tabbar-item :value="2" is-dot title="首页" icon="home" />
+            <wd-tabbar-item :value="2" title="分类" icon="store" />
+            <wd-tabbar-item :value="30" title="我的" icon="user" />
+            <wd-tabbar-item :value="200" title="相册" icon="image" />
+          </wd-tabbar>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group transparent title="特殊样式">
+        <demo-group-item no-padding overflow-visible title="监听切换事件">
+          <wd-tabbar v-model="eventValue" @change="handleEventChange">
+            <wd-tabbar-item title="首页" icon="home" />
+            <wd-tabbar-item title="分类" icon="store" />
+            <wd-tabbar-item title="我的" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+        <demo-group-item no-padding overflow-visible title="默认插槽">
+          <wd-tabbar v-model="slotValue" :before-change="handleBeforeChange" bordered>
+            <wd-tabbar-item title="首页" icon="home" />
+            <wd-tabbar-item title="分类" icon="store" />
+            <wd-tabbar-item>
+              <view class="page-tabbar__raised-button">
+                <wd-icon name="plus" :size="32" />
+              </view>
+            </wd-tabbar-item>
+            <wd-tabbar-item title="我的" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+        <demo-group-item no-padding overflow-visible title="异步确认">
+          <wd-tabbar v-model="asyncValue" :before-change="beforeConfirm" bordered>
+            <wd-tabbar-item title="首页" icon="home" />
+            <wd-tabbar-item title="分类" icon="store" />
+            <wd-tabbar-item title="我的" icon="user" />
+          </wd-tabbar>
+        </demo-group-item>
+        <demo-group-item no-padding overflow-visible title="固定底部">
+          <view class="page-tabbar__fixed-demo">
+            <wd-tabbar v-model="fixedValue" fixed bordered placeholder safe-area-inset-bottom>
+              <wd-tabbar-item title="首页" icon="home" />
+              <wd-tabbar-item title="分类" icon="store" />
+              <wd-tabbar-item title="我的" icon="user" />
+            </wd-tabbar>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+
+    <wd-toast />
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdImg from '../../uni_modules/wot-ui-x/components/wd-img/wd-img.vue'
+import WdTabbar from '../../uni_modules/wot-ui-x/components/wd-tabbar/wd-tabbar.vue'
+import WdTabbarItem from '../../uni_modules/wot-ui-x/components/wd-tabbar-item/wd-tabbar-item.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import type { TabbarValue } from '../../uni_modules/wot-ui-x/components/wd-tabbar/types'
+
+const toast = useToast()
+const basicValue = ref<number>(1)
+const namedValue = ref<string>('home')
+const badgeValue = ref<number>(2)
+const roundValue = ref<number>(2)
+const customIconValue = ref<number>(1)
+const colorValue = ref<number>(1)
+const eventValue = ref<number>(1)
+const slotValue = ref<number>(1)
+const asyncValue = ref<number>(1)
+const fixedValue = ref<number>(1)
+
+function handleChange(payload: { value: TabbarValue }) {
+  console.log(payload)
+}
+
+function handleEventChange(payload: { value: TabbarValue }) {
+  toast.show('选中标签:' + payload.value)
+}
+
+function handleBeforeChange(value: TabbarValue) {
+  if (value === 2) {
+    toast.show('发布动态')
+    return false
+  }
+  return true
+}
+
+function beforeConfirm() {
+  uni.showToast({ title: 'Loading...', icon: 'loading' })
+  return new Promise<boolean>((resolve) => {
+    setTimeout(() => resolve(true), 600)
+  })
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-tabbar {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-tabbar__groups {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-tabbar__raised-button {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 50%;
+  background-color: $filled-oppo;
+  transform: translateX(-50%) translateY(-30%);
+}
+
+.page-tabbar__fixed-demo {
+  min-height: 180px;
+  padding: $spacing-main;
+}
+</style>

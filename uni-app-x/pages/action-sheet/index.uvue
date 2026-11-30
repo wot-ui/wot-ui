@@ -1,0 +1,475 @@
+<template>
+  <view class="page-action-sheet">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本用法">
+          <wd-button block text="弹出菜单" @click="showBasic = true" />
+        </demo-group-item>
+
+        <demo-group-item title="自定义面板单行">
+          <wd-button block text="弹出菜单" @click="showGridSingle = true" />
+        </demo-group-item>
+
+        <demo-group-item title="自定义面板多行">
+          <wd-button block text="弹出菜单" @click="showGridMulti = true" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="选项状态">
+          <wd-button block text="弹出菜单" @click="showStatus = true" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="取消按钮">
+          <wd-button block text="弹出菜单" @click="showCancel = true" />
+        </demo-group-item>
+
+        <demo-group-item title="标题">
+          <wd-button block text="弹出菜单" @click="showCustom = true" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <text class="page-action-sheet__hint">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+
+        <demo-group-item title="动作与遮罩关闭">
+          <text class="page-action-sheet__hint">
+            用途：验证 close-on-click-action 与 close-on-click-modal；平台：H5 / 微信小程序 /
+            App；操作：分别打开两个面板后再点选项或遮罩；预期：对应开关关闭时面板保持打开。
+          </text>
+          <wd-button text="关闭动作后不关闭" size="small" custom-style="margin:4px;" @click="openNoActionClose" />
+          <wd-button text="遮罩不关闭" size="small" custom-style="margin:4px;" @click="openNoModalClose" />
+        </demo-group-item>
+
+        <demo-group-item title="事件顺序与次数">
+          <text class="page-action-sheet__hint">
+            用途：记录 select / cancel / close / update / click-modal 的顺序与次数；平台：H5 / 微信小程序 /
+            App；操作：打开面板后点选项、取消、遮罩，再点清空事件记录；预期：计数与最近事件随操作递增，清空后归零。
+          </text>
+          <wd-button text="事件顺序" size="small" custom-style="margin:4px;" @click="openEvents" />
+          <wd-button text="清空事件记录" size="small" custom-style="margin:4px;" @click="clearEvents" />
+          <view class="page-action-sheet__status">
+            <text class="page-action-sheet__status-text">最近事件：{{ eventText }}</text>
+            <text class="page-action-sheet__status-text">
+              次数：select {{ counts.select }} / cancel {{ counts.cancel }} / close {{ counts.close }} / update {{ counts.update }} / click-modal
+              {{ counts.modal }}
+            </text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="actions + panels">
+          <text class="page-action-sheet__hint">
+            用途：验证 actions 与二维 panels 同时渲染；平台：H5 / 微信小程序 / App；操作：打开后分别点 action 与面板项；预期：action
+            回传下标，面板项回传行列下标。
+          </text>
+          <wd-button text="同时显示 action 与 panel" size="small" custom-style="margin:4px;" @click="openMixed" />
+        </demo-group-item>
+
+        <demo-group-item title="slot close">
+          <text class="page-action-sheet__hint">
+            用途：验证 #close 自定义关闭插槽；平台：H5 / 微信小程序 / App；操作：打开后点自定义关闭区域；预期：面板收起并记录一次 close。
+          </text>
+          <wd-button text="自定义关闭 slot" size="small" custom-style="margin:4px;" @click="openSlotClose" />
+        </demo-group-item>
+
+        <demo-group-item title="长列表与横滚">
+          <text class="page-action-sheet__hint">
+            用途：验证 30 项长列表滚动与单行 12 项横滚；平台：H5 / 微信小程序 / App；操作：打开后纵向、横向滑动；预期：列表与面板行可滚动且选项可点。
+          </text>
+          <wd-button text="长 actions 列表" size="small" custom-style="margin:4px;" @click="openLong" />
+          <wd-button text="每行横滚 panels" size="small" custom-style="margin:4px;" @click="openWide" />
+        </demo-group-item>
+
+        <demo-group-item title="安全区">
+          <text class="page-action-sheet__hint">
+            用途：验证 safe-area-inset-bottom 开关；平台：H5 / 微信小程序 /
+            App；操作：分别用安全区开、安全区关打开面板；预期：开启时底部多出系统安全区留白。
+          </text>
+          <wd-button text="安全区开" size="small" custom-style="margin:4px;" @click="openSafeArea(true)" />
+          <wd-button text="安全区关" size="small" custom-style="margin:4px;" @click="openSafeArea(false)" />
+        </demo-group-item>
+
+        <demo-group-item title="时长 0">
+          <text class="page-action-sheet__hint">
+            用途：验证 duration 为 0 时不播放动画；平台：H5 / 微信小程序 / App；操作：打开与关闭面板；预期：面板立即出现和消失。
+          </text>
+          <wd-button text="时长 0 打开" size="small" custom-style="margin:4px;" @click="openZeroDuration" />
+        </demo-group-item>
+
+        <demo-group-item title="rootPortal 主题">
+          <text class="page-action-sheet__hint">
+            用途：验证 root-portal 外移时局部主题仍生效；平台：H5 / 微信小程序 /
+            App；操作：点外层主题打开；预期：面板渲染在页面宿主内并带局部主题配色。
+          </text>
+          <wd-button text="外层主题打开" size="small" custom-style="margin:4px;" @click="showPortal = true" />
+        </demo-group-item>
+
+        <demo-group-item title="隐藏恢复">
+          <text class="page-action-sheet__hint">
+            用途：验证页面隐藏、恢复与页面滚动锁；平台：H5 / 微信小程序 /
+            App；操作：模拟页面隐藏后再恢复；预期：状态文案与锁状态一致，恢复后可再次打开面板。
+          </text>
+          <wd-button text="模拟页面隐藏" size="small" custom-style="margin:4px;" @click="simulateHide" />
+          <wd-button text="模拟页面恢复" size="small" custom-style="margin:4px;" @click="simulateShow" />
+          <view class="page-action-sheet__status">
+            <text class="page-action-sheet__status-text">页面事件：{{ pageActive ? '活跃' : '隐藏' }}；页面锁：{{ locked }}</text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="卸载重开">
+          <text class="page-action-sheet__hint">
+            用途：验证面板卸载与重新挂载；平台：H5 / 微信小程序 /
+            App；操作：先卸载动作面板再重新挂载并打开；预期：卸载后打开按钮禁用，重新挂载后恢复正常。
+          </text>
+          <wd-button :text="sheetMounted ? '卸载动作面板' : '重新挂载动作面板'" size="small" custom-style="margin:4px;" @click="toggleSheetMounted" />
+          <wd-button text="打开动作面板" size="small" custom-style="margin:4px;" :disabled="!sheetMounted" @click="showUnmount = true" />
+        </demo-group-item>
+      </demo-group>
+    </scroll-view>
+
+    <wd-action-sheet v-model="showBasic" :actions="basicActions" @close="showBasic = false" />
+    <wd-action-sheet v-model="showGridSingle" :panels="singleGridPanels" cancel-text="取消" @close="showGridSingle = false" @select="selectSingle" />
+    <wd-action-sheet v-model="showGridMulti" :panels="multiGridPanels" cancel-text="取消" @close="showGridMulti = false" @select="selectMulti" />
+    <wd-action-sheet v-model="showStatus" :actions="statusActions" @close="showStatus = false" />
+    <wd-action-sheet v-model="showCancel" :actions="basicActions" cancel-text="取消" @close="showCancel = false" />
+    <wd-action-sheet v-model="showCustom" title="标题" :cancel-text="cancelText" @close="showCustom = false">
+      <view class="page-action-sheet__custom-content">
+        <text class="page-action-sheet__custom-content-text">内容</text>
+      </view>
+    </wd-action-sheet>
+
+    <wd-action-sheet v-if="sheetMounted" v-model="showUnmount" :actions="basicActions" title="卸载重开" @close="showUnmount = false" />
+
+    <wd-action-sheet
+      v-model="diagModel"
+      :title="diagTitle"
+      :actions="diagActions"
+      :panels="diagPanels"
+      :cancel-text="diagCancelText"
+      :close-on-click-action="diagCloseOnAction"
+      :close-on-click-modal="diagCloseOnModal"
+      :safe-area-inset-bottom="diagSafeArea"
+      :duration="diagDuration"
+      @select="handleDiagSelect"
+      @cancel="handleDiagCancel"
+      @close="handleDiagClose"
+      @click-modal="handleDiagModal"
+    >
+      <template #close="{ close }">
+        <view class="page-action-sheet__slot-close" @click="close">
+          <text class="page-action-sheet__slot-close-text">关闭</text>
+        </view>
+      </template>
+    </wd-action-sheet>
+
+    <wd-config-provider :theme-vars="portalThemeVars">
+      <wd-action-sheet v-model="showPortal" :actions="basicActions" title="局部主题" cancel-text="取消" root-portal @close="showPortal = false" />
+    </wd-config-provider>
+
+    <wd-toast />
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal, useGlobalConfig } from '../../uni_modules/wot-ui-x'
+import { useToast } from '../../uni_modules/wot-ui-x'
+import type { Action, ActionSheetSelectPayload, Panel, Panels } from '../../uni_modules/wot-ui-x/components/wd-action-sheet/types'
+
+const toast = useToast()
+const { locked, setActive, dispose } = providePagePortal()
+const { tokens } = useGlobalConfig()
+
+const showBasic = ref<boolean>(false)
+const showStatus = ref<boolean>(false)
+const showCancel = ref<boolean>(false)
+const showGridSingle = ref<boolean>(false)
+const showGridMulti = ref<boolean>(false)
+const showCustom = ref<boolean>(false)
+const cancelText = ref<string>('')
+
+/** 旧 Demo 的按钮分组：三项 actions，第三项带描述。 */
+const basicActions: Action[] = [{ name: '选项1' }, { name: '选项2' }, { name: '选项3', description: '描述信息' }]
+
+/** 颜色取主题解析后的具体值，不再使用旧版的 var(--wot-primary-6, #0083ff)。 */
+const statusActions = computed<Action[]>(() => [
+  { name: '颜色', color: tokens.value['primary-6'] },
+  { name: '禁用', disabled: true },
+  { name: '', loading: true }
+])
+
+const singleGridPanels: Panels = [
+  { icon: 'user', title: '微信好友' },
+  { icon: 'share-internal', title: '朋友圈' },
+  { icon: 'message', title: 'QQ 好友' },
+  { icon: 'star-fill', title: '收藏' },
+  { icon: 'share-internal', title: '更多分享' },
+  { icon: 'user-add', title: '邀请好友' }
+]
+
+const multiGridPanels: Panels = [
+  [
+    { icon: 'user', title: '微信好友' },
+    { icon: 'share-internal', title: '朋友圈' },
+    { icon: 'message', title: 'QQ 好友' },
+    { icon: 'star-fill', title: '收藏' },
+    { icon: 'user-add', title: '邀请' },
+    { icon: 'share-external', title: '外部分享' },
+    { icon: 'qrcode', title: '生成二维码' },
+    { icon: 'save', title: '保存图片' }
+  ],
+  [
+    { icon: 'file-image', title: '图片' },
+    { icon: 'download', title: '下载' },
+    { icon: 'copy', title: '复制链接' }
+  ]
+]
+
+function selectSingle(payload: ActionSheetSelectPayload) {
+  if (!('index' in payload) || typeof payload.item.title !== 'string') return
+  toast.show(`当前选中项: ${payload.item.title}, 下标: ${payload.index}`)
+}
+
+function selectMulti(payload: ActionSheetSelectPayload) {
+  if (!('rowIndex' in payload)) return
+  toast.show(`当前选中项: ${payload.item.title}, 行下标: ${payload.rowIndex}, 列下标: ${payload.colIndex}`)
+}
+
+/** 诊断：长列表与每行横滚使用与正式示例分开的数据，不改动上面的 6 项 / 8+3 项。 */
+const longActions: Action[] = Array.from({ length: 30 }, (_item: unknown, index: number) => ({ name: `长列表选项 ${index + 1}` }))
+
+const widePanels: Panels = [
+  [
+    { icon: 'star-fill', title: '横滚 1' },
+    { icon: 'star-fill', title: '横滚 2' },
+    { icon: 'star-fill', title: '横滚 3' },
+    { icon: 'star-fill', title: '横滚 4' },
+    { icon: 'star-fill', title: '横滚 5' },
+    { icon: 'star-fill', title: '横滚 6' },
+    { icon: 'star-fill', title: '横滚 7' },
+    { icon: 'star-fill', title: '横滚 8' },
+    { icon: 'star-fill', title: '横滚 9' },
+    { icon: 'star-fill', title: '横滚 10' },
+    { icon: 'star-fill', title: '横滚 11' },
+    { icon: 'star-fill', title: '横滚 12' }
+  ]
+]
+
+const diagShow = ref<boolean>(false)
+// 单一 v-model 绑定，避免微信产物生成重复的 bindupdateModelValue。
+const diagModel = computed({ get: () => diagShow.value, set: handleDiagUpdate })
+const diagTitle = ref<string>('')
+const diagActions = ref<Action[]>([])
+const diagPanels = ref<Panels>([])
+const diagCancelText = ref<string>('')
+const diagCloseOnAction = ref<boolean>(true)
+const diagCloseOnModal = ref<boolean>(true)
+const diagSafeArea = ref<boolean>(true)
+const diagDuration = ref<number>(200)
+
+const showPortal = ref<boolean>(false)
+const portalThemeVars = { primary6: '#7C3AED', filledOppo: '#F5F0FF', textMain: '#5B21B6', radiusLarge: '16px' }
+
+const sheetMounted = ref<boolean>(true)
+const showUnmount = ref<boolean>(false)
+const pageActive = ref<boolean>(true)
+
+type CountKey = 'select' | 'cancel' | 'close' | 'update' | 'modal'
+const counts = ref<Record<CountKey, number>>({ select: 0, cancel: 0, close: 0, update: 0, modal: 0 })
+const events = ref<string[]>([])
+const eventText = computed(() => (events.value.length ? events.value.join(' → ') : '（无）'))
+
+function record(kind: CountKey, label: string) {
+  counts.value[kind]++
+  events.value = [...events.value, label]
+}
+
+function clearEvents() {
+  counts.value = { select: 0, cancel: 0, close: 0, update: 0, modal: 0 }
+  events.value = []
+}
+
+/** 每个诊断场景重置一次，避免上一次的 props 与事件记录串场。 */
+function resetDiag() {
+  clearEvents()
+  diagTitle.value = ''
+  diagActions.value = []
+  diagPanels.value = []
+  diagCancelText.value = ''
+  diagCloseOnAction.value = true
+  diagCloseOnModal.value = true
+  diagSafeArea.value = true
+  diagDuration.value = 200
+}
+
+function openEvents() {
+  resetDiag()
+  diagActions.value = basicActions
+  diagShow.value = true
+}
+
+function openNoActionClose() {
+  resetDiag()
+  diagActions.value = basicActions
+  diagCloseOnAction.value = false
+  diagShow.value = true
+}
+
+function openNoModalClose() {
+  resetDiag()
+  diagActions.value = basicActions
+  diagCloseOnModal.value = false
+  diagShow.value = true
+}
+
+function openMixed() {
+  resetDiag()
+  diagActions.value = basicActions
+  // 用二维 panels 才能同时验证 action 与 row/col 载荷。
+  diagPanels.value = multiGridPanels
+  diagShow.value = true
+}
+
+function openSlotClose() {
+  resetDiag()
+  diagTitle.value = '自定义关闭'
+  diagActions.value = basicActions
+  diagShow.value = true
+}
+
+function openLong() {
+  resetDiag()
+  diagActions.value = longActions
+  diagShow.value = true
+}
+
+function openWide() {
+  resetDiag()
+  diagTitle.value = '每行横滚'
+  diagPanels.value = widePanels
+  diagShow.value = true
+}
+
+function openSafeArea(value: boolean) {
+  resetDiag()
+  diagActions.value = basicActions
+  diagCancelText.value = '取消'
+  diagSafeArea.value = value
+  diagShow.value = true
+}
+
+function openZeroDuration() {
+  resetDiag()
+  diagActions.value = basicActions
+  diagDuration.value = 0
+  diagShow.value = true
+}
+
+function selectLabel(item: Action | Panel) {
+  return 'title' in item ? item.title : item.name
+}
+
+function handleDiagSelect(payload: ActionSheetSelectPayload) {
+  const label = selectLabel(payload.item)
+  if ('index' in payload) {
+    record('select', `select(${label}, 下标 ${payload.index})`)
+    toast.show(`当前选中项: ${label}, 下标: ${payload.index}`)
+    return
+  }
+  record('select', `select(${label}, 行 ${payload.rowIndex}, 列 ${payload.colIndex})`)
+  toast.show(`当前选中项: ${label}, 行下标: ${payload.rowIndex}, 列下标: ${payload.colIndex}`)
+}
+
+function handleDiagCancel() {
+  record('cancel', 'cancel')
+}
+
+function handleDiagClose() {
+  record('close', 'close')
+  diagShow.value = false
+}
+
+function handleDiagModal() {
+  record('modal', 'click-modal')
+}
+
+function handleDiagUpdate(value: boolean) {
+  diagShow.value = value
+  record('update', `update(${value})`)
+}
+
+function simulateHide() {
+  pageActive.value = false
+  setActive(false)
+}
+
+function simulateShow() {
+  pageActive.value = true
+  setActive(true)
+}
+
+function toggleSheetMounted() {
+  showUnmount.value = false
+  sheetMounted.value = !sheetMounted.value
+}
+
+onHide(() => setActive(false))
+onShow(() => {
+  pageActive.value = true
+  setActive(true)
+})
+onUnload(dispose)
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-action-sheet {
+  flex: 1;
+}
+.page-action-sheet__hint {
+  width: 100%;
+  padding: 2px $padding-loose;
+  color: $text-auxiliary;
+  font-size: $n-12;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-action-sheet__status {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-main $padding-loose;
+}
+.page-action-sheet__status-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-action-sheet__custom-content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-extra-loose;
+  padding-bottom: $n-56;
+  box-sizing: border-box;
+}
+.page-action-sheet__custom-content-text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-action-sheet__slot-close {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: $padding-zero $padding-loose;
+}
+.page-action-sheet__slot-close-text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

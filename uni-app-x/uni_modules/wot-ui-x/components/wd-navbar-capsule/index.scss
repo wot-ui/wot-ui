@@ -1,0 +1,32 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 原生布局，以及胶囊根/边框/分隔线的单层组件变量消费；
+// 图标入参（wd-icon size/color）仍由逻辑层输出具体值。
+@include b(navbar-capsule) {
+  flex-shrink: 0;
+  @include theme-use('width');
+  @include theme-use('height');
+  @include theme-use('radius');
+  @include e(border) {
+    @include theme-use('border-width');
+    @include theme-use('border-color');
+    @include theme-use('border-radius');
+  }
+  @include e(separator) {
+    @include theme-use('separator-width');
+    @include theme-use('separator-height');
+    @include theme-use('separator-color');
+  }
+  @include e(item) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    height: 100%;
+    @include m(hover) {
+      opacity: 0.7;
+    }
+  }
+}

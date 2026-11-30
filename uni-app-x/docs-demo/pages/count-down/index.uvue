@@ -1,0 +1,130 @@
+<template>
+  <view class="page-count-down">
+    <scroll-view direction="vertical" class="page-count-down__scroll">
+      <view class="page-count-down__groups">
+        <demo-group title="组件类型">
+          <demo-group-item title="基本用法">
+            <wd-count-down :time="time" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件变体">
+          <demo-group-item title="自定义格式">
+            <wd-count-down :time="time" format="DD 天 HH 时 mm 分 ss 秒" />
+          </demo-group-item>
+
+          <demo-group-item title="毫秒级渲染">
+            <wd-count-down :time="time" :millisecond="true" format="HH:mm:ss:SS" />
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式">
+          <demo-group-item title="自定义样式">
+            <wd-count-down :time="time">
+              <template #default="{ current }">
+                <view class="page-count-down__unit">
+                  <text class="page-count-down__unit-text">{{ current.hours }}</text>
+                </view>
+                <text class="page-count-down__colon">:</text>
+                <view class="page-count-down__unit">
+                  <text class="page-count-down__unit-text">{{ current.minutes }}</text>
+                </view>
+                <text class="page-count-down__colon">:</text>
+                <view class="page-count-down__unit">
+                  <text class="page-count-down__unit-text">{{ current.seconds }}</text>
+                </view>
+              </template>
+            </wd-count-down>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="手动控制">
+            <wd-count-down ref="countDownRef" :time="3000" :millisecond="true" :auto-start="false" format="ss:SSS" @finish="onFinish" />
+            <wd-grid clickable border>
+              <wd-grid-item text="开始" icon="play-circle" @click="start" />
+              <wd-grid-item text="暂停" icon="pause-circle" @click="pause" />
+              <wd-grid-item text="重置" icon="refresh" @click="reset" />
+            </wd-grid>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCountDown from '../../uni_modules/wot-ui-x/components/wd-count-down/wd-count-down.vue'
+import WdGrid from '../../uni_modules/wot-ui-x/components/wd-grid/wd-grid.vue'
+import WdGridItem from '../../uni_modules/wot-ui-x/components/wd-grid-item/wd-grid-item.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import type { CountDownInstance } from '../../uni_modules/wot-ui-x/components/wd-count-down/types'
+
+/** 旧 Demo 初值：30 小时。 */
+const time = ref(30 * 60 * 60 * 1000)
+const countDownRef = ref<CountDownInstance | null>(null)
+
+/** 旧页在 finish 时弹 Toast：文案“倒计时结束”，沿用默认 2000ms 与默认位置。 */
+const toast = useToast()
+
+function start() {
+  countDownRef.value?.start()
+}
+
+function pause() {
+  countDownRef.value?.pause()
+}
+
+function reset() {
+  countDownRef.value?.reset()
+}
+
+function onFinish() {
+  toast.show('倒计时结束')
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-count-down {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+/* Toast 是滚动内容的兄弟，固定层不随 scroll-view 滚动。 */
+.page-count-down__scroll {
+  height: 0;
+  flex: 1;
+}
+.page-count-down__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+/* 旧页的 slot 小块：22px 宽、警告色底、白字。原生下用 view 居中，text 显式字号与颜色。 */
+.page-count-down__unit {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: $n-22;
+  height: $typography-body-line-height-size-main;
+  background-color: $warning-main;
+  border-radius: $radius-small;
+}
+.page-count-down__unit-text {
+  color: $text-white;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+}
+.page-count-down__colon {
+  margin: 0 $spacing-super-tight;
+  color: $warning-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+</style>

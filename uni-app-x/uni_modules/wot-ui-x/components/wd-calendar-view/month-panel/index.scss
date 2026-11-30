@@ -1,0 +1,71 @@
+@use '../../../styles/bem' as *;
+@use '../../../styles/theme-role' as *;
+
+// 布局仍由本组件样式表声明；普通视觉的令牌落点使用归属组件 wd-calendar-view 的平坦 BEM 类
+//（子组件样式隔离，因此各模板的同类节点按组件后缀区分落点）。未启用 CSS 的平台由逻辑层内联具体值。
+@include b(month-panel) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(controls) {
+    width: 100%;
+  }
+  @include e(control) {
+    flex-shrink: 0;
+  }
+  @include e(controls-title) {
+    flex-shrink: 0;
+    text-align: center;
+  }
+  @include e(weeks) {
+    width: 100%;
+  }
+  @include e(week) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(container) {
+    width: 100%;
+  }
+  @include e(month) {
+    flex-shrink: 0;
+    width: 100%;
+  }
+  @include e(title) {
+    width: 100%;
+  }
+  @include e(time) {
+    width: 100%;
+  }
+  @include e(time-picker) {
+    width: 100%;
+  }
+}
+
+@include b(calendar-view) {
+  @include e(panel-title) {
+    @include theme-use('panel-title-color');
+    @include theme-use('panel-title-font-size');
+    @include theme-use('panel-title-font-weight');
+  }
+  @include e(week-text) {
+    @include theme-use('week-color');
+    @include theme-use('week-font-size');
+    @include theme-use('week-line-height');
+  }
+  @include e(controls) {
+    @include theme-use('controls-padding-top');
+    @include theme-use('controls-padding-right');
+    @include theme-use('controls-padding-bottom');
+    @include theme-use('controls-padding-left');
+  }
+  @include e(time) {
+    @include theme-use('time-box-shadow');
+  }
+  @include e(time-picker) {
+    @include theme-use('time-picker-font-size');
+    @include theme-use('time-picker-color');
+  }
+}

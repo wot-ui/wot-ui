@@ -1,0 +1,38 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:sticky</text>
+    <scroll-view v-if="scrolling" id="scroll-area" direction="vertical" style="height: 400px" @scroll="scrollTop = $event.detail.scrollTop">
+      <view style="height: 160px"><text>吸顶前内容</text></view>
+      <wd-sticky-box>
+        <wd-sticky>
+          <view style="height: 40px"><text>实际吸顶内容</text></view>
+        </wd-sticky>
+        <view style="height: 500px"><text>吸顶容器内容</text></view>
+      </wd-sticky-box>
+      <view style="height: 500px"><text>容器结束后内容</text></view>
+    </scroll-view>
+    <wd-sticky-box v-else>
+      <wd-sticky>
+        <view :style="'height:' + (changed ? 80 : 40) + 'px;'"><text id="content">粘性内容</text></view>
+      </wd-sticky>
+    </wd-sticky-box>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="scrolling" @click="scrolling = true">实际滚动吸顶</button>
+    <text id="scroll-top">{{ scrollTop }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSticky from '../../../uni_modules/wot-ui-x/components/wd-sticky/wd-sticky.vue'
+import WdStickyBox from '../../../uni_modules/wot-ui-x/components/wd-sticky-box/wd-sticky-box.vue'
+const changed = ref(false)
+const scrolling = ref(false)
+const scrollTop = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

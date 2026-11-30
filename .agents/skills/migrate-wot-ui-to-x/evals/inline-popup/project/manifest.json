@@ -1,0 +1,8 @@
+{
+  "name": "inline-popup-rehearsal",
+  "uni-app-x": {
+    "vapor": true,
+    "vapor-default-script-lang": "ts",
+    "styleIsolationVersion": "2"
+  }
+}

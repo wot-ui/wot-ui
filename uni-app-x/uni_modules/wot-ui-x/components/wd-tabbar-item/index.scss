@@ -1,0 +1,53 @@
+@use '../../styles/bem' as *;
+
+@use '../../styles/theme-role' as *;
+
+/*
+ * 布局与原生节点复位保留结构样式，不使用 deep、关系选择器或伪元素。
+ * 标题的字号、行高与激活/未激活颜色是普通视觉属性，走公共 Sass 消费入口：
+ * 已验收平台编译为单层 var()，其余平台保留 Schema 生成的具体默认值。
+ * - 状态色用平坦 BEM modifier：--color-active / --color-inactive，后缀等于令牌名去掉 tabbar-item- 前缀；
+ * - 父级 activeColor/inactiveColor 显式优先时，逻辑层不挂状态类并内联该颜色。
+ * 图标颜色/尺寸经 wd-icon 的 prop 落地，属原生参数，继续由逻辑层按具体值下发。
+ */
+@include b(tabbar-item) {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  position: relative;
+  text-align: center;
+  /* #ifndef APP */
+  text-decoration: none;
+  /* #endif */
+  box-sizing: border-box;
+  overflow: visible;
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+    padding: 0;
+    position: relative;
+  }
+  @include e(body-title) {
+    text-align: center;
+    @include theme-use('title-font-size');
+    @include theme-use('title-line-height');
+    @include m(color-active) {
+      @include theme-use('title-color-active');
+    }
+    @include m(color-inactive) {
+      @include theme-use('title-color-inactive');
+    }
+  }
+  @include e(icon-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-size-font-size');
+  }
+}

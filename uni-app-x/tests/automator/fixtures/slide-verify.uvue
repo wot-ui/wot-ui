@@ -1,0 +1,32 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:slide-verify</text>
+    <wd-slide-verify
+      ref="verification"
+      :text="changed ? '请拖动滑块' : '滑动验证'"
+      :disabled="!changed"
+      custom-style="width:280px;"
+      @success="successes++"
+      @fail="failures++"
+    />
+    <text id="events">success:{{ successes }};fail:{{ failures }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="reset" @click="verification?.reset()">公开复位</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSlideVerify from '../../../uni_modules/wot-ui-x/components/wd-slide-verify/wd-slide-verify.vue'
+import type { SlideVerifyExpose } from '../../../uni_modules/wot-ui-x/components/wd-slide-verify/types'
+const changed = ref(false)
+const verification = ref<SlideVerifyExpose | null>(null)
+const successes = ref(0)
+const failures = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,137 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 普通视觉默认值来自生成的单层组件变量；未启用 CSS 的平台与落点
+// 由逻辑层在同名平坦 BEM 修饰类上继续输出当前主题的具体值。
+@include b(tag) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  // 默认无边框；plain/dashed 变体由修饰类改成真实边框。
+  border-style: solid;
+  border-width: 0px;
+  @include m(plain) {
+    border-width: 1px;
+    background-color: transparent;
+  }
+  @include m(dashed) {
+    border-width: 1px;
+    border-style: dashed;
+    background-color: transparent;
+  }
+  @include m(text) {
+    background-color: transparent;
+  }
+  @each $size in (small, medium, large, extra-large, default) {
+    @include m('#{$size}-padding') {
+      @include theme-use('#{$size}-padding');
+    }
+    @include m('#{$size}-round-padding') {
+      @include theme-use('#{$size}-round-padding');
+    }
+  }
+  @include m(radius) {
+    @include theme-use('radius');
+  }
+  @include m(round-radius) {
+    @include theme-use('round-radius');
+  }
+  @include m(mark-radius) {
+    @include theme-use('mark-radius');
+  }
+  // 主色背景仍走旧背景入口，不在此登记。
+  @each $type in (primary, info, success, warning, danger, volcano, lightblue, cyan, pink, purple) {
+    @include m('#{$type}-bg') {
+      @include theme-use('#{$type}-bg');
+    }
+    @include m('#{$type}-light-bg') {
+      @include theme-use('#{$type}-light-bg');
+    }
+  }
+  @each $type in (info, primary, success, warning, danger, volcano, lightblue, cyan, pink, purple) {
+    @include m('#{$type}-color') {
+      @include theme-use('#{$type}-border-color');
+    }
+  }
+  @include e(text) {
+    flex-shrink: 0;
+    @each $size in (small, medium, large, extra-large, default) {
+      @include m('#{$size}-font-size') {
+        @include theme-use('#{$size}-font-size');
+      }
+      @include m('#{$size}-line-height') {
+        @include theme-use('#{$size}-line-height');
+      }
+    }
+    @include m(color) {
+      @include theme-use('color');
+    }
+    @each $type in (info, primary, success, warning, danger, volcano, lightblue, cyan, pink, purple) {
+      @include m('#{$type}-color') {
+        @include theme-use('#{$type}-text-color');
+      }
+    }
+  }
+  @include e(icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @each $size in (small, medium, large, extra-large, default) {
+      @include m($size) {
+        @include theme-use('#{$size}-icon-size');
+      }
+    }
+  }
+  @include e(icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include m(icon-spacing) {
+      @include theme-use('icon-spacing');
+    }
+  }
+  @include e(add) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  @include e(add-icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    @include m(icon-spacing) {
+      @include theme-use('add-icon-spacing');
+    }
+  }
+  @include e(close) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  @include e(input) {
+    flex-shrink: 0;
+    margin: 0px;
+    padding: 0px;
+    border-width: 0px;
+    background-color: transparent;
+    @include m(input-width) {
+      @include theme-use('input-width');
+    }
+    @each $size in (small, medium, large, extra-large, default) {
+      @include m('#{$size}-font-size') {
+        @include theme-use('input-#{$size}-font-size');
+      }
+      @include m('#{$size}-line-height') {
+        @include theme-use('input-#{$size}-height');
+        @include theme-use('input-#{$size}-line-height');
+      }
+    }
+  }
+}

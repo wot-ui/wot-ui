@@ -1,0 +1,43 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(popup) {
+  @include e(panel) {
+    @include m(bg) {
+      @include theme-use('bg');
+    }
+    @each $corner in (top-left, top-right, bottom-left, bottom-right) {
+      @include m('radius-#{$corner}') {
+        @include theme-use('radius-#{$corner}');
+      }
+    }
+  }
+  @include e(close) {
+    position: absolute;
+    @include m(top) {
+      @include theme-use(top, 'close-margin-top');
+    }
+    @include m(right) {
+      @include theme-use(right, 'close-margin-right');
+    }
+  }
+  @include e(close-values) {
+    @include m(color) {
+      @include theme-use('close-color');
+    }
+    @include m(size) {
+      @include theme-use('close-font-size');
+    }
+  }
+}
+
+@include b(popup-wrapper) {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}

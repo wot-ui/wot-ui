@@ -6,7 +6,7 @@
   "components": [
     {
       "name": "wd-action-sheet",
-      "demo": "src/subPages/actionSheet/Index.vue",
+      "demo": "uni-app/src/subPages/actionSheet/Index.vue",
       "routes": [
         "subPages/actionSheet/Index"
       ],
@@ -20,7 +20,7 @@
     },
     {
       "name": "wd-avatar",
-      "demo": "src/subPages/avatar/Index.vue",
+      "demo": "uni-app/src/subPages/avatar/Index.vue",
       "routes": [
         "subPages/avatar/Index"
       ],
@@ -32,7 +32,7 @@
     },
     {
       "name": "wd-avatar-group",
-      "demo": "src/subPages/avatar/Index.vue",
+      "demo": "uni-app/src/subPages/avatar/Index.vue",
       "routes": [
         "subPages/avatar/Index"
       ],
@@ -44,7 +44,7 @@
     },
     {
       "name": "wd-backtop",
-      "demo": "src/subPages/backtop/Index.vue",
+      "demo": "uni-app/src/subPages/backtop/Index.vue",
       "routes": [
         "subPages/backtop/Index"
       ],
@@ -56,7 +56,7 @@
     },
     {
       "name": "wd-badge",
-      "demo": "src/subPages/badge/Index.vue",
+      "demo": "uni-app/src/subPages/badge/Index.vue",
       "routes": [
         "subPages/badge/Index"
       ],
@@ -68,7 +68,7 @@
     },
     {
       "name": "wd-bar-code",
-      "demo": "src/subPages/barCode/Index.vue",
+      "demo": "uni-app/src/subPages/barCode/Index.vue",
       "routes": [
         "subPages/barCode/Index"
       ],
@@ -80,7 +80,7 @@
     },
     {
       "name": "wd-button",
-      "demo": "src/subPages/button/Index.vue",
+      "demo": "uni-app/src/subPages/button/Index.vue",
       "routes": [
         "subPages/button/Index"
       ],
@@ -93,7 +93,7 @@
     },
     {
       "name": "wd-calendar",
-      "demo": "src/subPages/calendar/Index.vue",
+      "demo": "uni-app/src/subPages/calendar/Index.vue",
       "routes": [
         "subPages/calendar/Index"
       ],
@@ -105,7 +105,7 @@
     },
     {
       "name": "wd-calendar-view",
-      "demo": "src/subPages/calendarView/Index.vue",
+      "demo": "uni-app/src/subPages/calendarView/Index.vue",
       "routes": [
         "subPages/calendarView/Index"
       ],
@@ -117,7 +117,7 @@
     },
     {
       "name": "wd-card",
-      "demo": "src/subPages/card/Index.vue",
+      "demo": "uni-app/src/subPages/card/Index.vue",
       "routes": [
         "subPages/card/Index"
       ],
@@ -128,7 +128,7 @@
     },
     {
       "name": "wd-cascader",
-      "demo": "src/subPages/cascader/Index.vue",
+      "demo": "uni-app/src/subPages/cascader/Index.vue",
       "routes": [
         "subPages/cascader/Index"
       ],
@@ -141,7 +141,7 @@
     },
     {
       "name": "wd-cell",
-      "demo": "src/subPages/cell/Index.vue",
+      "demo": "uni-app/src/subPages/cell/Index.vue",
       "routes": [
         "subPages/cell/Index"
       ],
@@ -153,7 +153,7 @@
     },
     {
       "name": "wd-cell-group",
-      "demo": "src/subPages/cell/Index.vue",
+      "demo": "uni-app/src/subPages/cell/Index.vue",
       "routes": [
         "subPages/cell/Index"
       ],
@@ -165,7 +165,7 @@
     },
     {
       "name": "wd-checkbox",
-      "demo": "src/subPages/checkbox/Index.vue",
+      "demo": "uni-app/src/subPages/checkbox/Index.vue",
       "routes": [
         "subPages/checkbox/Index"
       ],
@@ -181,7 +181,7 @@
     },
     {
       "name": "wd-checkbox-group",
-      "demo": "src/subPages/checkbox/Index.vue",
+      "demo": "uni-app/src/subPages/checkbox/Index.vue",
       "routes": [
         "subPages/checkbox/Index"
       ],
@@ -197,7 +197,7 @@
     },
     {
       "name": "wd-circle",
-      "demo": "src/subPages/circle/Index.vue",
+      "demo": "uni-app/src/subPages/circle/Index.vue",
       "routes": [
         "subPages/circle/Index"
       ],
@@ -208,7 +208,7 @@
     },
     {
       "name": "wd-col",
-      "demo": "src/subPages/layout/Index.vue",
+      "demo": "uni-app/src/subPages/layout/Index.vue",
       "routes": [
         "subPages/layout/Index"
       ],
@@ -220,7 +220,7 @@
     },
     {
       "name": "wd-collapse",
-      "demo": "src/subPages/collapse/Index.vue",
+      "demo": "uni-app/src/subPages/collapse/Index.vue",
       "routes": [
         "subPages/collapse/Index"
       ],
@@ -233,7 +233,7 @@
     },
     {
       "name": "wd-collapse-item",
-      "demo": "src/subPages/collapse/Index.vue",
+      "demo": "uni-app/src/subPages/collapse/Index.vue",
       "routes": [
         "subPages/collapse/Index"
       ],
@@ -246,7 +246,7 @@
     },
     {
       "name": "wd-config-provider",
-      "demo": "src/subPages/configProvider/Index.vue",
+      "demo": "uni-app/src/subPages/configProvider/Index.vue",
       "routes": [
         "subPages/configProvider/Index"
       ],
@@ -257,7 +257,7 @@
     },
     {
       "name": "wd-count-down",
-      "demo": "src/subPages/countDown/Index.vue",
+      "demo": "uni-app/src/subPages/countDown/Index.vue",
       "routes": [
         "subPages/countDown/Index"
       ],
@@ -268,7 +268,7 @@
     },
     {
       "name": "wd-count-to",
-      "demo": "src/subPages/countTo/Index.vue",
+      "demo": "uni-app/src/subPages/countTo/Index.vue",
       "routes": [
         "subPages/countTo/Index"
       ],
@@ -280,7 +280,7 @@
     },
     {
       "name": "wd-curtain",
-      "demo": "src/subPages/curtain/Index.vue",
+      "demo": "uni-app/src/subPages/curtain/Index.vue",
       "routes": [
         "subPages/curtain/Index"
       ],
@@ -293,7 +293,7 @@
     },
     {
       "name": "wd-datetime-picker",
-      "demo": "src/subPages/datetimePicker/Index.vue",
+      "demo": "uni-app/src/subPages/datetimePicker/Index.vue",
       "routes": [
         "subPages/datetimePicker/Index"
       ],
@@ -306,7 +306,7 @@
     },
     {
       "name": "wd-datetime-picker-view",
-      "demo": "src/subPages/datetimePickerView/Index.vue",
+      "demo": "uni-app/src/subPages/datetimePickerView/Index.vue",
       "routes": [
         "subPages/datetimePickerView/Index"
       ],
@@ -318,7 +318,7 @@
     },
     {
       "name": "wd-dialog",
-      "demo": "src/subPages/dialog/Index.vue",
+      "demo": "uni-app/src/subPages/dialog/Index.vue",
       "routes": [
         "subPages/dialog/Index"
       ],
@@ -338,7 +338,7 @@
     },
     {
       "name": "wd-divider",
-      "demo": "src/subPages/divider/Index.vue",
+      "demo": "uni-app/src/subPages/divider/Index.vue",
       "routes": [
         "subPages/divider/Index"
       ],
@@ -349,7 +349,7 @@
     },
     {
       "name": "wd-drop-menu",
-      "demo": "src/subPages/dropMenu/Index.vue",
+      "demo": "uni-app/src/subPages/dropMenu/Index.vue",
       "routes": [
         "subPages/dropMenu/Index"
       ],
@@ -362,7 +362,7 @@
     },
     {
       "name": "wd-drop-menu-item",
-      "demo": "src/subPages/dropMenu/Index.vue",
+      "demo": "uni-app/src/subPages/dropMenu/Index.vue",
       "routes": [
         "subPages/dropMenu/Index"
       ],
@@ -375,7 +375,7 @@
     },
     {
       "name": "wd-empty",
-      "demo": "src/subPages/empty/Index.vue",
+      "demo": "uni-app/src/subPages/empty/Index.vue",
       "routes": [
         "subPages/empty/Index"
       ],
@@ -386,7 +386,7 @@
     },
     {
       "name": "wd-fab",
-      "demo": "src/subPages/fab/Index.vue",
+      "demo": "uni-app/src/subPages/fab/Index.vue",
       "routes": [
         "subPages/fab/Index"
       ],
@@ -398,7 +398,7 @@
     },
     {
       "name": "wd-floating-panel",
-      "demo": "src/subPages/floatingPanel/Index.vue",
+      "demo": "uni-app/src/subPages/floatingPanel/Index.vue",
       "routes": [
         "subPages/floatingPanel/Index"
       ],
@@ -410,7 +410,7 @@
     },
     {
       "name": "wd-form",
-      "demo": "src/subPages/form/Index.vue",
+      "demo": "uni-app/src/subPages/form/Index.vue",
       "routes": [
         "subPages/form/Index",
         "subPages/form/demo1",
@@ -434,7 +434,7 @@
     },
     {
       "name": "wd-form-item",
-      "demo": "src/subPages/form/Index.vue",
+      "demo": "uni-app/src/subPages/form/Index.vue",
       "routes": [
         "subPages/form/Index",
         "subPages/form/demo1",
@@ -458,7 +458,7 @@
     },
     {
       "name": "wd-gap",
-      "demo": "src/subPages/gap/Index.vue",
+      "demo": "uni-app/src/subPages/gap/Index.vue",
       "routes": [
         "subPages/gap/Index"
       ],
@@ -469,7 +469,7 @@
     },
     {
       "name": "wd-grid",
-      "demo": "src/subPages/grid/Index.vue",
+      "demo": "uni-app/src/subPages/grid/Index.vue",
       "routes": [
         "subPages/grid/Index"
       ],
@@ -480,7 +480,7 @@
     },
     {
       "name": "wd-grid-item",
-      "demo": "src/subPages/grid/Index.vue",
+      "demo": "uni-app/src/subPages/grid/Index.vue",
       "routes": [
         "subPages/grid/Index"
       ],
@@ -491,7 +491,7 @@
     },
     {
       "name": "wd-icon",
-      "demo": "src/subPages/icon/Index.vue",
+      "demo": "uni-app/src/subPages/icon/Index.vue",
       "routes": [
         "subPages/icon/Index"
       ],
@@ -502,7 +502,7 @@
     },
     {
       "name": "wd-image-preview",
-      "demo": "src/subPages/imagePreview/Index.vue",
+      "demo": "uni-app/src/subPages/imagePreview/Index.vue",
       "routes": [
         "subPages/imagePreview/Index"
       ],
@@ -515,7 +515,7 @@
     },
     {
       "name": "wd-img",
-      "demo": "src/subPages/img/Index.vue",
+      "demo": "uni-app/src/subPages/img/Index.vue",
       "routes": [
         "subPages/img/Index"
       ],
@@ -527,7 +527,7 @@
     },
     {
       "name": "wd-img-cropper",
-      "demo": "src/subPages/imgCropper/Index.vue",
+      "demo": "uni-app/src/subPages/imgCropper/Index.vue",
       "routes": [
         "subPages/imgCropper/Index"
       ],
@@ -539,7 +539,7 @@
     },
     {
       "name": "wd-index-anchor",
-      "demo": "src/subPages/indexBar/Index.vue",
+      "demo": "uni-app/src/subPages/indexBar/Index.vue",
       "routes": [
         "subPages/indexBar/Index"
       ],
@@ -550,7 +550,7 @@
     },
     {
       "name": "wd-index-bar",
-      "demo": "src/subPages/indexBar/Index.vue",
+      "demo": "uni-app/src/subPages/indexBar/Index.vue",
       "routes": [
         "subPages/indexBar/Index"
       ],
@@ -561,7 +561,7 @@
     },
     {
       "name": "wd-input",
-      "demo": "src/subPages/input/Index.vue",
+      "demo": "uni-app/src/subPages/input/Index.vue",
       "routes": [
         "subPages/input/Index"
       ],
@@ -576,7 +576,7 @@
     },
     {
       "name": "wd-input-number",
-      "demo": "src/subPages/inputNumber/Index.vue",
+      "demo": "uni-app/src/subPages/inputNumber/Index.vue",
       "routes": [
         "subPages/inputNumber/Index"
       ],
@@ -591,7 +591,7 @@
     },
     {
       "name": "wd-keyboard",
-      "demo": "src/subPages/keyboard/Index.vue",
+      "demo": "uni-app/src/subPages/keyboard/Index.vue",
       "routes": [
         "subPages/keyboard/Index"
       ],
@@ -604,7 +604,7 @@
     },
     {
       "name": "wd-loading",
-      "demo": "src/subPages/loading/Index.vue",
+      "demo": "uni-app/src/subPages/loading/Index.vue",
       "routes": [
         "subPages/loading/Index"
       ],
@@ -616,7 +616,7 @@
     },
     {
       "name": "wd-loadmore",
-      "demo": "src/subPages/loadmore/Index.vue",
+      "demo": "uni-app/src/subPages/loadmore/Index.vue",
       "routes": [
         "subPages/loadmore/Index"
       ],
@@ -627,7 +627,7 @@
     },
     {
       "name": "wd-navbar",
-      "demo": "src/subPages/navbar/Index.vue",
+      "demo": "uni-app/src/subPages/navbar/Index.vue",
       "routes": [
         "subPages/navbar/Index"
       ],
@@ -639,7 +639,7 @@
     },
     {
       "name": "wd-navbar-capsule",
-      "demo": "src/subPages/navbar/Index.vue",
+      "demo": "uni-app/src/subPages/navbar/Index.vue",
       "routes": [
         "subPages/navbar/Index"
       ],
@@ -651,7 +651,7 @@
     },
     {
       "name": "wd-notice-bar",
-      "demo": "src/subPages/noticeBar/Index.vue",
+      "demo": "uni-app/src/subPages/noticeBar/Index.vue",
       "routes": [
         "subPages/noticeBar/Index"
       ],
@@ -663,7 +663,7 @@
     },
     {
       "name": "wd-notify",
-      "demo": "src/subPages/notify/Index.vue",
+      "demo": "uni-app/src/subPages/notify/Index.vue",
       "routes": [
         "subPages/notify/Index"
       ],
@@ -676,7 +676,7 @@
     },
     {
       "name": "wd-overlay",
-      "demo": "src/subPages/overlay/Index.vue",
+      "demo": "uni-app/src/subPages/overlay/Index.vue",
       "routes": [
         "subPages/overlay/Index"
       ],
@@ -689,7 +689,7 @@
     },
     {
       "name": "wd-pagination",
-      "demo": "src/subPages/pagination/Index.vue",
+      "demo": "uni-app/src/subPages/pagination/Index.vue",
       "routes": [
         "subPages/pagination/Index"
       ],
@@ -702,7 +702,7 @@
     },
     {
       "name": "wd-password-input",
-      "demo": "src/subPages/passwordInput/Index.vue",
+      "demo": "uni-app/src/subPages/passwordInput/Index.vue",
       "routes": [
         "subPages/passwordInput/Index"
       ],
@@ -715,7 +715,7 @@
     },
     {
       "name": "wd-picker",
-      "demo": "src/subPages/picker/Index.vue",
+      "demo": "uni-app/src/subPages/picker/Index.vue",
       "routes": [
         "subPages/picker/Index"
       ],
@@ -726,7 +726,7 @@
     },
     {
       "name": "wd-picker-view",
-      "demo": "src/subPages/pickerView/Index.vue",
+      "demo": "uni-app/src/subPages/pickerView/Index.vue",
       "routes": [
         "subPages/pickerView/Index"
       ],
@@ -739,7 +739,7 @@
     },
     {
       "name": "wd-popover",
-      "demo": "src/subPages/popover/Index.vue",
+      "demo": "uni-app/src/subPages/popover/Index.vue",
       "routes": [
         "subPages/popover/Index"
       ],
@@ -755,7 +755,7 @@
     },
     {
       "name": "wd-popup",
-      "demo": "src/subPages/popup/Index.vue",
+      "demo": "uni-app/src/subPages/popup/Index.vue",
       "routes": [
         "subPages/popup/Index"
       ],
@@ -771,7 +771,7 @@
     },
     {
       "name": "wd-progress",
-      "demo": "src/subPages/progress/Index.vue",
+      "demo": "uni-app/src/subPages/progress/Index.vue",
       "routes": [
         "subPages/progress/Index"
       ],
@@ -782,7 +782,7 @@
     },
     {
       "name": "wd-qr-code",
-      "demo": "src/subPages/qrCode/Index.vue",
+      "demo": "uni-app/src/subPages/qrCode/Index.vue",
       "routes": [
         "subPages/qrCode/Index"
       ],
@@ -794,7 +794,7 @@
     },
     {
       "name": "wd-radio",
-      "demo": "src/subPages/radio/Index.vue",
+      "demo": "uni-app/src/subPages/radio/Index.vue",
       "routes": [
         "subPages/radio/Index"
       ],
@@ -809,7 +809,7 @@
     },
     {
       "name": "wd-radio-group",
-      "demo": "src/subPages/radio/Index.vue",
+      "demo": "uni-app/src/subPages/radio/Index.vue",
       "routes": [
         "subPages/radio/Index"
       ],
@@ -824,7 +824,7 @@
     },
     {
       "name": "wd-rate",
-      "demo": "src/subPages/rate/Index.vue",
+      "demo": "uni-app/src/subPages/rate/Index.vue",
       "routes": [
         "subPages/rate/Index"
       ],
@@ -839,7 +839,7 @@
     },
     {
       "name": "wd-resize",
-      "demo": "src/subPages/resize/Index.vue",
+      "demo": "uni-app/src/subPages/resize/Index.vue",
       "routes": [
         "subPages/resize/Index"
       ],
@@ -850,7 +850,7 @@
     },
     {
       "name": "wd-rich-text",
-      "demo": "src/subPages/richText/Index.vue",
+      "demo": "uni-app/src/subPages/richText/Index.vue",
       "routes": [
         "subPages/richText/Index"
       ],
@@ -877,7 +877,7 @@
     },
     {
       "name": "wd-root-portal",
-      "demo": "src/subPages/rootPortal/Index.vue",
+      "demo": "uni-app/src/subPages/rootPortal/Index.vue",
       "routes": [
         "subPages/rootPortal/Index"
       ],
@@ -889,7 +889,7 @@
     },
     {
       "name": "wd-row",
-      "demo": "src/subPages/layout/Index.vue",
+      "demo": "uni-app/src/subPages/layout/Index.vue",
       "routes": [
         "subPages/layout/Index"
       ],
@@ -901,7 +901,7 @@
     },
     {
       "name": "wd-search",
-      "demo": "src/subPages/search/Index.vue",
+      "demo": "uni-app/src/subPages/search/Index.vue",
       "routes": [
         "subPages/search/Index"
       ],
@@ -915,7 +915,7 @@
     },
     {
       "name": "wd-segmented",
-      "demo": "src/subPages/segmented/Index.vue",
+      "demo": "uni-app/src/subPages/segmented/Index.vue",
       "routes": [
         "subPages/segmented/Index"
       ],
@@ -928,7 +928,7 @@
     },
     {
       "name": "wd-select-picker",
-      "demo": "src/subPages/selectPicker/Index.vue",
+      "demo": "uni-app/src/subPages/selectPicker/Index.vue",
       "routes": [
         "subPages/selectPicker/Index"
       ],
@@ -943,7 +943,7 @@
     },
     {
       "name": "wd-sidebar",
-      "demo": "src/subPages/sidebar/Index.vue",
+      "demo": "uni-app/src/subPages/sidebar/Index.vue",
       "routes": [
         "subPages/sidebar/Index",
         "subPages/sidebar/demo1",
@@ -960,7 +960,7 @@
     },
     {
       "name": "wd-sidebar-item",
-      "demo": "src/subPages/sidebar/Index.vue",
+      "demo": "uni-app/src/subPages/sidebar/Index.vue",
       "routes": [
         "subPages/sidebar/Index",
         "subPages/sidebar/demo1",
@@ -977,7 +977,7 @@
     },
     {
       "name": "wd-signature",
-      "demo": "src/subPages/signature/Index.vue",
+      "demo": "uni-app/src/subPages/signature/Index.vue",
       "routes": [
         "subPages/signature/Index",
         "subPages/signature/Landscape"
@@ -991,7 +991,7 @@
     },
     {
       "name": "wd-skeleton",
-      "demo": "src/subPages/skeleton/Index.vue",
+      "demo": "uni-app/src/subPages/skeleton/Index.vue",
       "routes": [
         "subPages/skeleton/Index"
       ],
@@ -1002,7 +1002,7 @@
     },
     {
       "name": "wd-slide-verify",
-      "demo": "src/subPages/slideVerify/Index.vue",
+      "demo": "uni-app/src/subPages/slideVerify/Index.vue",
       "routes": [
         "subPages/slideVerify/Index"
       ],
@@ -1014,7 +1014,7 @@
     },
     {
       "name": "wd-slider",
-      "demo": "src/subPages/slider/Index.vue",
+      "demo": "uni-app/src/subPages/slider/Index.vue",
       "routes": [
         "subPages/slider/Index"
       ],
@@ -1028,7 +1028,7 @@
     },
     {
       "name": "wd-sort-button",
-      "demo": "src/subPages/sortButton/Index.vue",
+      "demo": "uni-app/src/subPages/sortButton/Index.vue",
       "routes": [
         "subPages/sortButton/Index"
       ],
@@ -1041,7 +1041,7 @@
     },
     {
       "name": "wd-step",
-      "demo": "src/subPages/steps/Index.vue",
+      "demo": "uni-app/src/subPages/steps/Index.vue",
       "routes": [
         "subPages/steps/Index"
       ],
@@ -1053,7 +1053,7 @@
     },
     {
       "name": "wd-steps",
-      "demo": "src/subPages/steps/Index.vue",
+      "demo": "uni-app/src/subPages/steps/Index.vue",
       "routes": [
         "subPages/steps/Index"
       ],
@@ -1065,7 +1065,7 @@
     },
     {
       "name": "wd-sticky",
-      "demo": "src/subPages/sticky/Index.vue",
+      "demo": "uni-app/src/subPages/sticky/Index.vue",
       "routes": [
         "subPages/sticky/Index"
       ],
@@ -1078,7 +1078,7 @@
     },
     {
       "name": "wd-sticky-box",
-      "demo": "src/subPages/sticky/Index.vue",
+      "demo": "uni-app/src/subPages/sticky/Index.vue",
       "routes": [
         "subPages/sticky/Index"
       ],
@@ -1091,7 +1091,7 @@
     },
     {
       "name": "wd-swipe-action",
-      "demo": "src/subPages/swipeAction/Index.vue",
+      "demo": "uni-app/src/subPages/swipeAction/Index.vue",
       "routes": [
         "subPages/swipeAction/Index"
       ],
@@ -1104,7 +1104,7 @@
     },
     {
       "name": "wd-swiper",
-      "demo": "src/subPages/swiper/Index.vue",
+      "demo": "uni-app/src/subPages/swiper/Index.vue",
       "routes": [
         "subPages/swiper/Index"
       ],
@@ -1116,7 +1116,7 @@
     },
     {
       "name": "wd-swiper-nav",
-      "demo": "src/subPages/swiper/Index.vue",
+      "demo": "uni-app/src/subPages/swiper/Index.vue",
       "routes": [
         "subPages/swiper/Index"
       ],
@@ -1131,7 +1131,7 @@
     },
     {
       "name": "wd-switch",
-      "demo": "src/subPages/switch/Index.vue",
+      "demo": "uni-app/src/subPages/switch/Index.vue",
       "routes": [
         "subPages/switch/Index"
       ],
@@ -1146,7 +1146,7 @@
     },
     {
       "name": "wd-tab",
-      "demo": "src/subPages/tabs/Index.vue",
+      "demo": "uni-app/src/subPages/tabs/Index.vue",
       "routes": [
         "subPages/tabs/Index"
       ],
@@ -1163,7 +1163,7 @@
     },
     {
       "name": "wd-tabbar",
-      "demo": "src/subPages/tabbar/Index.vue",
+      "demo": "uni-app/src/subPages/tabbar/Index.vue",
       "routes": [
         "subPages/tabbar/Index"
       ],
@@ -1177,7 +1177,7 @@
     },
     {
       "name": "wd-tabbar-item",
-      "demo": "src/subPages/tabbar/Index.vue",
+      "demo": "uni-app/src/subPages/tabbar/Index.vue",
       "routes": [
         "subPages/tabbar/Index"
       ],
@@ -1191,7 +1191,7 @@
     },
     {
       "name": "wd-table",
-      "demo": "src/subPages/table/Index.vue",
+      "demo": "uni-app/src/subPages/table/Index.vue",
       "routes": [
         "subPages/table/Index"
       ],
@@ -1205,7 +1205,7 @@
     },
     {
       "name": "wd-table-column",
-      "demo": "src/subPages/table/Index.vue",
+      "demo": "uni-app/src/subPages/table/Index.vue",
       "routes": [
         "subPages/table/Index"
       ],
@@ -1219,7 +1219,7 @@
     },
     {
       "name": "wd-tabs",
-      "demo": "src/subPages/tabs/Index.vue",
+      "demo": "uni-app/src/subPages/tabs/Index.vue",
       "routes": [
         "subPages/tabs/Index"
       ],
@@ -1236,7 +1236,7 @@
     },
     {
       "name": "wd-tag",
-      "demo": "src/subPages/tag/Index.vue",
+      "demo": "uni-app/src/subPages/tag/Index.vue",
       "routes": [
         "subPages/tag/Index"
       ],
@@ -1248,7 +1248,7 @@
     },
     {
       "name": "wd-text",
-      "demo": "src/subPages/text/Index.vue",
+      "demo": "uni-app/src/subPages/text/Index.vue",
       "routes": [
         "subPages/text/Index"
       ],
@@ -1260,7 +1260,7 @@
     },
     {
       "name": "wd-textarea",
-      "demo": "src/subPages/textarea/Index.vue",
+      "demo": "uni-app/src/subPages/textarea/Index.vue",
       "routes": [
         "subPages/textarea/Index"
       ],
@@ -1276,7 +1276,7 @@
     },
     {
       "name": "wd-toast",
-      "demo": "src/subPages/toast/Index.vue",
+      "demo": "uni-app/src/subPages/toast/Index.vue",
       "routes": [
         "subPages/toast/Index"
       ],
@@ -1292,7 +1292,7 @@
     },
     {
       "name": "wd-tooltip",
-      "demo": "src/subPages/tooltip/Index.vue",
+      "demo": "uni-app/src/subPages/tooltip/Index.vue",
       "routes": [
         "subPages/tooltip/Index"
       ],
@@ -1306,7 +1306,7 @@
     },
     {
       "name": "wd-tour",
-      "demo": "src/subPages/tour/Index.vue",
+      "demo": "uni-app/src/subPages/tour/Index.vue",
       "routes": [
         "subPages/tour/Index"
       ],
@@ -1318,7 +1318,7 @@
     },
     {
       "name": "wd-transition",
-      "demo": "src/subPages/transition/Index.vue",
+      "demo": "uni-app/src/subPages/transition/Index.vue",
       "routes": [
         "subPages/transition/Index"
       ],
@@ -1340,7 +1340,7 @@
     },
     {
       "name": "wd-upload",
-      "demo": "src/subPages/upload/Index.vue",
+      "demo": "uni-app/src/subPages/upload/Index.vue",
       "routes": [
         "subPages/upload/Index"
       ],
@@ -1353,7 +1353,7 @@
     },
     {
       "name": "wd-video-preview",
-      "demo": "src/subPages/videoPreview/Index.vue",
+      "demo": "uni-app/src/subPages/videoPreview/Index.vue",
       "routes": [
         "subPages/videoPreview/Index"
       ],
@@ -1365,7 +1365,7 @@
     },
     {
       "name": "wd-watermark",
-      "demo": "src/subPages/watermark/Index.vue",
+      "demo": "uni-app/src/subPages/watermark/Index.vue",
       "routes": [
         "subPages/watermark/Index"
       ],

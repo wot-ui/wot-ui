@@ -1,0 +1,205 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready" class="fixture__text">ready:button</text>
+    <view class="fixture__controls">
+      <button id="visual" class="fixture__control" @click="mode = 'visual'">外观</button>
+      <button id="form" class="fixture__control" @click="openForm">表单</button>
+      <button id="cycle-type" class="fixture__control" @click="cycleType">类型</button>
+      <button id="cycle-variant" class="fixture__control" @click="cycleVariant">变体</button>
+      <button id="cycle-size" class="fixture__control" @click="cycleSize">尺寸</button>
+      <button id="round" class="fixture__control" @click="rounded = !rounded">圆角</button>
+      <button id="block" class="fixture__control" @click="fullWidth = !fullWidth">块级</button>
+      <button id="hairline" class="fixture__control" @click="thin = !thin">细边框</button>
+      <button id="custom" class="fixture__control" @click="custom = !custom">覆盖</button>
+      <button id="slot" class="fixture__control" @click="slotted = !slotted">插槽</button>
+      <button id="icon" class="fixture__control" @click="iconOnly = !iconOnly">纯图标</button>
+      <button id="load-config" class="fixture__control" @click="cycleLoading">自定义加载</button>
+      <button id="reset-action" class="fixture__control" @click="resetAction = !resetAction">提交/重置</button>
+      <button id="block-form" class="fixture__control" @click="formDisabled = !formDisabled">禁用表单</button>
+      <button id="load-form" class="fixture__control" @click="formLoading = !formLoading">加载表单</button>
+    </view>
+    <view v-if="mode === 'basic'">
+      <view id="normal" class="fixture__row"><wd-button button-id="normal-button" text="正常按钮" @click="handleClick" /></view>
+      <view id="disabled" class="fixture__row">
+        <wd-button button-id="disabled-button" text="禁用按钮" :disabled="disabled" @click="blocked++" />
+      </view>
+      <view id="loading" class="fixture__row"><wd-button button-id="loading-button" text="加载按钮" :loading="loading" @click="blocked++" /></view>
+      <button id="enable-buttons" @click="enableButtons">恢复点击</button>
+      <text id="button-state" class="fixture__text">disabled:{{ disabled }};loading:{{ loading }}</text>
+      <text id="click-count" class="fixture__text">clicks:{{ clicks }}</text>
+      <text id="blocked-count" class="fixture__text">blocked:{{ blocked }}</text>
+    </view>
+    <view v-if="mode === 'visual'" id="visual-target" class="fixture__subject">
+      <wd-button
+        button-id="visual-target-button"
+        :type="buttonType"
+        :variant="variant"
+        :size="size"
+        :round="rounded"
+        :block="fullWidth"
+        :hairline="thin"
+        :icon="iconOnly ? 'check' : 'close'"
+        :text="iconOnly ? '' : '属性文本'"
+        :loading="customLoading > 0"
+        loading-color="#0f766e"
+        :loading-props="customLoading === 1 ? indicator : customLoading === 2 ? fallbackIndicator : undefined"
+        custom-class="fixture__custom"
+        :custom-style="custom ? 'height:52px;background-color:#123456;border-radius:9px;' : ''"
+        @click="handleClick"
+      >
+        <template v-if="slotted" #default><text id="slot-text" class="fixture__slot">插槽优先</text></template>
+      </wd-button>
+      <view id="native-hairline" class="fixture__hairline" />
+    </view>
+    <form v-if="mode === 'form'" @submit="handleSubmit" @reset="resets++">
+      <input
+        id="form-input"
+        name="message"
+        value="initial-value"
+        :focus="formFocusRequested"
+        class="fixture__input"
+        @focus="formFocused = true"
+        @blur="formFocused = false"
+      />
+      <view id="form-target" class="fixture__row">
+        <wd-button
+          button-id="form-target-button"
+          :text="resetAction ? '重置' : '提交'"
+          :form-type="resetAction ? 'reset' : 'submit'"
+          :disabled="formDisabled"
+          :loading="formLoading"
+          @click="handleClick"
+        />
+      </view>
+    </form>
+    <text id="payload" class="fixture__text">payload:{{ payload }}</text>
+    <text id="events" class="fixture__text">clicks:{{ clicks }};submits:{{ submits }};resets:{{ resets }}</text>
+    <text id="form-result" class="fixture__text">value:{{ submitted }}</text>
+    <text id="visual-state" class="fixture__text">
+      {{ buttonType }};{{ variant }};{{ size }};round:{{ rounded }};block:{{ fullWidth }};thin:{{ thin }}
+    </text>
+    <text id="form-state" class="fixture__text">reset:{{ resetAction }};disabled:{{ formDisabled }};loading:{{ formLoading }}</text>
+    <text id="form-focus" class="fixture__text">focused:{{ formFocused }}</text>
+    <text id="slot-state" class="fixture__text">slotted:{{ slotted }}</text>
+    <button-slot-probe v-if="mode === 'visual'">
+      <template v-if="slotted" #default><text id="probe-slot" class="fixture__text">原生插槽</text></template>
+    </button-slot-probe>
+  </view>
+</template>
+<script setup lang="ts">
+import { nextTick, ref } from 'vue'
+import WdButton from '../../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import ButtonSlotProbe from './button-slot-probe.vue'
+import type { ButtonType, ButtonVariant, ButtonSize } from '../../../uni_modules/wot-ui-x/components/wd-button/types'
+import type { LoadingProps } from '../../../uni_modules/wot-ui-x/components/wd-loading/types'
+const clicks = ref(0)
+const blocked = ref(0)
+const disabled = ref(true)
+const loading = ref(true)
+const mode = ref('basic')
+const buttonType = ref<ButtonType>('primary')
+const variant = ref<ButtonVariant>('base')
+const size = ref<ButtonSize>('medium')
+const rounded = ref(false)
+const fullWidth = ref(false)
+const thin = ref(false)
+const custom = ref(false)
+const slotted = ref(false)
+const iconOnly = ref(false)
+const customLoading = ref(0)
+const indicator: Partial<LoadingProps> = { type: 'circular', size: 26, color: '#a21caf' }
+const fallbackIndicator: Partial<LoadingProps> = { type: 'circular', size: 26 }
+const resetAction = ref(false)
+const formDisabled = ref(false)
+const formLoading = ref(false)
+const formFocused = ref(false)
+const formFocusRequested = ref(false)
+const submits = ref(0)
+const resets = ref(0)
+const submitted = ref('none')
+const payload = ref('none')
+async function openForm() {
+  formFocusRequested.value = false
+  mode.value = 'form'
+  await nextTick()
+  formFocusRequested.value = true
+}
+function cycleLoading() {
+  customLoading.value = (customLoading.value + 1) % 3
+}
+function cycleType() {
+  const types: ButtonType[] = ['primary', 'success', 'warning', 'danger', 'info']
+  buttonType.value = types[(types.indexOf(buttonType.value) + 1) % types.length]
+}
+function cycleVariant() {
+  const variants: ButtonVariant[] = ['base', 'plain', 'dashed', 'soft', 'subtle', 'text']
+  variant.value = variants[(variants.indexOf(variant.value) + 1) % variants.length]
+}
+function cycleSize() {
+  const sizes: ButtonSize[] = ['medium', 'large', 'mini', 'small']
+  size.value = sizes[(sizes.indexOf(size.value) + 1) % sizes.length]
+}
+function handleClick(event: unknown) {
+  clicks.value++
+  payload.value = typeof event
+}
+function handleSubmit(event: Event | { detail: { value: Record<string, unknown> } }) {
+  if (!('detail' in event)) return
+  submits.value++
+  submitted.value = String(event.detail.value.message ?? '')
+}
+function enableButtons() {
+  disabled.value = false
+  loading.value = false
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__text {
+  color: #222222;
+  font-size: 16px;
+}
+.fixture__row {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.fixture__controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.fixture__control {
+  margin: 2px;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 28px;
+  height: 28px;
+}
+.fixture__subject {
+  width: 280px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.fixture__custom {
+  margin-left: 7px;
+}
+.fixture__slot {
+  font-size: 16px;
+  color: #ffffff;
+}
+.fixture__input {
+  height: 32px;
+  font-size: 16px;
+  color: #222222;
+}
+.fixture__hairline {
+  width: 100px;
+  height: 12px;
+  margin-top: 8px;
+  border: 0.5px solid #1c64fd;
+}
+</style>

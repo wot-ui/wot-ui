@@ -1,0 +1,123 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(textarea) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  /* #ifdef WEB */
+  -webkit-tap-highlight-color: transparent;
+  /* #endif */
+  @include m(padding) {
+    @include theme-use('padding');
+  }
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include e(placeholder) {
+    @include m(normal) {
+      @include theme-use('inner-placeholder-color');
+    }
+    @include m(disabled) {
+      @include theme-use('placeholder-disabled-color');
+    }
+  }
+  @include e(icon) {
+    @include m(color) {
+      @include theme-use('icon-color');
+    }
+    @include m(font-size) {
+      @include theme-use('icon-font-size');
+    }
+  }
+  @include e(body) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    width: 100%;
+  }
+  @include e(prefix) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    @include m(margin) {
+      @include theme-use('prefix-margin');
+    }
+  }
+  @include e(inner) {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: transparent;
+    box-sizing: border-box;
+    /* #ifdef WEB */
+    word-break: break-word;
+    /* #endif */
+    /* #ifdef WEB */
+    font-family: inherit;
+    outline: none;
+    resize: none;
+    /* #endif */
+    @include m(fixed) {
+      height: 150px;
+    }
+    @include m(min-height) {
+      @include theme-use('inner-min-height');
+    }
+    @include m(line-height) {
+      @include theme-use('inner-line-height');
+    }
+    @include m(font-size) {
+      @include theme-use('inner-font-size');
+    }
+    @include m(normal) {
+      @include theme-use('inner-color');
+    }
+    @include m(disabled) {
+      @include theme-use('inner-disabled-color');
+    }
+    @include m(error) {
+      @include theme-use('inner-error-color');
+    }
+  }
+  @include e(clear) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    @include m(margin) {
+      @include theme-use('clear-margin');
+    }
+  }
+  @include e(readonly-mask) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+  }
+  @include e(count) {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    width: 100%;
+  }
+  @include e(count-text) {
+    @include m(color) {
+      @include theme-use('count-color');
+    }
+    @include m(font-size) {
+      @include theme-use('count-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('count-line-height');
+    }
+  }
+}

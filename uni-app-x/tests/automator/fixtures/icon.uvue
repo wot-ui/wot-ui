@@ -1,0 +1,77 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:icon</text>
+    <wd-config-provider :theme="dark ? 'dark' : 'light'" :theme-vars="themed ? { iconFontSize: '30px', iconMain: '#a21caf' } : {}">
+      <wd-icon
+        :name="name"
+        :size="size"
+        :color="color"
+        :custom-style="mode === 'custom' ? 'width:48px;height:40px;background-color:#dbeafe;' : ''"
+        custom-class="subject"
+        @click="onClick"
+      />
+    </wd-config-provider>
+    <text id="events">clicks:{{ clicks }}</text>
+    <text id="payload">payload:{{ payload }}</text>
+    <text id="icon-mode">mode:{{ mode }}</text>
+    <view class="controls">
+      <button id="change" class="control" @click="changed = !changed">切换状态</button>
+      <button id="image" class="control" @click="mode = 'image'">图片图标</button>
+      <button id="default" class="control" @click="mode = 'default'">默认主题</button>
+      <button id="unknown" class="control" @click="mode = 'unknown'">未知名称</button>
+      <button id="empty" class="control" @click="mode = 'empty'">空名称</button>
+      <button id="string-size" class="control" @click="mode = 'string'">字符串尺寸</button>
+      <button id="custom" class="control" @click="mode = 'custom'">自定义根样式</button>
+      <button id="theme" class="control" @click="themed = !themed">主题覆盖</button>
+      <button id="dark" class="control" @click="dark = !dark">切换暗色</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdIcon from '../../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdConfigProvider from '../../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+const changed = ref(false)
+const clicks = ref(0)
+const mode = ref('glyph')
+const themed = ref(false)
+const dark = ref(false)
+const payload = ref('none')
+const name = computed(() => {
+  if (mode.value === 'image') return '/static/logo.png'
+  if (mode.value === 'unknown') return 'wot-automation-unknown'
+  if (mode.value === 'empty') return ''
+  return changed.value ? 'check' : 'close'
+})
+const size = computed(() => {
+  if (mode.value === 'default') return undefined
+  if (mode.value === 'image') return '32px'
+  if (mode.value === 'string') return '28'
+  return changed.value ? 36 : 24
+})
+const color = computed(() => (mode.value === 'default' ? undefined : changed.value ? '#0f766e' : '#1c64f2'))
+function onClick(event: unknown) {
+  clicks.value++
+  payload.value = event !== null && typeof event === 'object' ? 'object' : typeof event
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.subject {
+  background-color: #fef3c7;
+}
+.controls {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.control {
+  width: 48%;
+  height: 40px;
+  margin: 0 1% 4px;
+  font-size: 12px;
+}
+</style>

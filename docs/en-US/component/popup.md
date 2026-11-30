@@ -50,7 +50,7 @@ Set the `closable` property.
 
 ### Disable Mask Click
 
-By setting `close-on-click-modal="false"`, you can disable closing the popup when clicking the mask layer.
+By setting `:close-on-click-modal="false"`, you can disable closing the popup when clicking the mask layer.
 
 ```html
 <wd-popup v-model="show" position="bottom" :close-on-click-modal="false" closable custom-style="height: 200px;" @close="handleClose"></wd-popup>
@@ -58,7 +58,7 @@ By setting `close-on-click-modal="false"`, you can disable closing the popup whe
 
 ### Disable Mask
 
-By setting `modal="false"`, you can close the mask layer, allowing underlying content to remain interactive.
+By setting `:modal="false"`, you can close the mask layer, allowing underlying content to remain interactive.
 
 ```html
 <wd-popup v-model="show" position="bottom" :modal="false" closable custom-style="height: 200px;" @close="handleClose"></wd-popup>
@@ -68,7 +68,7 @@ By setting `modal="false"`, you can close the mask layer, allowing underlying co
 
 ### Bottom Safe Area
 
-By setting `safe-area-inset-bottom="true"`, you can ensure that the bottom popup is not blocked by the safe area on notch screen devices.
+By setting `:safe-area-inset-bottom="true"`, you can ensure that the bottom popup is not blocked by the safe area on notch screen devices.
 
 ```html
 <wd-popup v-model="show" position="bottom" :safe-area-inset-bottom="true" custom-style="height: 200px;" @close="handleClose"></wd-popup>

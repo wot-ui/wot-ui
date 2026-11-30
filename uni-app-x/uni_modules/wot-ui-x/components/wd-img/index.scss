@@ -1,0 +1,56 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局与定位，以及占位节点的单层组件变量消费；
+// 圆角（is-round 非平坦修饰类）、图标入参与错误态旧背景入口仍输出具体值。
+@include b(img) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  @include e(image) {
+    /* #ifdef WEB */
+    display: block;
+    /* #endif */
+    box-sizing: border-box;
+  }
+  @include e(loading) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    @include theme-use('loading-bg');
+    @include theme-use('loading-color');
+    @include theme-use('loading-font-size');
+  }
+  @include e(error) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    @include theme-use('error-color');
+    @include theme-use('error-font-size');
+  }
+  @include e(loading-icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(error-icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+}

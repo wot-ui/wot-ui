@@ -1,0 +1,63 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明布局与原生节点复位；颜色、尺寸、圆角、过渡时长由逻辑层按令牌解析后内联，
+// 避免原生样式输出以 var 为值的变量或依赖伪元素。
+// 已验收的普通视觉属性由单层组件变量消费；未启用的平台与落点仍输出具体值。
+@include b(progress) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  @include theme-use('height');
+  @include e(outer) {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    @include theme-use('bar-height');
+    @include theme-use('track-radius');
+  }
+  @include e(inner) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    transition-property: width;
+    transition-timing-function: linear;
+    @include theme-use('fill-radius');
+  }
+  @include e(label) {
+    flex-shrink: 0;
+    @include theme-use('outer-label-font-size');
+    @include theme-use('outer-label-line-height');
+    @include theme-use('outer-label-color');
+  }
+  @include e(icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  @include e(label) {
+    @include m(inner) {
+      // 内置文案宽度由内容决定，并按 align 在填充条内对齐；外置文案的位置与 align 无关。
+      margin-left: 0;
+      white-space: nowrap;
+      @include theme-use('inner-label-font-size');
+      @include theme-use('inner-label-line-height');
+    }
+  }
+}
+.is-align-left {
+  margin-right: auto;
+}
+.is-align-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+.is-align-right {
+  margin-left: auto;
+}

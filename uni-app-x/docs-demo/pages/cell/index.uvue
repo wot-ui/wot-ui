@@ -1,0 +1,247 @@
+<template>
+  <view class="page-cell">
+    <scroll-view direction="vertical" class="page-cell__scroll">
+      <view class="page-cell__groups">
+        <demo-group title="组件类型">
+          <demo-group-item title="基本用法" no-padding>
+            <wd-cell-group>
+              <wd-cell title="标题文字" value="内容" />
+              <wd-cell title="标题文字" label="描述信息" value="内容" />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="分组标题" no-padding>
+            <wd-cell-group title="交易管理" value="内容">
+              <wd-cell title="标题文字" value="内容" />
+              <wd-cell title="标题文字" label="黄鹤断矶头，故人今在否？旧江山浑是新愁。欲买桂花同载酒，终不似，少年游。" value="内容" />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件状态">
+          <demo-group-item title="点击事件" no-padding>
+            <wd-cell-group>
+              <wd-cell title="标题文字" value="内容" clickable @click="showToast" />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件变体">
+          <demo-group-item title="Placeholder" no-padding>
+            <wd-cell-group>
+              <wd-cell title="用户名" placeholder="请输入用户名" />
+              <wd-cell title="手机号" value="188****8888" placeholder="请输入手机号" />
+              <wd-cell title="左对齐" placeholder="请输入内容" value-align="left" />
+              <wd-cell title="居中对齐" placeholder="请输入内容" value-align="center" />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="页面跳转" no-padding>
+            <wd-cell-group>
+              <wd-cell title="图标示例" is-link to="/pages/icon/index" />
+              <wd-cell title="设置" value="内容" is-link to="/pages/button/index" replace />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="箭头方向" no-padding>
+            <wd-cell-group>
+              <wd-cell title="向上箭头" is-link arrow-direction="up" />
+              <wd-cell title="向下箭头" is-link arrow-direction="down" />
+              <wd-cell title="向左箭头" is-link arrow-direction="left" />
+              <wd-cell title="默认箭头(向右)" is-link />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="组件样式">
+          <demo-group-item title="卡片风格" no-padding>
+            <wd-cell-group insert>
+              <wd-cell title="标题文字" value="内容" />
+              <wd-cell title="标题文字" label="描述信息" value="内容" />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="图标" no-padding>
+            <wd-cell-group>
+              <wd-cell title="标题文字" value="内容" prefix-icon="settings" />
+              <wd-cell title="标题文字" value="内容">
+                <template #prefix>
+                  <image
+                    class="page-cell__icon"
+                    src="https://img10.360buyimg.com/jmadvertisement/jfs/t1/71075/7/3762/1820/5d1f26d1E0d600b9e/a264c901943080ac.png"
+                    mode="aspectFill"
+                  />
+                </template>
+              </wd-cell>
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="大尺寸" no-padding>
+            <wd-cell-group>
+              <wd-cell size="large" title="标题文字" value="内容" />
+              <wd-cell title="标题文字" value="内容" size="large" prefix-icon="settings" is-link />
+              <wd-cell size="large" title="标题文字" label="描述信息" value="内容" />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="垂直居中" no-padding>
+            <wd-cell-group>
+              <wd-cell title="标题文字" value="内容" center />
+              <wd-cell title="标题文字" label="描述信息" value="内容" center />
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group title="特殊样式">
+          <demo-group-item title="展示边框线" no-padding>
+            <wd-cell-group title="交易管理" border>
+              <wd-cell title="标题文字" value="内容" />
+              <wd-cell title="标题文字" label="这一个cell不想要边框" value="内容" :border="false" />
+              <wd-cell title="标题文字" label="描述信息" value="内容" />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="表单属性" no-padding>
+            <wd-cell-group border>
+              <wd-cell title="必填" required>
+                <wd-rate v-model="rate" @change="handleRateChange" />
+              </wd-cell>
+              <wd-cell title="必填星号在右" required asterisk-position="end">
+                <wd-rate v-model="rate1" @change="handleRateChange" />
+              </wd-cell>
+              <wd-cell title="上下结构" layout="vertical" required asterisk-position="end">
+                <wd-slider v-model="slider" @change="handleSliderChange" />
+              </wd-cell>
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="设置宽度" no-padding>
+            <wd-cell-group>
+              <wd-cell title="标题文字" title-width="200px" label="这里是文字描述这里是文字描述这里是文字描述" value="内容" />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="省略号显示" no-padding>
+            <wd-cell-group>
+              <wd-cell title="正常显示" value="这是一段很长的文字内容，通常情况下会完整显示" />
+              <wd-cell title="省略号显示" value="这是一段很长的文字内容，当启用ellipsis属性时，超出部分将显示省略号" ellipsis />
+              <wd-cell title="左对齐省略" value="这是一段很长的文字内容，左对齐并启用省略号功能" value-align="left" ellipsis />
+            </wd-cell-group>
+          </demo-group-item>
+
+          <demo-group-item title="自定义slot" no-padding>
+            <wd-cell-group>
+              <wd-cell title="标题文字" center>
+                <wd-button custom-class="page-cell__custom-value" size="small" variant="plain">按钮</wd-button>
+              </wd-cell>
+              <wd-cell title="标题文字" center>
+                <view class="page-cell__custom-value page-cell__custom-value--switch">
+                  <wd-switch v-model="switchValue" @change="handleSwitchChange" />
+                </view>
+              </wd-cell>
+              <wd-cell title="标题文字" is-link to="/pages/button/index">
+                <text class="page-cell__custom-text">订购</text>
+              </wd-cell>
+              <wd-cell>
+                <template #title>
+                  <view class="page-cell__title-group">
+                    <text class="page-cell__title-text">标题文字</text>
+                    <text class="page-cell__end-time">25天后到期</text>
+                  </view>
+                </template>
+              </wd-cell>
+            </wd-cell-group>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import { useToast } from '../../uni_modules/wot-ui-x'
+
+const toast = useToast()
+
+const rate = ref(0)
+const rate1 = ref(0)
+const slider = ref(0)
+const switchValue = ref(false)
+
+function handleRateChange(payload: { value: number }) {
+  console.log(payload.value)
+}
+
+function handleSliderChange(value: number | number[]) {
+  console.log(value)
+}
+
+function handleSwitchChange(payload: { value: boolean | string | number }) {
+  console.log(payload.value)
+}
+
+/** 与旧页一致：点击可点击 Cell 弹出居中 toast 文案“点击”。 */
+function showToast() {
+  toast.show('点击')
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-cell {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-cell__scroll {
+  flex: 1;
+}
+
+.page-cell__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-cell__icon {
+  width: $n-16;
+  height: $n-16;
+  margin: $spacing-super-tight $spacing-super-tight $spacing-super-tight 0;
+}
+
+.page-cell__custom-value {
+  flex-shrink: 0;
+}
+
+.page-cell__custom-value--switch {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: $n-32;
+}
+
+.page-cell__custom-text {
+  color: $warning-main;
+}
+
+.page-cell__title-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.page-cell__title-text {
+  color: $text-main;
+}
+
+.page-cell__end-time {
+  margin-left: $spacing-tight;
+  padding: 0px $padding-super-tight;
+  border: 1px solid $warning-main;
+  font-size: $typography-label-size-extra-small;
+  line-height: $typography-label-line-height-size-extra-small;
+  color: $warning-main;
+}
+</style>

@@ -1,0 +1,109 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(keyboard) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  /* #ifndef APP */
+  user-select: none;
+  /* #endif */
+  @include e(header) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    @include m(height) {
+      @include theme-use('header-height');
+    }
+    @include m(color) {
+      @include theme-use('header-color');
+    }
+    @include m(font-size) {
+      @include theme-use('header-font-size');
+    }
+  }
+  @include e(title) {
+    font-weight: 400;
+    text-align: center;
+    @include m(color) {
+      @include theme-use('title-color');
+    }
+    @include m(font-size) {
+      @include theme-use('title-font-size');
+    }
+  }
+  @include e(close) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    @include m(padding) {
+      @include theme-use('close-padding');
+    }
+    @include m(color) {
+      @include theme-use('close-color');
+    }
+    @include m(font-size) {
+      @include theme-use('close-font-size');
+    }
+    @include m(press) {
+      @include theme-use('close-opacity-hover');
+    }
+  }
+  @include e(close-text) {
+    @include m(color) {
+      @include theme-use('close-text-color');
+    }
+    @include m(font-size) {
+      @include theme-use('close-text-font-size');
+    }
+  }
+  /* 按键文字色的 CSS 落点落在 Keyboard 自身，供跨组件传递 color 的探针读取。 */
+  @include e(key-text) {
+    @include m(color) {
+      @include theme-use('color');
+    }
+    @include m(primary-color) {
+      @include theme-use('key-text-primary-color');
+    }
+  }
+  @include e(body) {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(padding-left) {
+      @include theme-use('body-padding-left');
+    }
+    @include m(padding-top) {
+      @include theme-use('body-padding-top');
+    }
+  }
+  @include e(keys) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+  @include e(car-keys) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    width: 100%;
+  }
+  @include e(sidebar) {
+    display: flex;
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,44 @@
+<template>
+  <view class="page-probe">
+    <text class="page-probe__text">Overlay 独立验证页：跨组件 Teleport 到页面宿主</text>
+    <text class="page-probe__text">
+      用途：验证 portal-probe-source 的内容在 wd-config-provider 作用域内声明、外移到页面宿主后仍可点击并继承局部主题。
+    </text>
+    <text class="page-probe__text">平台：H5 / 微信小程序 / App。</text>
+    <text class="page-probe__text">操作：点击“显示 / 移除”，再点击外移出来的内容。</text>
+    <text class="page-probe__text">预期：目标就绪为 true，有效点击递增，内容出现在页面宿主而不是声明处的裁剪区域。</text>
+    <text class="page-probe__text">跨组件 Teleport 验证：目标就绪 {{ ready }}，有效点击 {{ count }}</text>
+    <wd-button text="显示 / 移除" @click="show = !show" />
+    <view class="page-probe__source">
+      <text class="page-probe__text">声明位置（裁剪区域）</text>
+      <wd-config-provider :theme-vars="{ primary6: '#7C3AED' }">
+        <portal-probe-source :show="ready && show" @click="count++" />
+      </wd-config-provider>
+    </view>
+    <portal-probe-host @ready="ready = $event" />
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+const show = ref(false)
+const ready = ref(false)
+const count = ref(0)
+</script>
+<style>
+.page-probe {
+  flex: 1;
+  padding: 16px;
+}
+.page-probe__text {
+  color: #222222;
+  font-size: 16px;
+  line-height: 24px;
+}
+.page-probe__source {
+  height: 60px;
+  overflow: hidden;
+  background-color: #fff1ed;
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+</style>

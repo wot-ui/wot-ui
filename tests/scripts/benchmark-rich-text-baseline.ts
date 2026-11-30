@@ -1,8 +1,8 @@
 /** pnpm exec esno tests/scripts/benchmark-rich-text-baseline.ts；不代表设备性能。 */
 import { performance } from 'node:perf_hooks'
-import { parseHtml, getPlainText } from '../../src/uni_modules/wot-ui/components/wd-rich-text/parser'
-import { compileRichText } from '../../src/uni_modules/wot-ui/components/wd-rich-text/transform'
-import type { RichTextRenderNode } from '../../src/uni_modules/wot-ui/components/wd-rich-text/types'
+import { parseHtml, getPlainText } from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/parser'
+import { compileRichText } from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/transform'
+import type { RichTextRenderNode } from '../../uni-app/src/uni_modules/wot-ui/components/wd-rich-text/types'
 import { performanceSamples } from '../fixtures/rich-text-performance'
 
 const count = (nodes: RichTextRenderNode[]): number => nodes.reduce((sum, node) => sum + 1 + count(node.children), 0)

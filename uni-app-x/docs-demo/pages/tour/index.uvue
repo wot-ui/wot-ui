@@ -1,0 +1,348 @@
+<template>
+  <view class="page-tour">
+    <view class="page-tour__container">
+      <view id="step1" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第一步</text>
+          <text class="page-tour__content">这是引导的第一步，介绍基本功能</text>
+        </view>
+      </view>
+
+      <view id="step2" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第二步</text>
+          <text class="page-tour__content">这是引导的第二步，展示更多功能</text>
+        </view>
+      </view>
+
+      <view id="step3" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第三步</text>
+          <text class="page-tour__content">这是引导的第三步，深入功能介绍</text>
+        </view>
+      </view>
+
+      <view id="step4" class="page-tour__step">
+        <view class="page-tour__item">
+          <text class="page-tour__title">第四步</text>
+          <text class="page-tour__content">这是引导的最后一步，总结功能</text>
+        </view>
+      </view>
+    </view>
+
+    <demo-group title="组件类型">
+      <demo-group-item title="基本用法">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startBasicTour">开始引导</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件状态">
+      <demo-group-item title="点击蒙版继续">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startMaskNextTour">点击蒙版继续</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="关闭蒙版">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startNoMaskTour">关闭蒙版</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件样式">
+      <demo-group-item title="自定义蒙版">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startCustomMaskTour">自定义蒙版</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="自定义高亮区域">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startCustomHighlightTour">自定义高亮</wd-button>
+        </view>
+      </demo-group-item>
+      <demo-group-item title="自定义内容和按钮">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startCustomContentTour">自定义内容</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="特殊样式">
+      <demo-group-item title="控制当前步骤">
+        <view class="page-tour__button-group">
+          <wd-button type="primary" @click="startControlTour">跳转到第三步开始引导</wd-button>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <!-- 基本用法 -->
+    <wd-tour v-model="showBasicTour" :steps="basicSteps" v-model:current="current" :padding="10" />
+
+    <!-- 点击蒙版继续 -->
+    <wd-tour v-model="showClickMaskTour" :steps="basicSteps" :click-mask-next="true" />
+
+    <!-- 自定义蒙版 -->
+    <wd-tour
+      v-model="showCustomMaskTour"
+      :steps="customMaskSteps"
+      :mask="true"
+      mask-color="rgba(255, 0, 0, 0.6)"
+      :offset="40"
+      :border-radius="15"
+      :padding="10"
+      next-text="下一步"
+      prev-text="上一步"
+      skip-text="跳过"
+      finish-text="完成"
+    />
+
+    <!-- 关闭蒙版 -->
+    <wd-tour v-model="showNoMaskTour" :steps="noMaskSteps" :mask="false" />
+
+    <!-- 自定义高亮区域 -->
+    <wd-tour v-model="showCustomHighlightTour" :steps="customHighlightSteps" :padding="10">
+      <template #highlight="{ elementInfo }">
+        <view class="page-tour__custom-highlight" :style="elementInfo + customHighlightStyle" />
+      </template>
+    </wd-tour>
+
+    <!-- 自定义内容和按钮 -->
+    <wd-tour
+      v-model="showCustomContentTour"
+      :steps="customContentSteps"
+      :next-text="nextText"
+      :prev-text="prevText"
+      :skip-text="skipText"
+      :finish-text="finishText"
+    >
+      <template #content>
+        <view class="page-tour__custom-content">
+          <wd-icon name="help-circle-filled" size="22px" />
+          <text class="page-tour__custom-text">自定义引导内容区域</text>
+        </view>
+      </template>
+
+      <template #next>
+        <view class="page-tour__custom-button page-tour__custom-button--next">下一步</view>
+      </template>
+
+      <template #finish>
+        <view class="page-tour__custom-button page-tour__custom-button--finish">完成</view>
+      </template>
+    </wd-tour>
+
+    <!-- 控制当前步骤 -->
+    <wd-tour v-model="showControlTour" :steps="basicSteps" v-model:current="controlCurrent" :padding="10" />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import WdTour from '../../uni_modules/wot-ui-x/components/wd-tour/wd-tour.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+
+const { tokens } = useGlobalConfig()
+const customHighlightStyle = computed(
+  () => `border:2px dashed ${tokens.value['danger-main']};border-radius:${tokens.value['radius-large']};background:${tokens.value['danger-surface']};`
+)
+
+const showBasicTour = ref(false)
+const showClickMaskTour = ref(false)
+const showCustomMaskTour = ref(false)
+const showNoMaskTour = ref(false)
+const showCustomHighlightTour = ref(false)
+const showCustomContentTour = ref(false)
+const showControlTour = ref(false)
+const nextText = ref('继续')
+const prevText = ref('返回')
+const skipText = ref('跳过')
+const finishText = ref('知道了')
+const current = ref(0)
+const controlCurrent = ref(0)
+
+const basicSteps = [
+  { element: '#step1', content: '欢迎使用引导组件，这是第一步的说明' },
+  { element: '#step2', content: '这是第二步，展示了另一个功能点' },
+  { element: '#step3', content: '这里可以是<H1 style="line-height:1">富文本</H1>' },
+  { element: '#step4', content: '这是最后一步，完成引导流程' }
+]
+
+const customMaskSteps = [
+  { element: '#step1', content: '这是<strong>自定义蒙版</strong>示例，使用了<strong>红色半透明</strong>蒙版' },
+  { element: '#step2', content: '蒙版颜色设置为<code>rgba(255, 0, 0, 0.6)</code>' },
+  { element: '#step3', content: '同时调整了<em>高亮区域的圆角</em>、<u>内边距</u>和<code>偏移量</code>' },
+  { element: '#step4', content: '完成了自定义蒙版样式的展示' }
+]
+
+const noMaskSteps = [
+  { element: '#step1', content: '这是<strong>无蒙版</strong>引导模式' },
+  { element: '#step2', content: '只高亮目标元素，<em>不显示</em>半透明遮罩' },
+  { element: '#step3', content: '适用于需要保持页面可见性的场景' },
+  { element: '#step4', content: '引导完成，<u>不干扰</u>用户查看页面其他内容' }
+]
+
+const customHighlightSteps = [
+  { element: '#step1', content: '这是<strong>自定义高亮区域</strong>示例' },
+  { element: '#step2', content: '使用了<em>红色虚线边框</em>和<code>半透明背景</code>' },
+  { element: '#step3', content: '通过插槽实现完全自定义的高亮样式' },
+  { element: '#step4', content: '完成了自定义高亮区域的展示' }
+]
+
+const customContentSteps = [
+  { element: '#step1', content: '这是<H1>自定义样式</H1>的引导，可以修改<em>蒙版颜色</em>、<u>圆角大小</u>等属性' },
+  { element: '#step2', content: '可以自定义按钮文字，如"继续"、"返回"等' },
+  { element: '#step3', content: '通过属性配置实现个性化引导体验' },
+  { element: '#step4', content: '这是最后一步，完成引导流程' }
+]
+
+/** 旧页每次开始前把页面滚回顶部；不阻塞打开，由 Tour 自身再按目标校正。 */
+function scrollToTop() {
+  try {
+    if (typeof uni !== 'undefined' && typeof uni.pageScrollTo === 'function') uni.pageScrollTo({ scrollTop: 0, duration: 0 })
+  } catch {
+    // 页面滚动能力缺失时仍允许打开引导，由 Tour 的定位/滚动路径处理。
+  }
+}
+
+function startBasicTour() {
+  scrollToTop()
+  showBasicTour.value = true
+}
+
+function startMaskNextTour() {
+  scrollToTop()
+  showClickMaskTour.value = true
+}
+
+function startCustomMaskTour() {
+  scrollToTop()
+  showCustomMaskTour.value = true
+}
+
+function startNoMaskTour() {
+  scrollToTop()
+  showNoMaskTour.value = true
+}
+
+function startCustomHighlightTour() {
+  scrollToTop()
+  showCustomHighlightTour.value = true
+}
+
+function startCustomContentTour() {
+  scrollToTop()
+  showCustomContentTour.value = true
+}
+
+function startControlTour() {
+  scrollToTop()
+  controlCurrent.value = 2
+  showControlTour.value = true
+}
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+
+.page-tour {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: 40px;
+  background-color: $filled-bottom;
+}
+
+.page-tour__container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-top: $spacing-super-loose;
+}
+
+/*
+ * 旧页用 width:fit-content + margin:0 auto + min-width:250px；
+ * 原生改用固定 292px（250 内容 + 40 内边距 + 2 边框）并居中，保持卡片观感。
+ */
+.page-tour__step {
+  display: flex;
+  flex-direction: column;
+  align-self: center;
+  width: 292px;
+  margin-bottom: $spacing-super-loose;
+}
+
+.page-tour__item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-super-loose;
+  border: $stroke-main solid $border-light;
+  border-radius: $radius-large;
+  background-color: $filled-bottom;
+  // #ifdef WEB
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  // #endif
+}
+
+.page-tour__title {
+  display: flex;
+  margin-bottom: $spacing-main;
+  color: $text-secondary;
+  font-size: $typography-title-size-main;
+  font-weight: 600;
+}
+
+.page-tour__content {
+  display: flex;
+  color: $text-auxiliary;
+  font-size: $typography-body-size-main;
+  line-height: 21px;
+}
+
+.page-tour__button-group {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: $padding-main 0;
+}
+
+.page-tour__custom-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: $padding-main;
+}
+
+.page-tour__custom-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+}
+
+.page-tour__custom-button {
+  padding: $spacing-extra-tight $spacing-loose;
+  border-radius: $radius-main;
+  font-size: $typography-label-size-main;
+}
+
+.page-tour__custom-button--next,
+.page-tour__custom-button--finish {
+  color: $text-white;
+  background-color: $success-main;
+}
+
+.page-tour__custom-highlight {
+  position: fixed;
+  box-sizing: border-box;
+  // #ifdef WEB
+  box-sizing: content-box;
+  // #endif
+  transition: all 0.3s ease-in-out;
+}
+</style>

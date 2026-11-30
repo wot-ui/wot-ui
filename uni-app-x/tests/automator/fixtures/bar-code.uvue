@@ -1,0 +1,47 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:bar-code</text>
+    <wd-bar-code ref="code" :value="empty ? '' : changed ? 'WOT456' : 'WOT123'" :width="200" :height="80" />
+    <button id="export" @click="exportImage">导出并读取图片</button>
+    <text id="result">{{ result }}</text>
+    <text id="file-data" style="height: 1px; font-size: 1px">{{ fileData }}</text>
+    <text id="image-changed">{{ imageChanged }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="empty" @click="empty = !empty">切换空值</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdBarCode from '../../../uni_modules/wot-ui-x/components/wd-bar-code/wd-bar-code.vue'
+const changed = ref(false)
+const empty = ref(false)
+import type { BarCodeExpose } from '../../../uni_modules/wot-ui-x/components/wd-bar-code/types'
+import { readExportedImageBase64 } from './export-data'
+const code = ref<BarCodeExpose | null>(null)
+const result = ref('')
+const fileData = ref('')
+const previousData = ref('')
+const imageChanged = ref(false)
+async function exportImage() {
+  fileData.value = ''
+  result.value = 'exporting'
+  try {
+    const path = await code.value?.exportImage()
+    if (!path) throw new Error('导出路径为空')
+    const data = await readExportedImageBase64(path)
+    imageChanged.value = previousData.value !== '' && previousData.value !== data
+    previousData.value = data
+    fileData.value = data
+    result.value = 'exported'
+  } catch (error) {
+    result.value = String(error)
+  }
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

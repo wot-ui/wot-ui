@@ -1,0 +1,69 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 结构与层级 fallback 留在本地；普通视觉落在平坦 BEM 修饰类。
+// 未启用 CSS 的平台由逻辑层继续内联当前主题的具体值，类上的静态默认只作绘制 fallback。
+@include b(tooltip) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-self: auto;
+  overflow: visible;
+  @include e(target) {
+    display: flex;
+    flex-direction: column;
+  }
+  @include e(pos) {
+    overflow: visible;
+    position: absolute;
+    z-index: 500;
+    display: flex;
+    flex-direction: column;
+    min-width: 138px;
+  }
+  @include e(container) {
+    overflow: visible;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 5px 12px 4px rgba(39, 43, 59, 0.06);
+    @include m(bg) {
+      @include theme-use('bg');
+    }
+    @include m(radius) {
+      @include theme-use('radius');
+    }
+    @include m(shadow) {
+      @include theme-use('box-shadow');
+    }
+  }
+  @include e(inner) {
+    position: relative;
+    white-space: nowrap;
+    text-align: center;
+    @include m(text) {
+      @include theme-use('color');
+      @include theme-use('font-size');
+      @include theme-use('line-height');
+    }
+    @include m(padding) {
+      @include theme-use('padding');
+    }
+  }
+  @include e(arrow) {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-color: transparent;
+  }
+  @include e(close) {
+    position: absolute;
+    right: 0;
+    top: 0;
+    padding: 4px;
+    @include m(padding) {
+      @include theme-use('close-icon-padding');
+    }
+  }
+}

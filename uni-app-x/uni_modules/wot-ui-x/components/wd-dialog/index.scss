@@ -1,0 +1,160 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/* 颜色、字号、间距由组件按令牌解析后内联；这里只保留原生布局与已开放的 CSS 消费。 */
+@include b(dialog) {
+  @include e(container) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    @include m(bg) {
+      @include theme-use('bg');
+    }
+    @include m(radius) {
+      @include theme-use('radius-top-left');
+      @include theme-use('radius-top-right');
+      @include theme-use('radius-bottom-left');
+      @include theme-use('radius-bottom-right');
+    }
+    @include m(width) {
+      @include theme-use('width');
+    }
+  }
+  @include e(close) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    @include m(top) {
+      @include theme-use('close-icon-top');
+    }
+    @include m(right) {
+      @include theme-use('close-icon-right');
+    }
+  }
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    @include m(padding) {
+      @include theme-use('body-padding');
+    }
+  }
+  @include e(img) {
+    display: flex;
+    width: 100%;
+    height: auto;
+    @include m(border-radius) {
+      @include theme-use('img-border-radius');
+    }
+  }
+  @include e(title) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    @include m(spacing-large) {
+      @include theme-use('title-spacing-large');
+    }
+  }
+  @include e(title-text) {
+    width: 100%;
+    text-align: center;
+    @include m(color) {
+      @include theme-use('title-color');
+    }
+    @include m(font-size) {
+      @include theme-use('title-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('title-line-height');
+    }
+    @include m(font-weight) {
+      @include theme-use('title-font-weight');
+    }
+  }
+  @include e(icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  /* 图标由 wd-icon 渲染，外边距经探针读出后仍以具体值内联。 */
+  @include e(icon-margin-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-margin-bottom');
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(spacing) {
+      @include theme-use('body-element-spacing');
+    }
+    @include m(spacing-large) {
+      @include theme-use('content-spacing-large');
+    }
+    @include m(padding-top) {
+      @include theme-use('content-input-padding-top');
+    }
+  }
+  @include e(scroll) {
+    width: 100%;
+    @include m(max-height) {
+      @include theme-use('content-max-height');
+    }
+  }
+  @include e(content-text) {
+    width: 100%;
+    text-align: center;
+    @include m(color) {
+      @include theme-use('content-color');
+    }
+    @include m(font-size) {
+      @include theme-use('content-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('content-line-height');
+    }
+  }
+  @include e(prompt) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(input-error) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(input-error-text) {
+    @include m(color) {
+      @include theme-use('content-input-error-color');
+    }
+    @include m(font-size) {
+      @include theme-use('content-input-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('content-input-line-height');
+    }
+  }
+  @include e(actions) {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    @include m(vertical) {
+      flex-direction: column;
+      @include theme-use('actions-padding-vertical');
+    }
+    @include m(block) {
+      flex-direction: column;
+    }
+    @include m(padding) {
+      @include theme-use('actions-padding');
+    }
+  }
+}

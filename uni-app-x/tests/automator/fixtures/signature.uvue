@@ -1,0 +1,71 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:signature</text>
+    <wd-signature
+      ref="signature"
+      :width="280"
+      :height="160"
+      :line-width="6"
+      pen-color="#ff0000"
+      background-color="#ffffff"
+      :disabled="disabled"
+      @start="starts++"
+      @end="ends++"
+      @signing="moves++"
+      @confirm="handleConfirm"
+      @clear="cleared++"
+    >
+      <template #footer="{ confirm, clear, revoke, restore, currentStep }">
+        <button id="confirm" @click="confirm">导出空白</button>
+        <button id="clear" @click="clear">清空</button>
+        <button id="undo" @click="revoke">撤销</button>
+        <button id="redo" @click="restore">恢复</button>
+        <text id="history-step">step:{{ currentStep }}</text>
+      </template>
+    </wd-signature>
+    <text id="file-data" style="height: 1px; font-size: 1px">{{ fileData }}</text>
+    <text id="result">{{ result }}</text>
+    <text id="cleared">cleared:{{ cleared }}</text>
+    <text id="events">starts:{{ starts }};moves:{{ moves }};ends:{{ ends }}</text>
+    <text id="exports">exports:{{ exports }}</text>
+    <text id="export-size">{{ exportSize }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="disable" @click="disabled = !disabled">切换禁用</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSignature from '../../../uni_modules/wot-ui-x/components/wd-signature/wd-signature.vue'
+const changed = ref(false)
+import type { SignatureExpose, SignatureResult } from '../../../uni_modules/wot-ui-x/components/wd-signature/types'
+import { readExportedImageBase64 } from './export-data'
+const signature = ref<SignatureExpose | null>(null)
+const result = ref('')
+const cleared = ref(0)
+const fileData = ref('')
+const starts = ref(0)
+const moves = ref(0)
+const ends = ref(0)
+const exports = ref(0)
+const disabled = ref(false)
+const exportSize = ref('')
+async function handleConfirm(event: SignatureResult) {
+  result.value = event.success ? 'success' : 'failed'
+  exportSize.value = `${event.width}x${event.height}`
+  fileData.value = ''
+  if (!event.success) return
+  try {
+    fileData.value = await readExportedImageBase64(event.tempFilePath)
+    exports.value++
+  } catch (error) {
+    result.value = String(error)
+  }
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

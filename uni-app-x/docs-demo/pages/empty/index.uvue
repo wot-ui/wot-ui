@@ -1,0 +1,75 @@
+<template>
+  <scroll-view direction="vertical" class="page-empty">
+    <view class="page-empty__groups">
+      <demo-group title="内容形态">
+        <demo-group-item v-for="item in emptyTypes" :key="item.title" :title="item.title">
+          <wd-empty :icon="item.icon" :tip="item.tip" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="自定义大小">
+          <wd-empty :icon-size="140" icon="no-result" tip="当前搜索无结果" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊样式">
+        <demo-group-item title="自定义图片">
+          <wd-empty :icon="blackMao" tip="查看我的头像" />
+        </demo-group-item>
+
+        <demo-group-item title="插槽自定义图片内容">
+          <wd-empty tip="插槽自定义图片内容">
+            <template #image>
+              <wd-icon name="sun-fill" size="100px" />
+            </template>
+          </wd-empty>
+        </demo-group-item>
+
+        <demo-group-item title="底部插槽">
+          <wd-empty icon="no-content" tip="当前搜索无结果">
+            <template #bottom>
+              <view class="page-empty__bottom-actions">
+                <wd-button type="info">重新加载</wd-button>
+              </view>
+            </template>
+          </wd-empty>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+const blackMao = '/static/deepseek-round-4/01/black-mao.png'
+
+// 顺序与旧 src/subPages/empty/Index.vue 的 emptyTypes 一致；标题由 i18n key 还原为 zh-CN 文案。
+const emptyTypes = [
+  { icon: 'no-result', tip: '当前搜索无结果', title: '搜索无结果' },
+  { icon: 'no-wifi', tip: '当前网络不可用，请检查你的网络设置', title: '404页面' },
+  { icon: 'no-content', tip: '暂无内容', title: '页面暂无内容' },
+  { icon: 'no-collection', tip: '暂无收藏', title: '我的收藏为空' },
+  { icon: 'no-comment', tip: '暂无评论', title: '我的评论为空' },
+  { icon: 'failpayment', tip: '支付失败，请重新订购', title: '支付失败' },
+  { icon: 'no-message', tip: '已订阅全部消息', title: '已订阅全部消息' }
+] as const
+</script>
+
+<style lang="scss">
+@use '../../demo-theme.scss' as *;
+.page-empty {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-empty__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-empty__bottom-actions {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  width: 100%;
+  margin-top: $n-20;
+}
+</style>

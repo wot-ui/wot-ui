@@ -1,0 +1,27 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
+    "types": [
+      "node",
+      "vitest/globals"
+    ]
+  },
+  "include": [
+    "types/**/*.d.ts",
+    "pages/**/*.d.ts",
+    "uni_modules/wot-ui-x/**/*.ts",
+    "uni_modules/wot-ui-x/**/*.vue",
+    "uni_modules/wot-ui-x/**/*.uvue",
+    "tests/**/*.ts",
+    "tests/**/*.vue",
+    "tests/**/*.uvue"
+  ],
+  "exclude": [
+    "tests/theme-rollout/**"
+  ]
+}

@@ -172,24 +172,20 @@ describe('WdUpload', () => {
   })
 
   test('视频预览功能', async () => {
-    previewVideoSpy.mockClear()
-    const wrapper = mount(WdUpload, {
-      props: {
-        fileList: [
-          {
-            url: 'https://example.com/video1.mp4',
-            name: 'video1.mp4',
-            thumb: 'https://example.com/thumb1.jpg'
-          }
-        ]
-      }
-    })
+    const file = { url: 'https://example.com/video1.mp4', name: 'video1.mp4', thumb: 'https://example.com/thumb1.jpg' }
+    const wrapper = mount(WdUpload, { props: { fileList: [file] } })
 
     // 点击视频缩略图
     const videoThumb = wrapper.find('.wd-upload__video')
     await videoThumb.trigger('click')
 
-    expect(previewVideoSpy).toHaveBeenCalled()
+    if (process.env.UNI_PLATFORM === 'mp-weixin') {
+      expect(uni.previewMedia).toHaveBeenCalledWith(
+        expect.objectContaining({ current: 0, sources: [{ url: file.url, type: 'video', poster: file.thumb }] })
+      )
+    } else {
+      expect(previewVideoSpy).toHaveBeenCalledWith({ url: file.url, poster: file.thumb, title: file.name })
+    }
   })
 
   test('自定义上传方法', async () => {
@@ -605,6 +601,7 @@ describe('WdUpload', () => {
 
     expect(previewImageSpy).not.toHaveBeenCalled()
     expect(previewVideoSpy).not.toHaveBeenCalled()
+    expect(uni.previewMedia).not.toHaveBeenCalled()
     expect(openDocumentSpy).not.toHaveBeenCalled()
   })
 

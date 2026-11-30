@@ -1,0 +1,109 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局声明保留具体值；颜色、字号、行高、间距、边框由平坦 BEM 修饰类承载，
+// 逻辑层只在未启用 CSS 的落点回填当前主题的具体值。
+@include b(calendar) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  @include e(header) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  @include e(tabs) {
+    width: 100%;
+    @include m(width) {
+      @include theme-use('tabs-width');
+    }
+    @include m(padding) {
+      @include theme-use('tabs-padding');
+    }
+    @include m(bg) {
+      @include theme-use('bg');
+    }
+  }
+  @include e(shortcuts) {
+    width: 100%;
+    @include m(padding) {
+      @include theme-use('shortcuts-padding');
+    }
+  }
+  @include e(tag) {
+    display: flex;
+    flex-direction: row;
+    @include m(margin-right) {
+      @include theme-use('tag-spacing-right');
+    }
+  }
+  @include e(view) {
+    width: 100%;
+  }
+  @include e(range) {
+    @include m(padding) {
+      @include theme-use('range-padding');
+    }
+    @include m(font-size) {
+      @include theme-use('range-font-size');
+    }
+  }
+  @include e(range-item) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    @include m(padding) {
+      @include theme-use('range-item-padding');
+    }
+    @include m(border-bottom-color) {
+      @include theme-use('range-item-line-color');
+    }
+    @include m(border-bottom-color-placeholder) {
+      @include theme-use('range-item-line-color-placeholder');
+    }
+  }
+  @include e(range-text) {
+    @include m(color) {
+      @include theme-use('range-item-color');
+    }
+    @include m(color-placeholder) {
+      @include theme-use('range-item-color-placeholder');
+    }
+    @include m(font-size) {
+      @include theme-use('range-item-font-size');
+    }
+    @include m(font-weight) {
+      @include theme-use('range-item-font-weight');
+    }
+    @include m(line-height) {
+      @include theme-use('range-item-line-height');
+    }
+  }
+  @include e(range-separator) {
+    @include m(width) {
+      @include theme-use('range-separator-width');
+    }
+    @include m(height) {
+      @include theme-use('range-separator-height');
+    }
+    @include m(margin) {
+      @include theme-use('range-separator-margin');
+    }
+    @include m(bg) {
+      @include theme-use('range-separator-color');
+    }
+  }
+  @include e(confirm) {
+    width: 100%;
+    @include m(padding) {
+      @include theme-use('confirm-padding');
+    }
+    @include m(border-top-color) {
+      @include theme-use('confirm-border-color');
+    }
+  }
+  @include e(confirm-btn-wrapper) {
+    display: flex;
+    flex-direction: row;
+  }
+}

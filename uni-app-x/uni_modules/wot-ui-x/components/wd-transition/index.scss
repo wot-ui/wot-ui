@@ -1,0 +1,58 @@
+@use '../../styles/bem' as *;
+
+@include b(transition) {
+  display: flex;
+  flex-direction: column;
+  animation-timing-function: ease;
+}
+// 生成简单选择器和关键帧，动画之外由内联样式保持终态。
+$frames: (
+  ('fade', translateX(0%), 0),
+  ('fade-up', translateY(100%), 0),
+  ('fade-down', translateY(-100%), 0),
+  ('fade-left', translateX(-100%), 0),
+  ('fade-right', translateX(100%), 0),
+  ('slide-up', translateY(100%), 1),
+  ('slide-down', translateY(-100%), 1),
+  ('slide-left', translateX(-100%), 1),
+  ('slide-right', translateX(100%), 1),
+  ('zoom-in', scale(0.8), 0),
+  ('zoom-out', scale(1.2), 0)
+);
+@each $name, $transform, $opacity in $frames {
+  @include b(transition) {
+    @include m('#{$name}-enter') {
+      animation-name: wd-transition-#{$name}-enter;
+    }
+    @include m('#{$name}-leave') {
+      animation-name: wd-transition-#{$name}-leave;
+    }
+  }
+  $identity: translateX(0%);
+  @if $name == 'fade-up' or $name == 'fade-down' or $name == 'slide-up' or $name == 'slide-down' {
+    $identity: translateY(0%);
+  }
+  @if $name == 'zoom-in' or $name == 'zoom-out' {
+    $identity: scale(1);
+  }
+  @keyframes wd-transition-#{$name}-enter {
+    from {
+      transform: $transform;
+      opacity: $opacity;
+    }
+    to {
+      transform: $identity;
+      opacity: 1;
+    }
+  }
+  @keyframes wd-transition-#{$name}-leave {
+    from {
+      transform: $identity;
+      opacity: 1;
+    }
+    to {
+      transform: $transform;
+      opacity: $opacity;
+    }
+  }
+}

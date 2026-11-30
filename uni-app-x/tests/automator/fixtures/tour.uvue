@@ -1,0 +1,59 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:tour</text>
+    <button id="target">引导目标</button>
+    <button id="target-two" style="margin-top: 90px; width: 180px">第二引导目标</button>
+    <button id="show" @click="open = true">开始引导</button>
+    <wd-tour
+      v-model="open"
+      v-model:current="current"
+      :steps="tourSteps"
+      @finish="finished++"
+      @next="nexts++"
+      @prev="prevs++"
+      @skip="skips++"
+      @change="lastChange = $event.current"
+    >
+      <template #content>
+        <text id="content">{{ current === 0 ? '引导说明' : '第二步说明' }}</text>
+      </template>
+      <template #next><text>下一步</text></template>
+      <template #prev><text>上一步</text></template>
+      <template #skip><text>跳过</text></template>
+      <template #finish><text>完成</text></template>
+    </wd-tour>
+    <text id="result">open:{{ open }};finished:{{ finished }}</text>
+    <text id="events">next:{{ nexts }};prev:{{ prevs }};skip:{{ skips }};change:{{ lastChange }}</text>
+    <text id="current">{{ current }}</text>
+    <button id="multi" @click="multiple = true">多步引导</button>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdTour from '../../../uni_modules/wot-ui-x/components/wd-tour/wd-tour.vue'
+const changed = ref(false)
+const open = ref(false)
+const finished = ref(0)
+const current = ref(0)
+const multiple = ref(false)
+const nexts = ref(0)
+const prevs = ref(0)
+const skips = ref(0)
+const lastChange = ref(-1)
+const tourSteps = computed(() =>
+  multiple.value
+    ? [
+        { element: '#target', content: '引导说明' },
+        { element: '#target-two', content: '第二步说明' }
+      ]
+    : [{ element: '#target', content: '引导说明' }]
+)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

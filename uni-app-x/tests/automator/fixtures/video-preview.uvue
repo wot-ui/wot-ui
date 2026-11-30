@@ -1,0 +1,74 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:video-preview</text>
+    <button id="show" @click="preview?.open({ url: '/static/automation-missing.mp4' })">预览缺失视频</button>
+    <button id="invalid" @click="preview?.open({ url: 'http://127.0.0.1:1/automator-invalid.mp4' })">预览不可达视频</button>
+    <button id="valid" @click="preview?.open({ url: '/static/automator/acceptance-clip.mp4' })">播放本地验收视频</button>
+    <wd-video-preview ref="preview" :root-portal="false" @error="handleError" @close="handleSharedClose" @open="handleOpen" />
+    <text id="opened">opened:{{ opened }}</text>
+    <text id="result">closed:{{ closed }}</text>
+    <text id="errors">errors:{{ errors }}</text>
+    <text id="callbacks">callbacks:{{ callbacks }}</text>
+    <button id="request" @click="openRequest">带独立回调预览</button>
+    <button id="same" @click="openSame">共用监听器预览</button>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdVideoPreview from '../../../uni_modules/wot-ui-x/components/wd-video-preview/wd-video-preview.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+import type { VideoPreviewExpose } from '../../../uni_modules/wot-ui-x/components/wd-video-preview/types'
+const preview = ref<VideoPreviewExpose | null>(null)
+const closed = ref(0)
+const opened = ref(false)
+function handleOpen() {
+  opened.value = true
+}
+const callbacks = ref(0)
+let sharedClosePending = false
+function handleRequestClose() {
+  callbacks.value++
+}
+function openRequest() {
+  preview.value?.open({ url: '/static/automation-missing.mp4', onClose: handleRequestClose })
+}
+function openSame() {
+  preview.value?.open({ url: '/static/automation-missing.mp4', onClose: handleSharedClose })
+}
+function handleSharedClose() {
+  if (sharedClosePending) return
+  sharedClosePending = true
+  handleClose()
+  setTimeout(() => {
+    sharedClosePending = false
+  }, 0)
+}
+const errors = ref(0)
+function handleClose() {
+  opened.value = false
+  closed.value++
+}
+function handleError() {
+  errors.value++
+}
+function activateVideoControl() {
+  // #ifdef WEB
+  const control = document.querySelector<HTMLElement>('.uni-video-cover-play-button')
+  if (!control) throw new Error('缺少视频播放控件')
+  control.click()
+  // #endif
+}
+defineExpose({ activateVideoControl })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

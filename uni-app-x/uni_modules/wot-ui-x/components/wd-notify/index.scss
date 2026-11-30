@@ -1,0 +1,130 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明布局与原生节点复位；颜色、字号、行高、内边距、圆角、阴影和外边距
+// 全部由平坦 BEM 修饰类 + theme-use 承载，逻辑层按同一令牌回退具体值。
+// 不依赖 deep、关系选择器或伪元素，避免原生样式输出以 var 为值的变量。
+@include b(notify) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  @include m(padding) {
+    @include theme-use('padding');
+  }
+  @include m(font-size) {
+    @include theme-use('font-size');
+  }
+  @include m(line-height) {
+    @include theme-use('line-height');
+  }
+  @include m(primary-bg) {
+    @include theme-use('primary-bg');
+  }
+  @include m(primary-color) {
+    @include theme-use('primary-color');
+  }
+  @include m(success-bg) {
+    @include theme-use('success-bg');
+  }
+  @include m(success-color) {
+    @include theme-use('success-color');
+  }
+  @include m(warning-bg) {
+    @include theme-use('warning-bg');
+  }
+  @include m(warning-color) {
+    @include theme-use('warning-color');
+  }
+  @include m(danger-bg) {
+    @include theme-use('danger-bg');
+  }
+  @include m(danger-color) {
+    @include theme-use('danger-color');
+  }
+  @include m(text-color) {
+    @include theme-use('text-color');
+  }
+  @include m(floating) {
+    /* floating 使用自动宽度和左右外边距；纵向间距在 Popup 自定义样式中叠加一次。 */
+    width: auto;
+    align-self: stretch;
+  }
+  @include m(floating-bg) {
+    @include theme-use('floating-bg');
+  }
+  @include m(floating-color) {
+    @include theme-use('floating-color');
+  }
+  @include m(floating-radius) {
+    @include theme-use('floating-radius');
+  }
+  @include m(floating-shadow) {
+    @include theme-use('floating-shadow');
+  }
+  @include m(floating-margin-left) {
+    @include theme-use('floating-margin-left');
+  }
+  @include m(floating-margin-right) {
+    @include theme-use('floating-margin-right');
+  }
+  @include e(prefix) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 0;
+    flex-shrink: 0;
+    @include m(margin-right) {
+      @include theme-use('prefix-spacing');
+    }
+  }
+  @include e(close) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 0;
+    flex-shrink: 0;
+    @include m(margin-left) {
+      @include theme-use('close-spacing');
+    }
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  @include e(text) {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    @include m(font-size) {
+      @include theme-use('text-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('text-line-height');
+    }
+    @include m(primary-color) {
+      @include theme-use('text-primary-color');
+    }
+    @include m(success-color) {
+      @include theme-use('text-success-color');
+    }
+    @include m(warning-color) {
+      @include theme-use('text-warning-color');
+    }
+    @include m(danger-color) {
+      @include theme-use('text-danger-color');
+    }
+    @include m(text-color) {
+      @include theme-use('text-text-color');
+    }
+    @include m(floating-color) {
+      @include theme-use('text-floating-color');
+    }
+  }
+}

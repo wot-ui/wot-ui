@@ -1,0 +1,316 @@
+<template>
+  <scroll-view direction="vertical" class="page-input-number">
+    <view class="page-input-number__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基本使用">
+          <view class="page-input-number__grid">
+            <view class="page-input-number__grid-item page-input-number__grid-item--first">
+              <wd-input-number v-model="themeDefault" @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="themePrimary" theme="primary" @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="themeOutlineSplit" theme="outline-split" @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="themeOutline" theme="outline" @change="handleChange" />
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用">
+          <view class="page-input-number__grid">
+            <view class="page-input-number__grid-item page-input-number__grid-item--first">
+              <wd-input-number v-model="disabled" disabled />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="disabled" disabled theme="primary" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="disabled" disabled theme="outline-split" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="disabled" disabled theme="outline" />
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="禁用输入框">
+          <wd-input-number v-model="disableInput" disable-input @change="handleChange" />
+        </demo-group-item>
+        <demo-group-item title="禁用减号按钮">
+          <view class="page-input-number__grid">
+            <view class="page-input-number__grid-item page-input-number__grid-item--first">
+              <wd-input-number v-model="disableMinusDefault" disable-minus @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="disableMinusPrimary" disable-minus theme="primary" @change="handleChange" />
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="禁用加号按钮">
+          <view class="page-input-number__grid">
+            <view class="page-input-number__grid-item page-input-number__grid-item--first">
+              <wd-input-number v-model="disablePlusDefault" disable-plus @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="disablePlusPrimary" disable-plus theme="primary" @change="handleChange" />
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件变体">
+        <demo-group-item title="圆角样式">
+          <view class="page-input-number__grid">
+            <view class="page-input-number__grid-item page-input-number__grid-item--first">
+              <wd-input-number v-model="roundDefault" round @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="roundPrimary" round theme="primary" @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="roundOutlineSplit" round theme="outline-split" @change="handleChange" />
+            </view>
+            <view class="page-input-number__grid-item">
+              <wd-input-number v-model="roundOutline" round theme="outline" @change="handleChange" />
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="设置步长">
+          <wd-input-number v-model="step" :step="2" @change="handleChange" />
+        </demo-group-item>
+        <demo-group-item title="限制最大最小值">
+          <wd-input-number v-model="range" :min="3" :max="10" @change="handleChange" />
+        </demo-group-item>
+        <demo-group-item title="设置小数精度">
+          <wd-input-number v-model="precision" :precision="1" :step="0.1" @change="handleChange" />
+        </demo-group-item>
+        <demo-group-item title="输入严格为步数的倍数">
+          <wd-input-number v-model="stepStrict" step-strictly :step="2" @change="handleChange" />
+        </demo-group-item>
+        <demo-group-item title="严格步进+边界限制">
+          <view class="page-input-number__section">
+            <text class="page-input-number__label">值：{{ strictBounds }}（步进值 2，最小值 3，最大值 15）</text>
+            <wd-input-number v-model="strictBounds" step-strictly :step="2" :min="3" :max="15" @change="handleChange" />
+            <view class="page-input-number__tip">
+              <text class="page-input-number__tip-text">输入 1 → 4（≥3 的最小 2 的倍数）</text>
+              <text class="page-input-number__tip-text">输入 5 → 6（最接近的 2 的倍数）</text>
+              <text class="page-input-number__tip-text">输入 17 → 14（≤15 的最大 2 的倍数）</text>
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="修改输入框宽度">
+          <wd-input-number v-model="inputWidth" input-width="70px" @change="handleChange" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="特殊用法">
+        <demo-group-item title="无输入框">
+          <view class="page-input-number__row">
+            <text class="page-input-number__value">数量：{{ withoutInput }}</text>
+            <wd-input-number v-model="withoutInput" without-input @change="handleChange" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="允许空值，并设置 placeholder">
+          <wd-input-number v-model="allowNull" allow-null placeholder="不限" input-width="70px" @change="handleChange" />
+        </demo-group-item>
+        <demo-group-item title="非允许空值但可临时删除">
+          <view class="page-input-number__section">
+            <text class="page-input-number__label">值：{{ tempEmpty }}（失焦时会自动修正为最小值）</text>
+            <wd-input-number v-model="tempEmpty" :min="1" @change="handleChange" />
+            <view class="page-input-number__tip">
+              <text class="page-input-number__tip-text">尝试删除输入框中的所有内容，然后点击其他地方失焦</text>
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="键盘弹起不上推页面">
+          <wd-input-number v-model="adjustPosition" :adjust-position="false" @change="handleChange" />
+        </demo-group-item>
+        <demo-group-item title="非立即更新模式">
+          <view class="page-input-number__section">
+            <text class="page-input-number__label">立即更新模式（默认）- 值：{{ immediate }}</text>
+            <wd-input-number v-model="immediate" :immediate-change="true" @change="handleChange" />
+            <text class="page-input-number__label page-input-number__label--next">非立即更新模式 - 值：{{ notImmediate }}</text>
+            <wd-input-number v-model="notImmediate" :immediate-change="false" @change="handleChange" />
+          </view>
+        </demo-group-item>
+        <demo-group-item title="初始化时自动修正">
+          <view class="page-input-number__section">
+            <text class="page-input-number__label">自动修正初始值 - 值：{{ updateOnInit }}</text>
+            <wd-input-number v-model="updateOnInit" :update-on-init="true" :min="3" :max="15" :step="2" step-strictly @change="handleChange" />
+            <text class="page-input-number__label page-input-number__label--next">不修正初始值 - 值：{{ noUpdateOnInit }}</text>
+            <wd-input-number v-model="noUpdateOnInit" :update-on-init="false" :min="3" :max="15" :step="2" step-strictly @change="handleChange" />
+            <view class="page-input-number__tip">
+              <text class="page-input-number__tip-text">上方组件会在初始化时自动将值 1 修正为 4（≥3 的最小 2 的倍数）</text>
+            </view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="异步变更">
+          <view class="page-input-number__section">
+            <wd-input-number v-model="asyncChange" :before-change="beforeChange" @change="handleChange" />
+            <text v-if="asyncStatus" class="page-input-number__async">{{ asyncStatus }}</text>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="长按加减">
+          <wd-input-number v-model="longPress" long-press @change="handleChange" />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="uni-app x 扩展与验证">
+        <text class="page-input-number__extra-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+        <demo-group-item title="异常步进与精度的确定性保护">
+          <view class="page-input-number__section">
+            <text class="page-input-number__label">step=0（按 1 处理）</text>
+            <wd-input-number v-model="invalidStep" :step="0" :min="3" :max="10" @change="handleChange" />
+            <text class="page-input-number__label page-input-number__label--next">precision='abc'（非数字按 0 处理）</text>
+            <wd-input-number v-model="invalidPrecision" precision="abc" @change="handleChange" />
+            <text class="page-input-number__label page-input-number__label--next">min=10 / max=3（区间收敛为 10）</text>
+            <wd-input-number v-model="invalidRange" :min="10" :max="3" @change="handleChange" />
+            <view class="page-input-number__tip">
+              <text class="page-input-number__tip-text">以上为 x 原型新增诊断示例，旧版没有；用于确认不输出 NaN/Infinity、不抛 toFixed 异常。</text>
+            </view>
+            <text class="page-input-number__extra-note">用途：核验异常 step/precision/min/max 归一化；平台：App、H5、微信小程序。</text>
+            <text class="page-input-number__extra-note">操作：分别对三组组件点击加减并手动输入。</text>
+            <text class="page-input-number__extra-note">预期：step=0 按 1 步进，precision=abc 按 0 位小数；不输出 NaN/Infinity。</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+import WdInputNumber from '../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
+import { createInputNumberDemo } from './demo-state'
+
+/** 初值、分组顺序、文案与旧 src/subPages/inputNumber/Index.vue 逐项一致。 */
+const {
+  themeDefault,
+  themePrimary,
+  themeOutlineSplit,
+  themeOutline,
+  disabled,
+  disableInput,
+  disableMinusDefault,
+  disableMinusPrimary,
+  disablePlusDefault,
+  disablePlusPrimary,
+  roundDefault,
+  roundPrimary,
+  roundOutlineSplit,
+  roundOutline,
+  step,
+  range,
+  precision,
+  stepStrict,
+  strictBounds,
+  inputWidth,
+  withoutInput,
+  allowNull,
+  tempEmpty,
+  adjustPosition,
+  immediate,
+  notImmediate,
+  updateOnInit,
+  noUpdateOnInit,
+  asyncChange,
+  longPress,
+  asyncStatus,
+  beforeChange,
+  handleChange,
+  dispose
+} = createInputNumberDemo()
+
+// 新增的边界诊断示例（旧版无），初值取常见输入。
+const invalidStep = ref<string | number>(5)
+const invalidPrecision = ref<string | number>(2)
+const invalidRange = ref<string | number>(5)
+
+onBeforeUnmount(dispose)
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-input-number {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-input-number__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+.page-input-number__grid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-input-number__grid-item {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  margin-top: $spacing-extra-loose;
+}
+.page-input-number__grid-item--first {
+  margin-top: $padding-zero;
+}
+.page-input-number__row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+.page-input-number__section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-input-number__label {
+  font-size: $typography-body-size-main;
+  color: $text-main;
+  font-weight: $font-weight-medium;
+  margin-bottom: $spacing-tight;
+}
+.page-input-number__label--next {
+  margin-top: $n-16;
+}
+.page-input-number__value {
+  font-size: $typography-body-size-main;
+  color: $text-main;
+}
+.page-input-number__tip {
+  display: flex;
+  flex-direction: column;
+  margin-top: $n-12;
+  padding: $spacing-tight;
+  background-color: $filled-content;
+  border-radius: $radius-main;
+}
+.page-input-number__tip-text {
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+.page-input-number__async {
+  margin-top: $spacing-tight;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-auxiliary;
+}
+.page-input-number__extra-note {
+  width: 100%;
+  padding: $padding-tight 0px;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+  white-space: normal;
+}
+</style>

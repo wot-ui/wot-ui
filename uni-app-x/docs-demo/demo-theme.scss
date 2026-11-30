@@ -1,0 +1,22 @@
+// 文档 Demo 的语义颜色随 iframe 主题变化，其余令牌沿用库的 Sass 默认值。
+@forward './uni_modules/wot-ui-x/styles/generated/variable.scss' hide $border-light, $border-main, $danger-main, $filled-bottom, $filled-content,
+  $filled-oppo, $opacfilled-main-cover, $primary-5, $primary-6, $success-main, $success-surface, $text-auxiliary, $text-main, $text-placeholder,
+  $text-secondary, $warning-main;
+@use './uni_modules/wot-ui-x/styles/generated/variable.scss' as tokens;
+
+$border-light: var(--wot-docs-border-light, #{tokens.$border-light});
+$border-main: var(--wot-docs-border-main, #{tokens.$border-main});
+$danger-main: var(--wot-docs-danger-main, #{tokens.$danger-main});
+$filled-bottom: var(--wot-docs-filled-bottom, #{tokens.$filled-bottom});
+$filled-content: var(--wot-docs-filled-content, #{tokens.$filled-content});
+$filled-oppo: var(--wot-docs-filled-oppo, #{tokens.$filled-oppo});
+$opacfilled-main-cover: var(--wot-docs-opacfilled-main-cover, #{tokens.$opacfilled-main-cover});
+$primary-5: var(--wot-docs-primary-5, #{tokens.$primary-5});
+$primary-6: var(--wot-docs-primary-6, #{tokens.$primary-6});
+$success-main: var(--wot-docs-success-main, #{tokens.$success-main});
+$success-surface: var(--wot-docs-success-surface, #{tokens.$success-surface});
+$text-auxiliary: var(--wot-docs-text-auxiliary, #{tokens.$text-auxiliary});
+$text-main: var(--wot-docs-text-main, #{tokens.$text-main});
+$text-placeholder: var(--wot-docs-text-placeholder, #{tokens.$text-placeholder});
+$text-secondary: var(--wot-docs-text-secondary, #{tokens.$text-secondary});
+$warning-main: var(--wot-docs-warning-main, #{tokens.$warning-main});

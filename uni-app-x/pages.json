@@ -1,17 +1,217 @@
 {
-	"pages": [ //pages数组中第一项表示应用启动页，参考：https://doc.dcloud.net.cn/uni-app-x/collocation/pagesjson.html
-		{
-			"path": "pages/index/index",
-			"style": {
-				"navigationBarTitleText": "uni-app x"
-			}
-		}
-	],
-	"globalStyle": {
-		"navigationBarTextStyle": "black",
-		"navigationBarTitleText": "uni-app x",
-		"navigationBarBackgroundColor": "#F8F8F8",
-		"backgroundColor": "#F8F8F8"
-	},
-	"uniIdRouter": {}
+  "pages": [
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationBarTitleText": "Wot UI X"
+      }
+    },
+    { "path": "pages/form/index", "style": { "navigationBarTitleText": "Form 表单" } },
+    { "path": "pages/form/demo1", "style": { "navigationBarTitleText": "动态表单" } },
+    { "path": "pages/form/demo2", "style": { "navigationBarTitleText": "校验触发时机" } },
+    { "path": "pages/form/demo3", "style": { "navigationBarTitleText": "复杂表单" } },
+    { "path": "pages/form/demo4", "style": { "navigationBarTitleText": "校验提示方式" } },
+    { "path": "pages/form/demo5", "style": { "navigationBarTitleText": "禁用表单" } },
+    { "path": "pages/calendar/index", "style": { "navigationBarTitleText": "Calendar 日历选择器" } },
+    { "path": "pages/calendar-view/index", "style": { "navigationBarTitleText": "CalendarView 日历面板组件" } },
+    { "path": "pages/calendar-view/single-date", "style": { "navigationBarTitleText": "单个日期" } },
+    { "path": "pages/calendar-view/multiple-dates", "style": { "navigationBarTitleText": "多个日期" } },
+    { "path": "pages/calendar-view/date-range", "style": { "navigationBarTitleText": "日期范围" } },
+    { "path": "pages/calendar-view/datetime", "style": { "navigationBarTitleText": "日期时间" } },
+    { "path": "pages/calendar-view/datetime-range", "style": { "navigationBarTitleText": "日期时间范围" } },
+    { "path": "pages/calendar-view/allow-same-day", "style": { "navigationBarTitleText": "允许同一天" } },
+    { "path": "pages/calendar-view/switch-mode", "style": { "navigationBarTitleText": "切换模式" } },
+    { "path": "pages/calendar-view/custom-date", "style": { "navigationBarTitleText": "自定义日期" } },
+    { "path": "pages/calendar-view/first-day-of-week", "style": { "navigationBarTitleText": "设置周起始日" } },
+    { "path": "pages/calendar-view/max-range", "style": { "navigationBarTitleText": "最大选择范围" } },
+    { "path": "pages/table/index", "style": { "navigationBarTitleText": "Table 表格" } },
+    { "path": "pages/table/basic", "style": { "navigationBarTitleText": "基本用法" } },
+    { "path": "pages/table/fixed-column", "style": { "navigationBarTitleText": "固定列" } },
+    { "path": "pages/table/index-column", "style": { "navigationBarTitleText": "显示索引" } },
+    { "path": "pages/table/custom-column", "style": { "navigationBarTitleText": "自定义列模板" } },
+    { "path": "pages/table/merge-cells", "style": { "navigationBarTitleText": "合并单元格" } },
+    { "path": "pages/table/merge-custom-column", "style": { "navigationBarTitleText": "合并单元格与自定义列模板" } },
+    { "path": "pages/table/fixed-column-merge", "style": { "navigationBarTitleText": "固定列与合并单元格" } },
+    { "path": "pages/table/fixed-header-merge", "style": { "navigationBarTitleText": "固定表头与合并单元格" } },
+    { "path": "pages/table/virtual", "style": { "navigationBarTitleText": "虚拟滚动" } },
+    { "path": "pages/table/virtual-custom-column", "style": { "navigationBarTitleText": "虚拟滚动与自定义列模板" } },
+    { "path": "pages/table/no-border", "style": { "navigationBarTitleText": "无边框" } },
+    { "path": "pages/table/no-stripe", "style": { "navigationBarTitleText": "无斑马纹" } },
+    { "path": "pages/table/no-header", "style": { "navigationBarTitleText": "不展示表头" } },
+    { "path": "pages/table/pagination", "style": { "navigationBarTitleText": "不固定表头结合分页器" } },
+    { "path": "pages/tour/index", "style": { "navigationBarTitleText": "Tour 漫游" } },
+
+    { "path": "pages/img-cropper/index", "style": { "navigationBarTitleText": "ImgCropper 图片裁剪" } },
+    { "path": "pages/slide-verify/index", "style": { "navigationBarTitleText": "SlideVerify 滑动验证" } },
+    { "path": "pages/rich-text/index", "style": { "navigationBarTitleText": "RichText 富文本" } },
+    { "path": "pages/bar-code/index", "style": { "navigationBarTitleText": "BarCode 条形码" } },
+    { "path": "pages/signature/index", "style": { "navigationBarTitleText": "Signature 签名" } },
+    {
+      "path": "pages/signature/landscape",
+      "style": {
+        "navigationBarTitleText": "横屏签名",
+        "navigationStyle": "custom",
+        // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY || MP-WEIXIN
+        "pageOrientation": "landscape",
+        // #endif
+        // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
+        "hideStatusBar": true,
+        "hideBottomNavigationIndicator": true,
+        // #endif
+        "disableScroll": true
+      }
+    },
+    { "path": "pages/watermark/index", "style": { "navigationBarTitleText": "Watermark 水印" } },
+    { "path": "pages/datetime-picker/index", "style": { "navigationBarTitleText": "DatetimePicker 日期时间选择器" } },
+    { "path": "pages/datetime-picker-view/index", "style": { "navigationBarTitleText": "DatetimePickerView 日期时间选择器视图" } },
+    { "path": "pages/index-bar/index", "style": { "navigationBarTitleText": "IndexBar 索引栏" } },
+    { "path": "pages/circle/index", "style": { "navigationBarTitleText": "Circle 环形进度条" } },
+    { "path": "pages/index-bar/diagnostics", "style": { "navigationBarTitleText": "IndexBar 动态验证" } },
+    { "path": "pages/upload/index", "style": { "navigationBarTitleText": "Upload 上传" } },
+    { "path": "pages/video-preview/index", "style": { "navigationBarTitleText": "VideoPreview 视频预览" } },
+    { "path": "pages/image-preview/index", "style": { "navigationBarTitleText": "ImagePreview 图片预览" } },
+
+    { "path": "pages/sticky/index", "style": { "navigationBarTitleText": "Sticky 粘性布局" } },
+    { "path": "pages/popover/index", "style": { "navigationBarTitleText": "Popover" } },
+    { "path": "pages/tooltip/index", "style": { "navigationBarTitleText": "Tooltip 文字提示" } },
+    { "path": "pages/resize/index", "style": { "navigationBarTitleText": "Resize 监听元素尺寸变化" } },
+    { "path": "pages/backtop/index", "style": { "navigationBarTitleText": "Backtop 回到顶部" } },
+    { "path": "pages/drop-menu/index", "style": { "navigationBarTitleText": "DropMenu 下拉菜单" } },
+    { "path": "pages/select-picker/index", "style": { "navigationBarTitleText": "SelectPicker 选择器" } },
+    { "path": "pages/cascader/index", "style": { "navigationBarTitleText": "Cascader 级联选择器" } },
+    { "path": "pages/select-picker/acceptance", "style": { "navigationBarTitleText": "18/19 深入验收" } },
+    { "path": "pages/picker/index", "style": { "navigationBarTitleText": "Picker 选择器" } },
+    { "path": "pages/picker-view/index", "style": { "navigationBarTitleText": "PickerView 选择器视图" } },
+    { "path": "pages/floating-panel/index", "style": { "navigationBarTitleText": "FloatingPanel 浮动面板" } },
+    { "path": "pages/fab/index", "style": { "navigationBarTitleText": "Fab 悬浮按钮" } },
+
+    { "path": "pages/action-sheet/index", "style": { "navigationBarTitleText": "ActionSheet 动作面板" } },
+    { "path": "pages/curtain/index", "style": { "navigationBarTitleText": "Curtain 幕帘" } },
+    { "path": "pages/sort-button/index", "style": { "navigationBarTitleText": "SortButton 排序按钮" } },
+    { "path": "pages/toast/index", "style": { "navigationBarTitleText": "Toast 轻提示" } },
+    { "path": "pages/notify/index", "style": { "navigationBarTitleText": "Notify 消息通知" } },
+    { "path": "pages/dialog/index", "style": { "navigationBarTitleText": "Dialog 对话框" } },
+    { "path": "pages/textarea/index", "style": { "navigationBarTitleText": "Textarea 文本域" } },
+    { "path": "pages/radio/index", "style": { "navigationBarTitleText": "Radio 单选框" } },
+    { "path": "pages/checkbox/index", "style": { "navigationBarTitleText": "Checkbox 复选框" } },
+    { "path": "pages/checkbox/probe", "style": { "navigationBarTitleText": "关系与主题验证" } },
+    { "path": "pages/navbar/index", "style": { "navigationBarTitleText": "Navbar 导航栏", "navigationStyle": "custom" } },
+    { "path": "pages/tabbar/acceptance", "style": { "navigationBarTitleText": "第十一轮边界验收" } },
+    { "path": "pages/tabbar/index", "style": { "navigationBarTitleText": "Tabbar 标签栏" } },
+    { "path": "pages/search/index", "style": { "navigationBarTitleText": "Search 搜索框" } },
+
+    { "path": "pages/switch/index", "style": { "navigationBarTitleText": "Switch 开关" } },
+    { "path": "pages/rate/index", "style": { "navigationBarTitleText": "Rate 评分" } },
+    { "path": "pages/input-number/index", "style": { "navigationBarTitleText": "InputNumber 计数器" } },
+    {
+      "path": "pages/button/index",
+      "style": {
+        "navigationBarTitleText": "Button 按钮"
+      }
+    },
+    {
+      "path": "pages/button/native",
+      "style": {
+        "navigationBarTitleText": "Button 原生能力"
+      }
+    },
+    {
+      "path": "pages/icon/index",
+      "style": {
+        "navigationBarTitleText": "Icon 图标"
+      }
+    },
+    {
+      "path": "pages/config-provider/index",
+      "style": {
+        "navigationBarTitleText": "ConfigProvider 全局配置"
+      }
+    },
+    {
+      "path": "pages/loading/index",
+      "style": {
+        "navigationBarTitleText": "Loading 加载"
+      }
+    },
+    {
+      "path": "pages/overlay/probe",
+      "style": {
+        "navigationBarTitleText": "页面宿主验证"
+      }
+    },
+    {
+      "path": "pages/overlay/index",
+      "style": {
+        "navigationBarTitleText": "Overlay 遮罩层"
+      }
+    },
+    {
+      "path": "pages/root-portal/index",
+      "style": {
+        "navigationBarTitleText": "Root Portal 根节点传送门"
+      }
+    },
+    {
+      "path": "pages/transition/index",
+      "style": {
+        "navigationBarTitleText": "Transition 动画"
+      }
+    },
+    {
+      "path": "pages/popup/index",
+      "style": {
+        "navigationBarTitleText": "Popup 弹出层"
+      }
+    },
+    {
+      "path": "pages/tabs/index",
+      "style": {
+        "navigationBarTitleText": "Tabs 标签页"
+      }
+    },
+    { "path": "pages/input/index", "style": { "navigationBarTitleText": "Input 输入框" } },
+    { "path": "pages/swipe-action/index", "style": { "navigationBarTitleText": "SwipeAction 滑动操作" } },
+    { "path": "pages/qr-code/index", "style": { "navigationBarTitleText": "QRCode 二维码" } },
+    { "path": "pages/text/index", "style": { "navigationBarTitleText": "Text 文本" } },
+    { "path": "pages/divider/index", "style": { "navigationBarTitleText": "Divider 分割线" } },
+    { "path": "pages/gap/index", "style": { "navigationBarTitleText": "Gap 间隔槽" } },
+    { "path": "pages/cell/index", "style": { "navigationBarTitleText": "Cell 单元格" } },
+    { "path": "pages/tag/index", "style": { "navigationBarTitleText": "Tag 标签" } },
+    { "path": "pages/badge/index", "style": { "navigationBarTitleText": "Badge 徽标" } },
+    { "path": "pages/tabs/relations", "style": { "navigationBarTitleText": "Tabs 关系验证" } },
+    { "path": "pages/img/index", "style": { "navigationBarTitleText": "Img 图片" } },
+    { "path": "pages/avatar/index", "style": { "navigationBarTitleText": "Avatar 头像" } },
+    { "path": "pages/card/index", "style": { "navigationBarTitleText": "Card 卡片" } },
+    { "path": "pages/empty/index", "style": { "navigationBarTitleText": "Empty 缺省提示" } },
+    { "path": "pages/layout/index", "style": { "navigationBarTitleText": "Layout 布局" } },
+    { "path": "pages/progress/index", "style": { "navigationBarTitleText": "Progress 进度条" } },
+    { "path": "pages/grid/index", "style": { "navigationBarTitleText": "Grid 宫格" } },
+    { "path": "pages/count-down/index", "style": { "navigationBarTitleText": "CountDown 倒计时" } },
+    { "path": "pages/loadmore/index", "style": { "navigationBarTitleText": "Loadmore 加载更多" } },
+    { "path": "pages/steps/index", "style": { "navigationBarTitleText": "Steps 步骤条" } },
+    { "path": "pages/segmented/index", "style": { "navigationBarTitleText": "Segmented 分段器" } },
+    { "path": "pages/count-to/index", "style": { "navigationBarTitleText": "CountTo 数字滚动" } },
+    { "path": "pages/notice-bar/index", "style": { "navigationBarTitleText": "NoticeBar 通知栏" } },
+    { "path": "pages/skeleton/index", "style": { "navigationBarTitleText": "Skeleton 骨架屏" } },
+    { "path": "pages/collapse/index", "style": { "navigationBarTitleText": "Collapse 折叠面板" } },
+    { "path": "pages/sidebar/index", "style": { "navigationBarTitleText": "Sidebar 侧边栏" } },
+    { "path": "pages/sidebar/demo1", "style": { "navigationBarTitleText": "Sidebar 锚点用法" } },
+    { "path": "pages/sidebar/demo2", "style": { "navigationBarTitleText": "Sidebar 切换页面" } },
+    { "path": "pages/sidebar/demo3", "style": { "navigationBarTitleText": "Sidebar 自定义图标" } },
+    { "path": "pages/pagination/index", "style": { "navigationBarTitleText": "Pagination 分页" } },
+    { "path": "pages/collapse/acceptance", "style": { "navigationBarTitleText": "第八轮边界验收" } },
+    { "path": "pages/keyboard/index", "style": { "navigationBarTitleText": "Keyboard 虚拟键盘" } },
+    { "path": "pages/password-input/index", "style": { "navigationBarTitleText": "PasswordInput 密码输入框" } },
+    { "path": "pages/slider/index", "style": { "navigationBarTitleText": "Slider 滑块" } },
+    { "path": "pages/swiper/index", "style": { "navigationBarTitleText": "Swiper 轮播" } },
+    // #ifdef MP-WEIXIN
+    { "path": "pages/tabs/order-probe", "style": { "navigationBarTitleText": "Tabs 顺序诊断" } }
+    // #endif
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "Wot UI X",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#FFFFFF"
+  }
 }

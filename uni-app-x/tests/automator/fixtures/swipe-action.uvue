@@ -1,0 +1,58 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:swipe-action</text>
+    <wd-swipe-action ref="action" v-model="status" :disabled="disabled" :before-close="beforeClose" @click="onClick">
+      <view style="height: 44px; justify-content: center"><text>滑动项内容</text></view>
+      <template #left>
+        <view style="width: 80px; height: 44px; background-color: #00aa88"><text>收藏</text></view>
+      </template>
+      <template #right>
+        <view style="width: 80px; height: 44px; background-color: #ff8888"><text>删除</text></view>
+      </template>
+    </wd-swipe-action>
+    <text id="result">{{ position }}</text>
+    <text id="status">{{ status }}</text>
+    <text id="clicks">clicks:{{ clicks }}</text>
+    <text id="guard">{{ guardState }}</text>
+    <button id="change" @click="status = status === 'close' ? 'right' : 'close'">切换状态</button>
+    <button id="deny" @click="guardMode = 'deny'">拒绝关闭</button>
+    <button id="allow" @click="guardMode = 'async-allow'">异步允许关闭</button>
+    <button id="disable" @click="disabled = !disabled">切换禁用</button>
+    <button id="close" @click="action?.close()">公开关闭</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSwipeAction from '../../../uni_modules/wot-ui-x/components/wd-swipe-action/wd-swipe-action.vue'
+import type {
+  SwipeActionExpose,
+  SwipeActionStatus,
+  SwipeActionReason,
+  SwipeActionPosition,
+  SwipeActionClickEvent
+} from '../../../uni_modules/wot-ui-x/components/wd-swipe-action/types'
+const action = ref<SwipeActionExpose | null>(null)
+const status = ref<SwipeActionStatus>('close')
+const position = ref('')
+const clicks = ref(0)
+const disabled = ref(false)
+const guardMode = ref('allow')
+const guardState = ref('')
+function beforeClose(reason: SwipeActionReason, value: SwipeActionPosition): boolean | Promise<boolean> {
+  guardState.value = `${reason}:${value}:${guardMode.value}`
+  if (guardMode.value === 'deny') return false
+  if (guardMode.value === 'async-allow') return new Promise((resolve) => setTimeout(() => resolve(true), 100))
+  return true
+}
+function onClick(event: SwipeActionClickEvent) {
+  position.value = event.value
+  clicks.value++
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

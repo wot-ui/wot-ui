@@ -1,0 +1,45 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 只声明布局与原生节点复位；图片圆角与内嵌关闭按钮偏移由平坦 BEM 修饰类 +
+// theme-use 承载，逻辑层按同一令牌回退具体值，不依赖 deep 或关系选择器。
+@include b(curtain) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: transparent;
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  @include e(image-wrap) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(image) {
+    @include m(radius) {
+      @include theme-use('content-radius');
+    }
+  }
+  @include e(close-row) {
+    display: flex;
+    flex-direction: row;
+    align-self: stretch;
+    box-sizing: border-box;
+  }
+  @include e(inset) {
+    position: absolute;
+    display: flex;
+    flex-direction: row;
+    @include m(offset) {
+      @include theme-use('inset-top');
+      @include theme-use('inset-right');
+    }
+  }
+  @include e(close) {
+    flex-shrink: 0;
+  }
+}

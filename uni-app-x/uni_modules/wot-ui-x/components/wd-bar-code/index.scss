@@ -1,0 +1,11 @@
+@use '../../styles/bem' as *;
+
+// 旧版仅为 `display: inline-block`；原生渲染用显式 flex 让根节点收紧到画布尺寸。
+// 尺寸由逻辑层按 width/height 与 customStyle 内联，避免依赖伪元素或关系选择器。
+@include b(bar-code) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+}

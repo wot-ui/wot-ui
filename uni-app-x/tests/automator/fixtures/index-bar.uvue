@@ -1,0 +1,33 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:index-bar</text>
+    <view id="index-container" style="height: 300px">
+      <wd-index-bar>
+        <wd-index-anchor :index="changed ? 'B' : 'A'" />
+        <text>索引内容</text>
+        <view v-if="scrolling" style="height: 380px"><text>第一组长内容</text></view>
+        <wd-index-anchor v-if="scrolling" index="B" />
+        <view v-if="scrolling" style="height: 380px"><text>第二组长内容</text></view>
+        <wd-index-anchor v-if="changed" index="C" />
+        <wd-index-anchor v-if="scrolling" index="C" />
+        <view v-if="scrolling" style="height: 380px"><text>第三组长内容</text></view>
+      </wd-index-bar>
+    </view>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="scrolling" @click="scrolling = true">长内容滚动</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdIndexBar from '../../../uni_modules/wot-ui-x/components/wd-index-bar/wd-index-bar.vue'
+import WdIndexAnchor from '../../../uni_modules/wot-ui-x/components/wd-index-anchor/wd-index-anchor.vue'
+const changed = ref(false)
+const scrolling = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

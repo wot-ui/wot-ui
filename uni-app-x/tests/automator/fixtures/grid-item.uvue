@@ -1,0 +1,26 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:grid-item</text>
+    <wd-grid :column="1" :clickable="clickable">
+      <wd-grid-item :text="changed ? '新网格' : '旧网格'" @click="clicks++" />
+    </wd-grid>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="toggle-clickable" @click="clickable = !clickable">切换点击</button>
+    <text id="events">clicks:{{ clicks }}</text>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdGrid from '../../../uni_modules/wot-ui-x/components/wd-grid/wd-grid.vue'
+import WdGridItem from '../../../uni_modules/wot-ui-x/components/wd-grid-item/wd-grid-item.vue'
+const changed = ref(false)
+const clickable = ref(false)
+const clicks = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

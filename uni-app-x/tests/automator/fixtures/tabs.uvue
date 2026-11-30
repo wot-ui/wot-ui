@@ -1,0 +1,52 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready" class="fixture__text">ready:tabs</text>
+    <wd-tabs v-model="active" :line-width="24" :line-height="3" @disabled="disabled++" @change="lastChange = `${$event.index}:${$event.name}`">
+      <wd-tab v-for="item in items" :key="item.key" :title="item.title" :name="item.name" :disabled="item.disabled">
+        <text class="fixture__text">Panel {{ item.key }}</text>
+        <button v-if="item.key === 'B'" id="panel-counter" @click="count++">count:{{ count }}</button>
+      </wd-tab>
+    </wd-tabs>
+    <text id="tabs-state" class="fixture__text">active:{{ active }};disabled:{{ disabled }}</text>
+    <button id="select-b" @click="active = 'b'">外部切换 B</button>
+    <text id="last-change">change:{{ lastChange }}</text>
+    <button id="reorder" @click="reorder">重排并改名</button>
+    <button id="enable-c" @click="enableC">启用C</button>
+    <button id="remove-b" @click="items = items.filter((item) => item.key !== 'B')">移除B</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTabs from '../../../uni_modules/wot-ui-x/components/wd-tabs/wd-tabs.vue'
+import WdTab from '../../../uni_modules/wot-ui-x/components/wd-tab/wd-tab.vue'
+const active = ref('a')
+const disabled = ref(0)
+const count = ref(0)
+const lastChange = ref('')
+const items = ref([
+  { key: 'A', name: 'a', title: 'A', disabled: false },
+  { key: 'B', name: 'b', title: 'B', disabled: false },
+  { key: 'C', name: 'c', title: 'C', disabled: true }
+])
+function reorder() {
+  items.value = [
+    { key: 'B', name: 'b2', title: 'Beta', disabled: false },
+    items.value.find((item) => item.key === 'A')!,
+    items.value.find((item) => item.key === 'C')!
+  ]
+}
+function enableC() {
+  items.value = items.value.map((item) => ({ ...item, disabled: false }))
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.fixture__text {
+  color: #222222;
+  font-size: 16px;
+}
+</style>

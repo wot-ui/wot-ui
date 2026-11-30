@@ -1,0 +1,491 @@
+<template>
+  <view class="page-swipe-action">
+    <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-swipe-action__scroll">
+      <view class="page-swipe-action__body" @click="closeOutside">
+        <demo-group transparent title="组件类型">
+          <demo-group-item title="基本用法" no-padding>
+            <wd-swipe-action>
+              <wd-cell title="标题文字" value="内容" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger" @click="handleAction('操作1')">
+                    <text class="page-swipe-action__button-text">操作1</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning" @click="handleAction('操作2')">
+                    <text class="page-swipe-action__button-text">操作2</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--primary" @click="handleAction('操作3')">
+                    <text class="page-swipe-action__button-text">操作3</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+          </demo-group-item>
+          <demo-group-item title="左右滑动" no-padding>
+            <wd-swipe-action>
+              <template #left>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">操作1</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">操作2</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">操作3</text>
+                  </view>
+                </view>
+              </template>
+              <wd-cell title="标题文字" value="内容" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">操作4</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">操作5</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">操作6</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="组件状态">
+          <demo-group-item title="禁用滑动按钮" no-padding>
+            <wd-swipe-action disabled>
+              <wd-cell title="标题文字" value="内容" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">操作1</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">操作2</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">操作3</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="特殊样式">
+          <demo-group-item title="切换按钮" no-padding>
+            <wd-swipe-action v-model="value">
+              <template #left>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">操作1</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">操作2</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">操作3</text>
+                  </view>
+                </view>
+              </template>
+              <wd-cell title="标题文字" value="内容" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">操作4</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">操作5</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">操作6</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+            <view class="page-swipe-action__button-group">
+              <view @click.stop="noop">
+                <wd-button size="small" @click="changeState('left')">打开左边</wd-button>
+              </view>
+              <view @click.stop="noop">
+                <wd-button size="small" @click="changeState('close')">关闭所有</wd-button>
+              </view>
+              <view @click.stop="noop">
+                <wd-button size="small" @click="changeState('right')">打开右边</wd-button>
+              </view>
+            </view>
+          </demo-group-item>
+          <demo-group-item title="关闭前拦截" no-padding>
+            <wd-swipe-action :before-close="beforeClose">
+              <wd-cell title="标题文字" value="阻止点击内容区关闭" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">删除</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">标记</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+          </demo-group-item>
+          <demo-group-item title="点击事件" no-padding>
+            <wd-swipe-action @click="handleClick">
+              <wd-cell title="标题文字" value="内容" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">操作1</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">操作2</text>
+                  </view>
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">操作3</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+          </demo-group-item>
+        </demo-group>
+
+        <demo-group transparent title="uni-app x 扩展与验证">
+          <text class="page-swipe-action__group-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+          <demo-group-item title="纵向长页中横滑">
+            <text class="page-swipe-action__note">
+              用途：验证横滑与父级纵向滚动的手势分工；适用平台：App、H5、微信小程序；操作：上下拖动本页滚动，再在“横滑我”条目上横向拖动；预期：首次位移方向决定归属（|Δx|≥|Δy|
+              才按横向处理），纵向拖动只滚动页面不被组件抢占，横向拖动才阻止父级并展开右侧操作区。
+            </text>
+            <view v-for="item in fillers" :key="'before-' + item" class="page-swipe-action__filler">
+              <text class="page-swipe-action__filler-text">纵向内容 {{ item }}</text>
+            </view>
+            <wd-swipe-action>
+              <wd-cell title="横滑我" value="纵向滚动不应被我抢占" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">横向</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+            <view v-for="item in fillers" :key="'after-' + item" class="page-swipe-action__filler">
+              <text class="page-swipe-action__filler-text">纵向内容 {{ item }}</text>
+            </view>
+          </demo-group-item>
+          <demo-group-item title="两个实例交替展开">
+            <text class="page-swipe-action__note">
+              用途：验证同一分组内只有一个实例保持展开；适用平台：App、H5、微信小程序；操作：先横滑实例 A，再横滑实例 B，最后点页面空白处；预期：触碰
+              B 时 A 自动收起，点空白处全部收起。
+            </text>
+            <wd-swipe-action>
+              <wd-cell title="实例 A" value="先滑我" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">关闭 A</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+            <wd-swipe-action>
+              <wd-cell title="实例 B" value="再滑我" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">关闭 B</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+          </demo-group-item>
+          <demo-group-item title="异步关闭拒绝/允许">
+            <wd-swipe-action :before-close="verifyBeforeClose">
+              <wd-cell title="异步关闭验证" value="先横滑，再点右侧操作区" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--primary">
+                    <text class="page-swipe-action__button-text">异步</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+            <view class="page-swipe-action__row" @click.stop="noop">
+              <wd-button size="small" custom-style="margin-right:8px; margin-bottom:8px;" @click="verifyAllowed = !verifyAllowed">
+                下一次{{ verifyAllowed ? '允许' : '拒绝' }}
+              </wd-button>
+            </view>
+            <text class="page-swipe-action__note">
+              用途：验证 beforeClose 异步返回 true/false
+              时的关闭行为；适用平台：App、H5、微信小程序；操作：先点上方按钮切换允许/拒绝，再横滑并点右侧“异步”；预期：允许时 500ms
+              后收起并提示允许关闭，拒绝时提示拒绝关闭且保持展开。当前策略：{{ verifyAllowed ? '允许关闭' : '拒绝关闭' }}；回调固定延迟 500ms。
+            </text>
+          </demo-group-item>
+          <demo-group-item title="禁用切换">
+            <wd-swipe-action :disabled="verifyDisabled">
+              <wd-cell title="禁用切换验证" value="禁用后触摸与点击关闭均无效" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--danger">
+                    <text class="page-swipe-action__button-text">禁用</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+            <view class="page-swipe-action__row" @click.stop="noop">
+              <wd-button size="small" custom-style="margin-right:8px; margin-bottom:8px;" @click="verifyDisabled = !verifyDisabled">
+                切换禁用（当前{{ verifyDisabled ? '禁用' : '可用' }}）
+              </wd-button>
+            </view>
+            <text class="page-swipe-action__note">
+              用途：验证 disabled
+              同时阻止触摸展开与点击关闭；适用平台：App、H5、微信小程序；操作：点按钮切到禁用后横滑并点内容区，再切回可用重复一次；预期：禁用时既不展开也不触发关闭，可用后两种操作恢复正常。
+            </text>
+          </demo-group-item>
+          <demo-group-item title="条件卸载重挂载">
+            <wd-swipe-action v-if="verifyMounted" v-model="verifyValue">
+              <wd-cell title="条件挂载验证" value="卸载后不复用旧偏移" />
+              <template #right>
+                <view class="page-swipe-action__action">
+                  <view class="page-swipe-action__button page-swipe-action__button--warning">
+                    <text class="page-swipe-action__button-text">重挂载</text>
+                  </view>
+                </view>
+              </template>
+            </wd-swipe-action>
+            <text v-else class="page-swipe-action__note">组件已卸载；重新挂载时按 v-model 当前值恢复。</text>
+            <view class="page-swipe-action__row" @click.stop="noop">
+              <wd-button size="small" custom-style="margin-right:8px; margin-bottom:8px;" @click="toggleMounted">
+                {{ verifyMounted ? '卸载组件' : '重新挂载' }}
+              </wd-button>
+              <wd-button
+                size="small"
+                custom-style="margin-right:8px; margin-bottom:8px;"
+                @click="verifyValue = verifyValue === 'right' ? 'close' : 'right'"
+              >
+                切换右侧（当前{{ verifyValue }}）
+              </wd-button>
+            </view>
+            <text class="page-swipe-action__note">
+              用途：验证条件卸载后重新挂载不会复用旧偏移；适用平台：App、H5、微信小程序；操作：先切到右侧，再点“卸载组件”，然后“重新挂载”；预期：卸载期间不留残留位移，重新挂载后按
+              v-model 当前值恢复对应状态。
+            </text>
+          </demo-group-item>
+        </demo-group>
+      </view>
+    </scroll-view>
+
+    <wd-toast />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { onBeforeUnmount, ref } from 'vue'
+import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+import WdSwipeAction from '../../uni_modules/wot-ui-x/components/wd-swipe-action/wd-swipe-action.vue'
+import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
+import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
+import { providePageScrollLock } from '../../uni_modules/wot-ui-x'
+import { provideSwipeActionGroup } from '../../uni_modules/wot-ui-x/components/wd-swipe-action/group'
+import type { SwipeActionBeforeClose, SwipeActionClickEvent, SwipeActionStatus } from '../../uni_modules/wot-ui-x/components/wd-swipe-action/types'
+
+const group = provideSwipeActionGroup()
+/** 旧页所有反馈都是 Toast：文案、顺序、时长沿用，默认 2000ms。 */
+const toast = useToast()
+/** loading Toast 带遮罩；沿用已验证页面的滚动锁宿主，遮罩期间真正停住页面滚动。 */
+const { locked, setActive, dispose } = providePageScrollLock()
+
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+
+const value = ref<SwipeActionStatus>('close')
+const fillers = [1, 2, 3, 4, 5]
+const verifyAllowed = ref(false)
+const verifyDisabled = ref(false)
+const verifyMounted = ref(true)
+const verifyValue = ref<SwipeActionStatus>('close')
+
+/** 旧页每次 beforeClose 各自计时 3000ms，互不取消；卸载时统一清理。 */
+const closeTimers = new Set<ReturnType<typeof setTimeout>>()
+const verifyTimers = new Set<ReturnType<typeof setTimeout>>()
+
+function closeOutside() {
+  group.closeAll()
+}
+
+function noop() {}
+
+function changeState(position: SwipeActionStatus) {
+  value.value = position
+}
+
+function handleAction(action: string) {
+  toast.show('点击了' + action)
+}
+
+function handleClick({ value }: SwipeActionClickEvent) {
+  toast.show('点击' + value + '关闭操作按钮')
+}
+
+const beforeClose: SwipeActionBeforeClose = (reason, position) => {
+  return new Promise((resolve) => {
+    const shouldClose = !(reason === 'click' && position === 'inside')
+    if (!shouldClose) {
+      toast.show('已拦截点击内容区导致的关闭')
+      resolve(false)
+      return
+    }
+    toast.loading('处理中...')
+    const timer = setTimeout(() => {
+      closeTimers.delete(timer)
+      toast.close()
+      toast.show(reason === 'click' ? `${reason} ${position}导致滑动按钮关闭` : `${reason}导致${position}滑动按钮关闭`)
+      resolve(true)
+    }, 3000)
+    closeTimers.add(timer)
+  })
+}
+
+const verifyBeforeClose: SwipeActionBeforeClose = () => {
+  toast.loading('验证异步关闭：处理中...')
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      verifyTimers.delete(timer)
+      toast.close()
+      toast.show(verifyAllowed.value ? '验证异步关闭：允许关闭' : '验证异步关闭：拒绝关闭')
+      resolve(verifyAllowed.value)
+    }, 500)
+    verifyTimers.add(timer)
+  })
+}
+
+function toggleMounted() {
+  verifyMounted.value = !verifyMounted.value
+  toast.show(verifyMounted.value ? '已重新挂载组件' : '已卸载组件')
+}
+
+onBeforeUnmount(() => {
+  closeTimers.forEach(clearTimeout)
+  closeTimers.clear()
+  verifyTimers.forEach(clearTimeout)
+  verifyTimers.clear()
+})
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-swipe-action {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-swipe-action__scroll {
+  height: 0;
+  flex: 1;
+}
+
+.page-swipe-action__body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-swipe-action__action {
+  display: flex;
+  flex-direction: row;
+  height: 100%;
+}
+
+.page-swipe-action__button {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: $n-44;
+  // 旧 Demo 的操作按钮内边距为 15px，现有令牌没有对应尺寸。
+  padding: $padding-zero 15px;
+}
+
+.page-swipe-action__button--danger {
+  background-color: $danger-main;
+}
+
+.page-swipe-action__button--warning {
+  background-color: $warning-main;
+}
+
+.page-swipe-action__button--primary {
+  background-color: $primary-5;
+}
+
+.page-swipe-action__button-text {
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-white;
+}
+
+.page-swipe-action__button-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  width: 100%;
+  padding: $padding-main $padding-loose;
+  background-color: $filled-oppo;
+  box-sizing: border-box;
+}
+
+.page-swipe-action__row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+}
+
+.page-swipe-action__filler {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  height: $n-40;
+  padding: $padding-zero $padding-loose;
+  background-color: $filled-bottom;
+  box-sizing: border-box;
+}
+
+.page-swipe-action__filler-text {
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-auxiliary;
+}
+
+.page-swipe-action__note {
+  width: 100%;
+  padding: $padding-main $padding-loose;
+  font-size: $n-14;
+  line-height: $n-20;
+  color: $text-secondary;
+  white-space: normal;
+  box-sizing: border-box;
+}
+
+.page-swipe-action__group-note {
+  width: 100%;
+  padding: 0px $padding-loose $padding-loose;
+  font-size: $n-12;
+  line-height: $n-20;
+  color: $text-secondary;
+}
+</style>

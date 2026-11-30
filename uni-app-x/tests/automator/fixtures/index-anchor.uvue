@@ -1,0 +1,26 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:index-anchor</text>
+    <view style="height: 300px">
+      <wd-index-bar>
+        <wd-index-anchor :index="changed ? 'B' : 'A'" />
+        <text>索引内容</text>
+        <wd-index-anchor v-if="changed" index="C" />
+      </wd-index-bar>
+    </view>
+    <button id="change" @click="changed = !changed">切换状态</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdIndexBar from '../../../uni_modules/wot-ui-x/components/wd-index-bar/wd-index-bar.vue'
+import WdIndexAnchor from '../../../uni_modules/wot-ui-x/components/wd-index-anchor/wd-index-anchor.vue'
+const changed = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

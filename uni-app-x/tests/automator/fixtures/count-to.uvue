@@ -1,0 +1,40 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:count-to</text>
+    <wd-count-to
+      ref="counter"
+      :end-val="kinetic ? 100 : changed ? -25.5 : 1234.5"
+      :duration="kinetic ? 4000 : 0"
+      :auto-start="!kinetic"
+      :decimals="2"
+      :use-easing="!kinetic"
+      @finish="finishes++"
+    />
+    <text id="finishes">finishes:{{ finishes }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="kinetic" @click="prepareKinetic">四秒线性计数</button>
+    <button id="start" @click="counter?.start()">开始或恢复</button>
+    <button id="pause" @click="counter?.pause()">暂停</button>
+    <button id="reset" @click="counter?.reset()">重置</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCountTo from '../../../uni_modules/wot-ui-x/components/wd-count-to/wd-count-to.vue'
+import type { CountToExpose } from '../../../uni_modules/wot-ui-x/components/wd-count-to/types'
+const changed = ref(false)
+const kinetic = ref(false)
+const counter = ref<CountToExpose | null>(null)
+const finishes = ref(0)
+function prepareKinetic() {
+  kinetic.value = true
+  finishes.value = 0
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

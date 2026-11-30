@@ -1,0 +1,23 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:cell</text>
+    <wd-cell title="标题" :value="changed ? '新值' : '旧值'" :clickable="changed" :is-link="linkEnabled" @click="clicks++" />
+    <text id="events">clicks:{{ clicks }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="toggle-link" @click="linkEnabled = !linkEnabled">切换链接</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCell from '../../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+const changed = ref(false)
+const linkEnabled = ref(false)
+const clicks = ref(0)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

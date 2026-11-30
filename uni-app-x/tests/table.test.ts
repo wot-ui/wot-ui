@@ -1,0 +1,904 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdTable from '../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+import WdSortButton from '../uni_modules/wot-ui-x/components/wd-sort-button/wd-sort-button.vue'
+
+vi.mock('@dcloudio/uni-app', () => ({
+  onShow: () => {},
+  onResize: () => {}
+}))
+
+enableAutoUnmount(afterEach)
+
+const platform = process.env.WOT_X_TEST_PLATFORM || 'mp-weixin'
+const native = platform === 'app' || platform === 'app-harmony'
+const scrollStub = { template: '<view><slot /></view>' }
+const mountOptions = { global: { stubs: { 'scroll-view': scrollStub } } }
+const rows = [
+  { name: '关羽', grade: 66 },
+  { name: '刘备', grade: 68 },
+  { name: '赵云', grade: 91 }
+]
+
+async function flush(rounds = 3) {
+  for (let round = 0; round < rounds; round++) {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    for (let index = 0; index < 6; index++) await nextTick()
+  }
+}
+
+function scrolled(element: Element, detail: { scrollLeft?: number; scrollTop?: number }) {
+  element.dispatchEvent(new CustomEvent('scroll', { detail }))
+}
+
+function mountTable(component: ReturnType<typeof defineComponent>) {
+  return mount(component, mountOptions)
+}
+
+describe('Table 列注册与基础渲染', () => {
+  it('固定列阴影保留平台渐变格式，表头与表体使用同一边框宽度回退', async () => {
+    const gradient = 'linear-gradient(270deg, red 0%, blue 100%)'
+    const wrapper = mount(WdConfigProvider, {
+      ...mountOptions,
+      props: { themeVars: { tableBorderWidth: ' 2.5px ', tableShadowGradient: gradient } },
+      slots: {
+        default: () =>
+          h(WdTable, { data: rows, height: 200, border: true }, () => [
+            h(WdTableColumn, { prop: 'name', label: '姓名', width: 100, fixed: true }),
+            h(WdTableColumn, { prop: 'grade', label: '分数', width: 300 })
+          ])
+      }
+    })
+    await flush()
+    scrolled(wrapper.get('.wd-table__hscroll').element, { scrollLeft: 60 })
+    await flush()
+
+    const firstColumn = wrapper.findComponent(WdTableColumn)
+    const shadow = firstColumn.get<HTMLElement>('.wd-table__cell-shadow')
+    const expected = document.createElement('div').style
+    expected.backgroundImage = native ? 'linear-gradient(to left, red, blue)' : gradient
+    expect(expected.backgroundImage).not.toBe('')
+    expect(shadow.element.style.backgroundImage).toBe(expected.backgroundImage)
+
+    const borderWidths = () =>
+      ['.wd-table', '.wd-table__header-cell', '.wd-table__cell'].map((selector) => wrapper.get<HTMLElement>(selector).element.style.borderBottomWidth)
+    expect(borderWidths()).toEqual(['2.5px', '2.5px', '2.5px'])
+    await wrapper.setProps({ themeVars: { tableBorderWidth: '2rpx', tableShadowGradient: gradient } })
+    await flush()
+    expect(borderWidths()).toEqual(['1px', '1px', '1px'])
+  })
+
+  it('同一虚拟窗口内滚动不重复执行合并回调，跨窗口仍正确更新', async () => {
+    const data = Array.from({ length: 1000 }, (_, id) => ({ name: `row-${id}` }))
+    const span = vi.fn(() => ({ rowspan: 1, colspan: 1 }))
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ data, span }),
+        template:
+          '<wd-table :data="data" virtual :height="200" :show-header="false" :row-height="50" :buffer="0" :span-method="span"><wd-table-column prop="name" /></wd-table>'
+      })
+    )
+    await flush()
+    const scroller = wrapper.find('.wd-table__vscroll')
+    scrolled(scroller.element, { scrollTop: 1 })
+    await flush()
+    span.mockClear()
+    for (const top of [2, 10, 20, 49]) {
+      scrolled(scroller.element, { scrollTop: top })
+      await flush(1)
+    }
+    expect(span).not.toHaveBeenCalled()
+    scrolled(scroller.element, { scrollTop: 100 })
+    await flush()
+    expect(span).toHaveBeenCalled()
+    expect(wrapper.text()).toContain('row-2')
+    expect(wrapper.findAll('.wd-table__cell')).toHaveLength(5)
+  })
+  it('首屏在挂载后的渲染队列内确认列顺序，不依赖额外定时任务', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows }),
+          template: `<wd-table :data="rows">
+            <wd-table-column prop="name" label="姓名" />
+            <wd-table-column prop="grade" label="分数" />
+          </wd-table>`
+        })
+      )
+      for (let index = 0; index < 12; index++) await nextTick()
+      expect(wrapper.findAll('.wd-table__header-cell').map((cell) => cell.text())).toEqual(['姓名', '分数'])
+      expect(wrapper.findAll('.wd-table__cell')).toHaveLength(6)
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it.skipIf(!native)('App 首次列布局使用原生容器宽度，而非窗口宽度', async () => {
+    const rect = vi.fn(() => ({ width: 320 }))
+    const nativeScroll = defineComponent({
+      setup(_props, { expose }) {
+        expose({ getBoundingClientRect: rect })
+      },
+      template: '<view><slot /></view>'
+    })
+    try {
+      const wrapper = mount(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows }),
+          template: '<wd-table :data="rows"><wd-table-column prop="name" width="50%" /></wd-table>'
+        }),
+        { global: { stubs: { 'scroll-view': nativeScroll } } }
+      )
+      for (let index = 0; index < 12; index++) await nextTick()
+      expect(wrapper.find('.wd-table__cell').attributes('style')).toContain('width: 160px')
+      expect(rect).toHaveBeenCalled()
+      wrapper.unmount()
+    } finally {
+      rect.mockReset()
+    }
+  })
+
+  it('测高结果未改变时不重复计算单元格跨度与布局', async () => {
+    vi.stubGlobal('uni', {
+      createSelectorQuery: () => {
+        let callback: (() => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => query,
+          selectAll: () => query,
+          boundingClientRect: (done: (value: unknown) => void) => {
+            callback = () => done({ width: 375 })
+            return query
+          },
+          fields: (_options: unknown, done: (value: unknown) => void) => {
+            callback = () => done([{ dataset: { row: 0, rowspan: 1 }, height: 44 }])
+            return query
+          },
+          exec: () => callback?.()
+        }
+        return query
+      }
+    })
+    const data = ref([{ name: '关羽', note: '' }])
+    const span = vi.fn(() => ({ rowspan: 1, colspan: 1 }))
+    try {
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ data, span }),
+          template: '<wd-table :data="data" :span-method="span"><wd-table-column prop="name" /></wd-table>'
+        })
+      )
+      await flush()
+      span.mockClear()
+      // 数据深监听仍触发测高，但未显示字段的变化不应重做相同行高的布局。
+      data.value[0].note = '仅业务备注变化'
+      await flush()
+      expect(wrapper.find('.wd-table__cell').text()).toBe('关羽')
+      expect(span).not.toHaveBeenCalled()
+      wrapper.unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('内容自然高度决定合并行的累计高度，内容缩短后可重新收缩', async () => {
+    let heights = [90, 60]
+    vi.stubGlobal('uni', {
+      createSelectorQuery: () => {
+        let selector = ''
+        let callback: (() => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => query,
+          selectAll: (value: string) => {
+            selector = value
+            return query
+          },
+          boundingClientRect: (done: (value: unknown) => void) => {
+            callback = () => done({ width: 375 })
+            return query
+          },
+          fields: (_options: unknown, done: (value: unknown) => void) => {
+            // 模拟原生端：外壳保留旧行高，独立内容层才能返回多行文字的自然高度。
+            callback = () =>
+              done(heights.map((height, row) => ({ dataset: { row, rowspan: 1 }, height: selector === '.wd-table__cell-content' ? height : 44 })))
+            return query
+          },
+          exec: () => callback?.()
+        }
+        return query
+      }
+    })
+    const data = ref([
+      { name: '合并姓名', detail: '较长内容' },
+      { name: '隐藏姓名', detail: '第二行' }
+    ])
+    try {
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({
+            data,
+            span: ({ rowIndex, columnIndex }: any) => (columnIndex === 0 ? { rowspan: rowIndex === 0 ? 2 : 0, colspan: 1 } : undefined)
+          }),
+          template: `<wd-table :data="data" :span-method="span">
+          <wd-table-column prop="name" label="姓名" />
+          <wd-table-column prop="detail" label="内容" />
+        </wd-table>`
+        })
+      )
+      await flush()
+      const columns = wrapper.findAllComponents(WdTableColumn)
+      expect((columns[0].find('.wd-table__cell').element as HTMLElement).style.height).toBe('150px')
+      expect((columns[1].findAll('.wd-table__cell')[1].element as HTMLElement).style.top).toBe('90px')
+      heights = [44, 44]
+      data.value[0].detail = '短'
+      await flush()
+      expect((columns[0].find('.wd-table__cell').element as HTMLElement).style.height).toBe('88px')
+      expect((columns[1].findAll('.wd-table__cell')[1].element as HTMLElement).style.top).toBe('44px')
+      wrapper.unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('非虚拟行接收超过 500ms 的渲染桥测高结果', async () => {
+    let measuredHeight = 65
+    const delayedRows = ref(rows.map((row) => ({ ...row })))
+    vi.stubGlobal('uni', {
+      createSelectorQuery: () => {
+        let callback: (() => void) | undefined
+        let delayed = false
+        const query = {
+          in: () => query,
+          select: () => query,
+          selectAll: () => query,
+          boundingClientRect: (done: (value: unknown) => void) => {
+            callback = () => done({ width: 375 })
+            return query
+          },
+          fields: (_options: unknown, done: (value: unknown) => void) => {
+            delayed = true
+            callback = () => done(rows.map((_, row) => ({ dataset: { row, rowspan: 1 }, height: measuredHeight })))
+            return query
+          },
+          exec: () => {
+            if (callback) setTimeout(callback, delayed ? 650 : 0)
+          }
+        }
+        return query
+      }
+    })
+    try {
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows: delayedRows }),
+          template: '<wd-table :data="rows"><wd-table-column prop="name" label="姓名" /></wd-table>'
+        })
+      )
+      await flush()
+      // 原生测量回调尚未返回时，已有单元格不能被隐藏或切为 auto 高度。
+      expect((wrapper.find('.wd-table__body').element as HTMLElement).style.opacity).not.toBe('0')
+      expect(wrapper.findAll('.wd-table__cell')).toHaveLength(rows.length)
+      expect((wrapper.find('.wd-table__cell').element as HTMLElement).style.height).toBe('44px')
+      await new Promise((resolve) => setTimeout(resolve, 750))
+      await nextTick()
+      expect((wrapper.find('.wd-table__cell').element as HTMLElement).style.height).toBe('65px')
+      measuredHeight = 90
+      delayedRows.value = rows.map((row) => ({ ...row, name: row.name + '更新' }))
+      await flush()
+      expect((wrapper.find('.wd-table__body').element as HTMLElement).style.opacity).not.toBe('0')
+      expect((wrapper.find('.wd-table__cell').element as HTMLElement).style.height).toBe('65px')
+      expect(wrapper.text()).toContain('关羽更新')
+      await new Promise((resolve) => setTimeout(resolve, 750))
+      await nextTick()
+      expect((wrapper.find('.wd-table__cell').element as HTMLElement).style.height).toBe('90px')
+      wrapper.unmount()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('只写子组件即可渲染表头和表体，不要求 columns 属性', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" :height="200">
+            <wd-table-column prop="name" label="姓名" :width="100" />
+            <wd-table-column prop="grade" label="分数" :width="100" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(wrapper.findAll('.wd-table__header-cell').map((cell) => cell.text())).toEqual(['姓名', '分数'])
+    expect(wrapper.findAll('.wd-table__cell')).toHaveLength(6)
+    expect(wrapper.text()).toContain('关羽')
+    expect(wrapper.text()).toContain('91')
+    expect(wrapper.find('.wd-table__vscroll').exists()).toBe(true)
+  })
+
+  it('固定表头在纵向滚动外，关闭 fixed-header 时随内容滚动', async () => {
+    const fixed = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" :height="200">
+            <wd-table-column prop="name" label="姓名" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(fixed.find('.wd-table__header-scroll').exists()).toBe(true)
+    expect(fixed.find('.wd-table__vscroll .wd-table__header').exists()).toBe(false)
+    const loose = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" :height="200" :fixed-header="false">
+            <wd-table-column prop="name" label="姓名" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(loose.find('.wd-table__header-scroll').exists()).toBe(false)
+    expect(loose.find('.wd-table__vscroll .wd-table__header').exists()).toBe(true)
+  })
+
+  it('默认行高 44、索引列默认 100rpx（375 宽下 50px）', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" virtual :index="true" :height="200" :buffer="0">
+            <wd-table-column prop="name" label="姓名" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const headers = wrapper.findAll('.wd-table__header-cell')
+    expect((headers[0].element as HTMLElement).style.width).toBe('50px')
+    scrolled(wrapper.find('.wd-table__vscroll').element, { scrollTop: 44 })
+    await flush(1)
+    const cells = wrapper.findAllComponents(WdTableColumn)[0].findAll('.wd-table__cell')
+    expect((cells[0].element as HTMLElement).style.top).toBe('44px')
+  })
+
+  it('表头与表体单元格按解析后的宽度和左偏移对齐', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows">
+            <wd-table-column prop="name" label="姓名" :width="120" />
+            <wd-table-column prop="grade" label="分数" :width="80" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const headers = wrapper.findAll('.wd-table__header-cell')
+    expect((headers[0].element as HTMLElement).style.width).toBe('120px')
+    expect((headers[1].element as HTMLElement).style.width).toBe('80px')
+    expect((headers[1].element as HTMLElement).style.left).toBe('120px')
+    const columns = wrapper.findAllComponents(WdTableColumn)
+    const firstColumnCells = columns[0].findAll('.wd-table__cell')
+    expect((firstColumnCells[0].element as HTMLElement).style.left).toBe('0px')
+    expect((firstColumnCells[0].element as HTMLElement).style.width).toBe('120px')
+    const secondColumnCells = columns[1].findAll('.wd-table__cell')
+    expect((columns[1].element as HTMLElement).style.left).toBe('120px')
+    expect((secondColumnCells[0].element as HTMLElement).style.left).toBe('0px')
+  })
+
+  it('边框、斑马纹、省略和隐藏表头按 props 生效', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" :border="false" :stripe="false" ellipsis :show-header="false" :height="200">
+            <wd-table-column prop="name" label="姓名" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(wrapper.find('.wd-table__header').exists()).toBe(false)
+    expect((wrapper.find('.wd-table').element as HTMLElement).style.border).toBe('')
+    const cells = wrapper.findAll('.wd-table__cell')
+    expect(cells.some((cell) => cell.classes().includes('is-stripe'))).toBe(false)
+    expect(cells[0].find('text').attributes('max-lines')).toBe('2')
+  })
+
+  it('空数据不产生单元格，也不抛错', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows: [] as typeof rows }),
+        template: `
+          <wd-table :data="rows" :height="200">
+            <wd-table-column prop="name" label="姓名" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(wrapper.findAll('.wd-table__cell')).toHaveLength(0)
+    expect(wrapper.find('.wd-table__header').exists()).toBe(true)
+  })
+})
+
+describe('Table 事件、索引与合并', () => {
+  it('排序事件携带原始宽度并重置其他列方向，数据顺序不被组件改动', async () => {
+    const data = ref(rows.map((row) => ({ ...row })))
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ data }),
+        template: `
+          <wd-table :data="data">
+            <wd-table-column prop="name" label="姓名" width="50%" sortable />
+            <wd-table-column prop="grade" label="分数" :width="100" sortable />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const table = wrapper.findComponent(WdTable)
+    const buttons = wrapper.findAllComponents(WdSortButton)
+    await buttons[0].trigger('click')
+    await flush(2)
+    expect(table.emitted('sort-method')?.at(-1)?.[0]).toEqual({
+      prop: 'name',
+      label: '姓名',
+      width: '50%',
+      sortable: true,
+      align: 'left',
+      sortDirection: 1,
+      fixed: false
+    })
+    expect(buttons[1].props('modelValue')).toBe(0)
+    expect(data.value.map((row) => row.name)).toEqual(['关羽', '刘备', '赵云'])
+
+    await buttons[1].trigger('click')
+    await flush(2)
+    const column = wrapper.findAllComponents(WdTableColumn)[0]
+    ;(column.vm as unknown as { sortDirection: number }).sortDirection = -1
+    await nextTick()
+    expect(buttons[0].props('modelValue')).toBe(-1)
+    ;(column.vm as unknown as { sortDirection: number }).sortDirection = 0
+    await nextTick()
+    expect(buttons[0].props('modelValue')).toBe(0)
+    expect(table.emitted('sort-method')?.at(-1)?.[0]).toMatchObject({ prop: 'grade', sortDirection: 1 })
+  })
+
+  it('行点击使用绝对行号，与列顺序无关', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows">
+            <wd-table-column prop="name" label="姓名" />
+            <wd-table-column prop="grade" label="分数" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    await wrapper.findAll('.wd-table__cell')[1].trigger('click')
+    expect(wrapper.findComponent(WdTable).emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 1 }])
+  })
+
+  it('索引列支持布尔与对象配置，并参与 span-method 的绝对列下标', async () => {
+    const calls: Array<{ rowIndex: number; columnIndex: number; prop: string }> = []
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({
+          rows,
+          span: ({ rowIndex, columnIndex, column }: any) => {
+            calls.push({ rowIndex, columnIndex, prop: column.prop })
+          }
+        }),
+        template: `
+          <wd-table :data="rows" :index="{ label: '编号', width: 80, fixed: true, align: 'center' }" :span-method="span">
+            <wd-table-column prop="name" label="姓名" />
+            <wd-table-column prop="grade" label="分数" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const headers = wrapper.findAll('.wd-table__header-cell')
+    expect(headers).toHaveLength(3)
+    expect(headers[0].text()).toBe('编号')
+    expect((headers[0].element as HTMLElement).style.width).toBe('80px')
+    expect(
+      wrapper
+        .findAll('.wd-table__cell')
+        .slice(0, 3)
+        .map((cell) => cell.text())
+    ).toEqual(['1', '2', '3'])
+    expect(calls.some((call) => call.rowIndex === 0 && call.columnIndex === 0)).toBe(true)
+    expect(calls.some((call) => call.rowIndex === 0 && call.columnIndex === 1 && call.prop === 'name')).toBe(true)
+    expect(calls.some((call) => call.rowIndex === 0 && call.columnIndex === 2 && call.prop === 'grade')).toBe(true)
+  })
+
+  it('跨列/跨行合并按像素宽度与高度定位，隐藏单元格不产生行点击', async () => {
+    const data = [
+      { name: 'A', grade: 1 },
+      { name: 'B', grade: 2 },
+      { name: 'C', grade: 3 },
+      { name: 'D', grade: 4 }
+    ]
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({
+          data,
+          span: ({ rowIndex, columnIndex }: any) => {
+            if (rowIndex === 0 && columnIndex === 0) return { rowspan: 1, colspan: 2 }
+            if (rowIndex === 0 && columnIndex === 1) return { rowspan: 0, colspan: 0 }
+            if (rowIndex === 2 && columnIndex === 0) return { rowspan: 2, colspan: 1 }
+            if (rowIndex === 3 && columnIndex === 0) return { rowspan: 0, colspan: 0 }
+          }
+        }),
+        template: `
+          <wd-table :data="data" :span-method="span">
+            <wd-table-column prop="name" label="姓名" :width="100" />
+            <wd-table-column prop="grade" label="分数" :width="100" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const columns = wrapper.findAllComponents(WdTableColumn)
+    const first = columns[0].findAll('.wd-table__cell')
+    expect(first).toHaveLength(3)
+    expect((first[0].element as HTMLElement).style.width).toBe('200px')
+    expect((first[0].element as HTMLElement).style.height).toBe('44px')
+    expect((first[2].element as HTMLElement).style.height).toBe('88px')
+    expect(first[2].classes()).toContain('is-last-row')
+    const second = columns[1].findAll('.wd-table__cell')
+    expect(second).toHaveLength(3)
+    await first[2].trigger('click')
+    expect(wrapper.findComponent(WdTable).emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 2 }])
+  })
+})
+
+describe('Table 固定列、宽度与动态列', () => {
+  it.skipIf(!native)('初始零偏移不重复写原生样式，横滑后更新与归零仍同步', async () => {
+    const writeStyle = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty')
+    const width = ref(100)
+    try {
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows, width }),
+          template: `<wd-table :data="rows"><wd-table-column prop="name" :width="width" fixed />
+            <wd-table-column prop="grade" :width="300" /></wd-table>`
+        })
+      )
+      await flush()
+      // jsdom 解析模板 cssText 时会携带第三个 priority 参数；这里只统计直接同步写入。
+      expect(writeStyle.mock.calls.filter((args) => args[0] === 'transform' && args.length === 2)).toHaveLength(0)
+      const scroll = wrapper.find('.wd-table__hscroll').element
+      const fixedColumn = () => wrapper.find('.wd-table-column').element as HTMLElement
+      const fixedHeader = () => wrapper.find('.wd-table__header-cell').element as HTMLElement
+      scrolled(scroll, { scrollLeft: 60 })
+      await flush()
+      expect(fixedColumn().style.transform).toBe('translateX(60px)')
+      expect(fixedHeader().style.transform).toBe('translateX(60px)')
+      width.value = 120
+      await flush()
+      expect(fixedColumn().style.transform).toBe('translateX(60px)')
+      expect(fixedHeader().style.transform).toBe('translateX(60px)')
+      scrolled(scroll, { scrollLeft: 0 })
+      await flush()
+      expect(fixedColumn().style.transform).toBe('translateX(0px)')
+      expect(fixedHeader().style.transform).toBe('translateX(0px)')
+      wrapper.unmount()
+    } finally {
+      writeStyle.mockRestore()
+    }
+  })
+
+  it('横向滚动后固定列按 scrollLeft 抵消并显示最后固定列阴影', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" :height="200">
+            <wd-table-column prop="name" label="姓名" :width="100" fixed />
+            <wd-table-column prop="grade" label="分数" :width="200" fixed />
+            <wd-table-column prop="name" label="说明" :width="100" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    scrolled(wrapper.find('.wd-table__hscroll').element, { scrollLeft: 60 })
+    await flush()
+    const headers = wrapper.findAll('.wd-table__header-cell')
+    expect((headers[0].element as HTMLElement).style.left).toBe('0px')
+    expect((headers[1].element as HTMLElement).style.left).toBe('100px')
+    expect((headers[0].element as HTMLElement).style.transform).toBe('translateX(60px)')
+    expect((headers[1].element as HTMLElement).style.transform).toBe('translateX(60px)')
+    expect((headers[2].element as HTMLElement).style.transform).toBe('translateX(0px)')
+    expect((headers[2].element as HTMLElement).style.left).toBe('300px')
+    expect(headers[1].findAll('.wd-table__cell-shadow')).toHaveLength(1)
+    const columns = wrapper.findAllComponents(WdTableColumn)
+    expect((columns[0].element as HTMLElement).style.left).toBe('0px')
+    expect((columns[0].element as HTMLElement).style.zIndex).toBe('2')
+    expect((columns[0].element as HTMLElement).style.transform).toBe('translateX(60px)')
+    expect((columns[0].find('.wd-table__cell').element as HTMLElement).style.left).toBe('0px')
+    expect((columns[2].element as HTMLElement).style.left).toBe('300px')
+    expect((columns[2].element as HTMLElement).style.transform).toBe('translateX(0px)')
+    expect((columns[2].find('.wd-table__cell').element as HTMLElement).style.left).toBe('0px')
+    expect(columns[1].find('.wd-table__cell-shadow').exists()).toBe(true)
+  })
+
+  it('表头与表体共用横向容器，连续横滑不重算行跨度、不回写滚动位置', async () => {
+    const spanMethod = vi.fn(() => ({ rowspan: 1, colspan: 1 }))
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows, spanMethod }),
+        template: `
+        <wd-table :data="rows" :height="120" :span-method="spanMethod">
+          <wd-table-column prop="name" label="姓名" :width="100" fixed />
+          <wd-table-column prop="grade" label="分数" :width="500" />
+        </wd-table>`
+      })
+    )
+    await flush()
+    const horizontal = wrapper.find('.wd-table__hscroll')
+    expect(wrapper.findAll('[direction="horizontal"]')).toHaveLength(1)
+    expect(horizontal.find('.wd-table__header-scroll').exists()).toBe(true)
+    expect(horizontal.find('.wd-table__vscroll').exists()).toBe(true)
+    expect(horizontal.attributes('scroll-left')).toBeUndefined()
+    expect((horizontal.element as HTMLElement).style.height).toBe('120px')
+    const columns = wrapper.findAllComponents(WdTableColumn)
+    expect((columns[0].element as HTMLElement).style.width).toBe('100px')
+    expect((columns[0].element as HTMLElement).style.pointerEvents).toBe(native ? 'auto' : 'none')
+    const beforeStyle = columns[0].find('.wd-table__cell').attributes('style')
+    spanMethod.mockClear()
+    for (const scrollLeft of [40, 90, 160, 30, 0]) {
+      scrolled(horizontal.element, { scrollLeft })
+      if (native) {
+        // App 必须在 scroll 回调返回前更新表头和表体，不能等 Vue 下一次渲染。
+        expect((columns[0].element as HTMLElement).style.transform).toBe(`translateX(${scrollLeft}px)`)
+        expect((wrapper.find('.wd-table__header-cell').element as HTMLElement).style.transform).toBe(`translateX(${scrollLeft}px)`)
+      }
+      await nextTick()
+      expect((columns[0].element as HTMLElement).style.transform).toBe(`translateX(${scrollLeft}px)`)
+      expect((wrapper.find('.wd-table__header-cell').element as HTMLElement).style.transform).toBe(
+        (columns[0].element as HTMLElement).style.transform
+      )
+      expect(columns[0].find('.wd-table__cell').attributes('style')).toBe(beforeStyle)
+      expect(horizontal.attributes('scroll-left')).toBeUndefined()
+    }
+    expect(spanMethod).not.toHaveBeenCalled()
+    expect(columns[0].find('.wd-table__cell-shadow').exists()).toBe(false)
+    await columns[0].findAll('.wd-table__cell')[1].trigger('click')
+    expect(wrapper.findComponent(WdTable).emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 1 }])
+  })
+
+  it('滚动后重排或切换固定列，表头与表体保持当前补偿位置', async () => {
+    const fixed = ref(true)
+    const width = ref(100)
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows, fixed, width }),
+        template: `<wd-table :data="rows" :height="120">
+        <wd-table-column prop="name" label="姓名" :width="width" :fixed="fixed" />
+        <wd-table-column prop="grade" label="分数" :width="500" />
+      </wd-table>`
+      })
+    )
+    await flush()
+    scrolled(wrapper.find('.wd-table__hscroll').element, { scrollLeft: 80 })
+    // 列顺序查询会在横滑结束后延迟 120ms，等待真实的滚动静止窗口。
+    await new Promise((resolve) => setTimeout(resolve, 140))
+    await flush()
+    for (const value of [false, true]) {
+      fixed.value = value
+      width.value += 10
+      await flush()
+      const expected = `translateX(${value ? 80 : 0}px)`
+      expect((wrapper.findComponent(WdTableColumn).element as HTMLElement).style.transform).toBe(expected)
+      expect((wrapper.find('.wd-table__header-cell').element as HTMLElement).style.transform).toBe(expected)
+    }
+  })
+
+  it('动态宽度更新表头、单元格和后续列偏移', async () => {
+    const widths = ref([100, 100])
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows, widths }),
+        template: `
+          <wd-table :data="rows">
+            <wd-table-column prop="name" label="姓名" :width="widths[0]" />
+            <wd-table-column prop="grade" label="分数" :width="widths[1]" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    widths.value = [150, 100]
+    await flush()
+    const headers = wrapper.findAll('.wd-table__header-cell')
+    expect((headers[0].element as HTMLElement).style.width).toBe('150px')
+    expect((headers[1].element as HTMLElement).style.left).toBe('150px')
+  })
+
+  it('动态插入/移除列后表头、表体和合并列索引同步', async () => {
+    const columns = ref([
+      { id: 'name', prop: 'name', label: '姓名', width: 100 },
+      { id: 'grade', prop: 'grade', label: '分数', width: 100 }
+    ])
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows, columns }),
+        template: `
+          <wd-table :data="rows">
+            <wd-table-column v-for="column in columns" :key="column.id" :prop="column.prop" :label="column.label" :width="column.width" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(wrapper.findAll('.wd-table__header-cell').map((cell) => cell.text())).toEqual(['姓名', '分数'])
+    columns.value = [
+      { id: 'name', prop: 'name', label: '姓名', width: 100 },
+      { id: 'grade', prop: 'grade', label: '分数', width: 100 },
+      { id: 'extra', prop: 'name', label: '附加', width: 60 }
+    ]
+    await flush()
+    expect(wrapper.findAll('.wd-table__header-cell').map((cell) => cell.text())).toEqual(['姓名', '分数', '附加'])
+    expect(wrapper.findAll('.wd-table__cell')).toHaveLength(9)
+    columns.value = columns.value.slice(1)
+    await flush()
+    expect(wrapper.findAll('.wd-table__header-cell').map((cell) => cell.text())).toEqual(['分数', '附加'])
+    expect(wrapper.findAll('.wd-table__cell')[0].text()).toBe('66')
+  })
+
+  it.skipIf(platform !== 'h5')('Web VNode 顺序跟随纯 key 重排', async () => {
+    const columns = ref([
+      { id: 'name', prop: 'name', label: '姓名', width: 100 },
+      { id: 'grade', prop: 'grade', label: '分数', width: 100 }
+    ])
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows, columns }),
+        template: `
+          <wd-table :data="rows">
+            <wd-table-column v-for="column in columns" :key="column.id" :prop="column.prop" :label="column.label" :width="column.width" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    columns.value = [columns.value[1], columns.value[0]]
+    await nextTick()
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await flush()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await flush()
+    expect(wrapper.findAll('.wd-table__header-cell').map((cell) => cell.text())).toEqual(['分数', '姓名'])
+  })
+
+  it('重复 prop 的两列读取同一数据，但固定列身份按实例区分', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" :height="200">
+            <wd-table-column prop="name" label="姓名" :width="100" fixed />
+            <wd-table-column prop="name" label="姓名副本" :width="100" fixed />
+            <wd-table-column prop="grade" label="分数" :width="100" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    scrolled(wrapper.find('.wd-table__hscroll').element, { scrollLeft: 40 })
+    await flush()
+    const columns = wrapper.findAllComponents(WdTableColumn)
+    expect(columns[0].findAll('.wd-table__cell-shadow')).toHaveLength(0)
+    expect(columns[1].findAll('.wd-table__cell-shadow')).toHaveLength(3)
+    expect(columns[0].text()).toContain('关羽')
+    expect(columns[1].text()).toContain('关羽')
+  })
+
+  it('嵌套表格的就近注册互不串列，外层顺序不吸收内层列', async () => {
+    const outerRows = [{ name: 'outer' }]
+    const innerRows = [{ value: 'inner' }]
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ outerRows, innerRows }),
+        template: `
+          <wd-table :data="outerRows" :height="200">
+            <wd-table-column prop="name" label="外">
+              <template #value="{ row }">
+                <wd-table :data="innerRows" :height="120">
+                  <wd-table-column prop="value" label="内" sortable />
+                </wd-table>
+                <text>{{ row.name }}</text>
+              </template>
+            </wd-table-column>
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const tables = wrapper.findAllComponents(WdTable)
+    expect(tables).toHaveLength(2)
+    const outerHeaders = tables[0].find('.wd-table__header-scroll').findAll('.wd-table__header-cell')
+    expect(outerHeaders).toHaveLength(1)
+    expect(outerHeaders[0].text()).toBe('外')
+    expect(tables[1].findAll('.wd-table__header-cell')[0].text()).toContain('内')
+    await tables[1].findAllComponents(WdSortButton)[0].trigger('click')
+    await flush(2)
+    expect(tables[1].findAllComponents(WdSortButton)[0].props('modelValue')).toBe(1)
+    expect(tables[0].find('.wd-table__header-scroll').findAllComponents(WdSortButton)).toHaveLength(0)
+  })
+
+  it('多个表格实例的排序、固定偏移和行点击互不影响', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <view>
+            <wd-table class="first" :data="rows">
+              <wd-table-column prop="name" label="姓名" sortable />
+            </wd-table>
+            <wd-table class="second" :data="rows">
+              <wd-table-column prop="grade" label="分数" sortable fixed />
+            </wd-table>
+          </view>
+        `
+      })
+    )
+    await flush()
+    const tables = wrapper.findAllComponents(WdTable)
+    const firstButtons = tables[0].findAllComponents(WdSortButton)
+    const secondButtons = tables[1].findAllComponents(WdSortButton)
+    await firstButtons[0].trigger('click')
+    await flush(2)
+    expect(firstButtons[0].props('modelValue')).toBe(1)
+    expect(secondButtons[0].props('modelValue')).toBe(0)
+    await tables[1].findAll('.wd-table__cell')[1].trigger('click')
+    expect(tables[1].emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 1 }])
+    expect(tables[0].emitted('row-click')).toBeFalsy()
+  })
+})

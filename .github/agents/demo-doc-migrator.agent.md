@@ -16,7 +16,7 @@ agents: []
 
 ## 职责边界
 - 只处理以下内容：
-  - `src/subPages/<component>/Index.vue` 演示页迁移或重构
+  - `uni-app/src/subPages/<component>/Index.vue` 演示页迁移或重构
   - `docs/component/<component>.md` 文档迁移或校验
   - 与上述迁移直接相关的最小修正
 - 不做新组件设计。
@@ -27,7 +27,7 @@ agents: []
 ## 工作方法
 1. 识别目标组件，以及对应 demo 文件、文档文件、组件源码文件。
 2. 核对组件真实 API：props、emits、slots、methods。
-3. 对照 `src/subPages/<component>/Index.vue` 的现有能力，按 `create-demo-page` 规则整理 demo 分组和顺序。
+3. 对照 `uni-app/src/subPages/<component>/Index.vue` 的现有能力，按 `create-demo-page` 规则整理 demo 分组和顺序。
 4. 对照源码与 demo 能力，按 `migrate-component-doc` 规则迁移文档章节、示例和表格结构。
 5. 只做最小必要改动，保持现有代码风格和命名习惯。
 6. 运行与当前改动直接相关的校验或诊断，并报告结果。

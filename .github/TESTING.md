@@ -120,7 +120,7 @@ pnpm test:h5
 ```typescript
 import { mount } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
-import WdComponent from '../../src/uni_modules/wot-ui/components/wd-component/wd-component.vue'
+import WdComponent from '../../uni-app/src/uni_modules/wot-ui/components/wd-component/wd-component.vue'
 
 describe('WdComponent', () => {
   // 测试基本渲染

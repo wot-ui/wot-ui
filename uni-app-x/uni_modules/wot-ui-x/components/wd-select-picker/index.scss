@@ -1,0 +1,78 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(select-picker) {
+  width: 100%;
+  @include e(viewport) {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    width: 100%;
+    @include m(height) {
+      @include theme-use('viewport-height');
+    }
+  }
+  @include e(wrapper) {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    z-index: 0;
+    @include m(padding) {
+      @include theme-use('wrapper-padding-left');
+      @include theme-use('wrapper-padding-right');
+      // 令牌只承载横向内边距，纵向固定为 0。
+      padding-top: 0px;
+      padding-bottom: 0px;
+    }
+  }
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    @include m(opacity) {
+      @include theme-use('content-opacity');
+    }
+  }
+  @include e(item) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+    @include m(padding) {
+      @include theme-use('item-padding');
+    }
+  }
+  @include e(label) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @include m(active-color) {
+      @include theme-use('active-label-color');
+    }
+  }
+  @include e(loading) {
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+  @include e(footer) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    border-top-width: 1px;
+    border-top-style: solid;
+    @include m(border-color) {
+      @include theme-use('footer-border-color');
+    }
+    @include m(padding) {
+      @include theme-use('footer-padding');
+    }
+  }
+}

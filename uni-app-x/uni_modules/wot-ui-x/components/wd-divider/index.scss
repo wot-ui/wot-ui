@@ -1,0 +1,45 @@
+@use '../../styles/bem' as *;
+
+/*
+ * 静态布局沿用旧库 wd-divider/index.scss 的具体值：水平 0 16px、垂直 16px 0，
+ * 线厚 3px；颜色、虚线、hairline 与内容位置由组件按属性内联下发。
+ * 旧库的 ::before/::after 由实际 view 边框替代，避免依赖伪元素。
+ */
+@include b(divider) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0 16px;
+  margin: 16px 0;
+  font-size: 14px;
+  line-height: 20px;
+  @include m(vertical) {
+    /* #ifndef APP */
+    display: inline-block;
+    vertical-align: middle;
+    /* #endif */
+    width: 3px;
+    height: 16px;
+    box-sizing: border-box;
+    padding: 0;
+    margin: 0 8px;
+    flex-shrink: 0;
+  }
+  @include e(line) {
+    display: flex;
+    flex: 1;
+    box-sizing: border-box;
+    @include m(vertical) {
+      flex: 0 0 auto;
+      width: 3px;
+      height: 100%;
+    }
+  }
+  @include e(content) {
+    display: flex;
+    box-sizing: border-box;
+  }
+}

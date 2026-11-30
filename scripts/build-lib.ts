@@ -1,52 +1,24 @@
-import fs from 'fs'
-import path from 'path'
+import fs from 'node:fs'
+import path from 'node:path'
 
-const src = path.resolve(__dirname, '../src/uni_modules/wot-ui')
-const libDir = path.resolve(__dirname, '../lib')
-fs.mkdirSync(libDir, { recursive: true })
-
-const copyComponents = function (srcPath: string, tarPath: string, filter: string[] = []) {
-  fs.mkdir(tarPath, (err) => {})
-  fs.readdir(srcPath, function (err, files) {
-    if (err === null) {
-      files.forEach(function (filename) {
-        const filedir = path.join(srcPath, filename)
-        const filterFlag = filter.some((item) => {
-          return path.extname(filename).toLowerCase() === item && filename !== 'changelog.md'
-        })
-        if (!filterFlag) {
-          fs.stat(filedir, function (errs, stats) {
-            const isFile = stats.isFile()
-            if (isFile) {
-              const destPath = path.join(tarPath, filename)
-              fs.copyFile(filedir, destPath, (err) => {})
-            } else {
-              const tarFiledir = path.join(tarPath, filename)
-              copyComponents(filedir, tarFiledir, filter)
-            }
-          })
-        }
-      })
-    } else {
-      if (err) console.error(err)
-    }
+const root = path.resolve(__dirname, '..')
+const source = path.join(root, 'uni-app/src/uni_modules/wot-ui')
+const output = path.join(root, 'lib')
+// 先完成独立制品，再替换上次的包，避免把已删除的组件带入发布。
+const staging = fs.mkdtempSync(path.join(root, '.lib-build-'))
+try {
+  fs.cpSync(source, staging, {
+    recursive: true,
+    filter: (file) => path.extname(file).toLowerCase() !== '.md' || path.basename(file) === 'changelog.md'
   })
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
+  fs.writeFileSync(
+    path.join(staging, 'README.md'),
+    readme.replaceAll('./.github/images/', 'https://raw.githubusercontent.com/wot-ui/wot-ui/main/.github/images/')
+  )
+  fs.copyFileSync(path.join(root, 'LICENSE'), path.join(staging, 'LICENSE'))
+  fs.rmSync(output, { recursive: true, force: true })
+  fs.renameSync(staging, output)
+} finally {
+  fs.rmSync(staging, { recursive: true, force: true })
 }
-
-copyComponents(src, libDir, ['.md'])
-
-const copyFile = function (srcPath: string, tarPath: string) {
-  const isFile = fs.statSync(srcPath).isFile()
-  if (isFile) {
-    fs.copyFile(srcPath, tarPath, (err) => {})
-  }
-}
-
-const readme = path.resolve(__dirname, '../README.md')
-const license = path.resolve(__dirname, '../LICENSE')
-// npm 展示 README 时使用仓库图片的绝对地址。
-const readmeContent = fs
-  .readFileSync(readme, 'utf8')
-  .replaceAll('./.github/images/', 'https://raw.githubusercontent.com/wot-ui/wot-ui/main/.github/images/')
-fs.writeFileSync(path.join(libDir, 'README.md'), readmeContent)
-copyFile(license, path.join(libDir, 'LICENSE'))

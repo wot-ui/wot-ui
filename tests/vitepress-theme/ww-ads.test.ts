@@ -56,7 +56,7 @@ describe('WwAds', () => {
         opacity: '1'
       } as CSSStyleDeclaration
     })
-    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function () {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       return {
         width: hiddenElements.has(this) ? 0 : 100,
         height: hiddenElements.has(this) ? 0 : 100

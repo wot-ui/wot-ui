@@ -1,0 +1,53 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:textarea</text>
+    <wd-textarea
+      v-model="value"
+      :maxlength="maxlength"
+      :auto-height="autoHeight"
+      :focus="requestedFocus"
+      show-word-limit
+      clearable
+      clear-trigger="always"
+      :focus-when-clear="false"
+      @input="inputFired = true"
+      @focus="focused = true"
+      @blur="focused = false"
+      @linechange="lineChanges++"
+      @clear="clears++"
+    />
+    <text id="textarea-focus">focused:{{ focused }}</text>
+    <text id="textarea-focus-request">requested:{{ requestedFocus }}</text>
+    <text id="textarea-state">value:{{ value }};clears:{{ clears }}</text>
+    <text id="textarea-input-event">input:{{ inputFired ? 'fired' : 'none' }}</text>
+    <button id="change" @click="value = 'next'">外部赋值</button>
+    <button id="focus" @click="requestedFocus = true">请求焦点</button>
+    <text id="textarea-shape">{{ value.split('\n').join('|') }}</text>
+    <text id="line-changes">lines:{{ lineChanges }}</text>
+    <button id="auto-height" @click="enableAutoHeight">自动增高验收</button>
+    <button id="parent-lines" @click="value = '12\n34\n56\n78\n90'">父级多行赋值</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdTextarea from '../../../uni_modules/wot-ui-x/components/wd-textarea/wd-textarea.vue'
+const value = ref('')
+const focused = ref(false)
+const requestedFocus = ref(false)
+const clears = ref(0)
+const inputFired = ref(false)
+const maxlength = ref(20)
+const autoHeight = ref(false)
+const lineChanges = ref(0)
+function enableAutoHeight() {
+  maxlength.value = 120
+  autoHeight.value = true
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

@@ -1,0 +1,27 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:cell-group</text>
+    <wd-cell-group :title="changed ? '组 B' : '组 A'" :border="borderEnabled">
+      <wd-cell title="第一项" />
+      <wd-cell title="继承项" />
+      <wd-cell title="固定无边框" :border="false" />
+      <wd-cell v-if="changed" title="动态项" />
+    </wd-cell-group>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <button id="toggle-border" @click="borderEnabled = !borderEnabled">切换边框</button>
+  </view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdCellGroup from '../../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdCell from '../../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
+const changed = ref(false)
+const borderEnabled = ref(false)
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+</style>

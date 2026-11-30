@@ -1,0 +1,164 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/* 颜色、字号、间距与安全区由组件按令牌/窗口信息解析后内联；这里只保留原生布局与令牌落点。 */
+@include b(action-sheet) {
+  position: relative;
+  @include m(bg) {
+    @include theme-use('bg');
+  }
+  @include e(title) {
+    position: relative;
+    @include m(bg) {
+      @include theme-use('title-bg');
+    }
+    @include m(height) {
+      @include theme-use('title-height');
+    }
+  }
+  @include e(title-text) {
+    @include m(color) {
+      @include theme-use('title-color');
+    }
+    @include m(font-size) {
+      @include theme-use('title-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('title-line-height');
+    }
+    @include m(font-weight) {
+      @include theme-use('title-font-weight');
+    }
+  }
+  @include e(close) {
+    flex-shrink: 0;
+    overflow: visible;
+    @include m(right) {
+      @include theme-use('close-right');
+    }
+  }
+  @include e(actions) {
+    box-sizing: border-box;
+  }
+  @include e(action) {
+    width: 100%;
+    @include m(bg) {
+      @include theme-use('action-bg');
+    }
+    @include m(active-bg) {
+      @include theme-use('action-active-bg');
+    }
+    @include m(padding) {
+      @include theme-use('action-padding');
+    }
+  }
+  @include e(action-loading) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(name) {
+    width: 100%;
+    @include m(color) {
+      @include theme-use('action-color');
+    }
+    @include m(font-size) {
+      @include theme-use('action-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('action-line-height');
+    }
+    @include m(disabled-color) {
+      @include theme-use('disabled-color');
+    }
+  }
+  @include e(description) {
+    width: 100%;
+    @include m(color) {
+      @include theme-use('description-color');
+    }
+    @include m(font-size) {
+      @include theme-use('description-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('description-line-height');
+    }
+    @include m(margin-top) {
+      @include theme-use('description-margin-top');
+    }
+  }
+  @include e(panels-wrap) {
+    display: flex;
+    flex-direction: column;
+    @include m(bg) {
+      @include theme-use('panel-bg');
+    }
+    @include m(padding) {
+      @include theme-use('panels-wrap-padding');
+    }
+  }
+  @include e(panels) {
+    @include m(padding) {
+      @include theme-use('panels-padding');
+    }
+  }
+  @include e(panel) {
+    flex-shrink: 0;
+    @include m(padding) {
+      @include theme-use('panel-padding');
+    }
+  }
+  @include e(panel-img) {
+    flex-shrink: 0;
+  }
+  @include e(panel-title) {
+    @include m(color) {
+      @include theme-use('panel-title-color');
+    }
+    @include m(font-size) {
+      @include theme-use('panel-title-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('panel-title-line-height');
+    }
+  }
+  @include e(gap) {
+    flex-shrink: 0;
+    @include m(bg) {
+      @include theme-use('gap-bg');
+    }
+    @include m(height) {
+      @include theme-use('gap-height');
+    }
+  }
+  @include e(cancel) {
+    width: 100%;
+    @include m(bg) {
+      @include theme-use('cancel-bg');
+    }
+    @include m(active-bg) {
+      @include theme-use('cancel-active-bg');
+    }
+    @include m(padding) {
+      @include theme-use('cancel-padding');
+    }
+  }
+  @include e(cancel-text) {
+    width: 100%;
+    @include m(color) {
+      @include theme-use('cancel-color');
+    }
+    @include m(font-size) {
+      @include theme-use('cancel-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('cancel-line-height');
+    }
+  }
+  @include e(panels-content) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+  }
+}

@@ -1,0 +1,44 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 布局沿用旧版 flex 纵向居中；普通视觉默认值来自生成的单层组件变量，
+// 未启用 CSS 的平台与落点由逻辑层继续输出具体值。图标外观经由 props 传给 wd-icon。
+@include b(empty) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+  @include theme-use('padding-bottom');
+  @include e(icon-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-color');
+  }
+  @include e(icon-size-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('icon-font-size');
+  }
+  @include e(text) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    // 文本节点在原生端不保证支持 margin，间距继续作用在 view 容器。
+    @include theme-use('text-margin-top');
+  }
+  @include e(text-content) {
+    text-align: center;
+    word-break: break-all;
+    @include theme-use('text-font-size');
+    @include theme-use('text-line-height');
+    @include theme-use('text-font-weight');
+    @include theme-use('text-color');
+  }
+}

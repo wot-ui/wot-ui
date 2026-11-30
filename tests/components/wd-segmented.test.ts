@@ -243,11 +243,12 @@ describe('分段器组件', () => {
   })
 
   test('振动不可用时仍能切换，默认关闭振动且禁用项不触发', async () => {
-    const vibrate = vi.spyOn(uni, 'vibrateShort').mockImplementation((options) => {
+    const haptics: { vibrateShort(options: UniNamespace.VibrateShortOptions): void } = uni
+    const vibrate = vi.spyOn(haptics, 'vibrateShort').mockImplementation((options) => {
       options?.fail?.({ errMsg: 'vibrateShort:fail unsupported' })
     })
     const wrapper = mount(WdSegmented, {
-      props: { value: 'a', options: ['a', 'b', { value: 'c', disabled: true }] }
+      props: { value: 'a', options: [{ value: 'a' }, { value: 'b' }, { value: 'c', disabled: true }] }
     })
     await wrapper.setProps({ value: 'b' })
     expect(vibrate).not.toHaveBeenCalled()

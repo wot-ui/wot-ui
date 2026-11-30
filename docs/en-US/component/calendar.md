@@ -87,7 +87,7 @@ It is not recommended to set too large a difference between `min-date` and `max-
 
 ### Quick Operation
 
-After setting `show-confirm="false"`, confirmation occurs on selection.
+After setting `:show-confirm="false"`, confirmation occurs on selection.
 
 ```html
 <wd-cell-group border>

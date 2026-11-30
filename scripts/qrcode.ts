@@ -18,7 +18,7 @@ async function getAccessToken(): Promise<string> {
   }
 }
 
-const pagesJsonPath = path.join(__dirname, '../src/pages.json')
+const pagesJsonPath = path.join(__dirname, '../uni-app/src/pages.json')
 let pagesJson
 
 try {

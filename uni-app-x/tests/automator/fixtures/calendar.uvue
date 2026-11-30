@@ -1,0 +1,123 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:calendar</text>
+    <button id="show" @click="open = true">打开日历</button>
+    <wd-calendar
+      ref="calendar"
+      v-model="value"
+      v-model:visible="open"
+      :type="type"
+      :min-date="changed ? nextMin : min"
+      :max-date="max"
+      :max-range="rangeLimit"
+      :show-confirm="showConfirm"
+      :before-confirm="beforeConfirm"
+      @change="handleChange"
+      @confirm="handleConfirm"
+      @cancel="cancelled++"
+    >
+      <template #confirm-left>
+        <view v-if="gateMode" class="gate-controls">
+          <button id="gate-allow" class="control" @click="settleGate(true)">允许</button>
+          <button id="gate-deny" class="control" @click="settleGate(false)">拒绝</button>
+          <button id="gate-close" class="control" @click="calendar?.close()">关闭</button>
+        </view>
+      </template>
+    </wd-calendar>
+    <text id="result">value:{{ selectedDay }};confirmed:{{ confirmed }}</text>
+    <text id="changes">changes:{{ changes }}</text>
+    <button id="change" @click="changed = !changed">切换状态</button>
+    <text id="selection">selected:{{ formatDays(value) }}</text>
+    <text id="draft">draft:{{ draft }}</text>
+    <text id="life">open:{{ open }};cancelled:{{ cancelled }};confirmed:{{ confirmed }};calls:{{ gateCalls }}</text>
+    <text id="payload">{{ confirmPayload }}</text>
+    <view class="controls">
+      <button id="range" class="control" @click="useRange">范围限制</button>
+      <button id="auto" class="control" @click="useAuto">自动确认</button>
+      <button id="async" class="control" @click="gateMode = true">异步拦截</button>
+    </view>
+  </view>
+</template>
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdCalendar from '../../../uni_modules/wot-ui-x/components/wd-calendar/wd-calendar.vue'
+const changed = ref(false)
+import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
+import { onUnload } from '@dcloudio/uni-app'
+const portal = providePagePortal()
+onUnload(portal.dispose)
+import type { CalendarFormatValue } from '../../../uni_modules/wot-ui-x/components/wd-calendar-view/types'
+import type { CalendarType } from '../../../uni_modules/wot-ui-x/components/wd-calendar-view/types'
+import type { CalendarExpose } from '../../../uni_modules/wot-ui-x/components/wd-calendar/types'
+const min = new Date(2026, 10, 1).getTime()
+const nextMin = new Date(2026, 10, 10).getTime()
+const max = new Date(2026, 10, 30).getTime()
+const value = ref<CalendarFormatValue>(min)
+const open = ref(false)
+const confirmed = ref(0)
+const changes = ref(0)
+const calendar = ref<CalendarExpose | null>(null)
+const type = ref<CalendarType>('date')
+const rangeLimit = ref<number | undefined>(undefined)
+const showConfirm = ref(true)
+const gateMode = ref(false)
+const gateCalls = ref(0)
+const cancelled = ref(0)
+const draft = ref('')
+const confirmPayload = ref('')
+let resolveGate: ((allowed: boolean) => void) | null = null
+const selectedDay = computed(() => new Date(value.value as number).getDate())
+function formatDays(input: CalendarFormatValue) {
+  const values = Array.isArray(input) ? input : [input]
+  return values.map((date) => (date === null ? 'null' : String(new Date(date).getDate()))).join(',')
+}
+function handleConfirm(payload: { value: CalendarFormatValue; type: CalendarType }) {
+  confirmed.value++
+  confirmPayload.value = `${payload.type}:${formatDays(payload.value)}`
+}
+function handleChange(payload: { value: CalendarFormatValue }) {
+  changes.value++
+  draft.value = formatDays(payload.value)
+}
+function useRange() {
+  type.value = 'daterange'
+  value.value = []
+  rangeLimit.value = 3
+}
+function useAuto() {
+  showConfirm.value = false
+}
+function beforeConfirm() {
+  if (!gateMode.value) return true
+  gateCalls.value++
+  return new Promise<boolean>((resolve) => {
+    resolveGate = resolve
+  })
+}
+function settleGate(allowed: boolean) {
+  resolveGate?.(allowed)
+  resolveGate = null
+}
+</script>
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+.controls {
+  display: flex;
+  flex-direction: row;
+}
+.gate-controls {
+  display: flex;
+  flex-direction: column;
+}
+.control {
+  width: 100px;
+  height: 36px;
+  font-size: 12px;
+  line-height: 36px;
+  margin: 0;
+}
+</style>

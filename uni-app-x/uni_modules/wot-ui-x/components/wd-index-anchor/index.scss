@@ -1,0 +1,19 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 静止层布局，以及锚点与文字的字号/颜色的单层组件变量消费；
+// 背景旧入口、四侧内边距内联、吸顶位移与层级保持具体值。
+@include b(index-anchor) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  @include theme-use('root-font-size');
+  @include theme-use('root-color');
+  @include e(text) {
+    width: 100%;
+    @include theme-use('text-font-size');
+    @include theme-use('text-color');
+  }
+}

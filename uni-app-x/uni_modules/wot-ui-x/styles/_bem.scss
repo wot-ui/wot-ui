@@ -1,0 +1,63 @@
+@use 'sass:meta';
+@use 'sass:string';
+
+// 仅用于编译期校验直接嵌套；每次 @content 返回后恢复父级。
+$_owner: null;
+$_kind: null;
+$_letters: 'abcdefghijklmnopqrstuvwxyz';
+$_chars: 'abcdefghijklmnopqrstuvwxyz0123456789-';
+
+@function -name($value) {
+  @if meta.type-of($value) != 'string' or string.length($value) == 0 {
+    @error 'BEM 名称必须是非空字符串：#{meta.inspect($value)}';
+  }
+  @if not string.index($_letters, string.slice($value, 1, 1)) or string.index($value, '--') or string.slice($value, -1) == '-' {
+    @error 'BEM 名称必须是小写短横线格式：#{$value}';
+  }
+  @for $i from 1 through string.length($value) {
+    @if not string.index($_chars, string.slice($value, $i, $i)) {
+      @error 'BEM 名称含非法字符：#{$value}';
+    }
+  }
+  @return $value;
+}
+
+@mixin -scope($kind) {
+  $old-owner: $_owner;
+  $old-kind: $_kind;
+  $_owner: & !global;
+  $_kind: $kind !global;
+  @content;
+  $_owner: $old-owner !global;
+  $_kind: $old-kind !global;
+}
+
+@mixin b($name) {
+  $name: -name($name);
+  @if & or $_kind or string.index($name, 'wd-') == 1 {
+    @error 'b 只能在顶层调用，块名无需 wd- 前缀';
+  }
+  .wd-#{$name} {
+    @include -scope(block) { @content; }
+  }
+}
+
+@mixin e($name) {
+  $name: -name($name);
+  @if $_kind != block or & != $_owner {
+    @error 'e 必须直接放在 b 内';
+  }
+  &__#{$name} {
+    @include -scope(element) { @content; }
+  }
+}
+
+@mixin m($name) {
+  $name: -name($name);
+  @if ($_kind != block and $_kind != element) or & != $_owner {
+    @error 'm 必须直接放在 b 或 e 内';
+  }
+  &--#{$name} {
+    @include -scope(modifier) { @content; }
+  }
+}

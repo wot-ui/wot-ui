@@ -85,6 +85,12 @@ vi.stubGlobal('uni', {
     setStrokeStyle: vi.fn(),
     setLineWidth: vi.fn(),
     setLineCap: vi.fn(),
+    setFontSize: vi.fn(),
+    setTextBaseline: vi.fn(),
+    setTextAlign: vi.fn(),
+    fillText: vi.fn(),
+    measureText: vi.fn((text: string) => ({ width: text.length * 10 })),
+    save: vi.fn(),
     beginPath: vi.fn(),
     arc: vi.fn(),
     stroke: vi.fn(),
@@ -120,6 +126,7 @@ vi.stubGlobal('uni', {
     let boundingClientRectCallback: ((rect: any) => void) | null = null
     let scrollOffsetCallback: ((rect: any) => void) | null = null
     let fieldsCallback: ((rect: any) => void) | null = null
+    let nodeCallback: ((result: { node: Element | null }) => void) | undefined
     let fieldsOptions: any = null
     let currentScope: any = null
 
@@ -169,6 +176,11 @@ vi.stubGlobal('uni', {
 
       scrollOffset: vi.fn((callback) => {
         scrollOffsetCallback = callback
+        return mockQuery
+      }),
+
+      node: vi.fn((callback) => {
+        nodeCallback = callback
         return mockQuery
       }),
 
@@ -261,6 +273,11 @@ vi.stubGlobal('uni', {
           result = nodeInfo
         }
 
+        if (nodeCallback) {
+          result = { node: currentScope?.$el?.querySelector(currentSelector) ?? null }
+          nodeCallback(result)
+        }
+
         // 调用相应的回调函数
         if (boundingClientRectCallback) {
           boundingClientRectCallback(result)
@@ -346,6 +363,7 @@ vi.stubGlobal('uni', {
     return mockObserver
   }),
   // 模拟图片预览相关 API
+  previewMedia: vi.fn(),
   previewImage: vi.fn().mockImplementation((options) => {
     if (options.success) options.success({ errMsg: 'previewImage:ok' })
     if (options.complete) options.complete()

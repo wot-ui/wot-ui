@@ -79,7 +79,7 @@ const fileList = ref<UploadFile[]>([
 
 ### 手动触发上传
 
-设置 `auto-upload="false"` 后，可通过组件实例的 `submit` 方法手动开始上传。
+设置 `:auto-upload="false"` 后，可通过组件实例的 `submit` 方法手动开始上传。
 
 ::: code-group
 

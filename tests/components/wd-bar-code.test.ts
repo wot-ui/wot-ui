@@ -139,11 +139,11 @@ afterEach(() => {
 
 describe('WdBarCode', () => {
   test('条形码算法使用 TS 默认导出', () => {
-    const source = readFileSync(resolve('src/uni_modules/wot-ui/components/wd-bar-code/barCode.ts'), 'utf8')
+    const source = readFileSync(resolve('uni-app/src/uni_modules/wot-ui/components/wd-bar-code/barCode.ts'), 'utf8')
 
     expect(source).toContain('export default JsBarcode')
-    expect(existsSync(resolve('src/uni_modules/wot-ui/components/wd-bar-code/barCode.js'))).toBe(false)
-    expect(existsSync(resolve('src/uni_modules/wot-ui/components/wd-bar-code/barCode.d.ts'))).toBe(false)
+    expect(existsSync(resolve('uni-app/src/uni_modules/wot-ui/components/wd-bar-code/barCode.js'))).toBe(false)
+    expect(existsSync(resolve('uni-app/src/uni_modules/wot-ui/components/wd-bar-code/barCode.d.ts'))).toBe(false)
   })
 
   test('基本渲染', async () => {

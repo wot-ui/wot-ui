@@ -1,0 +1,75 @@
+{
+  "2026-11-09-component-css-tokens.md": [
+    "badge-primary-bg",
+    "button-primary-bg",
+    "button-primary-bg-active"
+  ],
+  "2026-11-09-css-rollout-first.md": [
+    "card-bg",
+    "cell-bg",
+    "cell-bg-active",
+    "tag-primary-bg",
+    "tag-primary-light-bg"
+  ],
+  "2026-11-09-css-rollout-batch03.md": [
+    "avatar-bg",
+    "backtop-bg",
+    "cell-group-bg",
+    "collapse-bg",
+    "grid-item-bg",
+    "grid-item-hover-bg",
+    "pagination-bg",
+    "segmented-bg",
+    "segmented-item-bg-active",
+    "sidebar-bg",
+    "sidebar-item-bg",
+    "sidebar-item-bg-active",
+    "skeleton-col-bg",
+    "step-circle-bg",
+    "step-process-bg",
+    "tabbar-bg",
+    "tabs-nav-bg"
+  ],
+  "2026-11-09-css-rollout-calendar-range.md": [
+    "calendar-view-range-bg"
+  ],
+  "2026-11-09-css-rollout-batch05.md": [
+    "img-error-bg",
+    "index-anchor-bg",
+    "navbar-bg",
+    "progress-bg",
+    "signature-bg",
+    "swiper-nav-fraction-bg"
+  ],
+  "2026-11-09-css-rollout-batch04.md": [
+    "checkbox-button-bg",
+    "checkbox-button-bg-checked",
+    "input-bg",
+    "password-input-bg",
+    "picker-view-bg",
+    "radio-button-bg",
+    "search-plain-bg",
+    "slide-verify-bg",
+    "slider-bar-bg",
+    "switch-color-active-bg",
+    "textarea-bg",
+    "upload-evoke-bg"
+  ],
+  "2026-11-09-css-rollout-batch05-notice.md": [
+    "notice-bar-info-bg"
+  ],
+  "2026-11-09-css-rollout-batch05-table-root.md": [
+    "table-bg"
+  ],
+  "2026-11-10-css-rollout-keyboard-mask.md": [
+    "keyboard-bg"
+  ],
+  "2026-11-09-css-rollout-batch04-radio.md": [
+    "radio-button-checked-bg"
+  ],
+  "2026-11-09-css-rollout-layers.md": [
+    "action-sheet-bg",
+    "dialog-bg",
+    "notify-floating-bg"
+  ]
+}

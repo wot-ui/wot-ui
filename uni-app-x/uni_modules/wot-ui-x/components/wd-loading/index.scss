@@ -1,0 +1,283 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+// 视图颜色、布局、尺寸与文本度量来自单层组件变量；原生 loading 颜色和动画时间继续使用具体值。
+@include b(loading) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  @include m(horizontal) {
+    flex-direction: row;
+  }
+  @include e(spinner) {
+    position: relative;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    @include m(size) {
+      @include theme-use('spinner-width');
+      @include theme-use('spinner-height');
+    }
+    @include m(padding) {
+      @include theme-use('spinner-padding');
+    }
+  }
+  @include e(native) {
+    width: 100%;
+    height: 100%;
+  }
+  @include e(bar) {
+    @include m(color) {
+      @include theme-use('bar-background');
+    }
+    @include m(width) {
+      @include theme-use('bar-width');
+    }
+    @include m(height) {
+      @include theme-use('bar-height');
+    }
+    @include m(radius) {
+      @include theme-use('bar-radius');
+    }
+  }
+  @include e(rotor) {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    animation-name: wd-loading-rotate;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+  @include e(spoke) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+  }
+  @include e(dots) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 100%;
+  }
+  @include e(dot) {
+    animation-name: wd-loading-dot;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    opacity: 0.15;
+    @include m(color) {
+      @include theme-use('dot-background');
+    }
+    @include m(size) {
+      @include theme-use('dot-width');
+      @include theme-use('dot-height');
+    }
+    @include m(radius) {
+      @include theme-use('dot-radius');
+    }
+  }
+  @include e(spinner-duration-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('spinner-duration');
+  }
+  @include e(dot-duration-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('dot-duration');
+    @include theme-use('dot-delay');
+  }
+  @include e(wave) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+  @include e(wave-bar) {
+    flex-shrink: 0;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+    @include m(color) {
+      @include theme-use('wave-background');
+    }
+    @include m(width) {
+      @include theme-use('wave-width');
+    }
+    @include m(height) {
+      @include theme-use('wave-height');
+    }
+    @include m(radius) {
+      @include theme-use('wave-radius');
+    }
+    @include m(gap) {
+      @include theme-use('wave-gap');
+    }
+  }
+  @include e(wave-duration-probe) {
+    position: absolute;
+    width: 0px;
+    height: 0px;
+    overflow: hidden;
+    @include theme-use('wave-duration');
+  }
+  @include e(text) {
+    flex-shrink: 0;
+    @include m(color) {
+      @include theme-use('text-color');
+    }
+    @include m(font-size) {
+      @include theme-use('text-font-size');
+    }
+    @include m(line-height) {
+      @include theme-use('text-line-height');
+    }
+    @include m(spacing-left) {
+      @include theme-use('text-spacing-left');
+    }
+    @include m(spacing-top) {
+      @include theme-use('text-spacing-top');
+    }
+  }
+}
+@keyframes wd-loading-rotate {
+  0.0%,
+  8.3233% {
+    transform: rotate(0deg);
+  }
+  8.3333%,
+  16.6567% {
+    transform: rotate(30deg);
+  }
+  16.6667%,
+  24.99% {
+    transform: rotate(60deg);
+  }
+  25.0%,
+  33.3233% {
+    transform: rotate(90deg);
+  }
+  33.3333%,
+  41.6567% {
+    transform: rotate(120deg);
+  }
+  41.6667%,
+  49.99% {
+    transform: rotate(150deg);
+  }
+  50.0%,
+  58.3233% {
+    transform: rotate(180deg);
+  }
+  58.3333%,
+  66.6567% {
+    transform: rotate(210deg);
+  }
+  66.6667%,
+  74.99% {
+    transform: rotate(240deg);
+  }
+  75.0%,
+  83.3233% {
+    transform: rotate(270deg);
+  }
+  83.3333%,
+  91.6567% {
+    transform: rotate(300deg);
+  }
+  91.6667%,
+  99.99% {
+    transform: rotate(330deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wd-loading-dot {
+  0% {
+    opacity: 0.15;
+  }
+  1%,
+  33% {
+    opacity: 0.8;
+  }
+  34%,
+  100% {
+    opacity: 0.15;
+  }
+}
+@keyframes wd-loading-wave-1 {
+  0%,
+  100% {
+    transform: scaleY(0.2);
+  }
+  25.779376%,
+  87.889688% {
+    transform: scaleY(0.4);
+  }
+  37.889688%,
+  75.779376% {
+    transform: scaleY(0.7);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+@keyframes wd-loading-wave-2 {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+  }
+  25.779376%,
+  50%,
+  87.889688% {
+    transform: scaleY(0.7);
+  }
+  37.889688%,
+  75.779376% {
+    transform: scaleY(1);
+  }
+}
+@keyframes wd-loading-wave-3 {
+  0%,
+  37.889688%,
+  75.779376%,
+  100% {
+    transform: scaleY(0.7);
+  }
+  25.779376%,
+  87.889688% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.4);
+  }
+}
+@keyframes wd-loading-wave-4 {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  25.779376%,
+  87.889688% {
+    transform: scaleY(0.7);
+  }
+  37.889688%,
+  75.779376% {
+    transform: scaleY(0.4);
+  }
+  50% {
+    transform: scaleY(0.2);
+  }
+}

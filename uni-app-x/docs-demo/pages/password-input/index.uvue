@@ -1,0 +1,170 @@
+<template>
+  <view class="page-password-input" :style="pageStyle">
+    <wd-config-provider :theme="theme" :theme-vars="themeVars" custom-style="flex:1;">
+      <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
+        <view class="page-password-input__content">
+          <demo-group title="组件类型" transparent>
+            <demo-group-item title="基本用法" no-padding>
+              <wd-password-input v-model="value1" :focused="visible[0]" @focus="showKeyboard(1)" />
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="组件变体" transparent>
+            <demo-group-item title="自定义长度" no-padding>
+              <wd-password-input v-model="value2" :length="4" :focused="visible[1]" @focus="showKeyboard(2)" />
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="组件样式" transparent>
+            <demo-group-item title="格子间距" no-padding>
+              <wd-password-input v-model="value3" :gutter="10" :focused="visible[2]" @focus="showKeyboard(3)" />
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="内容形态" transparent>
+            <demo-group-item title="明文展示" no-padding>
+              <wd-password-input v-model="value4" :mask="false" :focused="visible[3]" @focus="showKeyboard(4)" />
+            </demo-group-item>
+            <demo-group-item title="提示信息" no-padding>
+              <wd-password-input v-model="value5" info="密码为 6 位数字" :error-info="errorInfo" :focused="visible[4]" @focus="showKeyboard(5)" />
+            </demo-group-item>
+          </demo-group>
+
+          <demo-group title="特殊用法" transparent>
+            <demo-group-item title="随机键盘" no-padding>
+              <wd-password-input v-model="value6" :focused="visible[5]" @focus="showKeyboard(6)" />
+            </demo-group-item>
+          </demo-group>
+          <demo-group title="uni-app x 扩展与验证" transparent>
+            <text class="page-password-input__extra-note">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
+            <demo-group-item title="主题验证">
+              <view class="page-password-input__theme-controls">
+                <wd-button size="small" :text="dark ? '切换浅色' : '切换暗色'" @click="dark = !dark" />
+                <wd-button size="small" :text="localTheme ? '关闭局部主题' : '开启局部主题'" @click="localTheme = !localTheme" />
+              </view>
+              <text class="page-password-input__theme-note" :style="noteStyle">
+                当前：{{ dark ? '暗色' : '浅色' }}；局部主题：{{ localTheme ? '开启' : '关闭' }}
+              </text>
+              <text class="page-password-input__extra-note">用途：核验局部主题与组件令牌覆盖；平台：App、H5、微信小程序。</text>
+              <text class="page-password-input__extra-note">操作：依次切换深浅主题与局部主题。</text>
+              <text class="page-password-input__extra-note">预期：密码格底色/圆点/光标与键盘底色跟随切换；关闭局部主题后回落默认主题。</text>
+            </demo-group-item>
+          </demo-group>
+        </view>
+      </scroll-view>
+
+      <wd-keyboard v-model="value1" v-model:visible="visible[0]" :maxlength="6" />
+      <wd-keyboard v-model="value2" v-model:visible="visible[1]" :maxlength="4" />
+      <wd-keyboard v-model="value3" v-model:visible="visible[2]" :maxlength="6" />
+      <wd-keyboard v-model="value4" v-model:visible="visible[3]" :maxlength="6" />
+      <wd-keyboard v-model="value5" v-model:visible="visible[4]" :maxlength="6" />
+      <wd-keyboard v-model="value6" v-model:visible="visible[5]" :maxlength="6" random-key-order />
+    </wd-config-provider>
+    <wd-portal-host />
+  </view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { onHide, onReady, onShow, onUnload } from '@dcloudio/uni-app'
+import { providePagePortal } from '../../uni_modules/wot-ui-x'
+
+import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
+import { resolveTheme, type ConfigProviderThemeVars, type Theme } from '../../uni_modules/wot-ui-x/styles/theme'
+
+const { config } = useGlobalConfig()
+const dark = ref(config.value.theme === 'dark')
+watch(
+  () => config.value.theme,
+  (value) => {
+    dark.value = value === 'dark'
+  }
+)
+const localTheme = ref(false)
+const theme = computed<Theme>(() => (dark.value ? 'dark' : 'light'))
+const themeVars = computed<ConfigProviderThemeVars>(() =>
+  localTheme.value
+    ? {
+        keyboardBg: '#EEE5FF',
+        keyboardColor: '#6D28D9',
+        keyboardKeyBg: '#FFFFFF',
+        keyboardKeyPrimaryBg: '#7C3AED',
+        passwordInputBg: '#EEE5FF',
+        passwordInputDotColor: '#7C3AED',
+        passwordInputCursorColor: '#7C3AED',
+        passwordInputBorderColor: '#C4B5FD'
+      }
+    : {}
+)
+const pageTokens = computed(() => resolveTheme(theme.value, themeVars.value))
+const pageStyle = computed(() => `background-color:${pageTokens.value['filled-bottom']};`)
+const noteStyle = computed(() => `color:${pageTokens.value['text-secondary']};`)
+
+const { locked, refresh, setActive, dispose } = providePagePortal()
+
+const value1 = ref<string>('123')
+const value2 = ref<string>('12')
+const value3 = ref<string>('123')
+const value4 = ref<string>('123')
+const value5 = ref<string>('123')
+const value6 = ref<string>('12')
+const errorInfo = ref<string>('')
+const visible = ref<boolean[]>(Array.from({ length: 6 }, () => false))
+
+/** 与旧版一致：仅当前键盘可见。 */
+function showKeyboard(index: number) {
+  visible.value = visible.value.map((_, itemIndex) => itemIndex === index - 1)
+}
+
+watch(value5, (newValue) => {
+  if (newValue.length === 6 && newValue !== '123456') {
+    errorInfo.value = '密码错误'
+  } else {
+    errorInfo.value = ''
+  }
+})
+
+// 首次组件注册可能早于页面布局就绪；onReady 后重新核验真实宿主尺寸。
+onReady(refresh)
+onHide(() => setActive(false))
+onShow(() => setActive(true))
+onUnload(dispose)
+</script>
+
+<style lang="scss" scoped>
+@use '../../demo-theme.scss' as *;
+
+.page-password-input {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-password-input__content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: 240px;
+}
+.page-password-input__theme-controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.page-password-input__theme-note {
+  margin-top: $spacing-tight;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+.page-password-input__extra-note {
+  width: 100%;
+  padding: $padding-tight 0px;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-secondary;
+  white-space: normal;
+}
+</style>

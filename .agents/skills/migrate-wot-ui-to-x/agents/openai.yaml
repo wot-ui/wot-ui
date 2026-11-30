@@ -1,0 +1,4 @@
+interface:
+  display_name: "业务项目迁移 Wot UI X"
+  short_description: "帮助使用 Wot UI 的业务项目升级到 Wot UI X 并验证业务流程"
+  default_prompt: "使用 $migrate-wot-ui-to-x 将业务项目实际使用的 Wot UI 升级到目标版本 Wot UI X，核对 API、主题和弹层并验证业务流程。"

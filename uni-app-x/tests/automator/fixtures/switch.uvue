@@ -1,0 +1,92 @@
+<template>
+  <view class="fixture">
+    <text id="test-ready">ready:switch</text>
+    <view v-if="!showContract">
+      <wd-switch v-model="value" :disabled="!changed" />
+      <text id="value">value:{{ value }}</text>
+      <button id="change" @click="changed = !changed">切换状态</button>
+      <button id="show-contract" @click="showContract = true">开关交互</button>
+    </view>
+    <view v-else>
+      <wd-switch
+        v-model="contractValue"
+        active-value="0"
+        :inactive-value="0"
+        active-text="上班"
+        inactive-text="下班"
+        :before-change="beforeChange"
+        :loading="loading"
+        @update:model-value="onUpdate"
+        @change="onChange"
+      />
+      <text id="switch-value">{{ JSON.stringify(contractValue) }}</text>
+      <view class="fixture__controls">
+        <button id="defer-switch" size="mini" @click="defer = true">延后确认</button>
+        <button id="toggle-switch-loading" size="mini" @click="loading = !loading">切换加载</button>
+      </view>
+      <view class="fixture__controls">
+        <button id="deny-switch" size="mini" @click="settleNext(false)">拒绝最早请求</button>
+        <button id="allow-switch" size="mini" @click="settleNext(true)">通过最早请求</button>
+      </view>
+      <text id="switch-events" class="fixture__events">{{ JSON.stringify(events) }}</text>
+    </view>
+  </view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdSwitch from '../../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
+import type { SwitchBeforeChange, SwitchValue } from '../../../uni_modules/wot-ui-x/components/wd-switch/types'
+
+const changed = ref(false)
+const value = ref(false)
+const showContract = ref(false)
+const contractValue = ref<SwitchValue>(0)
+const defer = ref(false)
+const loading = ref(false)
+const events = ref<unknown[][]>([])
+const pending: Array<(allowed: boolean) => void> = []
+
+const beforeChange: SwitchBeforeChange = (nextValue) => {
+  events.value.push(['beforeChange', nextValue])
+  if (!defer.value) return true
+
+  return new Promise<boolean>((resolve) => {
+    pending.push(resolve)
+  })
+}
+
+function settleNext(allowed: boolean) {
+  const resolve = pending.shift()
+  if (!resolve) return
+  events.value.push(['resolve', allowed])
+  resolve(allowed)
+}
+
+function onUpdate(nextValue: SwitchValue) {
+  events.value.push(['update:modelValue', nextValue])
+}
+
+function onChange(payload: { value: SwitchValue }) {
+  events.value.push(['change', payload])
+}
+</script>
+
+<style>
+.fixture {
+  flex: 1;
+  padding: 20px;
+  background-color: #ffffff;
+}
+
+.fixture__controls {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+.fixture__events {
+  font-size: 12px;
+}
+</style>

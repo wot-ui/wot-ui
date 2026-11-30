@@ -1,0 +1,67 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+/* 普通视觉默认值来自生成的单层组件变量；未启用 CSS 的平台与落点
+ * 由逻辑层在同名平坦 BEM 类上继续输出当前主题的具体值。
+ * 标题下边线读取的是基础令牌，仍用具体值。 */
+@include b(cell-group) {
+  @include theme-use('bg');
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  @include m(insert) {
+    overflow: hidden;
+    @include theme-use('insert-radius');
+  }
+  @include e(title) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    @include theme-use('padding');
+    // Web 的自定义标题插槽仍依赖容器排版；原生文本落在下方 text 节点。
+    @include theme-use('title-font-size');
+    @include theme-use('title-color');
+    @include theme-use('title-font-weight');
+  }
+  @include e(left) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+  }
+  @include e(right) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-width: 0;
+  }
+  @include e(title-text) {
+    flex-shrink: 1;
+    @include theme-use('title-text-font-size');
+    @include theme-use('title-text-color');
+    @include theme-use('title-text-font-weight');
+  }
+  @include e(value-text) {
+    flex-shrink: 1;
+    @include theme-use('value-font-size');
+    @include theme-use('value-color');
+  }
+  @include e(title-border) {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 1px;
+    transform: scaleY(0.5);
+    transform-origin: 0 100%;
+  }
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+}

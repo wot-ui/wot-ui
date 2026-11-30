@@ -10,6 +10,17 @@ const mockUploadTask = {
   })
 }
 
+const isWechat = process.env.UNI_PLATFORM === 'mp-weixin'
+const pickers = {
+  chooseMedia: vi.fn(),
+  chooseImage: vi.fn(),
+  chooseVideo: vi.fn(),
+  chooseFile: vi.fn(),
+  chooseMessageFile: vi.fn()
+}
+const imagePicker = isWechat ? pickers.chooseMedia : pickers.chooseImage
+const videoPicker = isWechat ? pickers.chooseMedia : pickers.chooseVideo
+
 // 使用 vi.stubGlobal 来模拟全局对象
 vi.stubGlobal('uni', {
   uploadFile: vi.fn((options) => {
@@ -21,43 +32,7 @@ vi.stubGlobal('uni', {
     }
     return mockUploadTask
   }),
-  chooseMedia: vi.fn().mockImplementation((options) => {
-    if (options.success) {
-      options.success({
-        tempFiles: [
-          {
-            tempFilePath: 'https://example.com/image.jpg',
-            thumbTempFilePath: 'https://example.com/image.jpg',
-            fileType: 'image',
-            size: 1024,
-            duration: 0
-          }
-        ],
-        type: 'image'
-      })
-    }
-    if (options.complete) options.complete()
-  }),
-  chooseImage: vi.fn().mockImplementation((options) => {
-    if (options.success) {
-      options.success({
-        tempFilePaths: ['https://example.com/image.jpg'],
-        tempFiles: [{ path: 'https://example.com/image.jpg', size: 1024 }]
-      })
-    }
-    if (options.complete) options.complete()
-  }),
-  chooseVideo: vi.fn().mockImplementation((options) => {
-    if (options.success) {
-      options.success({
-        tempFilePath: 'https://example.com/video.mp4',
-        thumbTempFilePath: 'https://example.com/thumb.jpg',
-        size: 1024 * 1024,
-        duration: 10
-      })
-    }
-    if (options.complete) options.complete()
-  })
+  ...pickers
 })
 
 describe('useUpload', () => {
@@ -65,25 +40,6 @@ describe('useUpload', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
-    // Reset chooseMedia to default success implementation between tests to prevent
-    // per-test overrides (e.g., fail mocks) from leaking into subsequent tests.
-    ;(global as any).uni.chooseMedia = vi.fn().mockImplementation((options: any) => {
-      if (options.success) {
-        options.success({
-          tempFiles: [
-            {
-              tempFilePath: 'https://example.com/image.jpg',
-              thumbTempFilePath: 'https://example.com/image.jpg',
-              fileType: 'image',
-              size: 1024,
-              duration: 0
-            }
-          ],
-          type: 'image'
-        })
-      }
-      if (options.complete) options.complete()
-    })
   })
 
   // 测试基本上传功能
@@ -367,18 +323,13 @@ describe('useUpload', () => {
 
   // 测试选择图片文件
   it('should choose image files', async () => {
-    // In test env, both #ifdef MP-WEIXIN and #ifndef MP-WEIXIN blocks are active;
-    // chooseMedia is called first and resolves the promise, so mock it with expected data.
-    const mockChooseMedia = vi.fn().mockImplementation((options) => {
-      options.success({
-        tempFiles: [
-          { tempFilePath: 'temp/image1.jpg', thumbTempFilePath: 'temp/image1.jpg', fileType: 'image', size: 1024, duration: 0 },
-          { tempFilePath: 'temp/image2.jpg', thumbTempFilePath: 'temp/image2.jpg', fileType: 'image', size: 2048, duration: 0 }
-        ],
-        type: 'image'
-      })
-    })
-    ;(global as any).uni.chooseMedia = mockChooseMedia
+    const images = [
+      { path: 'temp/image1.jpg', size: 1024 },
+      { path: 'temp/image2.jpg', size: 2048 }
+    ]
+    imagePicker.mockImplementationOnce(({ success }) =>
+      success({ tempFiles: isWechat ? images.map(({ path, size }) => ({ tempFilePath: path, fileType: 'image', size, duration: 0 })) : images })
+    )
 
     const files = await chooseFile({
       accept: 'image',
@@ -397,20 +348,14 @@ describe('useUpload', () => {
       size: 1024,
       type: 'image',
       thumb: 'temp/image1.jpg',
-      duration: 0
+      ...(isWechat ? { duration: 0 } : { name: '' })
     })
   })
 
   // 测试选择视频文件
   it('should choose video file', async () => {
-    // In test env, chooseMedia is called first and resolves the promise.
-    const mockChooseMedia = vi.fn().mockImplementation((options) => {
-      options.success({
-        tempFiles: [{ tempFilePath: 'temp/video.mp4', thumbTempFilePath: 'temp/thumb.jpg', fileType: 'video', size: 10240, duration: 15 }],
-        type: 'video'
-      })
-    })
-    ;(global as any).uni.chooseMedia = mockChooseMedia
+    const video = { tempFilePath: 'temp/video.mp4', thumbTempFilePath: 'temp/thumb.jpg', size: 10240, duration: 15 }
+    videoPicker.mockImplementationOnce(({ success }) => success(isWechat ? { tempFiles: [{ ...video, fileType: 'video' }] } : video))
 
     const files = await chooseFile({
       accept: 'video',
@@ -429,17 +374,14 @@ describe('useUpload', () => {
       size: 10240,
       type: 'video',
       thumb: 'temp/thumb.jpg',
-      duration: 15
+      duration: 15,
+      ...(isWechat ? {} : { name: '' })
     })
   })
 
   // 测试选择文件失败的情况
   it('should handle choose file failure', async () => {
-    // In test env, chooseMedia is called first; mock it to fail so the promise rejects.
-    const mockChooseMedia = vi.fn().mockImplementation((options) => {
-      options.fail(new Error('Permission denied'))
-    })
-    ;(global as any).uni.chooseMedia = mockChooseMedia
+    imagePicker.mockImplementationOnce(({ fail }) => fail(new Error('Permission denied')))
 
     await expect(
       chooseFile({
@@ -457,12 +399,7 @@ describe('useUpload', () => {
 
   // 测试多选限制
   it('should respect maxCount limit', async () => {
-    const mockChooseImage = vi.fn().mockImplementation((options) => {
-      options.success({
-        tempFiles: [{ path: 'temp/image1.jpg', size: 1024, name: 'image1.jpg' }]
-      })
-    })
-    ;(global as any).uni.chooseImage = mockChooseImage
+    imagePicker.mockImplementationOnce(({ success }) => success({ tempFiles: [] }))
 
     await chooseFile({
       accept: 'image',
@@ -475,27 +412,18 @@ describe('useUpload', () => {
       camera: 'back'
     })
 
-    expect(mockChooseImage).toHaveBeenCalledWith(
+    expect(imagePicker).toHaveBeenCalledWith(
       expect.objectContaining({
         count: 3,
         sizeType: ['original', 'compressed'],
         sourceType: ['album', 'camera']
       })
     )
-
-    // 确保异步操作完成
-    await new Promise((resolve) => setTimeout(resolve, 0))
   })
 
   // 测试文件来源限制
   it('should respect sourceType option', async () => {
-    const mockChooseImage = vi.fn().mockImplementation((options) => {
-      // 立即调用 success 回调，返回测试数据
-      options.success({
-        tempFiles: [{ path: 'temp/image1.jpg', size: 1024, name: 'image1.jpg' }]
-      })
-    })
-    ;(global as any).uni.chooseImage = mockChooseImage
+    imagePicker.mockImplementationOnce(({ success }) => success({ tempFiles: [] }))
 
     await chooseFile({
       accept: 'image',
@@ -508,7 +436,7 @@ describe('useUpload', () => {
       camera: 'back'
     })
 
-    expect(mockChooseImage).toHaveBeenCalledWith(
+    expect(imagePicker).toHaveBeenCalledWith(
       expect.objectContaining({
         count: 1,
         sizeType: ['original', 'compressed'],
@@ -517,62 +445,10 @@ describe('useUpload', () => {
     )
   })
 
-  // 测试选择消息文件(仅微信小程序)
-  // it('should choose message file in WeChat MP', async () => {
-  //   const mockChooseMessageFile = vi.fn().mockImplementation((options) => {
-  //     options.success({
-  //       tempFiles: [
-  //         {
-  //           path: 'temp/doc.pdf',
-  //           size: 1024,
-  //           name: 'doc.pdf',
-  //           type: 'file'
-  //         }
-  //       ]
-  //     })
-  //   })
-  //   ;(global as any).uni.chooseMessageFile = mockChooseMessageFile
-
-  //   const files = await chooseFile({
-  //     accept: 'file',
-  //     multiple: true,
-  //     maxCount: 100,
-  //     sizeType: ['original', 'compressed'],
-  //     sourceType: ['album', 'camera'],
-  //     compressed: true,
-  //     maxDuration: 60,
-  //     camera: 'back'
-  //   })
-
-  //   expect(mockChooseMessageFile).toHaveBeenCalledWith(
-  //     expect.objectContaining({
-  //       count: 100,
-  //       type: 'file'
-  //     })
-  //   )
-  //   expect(files[0]).toEqual({
-  //     path: 'temp/doc.pdf',
-  //     size: 1024,
-  //     name: 'doc.pdf',
-  //     type: 'file'
-  //   })
-  // })
-
-  // 测试选择全部类型文件(H5)
-  it('should choose all type files in H5', async () => {
-    const mockChooseFile = vi.fn().mockImplementation((options) => {
-      options.success({
-        tempFiles: [
-          {
-            path: 'temp/file.txt',
-            size: 512,
-            name: 'file.txt'
-            // 移除 type 属性，因为 H5 的 chooseFile 返回的数据不包含 type
-          }
-        ]
-      })
-    })
-    ;(global as any).uni.chooseFile = mockChooseFile
+  it('should choose all file types with the platform picker', async () => {
+    const file = { path: 'temp/file.txt', size: 512, name: 'file.txt', ...(isWechat ? { type: 'file' } : {}) }
+    const filePicker = isWechat ? pickers.chooseMessageFile : pickers.chooseFile
+    filePicker.mockImplementationOnce(({ success }) => success({ tempFiles: [file] }))
 
     const files = await chooseFile({
       accept: 'all',
@@ -585,16 +461,12 @@ describe('useUpload', () => {
       camera: 'back'
     })
 
-    expect(mockChooseFile).toHaveBeenCalledWith(
+    expect(filePicker).toHaveBeenCalledWith(
       expect.objectContaining({
         count: 100,
         type: 'all'
       })
     )
-    expect(files[0]).toEqual({
-      path: 'temp/file.txt',
-      size: 512,
-      name: 'file.txt'
-    })
+    expect(files).toEqual([file])
   })
 })

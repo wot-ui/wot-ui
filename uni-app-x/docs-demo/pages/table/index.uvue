@@ -1,0 +1,94 @@
+<template>
+  <scroll-view direction="vertical" class="page-table">
+    <view class="page-table__groups">
+      <demo-group title="组件类型" transparent>
+        <demo-group-item title="基本用法">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('basic')">基本用法</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="固定列">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('fixed-column')">固定列</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="显示索引">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('index-column')">显示索引</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="自定义列模板">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('custom-column')">自定义列模板</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="合并单元格">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('merge-cells')">合并单元格</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="合并单元格与自定义列模板">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('merge-custom-column')">合并单元格与自定义列模板</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="固定列与合并单元格">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('fixed-column-merge')">固定列与合并单元格</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="固定表头与合并单元格">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('fixed-header-merge')">固定表头与合并单元格</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="虚拟滚动">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('virtual')">虚拟滚动</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="虚拟滚动与自定义列模板">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('virtual-custom-column')">虚拟滚动与自定义列模板</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="组件状态" transparent>
+        <demo-group-item title="无边框">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('no-border')">无边框</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="无斑马纹">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('no-stripe')">无斑马纹</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="不展示表头">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('no-header')">不展示表头</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+      <demo-group title="特殊样式" transparent>
+        <demo-group-item title="不固定表头结合分页器">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('pagination')">不固定表头结合分页器</wd-button>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+
+function openDemo(page: string) {
+  uni.navigateTo({ url: '/pages/table/' + page })
+}
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

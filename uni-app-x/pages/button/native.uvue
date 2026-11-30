@@ -1,0 +1,180 @@
+<template>
+  <scroll-view direction="vertical" style="flex: 1">
+    <view class="page-button">
+      <view class="page-button__purpose">
+        <text class="page-button__purpose-title">验证页用途</text>
+        <text class="page-button__purpose-text">{{ PURPOSE_TEXT }}</text>
+      </view>
+      <!-- #ifdef APP -->
+      <demo-group title="App 隐私授权">
+        <demo-group-item title="状态与重置">
+          <view class="page-button__privacy">
+            <text class="page-button__count">仅测试示例 App 的隐私状态，不读取个人信息，不代表同意任何真实协议。</text>
+            <text class="page-button__count">读取状态：{{ privacyState }}</text>
+            <text class="page-button__count">最近通知：{{ privacyChange }}</text>
+            <text class="page-button__count">变化通知：{{ privacyChangeCount }}，有效点击：{{ privacyClickCount }}</text>
+            <view class="demo-item"><wd-button text="读取隐私状态" variant="plain" @click="readPrivacySetting" /></view>
+            <view class="demo-item"><wd-button text="重置为未同意" variant="plain" @click="resetPrivacySetting" /></view>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="正常、禁用与加载">
+          <view class="demo-item">
+            <wd-button text="测试同意" icon="check" open-type="agreePrivacyAuthorization" @click="privacyClickCount++" />
+          </view>
+          <view class="demo-item">
+            <wd-button text="禁用同意" disabled open-type="agreePrivacyAuthorization" @click="privacyClickCount++" />
+          </view>
+          <view class="demo-item">
+            <wd-button text="加载同意" loading open-type="agreePrivacyAuthorization" @click="privacyClickCount++" />
+          </view>
+        </demo-group-item>
+      </demo-group>
+      <!-- #endif -->
+      <demo-group title="原生表单">
+        <demo-group-item title="提交与重置">
+          <form @submit="handleSubmit" @reset="resetCount++">
+            <input name="message" value="初始值" class="page-button__input" />
+            <view class="demo-item"><wd-button text="提交表单" icon="check" form-type="submit" @click="submitClickCount++" /></view>
+            <view class="demo-item"><wd-button text="重置表单" variant="plain" form-type="reset" /></view>
+            <view class="demo-item"><wd-button text="禁用提交" disabled form-type="submit" /></view>
+            <view class="demo-item"><wd-button text="加载提交" loading form-type="submit" /></view>
+          </form>
+          <text class="page-button__count">提交点击：{{ submitClickCount }}，提交事件：{{ submitCount }}，重置事件：{{ resetCount }}</text>
+          <text class="page-button__count">提交内容：{{ formResult }}</text>
+        </demo-group-item>
+      </demo-group>
+      <!-- #ifdef MP-WEIXIN -->
+      <demo-group title="微信开放能力">
+        <demo-group-item title="头像选择">
+          <wd-button text="选择头像" icon="user" open-type="chooseAvatar" @chooseavatar="handleOpenResult" @error="handleOpenResult" />
+          <text class="page-button__count">{{ openResult }}</text>
+        </demo-group-item>
+        <demo-group-item title="禁用与加载">
+          <view class="demo-item"><wd-button text="禁用头像选择" open-type="chooseAvatar" disabled /></view>
+          <view class="demo-item"><wd-button text="加载头像选择" open-type="chooseAvatar" loading /></view>
+        </demo-group-item>
+      </demo-group>
+      <!-- #endif -->
+    </view>
+  </scroll-view>
+</template>
+<script setup lang="ts">
+import { ref } from 'vue'
+// #ifdef APP
+import { onReady, onUnload } from '@dcloudio/uni-app'
+
+const privacyState = ref('未读取')
+const privacyChange = ref('尚未收到')
+const privacyChangeCount = ref(0)
+const privacyClickCount = ref(0)
+let privacyListenerId: number | null = null
+let privacyPageActive = true
+
+function formatPrivacyState(needAuthorization: boolean): string {
+  return needAuthorization ? '未同意（needAuthorization=true）' : '已同意（needAuthorization=false）'
+}
+
+function readPrivacySetting() {
+  uni.getPrivacySetting({
+    success: (result) => {
+      if (privacyPageActive) privacyState.value = formatPrivacyState(result.needAuthorization)
+    },
+    fail: () => {
+      if (privacyPageActive) privacyState.value = '读取失败，请检查运行环境'
+    }
+  })
+}
+
+function resetPrivacySetting() {
+  uni.resetPrivacyAuthorization()
+  readPrivacySetting()
+}
+
+onReady(() => {
+  privacyListenerId = uni.onPrivacyAuthorizationChange((result) => {
+    if (!privacyPageActive) return
+    privacyChange.value = formatPrivacyState(result.needAuthorization)
+    privacyChangeCount.value++
+    readPrivacySetting()
+  })
+  readPrivacySetting()
+})
+
+onUnload(() => {
+  privacyPageActive = false
+  if (privacyListenerId !== null) {
+    uni.offPrivacyAuthorizationChange(privacyListenerId)
+    privacyListenerId = null
+  }
+})
+// #endif
+const submitCount = ref(0)
+/** 本页用途：只在验证页顶部说明一次，避免长文案被格式化拆行。 */
+const PURPOSE_TEXT =
+  '本页验证 Button 的原生能力：原生表单 submit/reset、App 隐私授权 agreePrivacyAuthorization、微信小程序 chooseAvatar。适用平台：原生表单全平台，隐私授权仅 App，开放能力仅微信小程序。操作：按分组点击按钮并观察计数字段。预期：计数只随实际收到的原生事件累加，授权取消、失败或平台不回调时不按点击次数推算；禁用与加载态不发新事件，未支持平台不显示对应分组。'
+const submitClickCount = ref(0)
+const resetCount = ref(0)
+const formResult = ref('尚未提交')
+function handleSubmit(event: Event | { detail: { value: Record<string, unknown> } }) {
+  if (!('detail' in event)) return
+  submitCount.value++
+  formResult.value = JSON.stringify(event.detail.value)
+}
+// #ifdef MP-WEIXIN
+const openResult = ref('等待选择')
+function handleOpenResult(event: { type: string }) {
+  // 不显示或记录授权数据，只展示回调类型。
+  openResult.value = event.type
+}
+// #endif
+</script>
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+.page-button {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: $padding-loose;
+}
+.demo-item {
+  margin-right: $n-8;
+  margin-bottom: $n-8;
+}
+.page-button__count {
+  font-size: $n-14;
+  color: $text-secondary;
+}
+.page-button__purpose {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $n-12 $padding-loose;
+  background-color: $filled-oppo;
+}
+.page-button__purpose-title {
+  width: 100%;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+  font-weight: $font-weight-medium;
+  color: $text-main;
+}
+.page-button__purpose-text {
+  width: 100%;
+  margin-top: $spacing-tight;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-auxiliary;
+}
+.page-button__privacy {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-button__input {
+  height: 40px;
+  padding: $n-8;
+  margin-bottom: $n-8;
+  font-size: $n-14;
+  color: $text-main;
+  border: 1px solid $text-secondary;
+}
+</style>

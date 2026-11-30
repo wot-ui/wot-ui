@@ -1,0 +1,143 @@
+@use '../../styles/bem' as *;
+@use '../../styles/theme-role' as *;
+
+@include b(button) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  align-self: flex-start;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: 0;
+  overflow: hidden;
+  @each $type in (primary, success, warning, danger, info) {
+    @each $suffix in (bg, bg-active, plain-bg, plain-bg-active, soft-bg, soft-bg-active) {
+      @include m('#{$type}-#{$suffix}') {
+        @include theme-use('#{$type}-#{$suffix}');
+      }
+    }
+    @each $suffix in (plain-border, plain-border-active) {
+      @include m('#{$type}-#{$suffix}') {
+        @include theme-use('#{$type}-#{$suffix}');
+      }
+    }
+  }
+  @each $size in (large, medium, small, mini) {
+    @include m('height-#{$size}') {
+      @include theme-use('height-#{$size}');
+    }
+    @include m('padding-#{$size}') {
+      @include theme-use('padding-#{$size}');
+    }
+    @include m('only-icon-padding-#{$size}') {
+      @include theme-use('only-icon-padding-#{$size}');
+    }
+  }
+  @each $radius in (main, full) {
+    @include m('radius-#{$radius}') {
+      @include theme-use('radius-#{$radius}');
+    }
+  }
+  @include m(disabled) {
+    @include theme-use('disabled');
+  }
+  @include m(block) {
+    align-self: stretch;
+    width: 100%;
+  }
+  @include e(content) {
+    position: relative;
+    z-index: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+  @include e(icon) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @each $size in (large, medium, small, mini) {
+      @include m('spacing-#{$size}') {
+        @include theme-use('spacing-#{$size}');
+      }
+    }
+  }
+  @include e(appearance) {
+    @include m(main-color) {
+      @include theme-use('main-color');
+    }
+    @each $type in (primary, success, warning, danger, info) {
+      @each $suffix in (color, color-active) {
+        @include m('#{$type}-#{$suffix}') {
+          @include theme-use('#{$type}-#{$suffix}-indicator');
+        }
+      }
+    }
+    @each $size in (large, medium, small, mini) {
+      @include m('size-icon-#{$size}') {
+        @include theme-use('size-icon-#{$size}');
+      }
+    }
+    @include m(loading-size) {
+      @include theme-use('appearance-loading-size');
+    }
+  }
+  @include e(loading-native) {
+    @include m(loading-size) {
+      @include theme-use('native-loading-size');
+    }
+    @include m(loading-height) {
+      @include theme-use('loading-height');
+    }
+  }
+  @include e(text) {
+    text-align: center;
+    @include m(main-color) {
+      @include theme-use('main-color-text');
+    }
+    @each $type in (primary, success, warning, danger, info) {
+      @each $suffix in (color, color-active) {
+        @include m('#{$type}-#{$suffix}') {
+          @include theme-use('#{$type}-#{$suffix}-text');
+        }
+      }
+    }
+    @each $size in (large, medium, small, mini) {
+      @include m('font-size-#{$size}') {
+        @include theme-use('font-size-#{$size}');
+      }
+    }
+  }
+  @include e(native) {
+    // 局部层级只比较根容器的两个直接子节点，不跨组件树抬升层级。
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    @each $radius in (main, full) {
+      @include m('radius-#{$radius}') {
+        @include theme-use('native-radius-#{$radius}');
+      }
+    }
+    @include m(active) {
+      // 原生 hover 只负责命中层的祖先传播控制，不覆盖视觉层动态主题色。
+      background-color: transparent;
+    }
+  }
+}
+/* #ifdef WEB || MP-WEIXIN */
+// Web/微信原生按钮默认边框；App 不编译伪元素规则。
+.wd-button__native::after {
+  border: none;
+}
+/* #endif */

@@ -1,0 +1,381 @@
+<template>
+  <scroll-view direction="vertical" class="page-resize">
+    <view class="page-resize__groups">
+      <!-- 原版示例：分组、标题、初始空尺寸与 1500ms 到 100×100 全部保留。 -->
+      <demo-group title="组件类型">
+        <demo-group-item title="基础用法">
+          <view class="page-resize__item">
+            <view class="page-resize__stage">
+              <wd-resize @resize="handleResize">
+                <view class="page-resize__target" :style="targetStyle" />
+              </wd-resize>
+            </view>
+            <view class="page-resize__tips">
+              <view v-for="item in sizeTips" :key="item.label" class="page-resize__tip-item">
+                <text class="page-resize__tip-label">{{ item.label }}:</text>
+                <text class="page-resize__tip-value">{{ displayNumber(item.previous) }}</text>
+                <wd-icon name="arrow-up" custom-class="page-resize__icon" custom-style="margin:0 4px;transform:rotate(90deg);" />
+                <text class="page-resize__tip-value">{{ displayNumber(item.current) }}</text>
+              </view>
+            </view>
+          </view>
+        </demo-group-item>
+      </demo-group>
+
+      <!-- 以下为迁移后的诊断示例，放在原例之后，不替换原例。 -->
+      <demo-group title="uni-app x 扩展与验证">
+        <view class="page-resize__ext-note">
+          <text class="page-resize__ext-note-text">{{ EXT_GROUP_NOTE }}</text>
+        </view>
+        <demo-group-item title="扩张与收缩">
+          <text class="page-resize__ext-desc">{{ EXT_DESC_EXPAND }}</text>
+          <view class="page-resize__item">
+            <view class="page-resize__actions">
+              <wd-button size="small" text="扩张" @click="expandDiagnostic" />
+              <wd-button size="small" text="收缩" @click="shrinkDiagnostic" />
+            </view>
+            <view class="page-resize__stage">
+              <wd-resize @resize="handleDiagnosticResize">
+                <view class="page-resize__target page-resize__target--diagnostic" :style="diagnosticStyle" />
+              </wd-resize>
+            </view>
+            <text class="page-resize__feedback">{{ diagnosticFeedback }}</text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="文字换行">
+          <text class="page-resize__ext-desc">{{ EXT_DESC_TEXT }}</text>
+          <view class="page-resize__item">
+            <view class="page-resize__actions">
+              <wd-button size="small" :text="textExpanded ? '缩短文字' : '加长文字'" @click="toggleText" />
+            </view>
+            <view class="page-resize__stage">
+              <wd-resize @resize="handleTextResize">
+                <view class="page-resize__text-card">
+                  <text class="page-resize__text">{{ textContent }}</text>
+                </view>
+              </wd-resize>
+            </view>
+            <text class="page-resize__feedback">{{ textFeedback }}</text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="隐藏恢复">
+          <text class="page-resize__ext-desc">{{ EXT_DESC_RESUME }}</text>
+          <view class="page-resize__item">
+            <view class="page-resize__stage">
+              <wd-resize @resize="handleResumeResize">
+                <view class="page-resize__target page-resize__target--resume" />
+              </wd-resize>
+            </view>
+            <text class="page-resize__feedback">离开本页再返回：页面 hide 时停止测量，show 后按当时尺寸恢复并继续通知。</text>
+            <text class="page-resize__feedback">{{ resumeFeedback }}</text>
+          </view>
+        </demo-group-item>
+
+        <demo-group-item title="卸载重建">
+          <text class="page-resize__ext-desc">{{ EXT_DESC_REBUILD }}</text>
+          <view class="page-resize__item">
+            <view class="page-resize__actions">
+              <wd-button size="small" :text="instanceVisible ? '卸载' : '重建'" @click="toggleInstance" />
+            </view>
+            <view v-if="instanceVisible" class="page-resize__stage">
+              <wd-resize @resize="handleRebuildResize">
+                <view class="page-resize__target page-resize__target--rebuild" />
+              </wd-resize>
+            </view>
+            <text class="page-resize__feedback">{{ rebuildFeedback }}</text>
+          </view>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, onUnmounted, ref } from 'vue'
+import { onReady } from '@dcloudio/uni-app'
+import WdResize from '../../uni_modules/wot-ui-x/components/wd-resize/wd-resize.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
+import { styleToString } from '../../uni_modules/wot-ui-x/common/props'
+import type { ResizeRect } from '../../uni_modules/wot-ui-x/components/wd-resize/types'
+
+/** 扩展与验证分组的固定说明，与其他批次保持同一口径。 */
+const EXT_GROUP_NOTE = '以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。'
+const EXT_DESC_EXPAND =
+  '用途：验证尺寸变化能连续触发测量；适用平台：App、Web、微信小程序；操作：点击“扩张”“收缩”；预期：色块尺寸变化后反馈行显示新的宽高与坐标，并累计次数。'
+const EXT_DESC_TEXT =
+  '用途：验证内容换行引起的高度变化；适用平台：App、Web、微信小程序；操作：点击切换长短文字；预期：固定宽度内高度随文字增减变化，反馈行显示新的高度值。'
+const EXT_DESC_RESUME =
+  '用途：验证页面隐藏与恢复后的测量行为；适用平台：App、Web、微信小程序；操作：离开本页再返回；预期：页面隐藏时停止测量，返回后按当时尺寸恢复并继续通知。'
+const EXT_DESC_REBUILD =
+  '用途：验证实例卸载后重建的计数边界；适用平台：App、Web、微信小程序；操作：点击“卸载”，再点击“重建”；预期：卸载后不再测量，重建使用新实例，计数从首次测量重新开始。'
+
+/** 旧版初始为空 width/height，onReady 后 1500ms 变成 100px × 100px。 */
+const targetWidth = ref<number | null>(null)
+const targetHeight = ref<number | null>(null)
+
+/** 六行展示值使用数字，不在状态层强转字符串；格式化只发生在模板显示。 */
+const sizeWidth = ref<number | null>(null)
+const sizeHeight = ref<number | null>(null)
+const sizeTop = ref<number | null>(null)
+const sizeRight = ref<number | null>(null)
+const sizeBottom = ref<number | null>(null)
+const sizeLeft = ref<number | null>(null)
+const lastWidth = ref<number | null>(null)
+const lastHeight = ref<number | null>(null)
+const lastTop = ref<number | null>(null)
+const lastRight = ref<number | null>(null)
+const lastBottom = ref<number | null>(null)
+const lastLeft = ref<number | null>(null)
+
+let readyTimer: ReturnType<typeof setTimeout> | undefined
+
+const targetStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (targetWidth.value !== null) style.width = `${targetWidth.value}px`
+  if (targetHeight.value !== null) style.height = `${targetHeight.value}px`
+  return styleToString(style)
+})
+
+/** 顺序与旧版一致：width、height、top、right、bottom、left。 */
+const sizeTips = computed(() => [
+  { label: 'width', previous: lastWidth.value, current: sizeWidth.value },
+  { label: 'height', previous: lastHeight.value, current: sizeHeight.value },
+  { label: 'top', previous: lastTop.value, current: sizeTop.value },
+  { label: 'right', previous: lastRight.value, current: sizeRight.value },
+  { label: 'bottom', previous: lastBottom.value, current: sizeBottom.value },
+  { label: 'left', previous: lastLeft.value, current: sizeLeft.value }
+])
+
+function displayNumber(value: number | null) {
+  return value === null ? '' : value
+}
+
+function handleResize(detail: ResizeRect) {
+  lastWidth.value = sizeWidth.value
+  lastHeight.value = sizeHeight.value
+  lastTop.value = sizeTop.value
+  lastRight.value = sizeRight.value
+  lastBottom.value = sizeBottom.value
+  lastLeft.value = sizeLeft.value
+  sizeWidth.value = detail.width
+  sizeHeight.value = detail.height
+  sizeTop.value = detail.top
+  sizeRight.value = detail.right
+  sizeBottom.value = detail.bottom
+  sizeLeft.value = detail.left
+}
+
+onReady(() => {
+  if (readyTimer !== undefined) clearTimeout(readyTimer)
+  readyTimer = setTimeout(() => {
+    readyTimer = undefined
+    targetWidth.value = 100
+    targetHeight.value = 100
+  }, 1500)
+})
+
+onUnmounted(() => {
+  if (readyTimer !== undefined) clearTimeout(readyTimer)
+  readyTimer = undefined
+})
+
+/** 扩张/收缩诊断。 */
+const diagnosticWidth = ref(80)
+const diagnosticHeight = ref(60)
+const diagnosticFeedback = ref('点击“扩张”或“收缩”观察尺寸与坐标变化。')
+let diagnosticCount = 0
+
+const diagnosticStyle = computed(() =>
+  styleToString({
+    width: `${diagnosticWidth.value}px`,
+    height: `${diagnosticHeight.value}px`
+  })
+)
+
+function expandDiagnostic() {
+  diagnosticWidth.value = 220
+  diagnosticHeight.value = 140
+}
+
+function shrinkDiagnostic() {
+  diagnosticWidth.value = 48
+  diagnosticHeight.value = 32
+}
+
+function handleDiagnosticResize(detail: ResizeRect) {
+  diagnosticCount++
+  diagnosticFeedback.value = `第 ${diagnosticCount} 次：${detail.width} × ${detail.height}，top ${detail.top} / left ${detail.left}`
+}
+
+/** 文字换行诊断：宽度固定，长文字改变容器 border box 高度。 */
+const textExpanded = ref(false)
+const textFeedback = ref('固定宽度内切换长短文字，观察高度变化。')
+const textContent = computed(() =>
+  textExpanded.value ? '这是一段用来触发换行的长文字。它会在固定宽度内自动折行，让 Resize 容器的高度随内容增加，并在缩短后重新收缩。' : '短文字'
+)
+let textCount = 0
+
+function toggleText() {
+  textExpanded.value = !textExpanded.value
+}
+
+function handleTextResize(detail: ResizeRect) {
+  textCount++
+  textFeedback.value = `第 ${textCount} 次：高度 ${detail.height}（含 padding 与 border 的 border box）`
+}
+
+/** 页面 hide/show 诊断：离开本页再返回，观察恢复后的事件。 */
+const resumeFeedback = ref('尚未收到恢复后的事件。')
+let resumeCount = 0
+
+function handleResumeResize(detail: ResizeRect) {
+  resumeCount++
+  resumeFeedback.value = `第 ${resumeCount} 次：${detail.width} × ${detail.height}，top ${detail.top}`
+}
+
+/** 卸载重建诊断：每次重建使用新实例，计数清零。 */
+const instanceVisible = ref(true)
+const rebuildFeedback = ref('等待当前实例首次测量。')
+let rebuildCount = 0
+
+function toggleInstance() {
+  instanceVisible.value = !instanceVisible.value
+  rebuildCount = 0
+  rebuildFeedback.value = instanceVisible.value ? '已重建，等待首次测量。' : '已卸载；再次重建会创建新实例。'
+}
+
+function handleRebuildResize(detail: ResizeRect) {
+  rebuildCount++
+  rebuildFeedback.value = `当前实例第 ${rebuildCount} 次：${detail.width} × ${detail.height}`
+}
+</script>
+
+<style lang="scss" scoped>
+@use '../../demo-theme.scss' as *;
+.page-resize {
+  flex: 1;
+  padding-bottom: 300px;
+  background-color: $filled-bottom;
+}
+
+.page-resize__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-resize__item {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-resize__stage {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-resize__target {
+  background-color: $primary-6;
+}
+
+.page-resize__target--diagnostic {
+  background-color: $success-main;
+}
+
+.page-resize__target--resume {
+  width: 90px;
+  height: 90px;
+  background-color: $warning-main;
+}
+
+.page-resize__target--rebuild {
+  width: 70px;
+  height: 70px;
+  background-color: $primary-5;
+}
+
+.page-resize__tips {
+  display: flex;
+  flex-direction: column;
+  margin-top: 15px;
+}
+
+.page-resize__tip-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 15px;
+  color: $text-secondary;
+  font-size: $typography-label-size-main;
+}
+
+.page-resize__tip-label {
+  display: flex;
+  width: 70px;
+  color: $text-secondary;
+  font-size: $typography-label-size-main;
+}
+
+.page-resize__tip-value {
+  color: $text-secondary;
+  font-size: $typography-label-size-main;
+}
+
+.page-resize__icon {
+  margin: 0 $spacing-super-tight;
+  transform: rotate(90deg);
+}
+
+.page-resize__actions {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: $spacing-main;
+}
+
+.page-resize__text-card {
+  box-sizing: border-box;
+  width: 240px;
+  padding: 8px;
+  border: 1px solid $border-main;
+}
+
+.page-resize__text {
+  color: $text-main;
+  white-space: normal;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+}
+
+.page-resize__feedback {
+  margin-top: $spacing-tight;
+  color: $text-auxiliary;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+}
+
+.page-resize__ext-note {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: $padding-zero $padding-loose;
+}
+
+.page-resize__ext-note-text {
+  width: 100%;
+  font-size: $typography-label-size-main;
+  line-height: $typography-body-line-height-size-main;
+  color: $text-secondary;
+}
+
+.page-resize__ext-desc {
+  width: 100%;
+  margin-bottom: $spacing-tight;
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-auxiliary;
+}
+</style>

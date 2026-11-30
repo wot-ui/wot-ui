@@ -1,0 +1,33 @@
+@use '../../demo-theme.scss' as *;
+
+.page-calendar-view {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+  background-color: $filled-bottom;
+}
+
+.page-calendar-view__content {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: $spacing-loose;
+}
+
+.page-calendar-view__button-wrap {
+  padding: $spacing-main;
+}
+
+.page-calendar-view__panel {
+  display: flex;
+  flex-direction: column;
+  margin: $spacing-main $spacing-main 0;
+}
+
+.page-calendar-view__panel-title {
+  margin-bottom: $spacing-main;
+  color: $text-secondary;
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+}
