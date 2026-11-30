@@ -39,7 +39,10 @@ export function checkoutIdentity(root = repoRoot, env = process.env) {
   const commit = git('rev-parse', 'HEAD')
   if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error('无法取得可信的完整 Git SHA')
   if (deployment && deployment.commit !== commit) throw new Error('Vercel 部署 SHA 与 Git checkout 不一致')
-  const status = git('status', '--porcelain', '--untracked-files=normal', '--', '.', ':!docs/public/data/component-contributors.json')
+  const sourcePaths = ['.', ':!docs/public/data/component-contributors.json']
+  // The managed Vercel builder rewrites its project configuration in the checkout.
+  if (deployment) sourcePaths.push(':(top,exclude)vercel.json')
+  const status = git('status', '--porcelain', '--untracked-files=normal', '--', ...sourcePaths)
   if (status) console.warn(`[checkoutIdentity] 工作区存在未提交改动:\n${status}`)
   return { commit, sourceDirty: Boolean(status) }
 }
