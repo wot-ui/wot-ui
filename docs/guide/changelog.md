@@ -1,6 +1,18 @@
 # 更新日志 
 
 
+## [2.5.0](https://github.com/wot-ui/wot-ui/compare/v2.4.0...v2.5.0) (2026-11-30)
+
+
+### 🐛 Bug Fixes | Bug 修复
+
+* move demo images into mini program subpackage ([af8a0e7](https://github.com/wot-ui/wot-ui/commit/af8a0e79412c84b9600c9e5e4633307cdd4aeded))
+
+
+### ✨ Features | 新功能
+
+* ✨ 支持 uni-app x 蒸汽模式 ([#223](https://github.com/wot-ui/wot-ui/issues/223)) ([03fb2a6](https://github.com/wot-ui/wot-ui/commit/03fb2a6410dac74c57ce5abbb1926a0faf94b21d))
+
 ## [2.4.0](https://github.com/wot-ui/wot-ui/compare/v2.3.2...v2.4.0) (2026-10-25)
 
 
