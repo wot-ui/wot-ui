@@ -11,6 +11,18 @@ import { checkoutIdentity, fileInventory, installDemoBundle, repoRoot, repositor
 const commit = 'a'.repeat(40)
 const sdk = { version: '5.34.2026102909', compilerSha256: 'b'.repeat(64) }
 
+function vercelEnv(sha) {
+  return {
+    WOT_DOCS_EDGEONE: '',
+    WOT_DOCS_MANAGED_SDK: 'true',
+    VERCEL: '1',
+    VERCEL_GIT_PROVIDER: 'github',
+    VERCEL_GIT_REPO_OWNER: 'wot-ui',
+    VERCEL_GIT_REPO_SLUG: 'wot-ui',
+    VERCEL_GIT_COMMIT_SHA: sha
+  }
+}
+
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'edgeone-test-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
@@ -66,6 +78,10 @@ test('部署工具元数据不污染源码身份，真实源码改动仍可检�
   assert.deepEqual(checkoutIdentity(checkout), identity)
   writeFileSync(join(checkout, 'untracked.txt'), 'new source\n')
   assert.equal(checkoutIdentity(checkout).sourceDirty, true)
+  git('remote', 'remove', 'origin')
+  assert.equal(repositoryIdentity(vercelEnv(identity.commit), checkout), 'wot-ui/wot-ui')
+  assert.equal(checkoutIdentity(checkout, vercelEnv(identity.commit)).sourceDirty, true)
+  assert.throws(() => checkoutIdentity(checkout, vercelEnv(commit)), /Vercel 部署 SHA 与 Git checkout 不一致/)
 })
 
 test('制品完整性、版本和 SDK 校验后覆盖缓存残留', (t) => {
@@ -254,12 +270,12 @@ function siteFixture(t) {
   mkdirSync(join(site, '.edgeone'))
   put('.edgeone/build.json', '{}')
   const tsx = createRequire(import.meta.resolve('esno/package.json')).resolve('tsx')
-  const run = () =>
+  const run = (extraEnv = {}) =>
     spawnSync(process.execPath, ['--import', tsx, join(site, 'scripts/demoCopy.ts')], {
       cwd: site,
       encoding: 'utf8',
       timeout: 10000,
-      env: { ...process.env, WOT_DOCS_RELEASE: 'true', WOT_DOCS_EDGEONE: 'true' }
+      env: { ...process.env, WOT_DOCS_RELEASE: 'true', WOT_DOCS_EDGEONE: 'true', ...extraEnv }
     })
   return { site, dist, put, run, identity }
 }
@@ -274,6 +290,20 @@ test('现有 Demo 复制入口完成全站校验并生成部署清单', (t) => {
   assert.equal(manifest.version, '2.4.0')
   assert.equal(existsSync(join(site, dist, 'demo/assets/main.js')), true)
   assert.match(result.stdout, /after-complete-docs-build/)
+})
+
+test('Vercel 的无 Git 源码快照使用完整的部署提交信息校验产物', (t) => {
+  const { site, dist, run, identity } = siteFixture(t)
+  rmSync(join(site, '.git'), { recursive: true })
+  const result = run(vercelEnv(identity.commit))
+  assert.equal(result.status, 0, result.stderr)
+  const manifest = JSON.parse(readFileSync(join(site, dist, 'deployment-manifest.json'), 'utf8'))
+  assert.equal(manifest.commit, identity.commit)
+  assert.equal(manifest.sourceDirty, false)
+  assert.match(result.stdout, /DOCS_BUILD_MEMORY .*after-complete-docs-build/)
+  assert.match(run(vercelEnv(commit)).stderr, /文档与 X Demo 的源码 SHA 不一致/)
+  assert.match(run(vercelEnv('')).stderr, /Vercel 构建缺少有效的 GitHub 仓库或完整提交 SHA/)
+  assert.match(run({ ...vercelEnv(identity.commit), VERCEL_GIT_REPO_SLUG: '' }).stderr, /Vercel 构建缺少有效的 GitHub 仓库或完整提交 SHA/)
 })
 
 test('最终检查拒绝损坏资源、缺失入口和未提交源码', (t) => {

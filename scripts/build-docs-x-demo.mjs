@@ -22,17 +22,30 @@ export function sha256(content) {
   return createHash('sha256').update(content).digest('hex')
 }
 
-export function checkoutIdentity(root = repoRoot) {
+function vercelGitIdentity(env) {
+  if (env.WOT_DOCS_MANAGED_SDK !== 'true' || env.VERCEL !== '1') return
+  const { VERCEL_GIT_PROVIDER: provider, VERCEL_GIT_REPO_OWNER: owner, VERCEL_GIT_REPO_SLUG: slug, VERCEL_GIT_COMMIT_SHA: commit } = env
+  if (provider !== 'github' || !/^[\w.-]+$/.test(owner || '') || !/^[\w.-]+$/.test(slug || '') || !/^[a-f0-9]{40}$/.test(commit || '')) {
+    throw new Error('Vercel 构建缺少有效的 GitHub 仓库或完整提交 SHA，请检查 System Environment Variables 设置')
+  }
+  return { repository: `${owner}/${slug}`, commit }
+}
+
+export function checkoutIdentity(root = repoRoot, env = process.env) {
+  const deployment = vercelGitIdentity(env)
+  // Vercel Git builds can provide an exported source snapshot without a local .git directory.
+  if (deployment && !existsSync(join(root, '.git'))) return { commit: deployment.commit, sourceDirty: false }
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
   const commit = git('rev-parse', 'HEAD')
   if (!/^[a-f0-9]{40}$/.test(commit)) throw new Error('无法取得可信的完整 Git SHA')
+  if (deployment && deployment.commit !== commit) throw new Error('Vercel 部署 SHA 与 Git checkout 不一致')
   const status = git('status', '--porcelain', '--untracked-files=normal', '--', '.', ':!docs/public/data/component-contributors.json')
   if (status) console.warn(`[checkoutIdentity] 工作区存在未提交改动:\n${status}`)
   return { commit, sourceDirty: Boolean(status) }
 }
 
 export function repositoryIdentity(env = process.env, root = repoRoot) {
-  const configured = env.WOT_DOCS_REPOSITORY || env.GITHUB_REPOSITORY
+  const configured = vercelGitIdentity(env)?.repository || env.WOT_DOCS_REPOSITORY || env.GITHUB_REPOSITORY
   if (configured) {
     if (!/^[\w.-]+\/[\w.-]+$/.test(configured)) throw new Error('仓库标识格式无效')
     return configured
@@ -309,13 +322,14 @@ async function installCompiler() {
 export async function withManagedSdk(build) {
   reportMemory('before-sdk')
   try {
+    const repository = repositoryIdentity()
     if (!existsSync(readyMarker)) await installCompiler()
     Object.assign(process.env, {
       NODE_OPTIONS: '--max-old-space-size=2048',
       WOT_DOCS_RELEASE: 'true',
       WOT_X_WEB_DIST: '',
       UNI_HBUILDERX_PLUGINS: join(hbuilderx, 'plugins'),
-      WOT_DOCS_REPOSITORY: repositoryIdentity(),
+      WOT_DOCS_REPOSITORY: repository,
       WOT_DOCS_SDK_VERSION: sdkVersion,
       WOT_DOCS_SDK_SHA256: '3188465ee2a4c46100261fc318a8fd84688090c8b6fd46f9fea530c61259895d'
     })
