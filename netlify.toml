@@ -1,0 +1,8 @@
+[build]
+  command = "pnpm build:docs"
+  publish = "docs/.vitepress/dist"
+
+[build.environment]
+  WOT_DOCS_MANAGED_SDK = "true"
+  WOT_DOCS_RELEASE = "true"
+  NODE_OPTIONS = "--max-old-space-size=2048"
