@@ -37,7 +37,7 @@ function fixture(t) {
   return { root, bundle, manifest, save }
 }
 
-test('EdgeOne 元数据不污染源码身份，真实源码改动仍可检测', (t) => {
+test('部署工具元数据不污染源码身份，真实源码改动仍可检测', (t) => {
   const { root } = fixture(t)
   const checkout = join(root, 'checkout')
   mkdirSync(checkout)
@@ -54,6 +54,8 @@ test('EdgeOne 元数据不污染源码身份，真实源码改动仍可检测', 
   assert.equal(identity.sourceDirty, false)
   mkdirSync(join(checkout, '.edgeone'))
   writeFileSync(join(checkout, '.edgeone/build.json'), '{}')
+  mkdirSync(join(checkout, '.vercel'))
+  writeFileSync(join(checkout, '.vercel/project.json'), '{}')
   assert.deepEqual(checkoutIdentity(checkout), identity)
   writeFileSync(join(checkout, 'source.txt'), 'changed\n')
   assert.equal(checkoutIdentity(checkout).sourceDirty, true)
@@ -121,8 +123,8 @@ function buildFixture(t) {
   const moduleUrl = pathToFileURL(join(repoRoot, 'scripts/build-docs-x-demo.mjs')).href
   const code = `
     import { existsSync } from 'node:fs'
-    import { withEdgeOneSdk } from ${JSON.stringify(moduleUrl)}
-    await withEdgeOneSdk(() => {
+    import { withManagedSdk } from ${JSON.stringify(moduleUrl)}
+    await withManagedSdk(() => {
       console.log('SDK_CALLBACK ' + JSON.stringify({
         sdkExists: existsSync(process.env.WOT_TEST_SDK),
         release: process.env.WOT_DOCS_RELEASE,
@@ -182,6 +184,41 @@ test('X 编译失败时清理 SDK 并停止后续构建', (t) => {
   assert.match(result.stderr, /compile failed/)
   assert.equal(existsSync(cache), false)
   assert.doesNotMatch(result.stdout, /SDK_DONE/)
+})
+
+test('Vercel 构建入口启用 SDK 摘要校验并清理临时 SDK', (t) => {
+  const { root } = fixture(t)
+  const { buildCommand, outputDirectory } = JSON.parse(readFileSync(join(repoRoot, 'vercel.json'), 'utf8'))
+  assert.equal(buildCommand, 'pnpm build:docs:vercel')
+  assert.equal(outputDirectory, 'docs/.vitepress/dist')
+
+  const cache = join(root, 'wot-ui-hbuilderx-5.34.2026102909')
+  const compiler = join(cache, 'HBuilderX')
+  mkdirSync(join(compiler, 'plugins/about'), { recursive: true })
+  mkdirSync(join(compiler, 'plugins/uniapp-cli-vite'))
+  writeFileSync(join(compiler, '.wot-ui-ready'), 'ready')
+  writeFileSync(join(compiler, 'plugins/about/package.json'), JSON.stringify({ version: sdk.version }))
+
+  const [command, script] = buildCommand.split(' ')
+  const result = spawnSync(command, [script], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      TMPDIR: root,
+      TMP: root,
+      TEMP: root,
+      UNI_HBUILDERX_PLUGINS: '',
+      WOT_X_WEB_DIST: '',
+      WOT_DOCS_EDGEONE: '',
+      WOT_DOCS_MANAGED_SDK: ''
+    }
+  })
+  assert.equal(result.status, 1, result.error ?? result.stderr)
+  assert.match(result.stderr, /本机 SDK 编译器摘要不符合配置/)
+  assert.match(result.stdout, /DOCS_BUILD_MEMORY .*after-x-demo-and-sdk-cleanup/)
+  assert.equal(existsSync(cache), false)
 })
 
 function siteFixture(t) {

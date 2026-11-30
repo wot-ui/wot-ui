@@ -61,5 +61,6 @@ test-results/
 # Generated uni-app x web preview for VitePress
 /docs/public/x/demo/
 
-# EdgeOne build platform metadata
+# Cloud build platform metadata
 /.edgeone/
+/.vercel/

@@ -46,6 +46,7 @@
     "build:docs:x-demo": "pnpm --dir uni-app-x run build:docs-demo",
     "build:docs": "pnpm run build:docs:x-demo && pnpm run build:h5 && pnpm --filter @wot-ui/vitepress-theme build && pnpm --filter ./docs build && esno ./scripts/demoCopy.ts",
     "build:docs:edgeone": "cross-env WOT_DOCS_EDGEONE=true WOT_DOCS_RELEASE=true NODE_OPTIONS=--max-old-space-size=2048 pnpm build:docs",
+    "build:docs:vercel": "cross-env WOT_DOCS_MANAGED_SDK=true WOT_DOCS_RELEASE=true NODE_OPTIONS=--max-old-space-size=2048 pnpm build:docs",
     "test:docs:edgeone": "node --test scripts/edgeone-docs.test.mjs",
     "preinstall": "npx only-allow pnpm",
     "prepare": "husky install",

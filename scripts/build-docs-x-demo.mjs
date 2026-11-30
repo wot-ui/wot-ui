@@ -253,6 +253,10 @@ function buildDemo() {
   }
 }
 
+function usesManagedSdk() {
+  return process.env.WOT_DOCS_EDGEONE === 'true' || process.env.WOT_DOCS_MANAGED_SDK === 'true'
+}
+
 function reportMemory(stage) {
   const files = {
     current: ['/sys/fs/cgroup/memory.current', '/sys/fs/cgroup/memory/memory.usage_in_bytes'],
@@ -266,7 +270,8 @@ function reportMemory(stage) {
     const value = Number(readFileSync(file, 'utf8').trim())
     if (Number.isFinite(value)) memory[`${key}MiB`] = Math.round(value / 1024 / 1024)
   }
-  console.log(`EDGEONE_MEMORY ${JSON.stringify(memory)}`)
+  const label = process.env.WOT_DOCS_EDGEONE === 'true' ? 'EDGEONE_MEMORY' : 'DOCS_BUILD_MEMORY'
+  console.log(`${label} ${JSON.stringify(memory)}`)
 }
 
 function waitForProcess(child) {
@@ -301,7 +306,7 @@ async function installCompiler() {
   writeFileSync(readyMarker, `${sdkVersion}\n${archiveSha256}\n`)
 }
 
-export async function withEdgeOneSdk(build) {
+export async function withManagedSdk(build) {
   reportMemory('before-sdk')
   try {
     if (!existsSync(readyMarker)) await installCompiler()
@@ -358,12 +363,12 @@ function checkDocsDist() {
   }
   writeFileSync(join(dist, 'deployment-manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`)
   console.log(`文档与双平台 Demo 资源检查通过，源码 ${identity.commit}，未提交改动 ${manifest.sourceDirty}`)
-  if (process.env.WOT_DOCS_EDGEONE === 'true') reportMemory('after-complete-docs-build')
+  if (usesManagedSdk()) reportMemory('after-complete-docs-build')
 }
 
 async function main() {
   if (process.argv.includes('--check-dist')) checkDocsDist()
-  else if (process.env.WOT_DOCS_EDGEONE === 'true') await withEdgeOneSdk(buildDemo)
+  else if (usesManagedSdk()) await withManagedSdk(buildDemo)
   else buildDemo()
 }
 
