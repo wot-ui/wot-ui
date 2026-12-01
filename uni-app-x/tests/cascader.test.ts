@@ -246,7 +246,7 @@ describe('Cascader 真实 ActionSheet/Tabs/Tab 组合（Vue DOM 适配）', () =
     const list = wrapper.find('.wd-cascader__list')
     expect(wrapper.find('.wd-cascader__loading').element.parentElement).toBe(wrapper.findComponent(WdTabs).element.parentElement)
     expect((wrapper.get('.wd-cascader__loading').element as HTMLElement).style.height).toBe((list.element as HTMLElement).style.height)
-    expect(wrapper.findComponent(ScrollView).props('direction')).toBe('none')
+    expect(wrapper.get('.wd-cascader__panel').getComponent(ScrollView).props('direction')).toBe('none')
     api(wrapper).close()
     api(wrapper).open()
     wrapper.findComponent(WdActionSheet).vm.$emit('after-leave')
@@ -255,7 +255,7 @@ describe('Cascader 真实 ActionSheet/Tabs/Tab 组合（Vue DOM 适配）', () =
     await settle()
     expect(wrapper.text()).toContain('新根')
     expect(wrapper.text()).not.toContain('旧根')
-    expect(wrapper.findComponent(ScrollView).props('direction')).toBe('vertical')
+    expect(wrapper.get('.wd-cascader__panel').getComponent(ScrollView).props('direction')).toBe('vertical')
   })
   it.each(['close', 'model', 'hide', 'portal', 'unmount'])('Promise 确认在 %s 后失效', async (action) => {
     let resolve!: (allowed: boolean) => void

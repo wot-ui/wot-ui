@@ -58,6 +58,32 @@
         </demo-group-item>
       </demo-group>
 
+      <demo-group transparent title="布局能力">
+        <demo-group-item no-padding title="横向滚动（超过 6 项）">
+          <wd-tabs ref="scrollTabs" v-model="scrollIndex">
+            <wd-tab v-for="(title, index) in longTitles" :key="title" :title="title">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">第 {{ index + 1 }} 项 · {{ title }}</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+          <view class="page-tabs__actions">
+            <wd-button size="small" text="切到末项" @click="scrollIndex = longTitles.length - 1" />
+            <wd-button size="small" text="回到首项" @click="scrollIndex = 0" />
+            <wd-button size="small" text="定位当前项" @click="locateActiveTab" />
+          </view>
+        </demo-group-item>
+        <demo-group-item no-padding title="始终允许滚动（4 项，显示滚动条）">
+          <wd-tabs v-model="alwaysIndex" slidable="always" show-scrollbar>
+            <wd-tab v-for="title in fewTitles" :key="title" :title="title">
+              <view class="page-tabs__content">
+                <text class="page-tabs__text">{{ title }}</text>
+              </view>
+            </wd-tab>
+          </wd-tabs>
+        </demo-group-item>
+      </demo-group>
+
       <demo-group transparent title="组件样式">
         <demo-group-item no-padding title="底部条样式">
           <view v-for="theme in lineThemes" :key="theme" class="page-tabs__theme">
@@ -130,6 +156,21 @@ import type { TabsChange, TabsExpose, TabsLineTheme } from '../../uni_modules/wo
 
 const stringTabs = ['this', 'is', 'a', 'individual', 'example']
 const numericTabs = [-1, 0, 1, 3, 2]
+const longTitles = [
+  '订单概览与待办事项',
+  '收货地址与联系方式',
+  '商品明细与优惠信息',
+  '付款记录与发票信息',
+  '仓库拣货与打包进度',
+  '物流跟踪与预计送达',
+  '签收凭证与验货记录',
+  '售后申请与处理进度',
+  '订单评价与服务反馈'
+]
+const fewTitles = longTitles.slice(0, 4)
+const scrollIndex = ref(0)
+const alwaysIndex = ref(0)
+const scrollTabs = ref<TabsExpose | null>(null)
 const lineThemes: TabsLineTheme[] = ['normal', 'text', 'underline', 'dot']
 const indexValue = ref(0)
 const nameValue = ref('a')
@@ -147,6 +188,10 @@ const lineValues = reactive<Record<TabsLineTheme, number>>({
   underline: 0,
   dot: 0
 })
+
+function locateActiveTab() {
+  void scrollTabs.value?.scrollIntoView()
+}
 
 function handleChange(value: TabsChange) {
   console.log('change', value)
@@ -189,6 +234,15 @@ function handlePopupShow() {
 .page-tabs__text {
   color: $text-main;
   font-size: $n-16;
+}
+
+.page-tabs__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  padding: $padding-main 0;
 }
 
 .page-tabs__theme {

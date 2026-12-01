@@ -20,12 +20,14 @@ vi.mock('@dcloudio/uni-app', () => ({
 }))
 enableAutoUnmount(afterEach)
 let layoutHidden = false
+let navOffset = 0
 let delayMeasurement = false
 let pendingMeasurements: (() => void)[] = []
 beforeEach(() => {
   vi.useFakeTimers()
   pageHooks.show.length = pageHooks.hide.length = pageHooks.resize.length = 0
   layoutHidden = false
+  navOffset = 0
   delayMeasurement = false
   pendingMeasurements = []
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -36,12 +38,13 @@ beforeEach(() => {
       function rect(selector: string) {
         const node = scope.$el.querySelector(selector)
         if (!node || layoutHidden) return null
-        if (selector === '.wd-tabs__nav') return { left: 10, top: 20, width: 300, height: 40 }
+        if (selector === '.wd-tabs__scroller') return { left: 10, top: 20, width: 300, height: 40 }
+        if (selector === '.wd-tabs__nav') return { left: 10 - navOffset, top: 20, width: 300, height: 40 }
         const item = node.closest('.wd-tabs__nav-item')!
         const siblings = Array.from(item.parentElement!.querySelectorAll(':scope > .wd-tabs__nav-item'))
         const widthOf = (el: Element) => el.querySelector('.wd-tabs__title')!.textContent!.length * 8 + 32
         const index = siblings.indexOf(item)
-        const left = 10 + siblings.slice(0, index).reduce((sum, el) => sum + widthOf(el), 0)
+        const left = 10 - navOffset + siblings.slice(0, index).reduce((sum, el) => sum + widthOf(el), 0)
         const title = selector.endsWith('-title')
         return { left: left + (title ? 16 : 0), top: 20, width: widthOf(item) - (title ? 32 : 0), height: 40 }
       }
@@ -164,6 +167,61 @@ function fixture(initial: Item[] = ['A', 'B', 'C'].map((name) => ({ key: name, n
   const api = () => tabs().vm as unknown as TabsExpose
   return { wrapper, items, model, showB, attached, hidden, tabs, names, api }
 }
+
+describe('Tabs 横向导航', () => {
+  it('六项等分，第七项启用滚动，移除后恢复；支持自定义阈值、强制布局和滚动条', async () => {
+    const items = ref(['A', 'B', 'C', 'D', 'E', 'F'])
+    const wrapper = mount(WdTabs, { slots: { default: () => items.value.map((title) => h(WdTab, { key: title, title })) } })
+    const viewport = () => wrapper.get('.wd-tabs__scroller')
+    await settle()
+    expect(viewport().attributes('direction')).toBe('none')
+    items.value.push('G')
+    await settle()
+    expect(viewport().attributes('direction')).toBe('horizontal')
+    expect(wrapper.findAll('.wd-tabs__nav-item--slidable')).toHaveLength(7)
+    items.value.pop()
+    await settle()
+    expect(viewport().attributes('direction')).toBe('none')
+    expect(wrapper.findAll('.wd-tabs__nav-item--slidable')).toHaveLength(0)
+    await wrapper.setProps({ slidableNum: 5 })
+    await settle()
+    expect(viewport().attributes('direction')).toBe('horizontal')
+    await wrapper.setProps({ slidableNum: 10, slidable: 'always', showScrollbar: true })
+    await settle()
+    expect(viewport().attributes('direction')).toBe('horizontal')
+    expect(viewport().attributes('show-scrollbar')).toBe('true')
+  })
+
+  it('远端初始项居中，浏览后刷新保持位置，公开方法可再次定位同项', async () => {
+    const items = 'ABCDEFGHIJ'.split('').map((name) => ({ key: name, name, disabled: name === 'I' }))
+    const f = fixture(items, 'H')
+    await settle()
+    const scroller = f.tabs().get('.wd-tabs__scroller')
+    // H 中心为 300px，视口宽 300px。
+    expect(scroller.attributes('scroll-left')).toBe('150')
+    navOffset = 25
+    const previousOffsets: (string | null)[] = []
+    const observer = new MutationObserver((records) => previousOffsets.push(...records.map((record) => record.oldValue)))
+    observer.observe(scroller.element, { attributeFilter: ['scroll-left'], attributeOldValue: true })
+    try {
+      await f.api().refresh()
+      await f.tabs().findAll('.wd-tabs__nav-item')[8].trigger('click')
+      await settle()
+      expect(previousOffsets).toEqual([])
+      expect(f.model.value).toBe('H')
+      await f.api().scrollIntoView()
+      await settle()
+      expect(previousOffsets).toEqual(['150', '25'])
+      expect(scroller.attributes('scroll-left')).toBe('150')
+      expect(f.tabs().emitted('change')).toBeUndefined()
+      f.model.value = 'B'
+      await settle()
+      expect(scroller.attributes('scroll-left')).toBe('0')
+    } finally {
+      observer.disconnect()
+    }
+  })
+})
 
 describe('Tabs 关系与事件契约（Vue/jsdom，不代表 Vapor）', () => {
   it.runIf(registrationOrder)('微信不依赖 VNode，纯重排保留注册顺序，恢复子项追加且按名称选中', async () => {

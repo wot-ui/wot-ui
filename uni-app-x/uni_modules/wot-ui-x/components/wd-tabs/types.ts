@@ -3,6 +3,7 @@ import { baseProps } from '../../common/props'
 import type { TabName, TabsOrderError } from './registry'
 export type { TabName, TabsOrderError }
 export type TabsLineTheme = 'normal' | 'text' | 'underline' | 'dot'
+export type TabsSlidable = 'auto' | 'always'
 export const tabsProps = {
   ...baseProps,
   /**
@@ -11,6 +12,12 @@ export const tabsProps = {
    * 默认值: 0
    */
   modelValue: { type: [String, Number], default: 0 },
+  /** auto 在标签数超过 slidableNum 时滚动；always 始终按标题宽度从左排列。 */
+  slidable: { type: String as PropType<TabsSlidable>, default: 'auto' },
+  /** 自动开启导航滚动的数量阈值。 */
+  slidableNum: { type: Number, default: 6 },
+  /** 显示横向导航的滚动条。 */
+  showScrollbar: { type: Boolean, default: false },
   /**
    * 激活标题颜色，不改变指示线；指示线固定使用主题 tabsNavLineBg。
    * 默认值: 主题 tabsNavColorActive
@@ -39,8 +46,10 @@ export interface TabsOrderSnapshot {
   strategy: 'element-tree' | 'vnode-tree' | 'registration'
 }
 export interface TabsExpose {
-  /** 按最新顺序设置激活值；原型不接入旧版滚动/动画参数。 */
+  /** 按最新顺序设置激活值。 */
   setActive: (value?: TabName) => Promise<void>
+  /** 将当前标签滚回导航可视区。 */
+  scrollIntoView: () => Promise<void>
   /** 重测指示线位置；首次定位/测量失败后的恢复无动画，默认 animation=true。 */
   updateLineStyle: (animation?: boolean) => Promise<void>
   /** 按平台重查节点顺序；用于布局恢复和原型诊断，不接收用户排序参数。 */

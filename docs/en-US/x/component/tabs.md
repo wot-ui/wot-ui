@@ -26,7 +26,7 @@ const active = ref(0)
 
 ### Name Matching
 
-Names use strict equality. The number `1` and the string `'1'` are different identifiers. An item without `name` uses its actual rendered index.
+Names use strict equality. The number `1` and the string `'1'` are different identifiers. An item without `name` uses its index in the tab bar.
 
 ```html
 <wd-tabs v-model="active">
@@ -93,6 +93,43 @@ Set `disabled` to prevent the user from selecting a tab. Clicking a disabled tab
 </wd-tabs>
 ```
 
+## Layout
+
+### Horizontal Tab Bar
+
+With the default `slidable="auto"`, up to six tabs share the available width equally. Starting with the seventh tab, titles take their own width and align to the left. The bar scrolls horizontally when they overflow. Set `slidable-num` to change the threshold or use `slidable="always"` to use this layout with any number of tabs. Set `show-scrollbar` to show the normally hidden scrollbar.
+
+Selecting a different tab by clicking a title or changing `v-model` brings the selected title as close to the center as the scroll limits allow. In the demo, jump to the last tab and check the ninth title, indicator, and panel. Then scroll the bar back to the start by hand. Use `scrollIntoView()` to bring the selected title back into view while keeping the same panel open.
+
+```vue
+<template>
+  <wd-tabs ref="scrollTabs" v-model="active">
+    <wd-tab v-for="title in titles" :key="title" :title="title">
+      <text>{{ title }}</text>
+    </wd-tab>
+  </wd-tabs>
+  <wd-button text="Jump to last tab" @click="active = titles.length - 1" />
+  <wd-button text="Locate selected tab" @click="locateActiveTab" />
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { TabsExpose } from '@/uni_modules/wot-ui-x'
+
+const titles = [
+  'Order overview and next steps', 'Shipping address and contacts', 'Products and discounts',
+  'Payments and invoices', 'Picking and packing progress', 'Shipment tracking and delivery',
+  'Delivery confirmation and inspection', 'Returns and support requests', 'Order review and feedback'
+]
+const active = ref(0)
+const scrollTabs = ref<TabsExpose | null>(null)
+
+function locateActiveTab() {
+  void scrollTabs.value?.scrollIntoView()
+}
+</script>
+```
+
 ## Component Styles
 
 ### Indicator Style
@@ -125,7 +162,7 @@ Set the active title color with `color` and the inactive title color with `inact
 
 ### Click Event
 
-When an available tab is clicked successfully, the component switches content first, then emits `change`, `update:modelValue`, and `click` in that order. Clicking a disabled tab emits only `disabled`.
+Clicking a different enabled tab switches the panel and emits `change`, `update:modelValue`, and `click` in that order. Clicking the active tab again emits only `click`. Clicking a disabled tab emits only `disabled`.
 
 ```html
 <wd-tabs
@@ -165,6 +202,9 @@ function handlePopupShow() {
 | Parameter | Description | Type | Default Value |
 | --- | --- | --- | --- |
 | model-value / v-model | Active tab name. If no name matches, a number is interpreted as an index | `number \| string` | `0` |
+| slidable | Navigation layout. Accepts `auto` or `always` | `TabsSlidable` | `'auto'` |
+| slidable-num | In auto mode, use the scrolling layout when the tab count exceeds this value | `number` | `6` |
+| show-scrollbar | Show the horizontal scrollbar when scrolling the tab bar | `boolean` | `false` |
 | color | Active title color | `string` | Theme value |
 | inactive-color | Inactive title color | `string` | Theme value |
 | line-theme | Indicator style. Optional values are `normal`, `text`, `underline`, and `dot` | `TabsLineTheme` | `'normal'` |
@@ -188,6 +228,7 @@ function handlePopupShow() {
 | Method Name | Description | Parameters | Return Value |
 | --- | --- | --- | --- |
 | setActive | Set the active value using the latest order. A disabled target is not activated | `(value?: number \| string)` | `Promise<void>` |
+| scrollIntoView | Bring the selected title into view, centered where possible | - | `Promise<void>` |
 | updateLineStyle | Measure the indicator again | `(animation?: boolean)` | `Promise<void>` |
 | refresh | Query member order again after layout restoration | - | `Promise<TabsOrderSnapshot>` |
 
@@ -201,7 +242,7 @@ function handlePopupShow() {
 
 | Parameter | Description | Type | Default Value |
 | --- | --- | --- | --- |
-| name | Unique tab name. Uses the actual rendered index when omitted | `number \| string` | - |
+| name | Unique tab name. Uses the index in the tab bar when omitted | `number \| string` | - |
 | title | Tab title | `string` | `''` |
 | disabled | Whether to prevent user selection | `boolean` | `false` |
 | lazy | Create content on first selection and retain the instance afterward | `boolean` | `true` |
@@ -216,6 +257,15 @@ function handlePopupShow() {
 
 ## Platform Notes
 
-The X Tabs implementation supports controlled switching, name resolution, disabled tabs, lazy loading, indicator styles, and public measurement methods. Set a unique `name` on every `wd-tab` when a business page depends on a stable active value.
+Give each `wd-tab` a unique `name` when adding, removing, or reordering tabs. App uses element tree order, Web uses VNode order, and WeChat and Alipay mini programs use registration order. In these two mini programs, moving existing keys keeps the original order, and remounted items are appended. If identifiers collide or the full order cannot be resolved, X emits `error` and suspends switching.
+
+### Differences from Classic Tabs
+
+| Classic feature | X behavior |
+| --- | --- |
+| Navigation map (`map-num`, `map-title`) and sticky navigation (`sticky`, `offset-top`) | Not available |
+| Swiping between panels (`swipeable`) and panel transitions (`animated`, `duration`) | Not available. Scrolling the tab bar only moves the titles |
+| Title badges (`badge-props` on `wd-tab`) | Not available |
+| Instance methods | X accepts only the selected value in `setActive(value?)`. This method, `scrollIntoView()`, and `updateLineStyle(animation?)` return promises. X also exposes `refresh()` to query the tab order |
 
 [Return to the X installation guide](/en-US/x/guide/quick-use)

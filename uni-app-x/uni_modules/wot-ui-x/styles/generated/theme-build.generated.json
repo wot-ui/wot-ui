@@ -6,7 +6,7 @@
   "fontSHA256": "6f53c728860bfde061c5ccfb031ea6e901b7bacd8048d6880e1c1be9ca5d46ea",
   "files": {
     "components/wd-icon/icons.generated.ts": "914b93eff53e0588f8a9aa3c545d06870de388872899b606a1fca23cab42efb2",
-    "css-variables.md": "5014535feb396afc329d95c4ecdfbe60b0a12758c980545493d385e911f6f517",
+    "css-variables.md": "c3a9d99e7c758f34c3e441e264c6290e933e1d9df046c87a658b01a443ec7163",
     "styles/generated/_theme-style.generated.scss": "a0d4f4bbaf93cc95ab2f0124e081325121d13c788fc06281f82356d43af03741",
     "styles/generated/theme-resolver.generated.ts": "c2b87d6b6ffe41470e212fedd34f6b38b3dae5af8a9e12349ac50c5620fe5401",
     "styles/generated/theme-style.generated.ts": "ac753019399e21cc3ef96005b7a4e2ee5700e0627def413044007b09d1494bdc",

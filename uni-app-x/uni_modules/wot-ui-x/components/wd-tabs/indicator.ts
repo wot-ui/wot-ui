@@ -10,6 +10,7 @@ export interface IndicatorLayout {
   offsetY: number
   itemWidth: number
   textWidth: number
+  scroll?: { current: number; target: number }
 }
 interface NodesRef {
   boundingClientRect: () => Query
@@ -24,24 +25,30 @@ export type IndicatorReader = (id: string, done: (layout: IndicatorLayout | null
 
 /** 将同一次查询的屏幕坐标转换为导航容器内坐标；零尺寸通常表示隐藏，不能提交。 */
 export function resolveIndicatorLayout(rects: (IndicatorRect | null)[]): IndicatorLayout | null {
-  const [nav, item, text] = rects
+  const [nav, item, text, viewport] = rects
   const valid = (rect: IndicatorRect | null | undefined): rect is IndicatorRect =>
     !!rect && [rect.left, rect.top, rect.width, rect.height].every(Number.isFinite) && rect.width > 0 && rect.height > 0
   if (!valid(nav) || !valid(item)) return null
-  return {
-    center: item.left - nav.left + item.width / 2,
+  const center = item.left - nav.left + item.width / 2
+  const layout: IndicatorLayout = {
+    center,
     offsetY: item.top + item.height - nav.top - nav.height,
     itemWidth: item.width,
     textWidth: valid(text) ? text.width : 0
   }
+  if (valid(viewport)) {
+    layout.scroll = { current: Math.max(0, viewport.left - nav.left), target: Math.max(0, center - viewport.width / 2) }
+  }
+  return layout
 }
 
-export function readIndicatorLayout(scope: unknown, id: string, done: (layout: IndicatorLayout | null) => void) {
+export function readIndicatorLayout(scope: unknown, id: string, done: (layout: IndicatorLayout | null) => void, slidable = false) {
   try {
     const query = uni.createSelectorQuery().in(scope)
     query.select('.wd-tabs__nav').boundingClientRect()
     query.select('#' + id + '-nav').boundingClientRect()
     query.select('#' + id + '-title').boundingClientRect()
+    if (slidable) query.select('.wd-tabs__scroller').boundingClientRect()
     query.exec((rects) => done(Array.isArray(rects) ? resolveIndicatorLayout(rects) : null))
   } catch {
     done(null)

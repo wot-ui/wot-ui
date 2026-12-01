@@ -43,6 +43,31 @@
             </wd-tabs>
           </demo-group-item>
         </demo-group>
+        <demo-group transparent title="布局能力">
+          <demo-group-item no-padding title="横向滚动（超过 6 项）">
+            <wd-tabs ref="scrollTabs" v-model="scrollIndex">
+              <wd-tab v-for="(title, index) in longTitles" :key="title" :title="title">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">第 {{ index + 1 }} 项 · {{ title }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+            <view class="page-tabs__actions">
+              <wd-button size="small" text="切到末项" @click="scrollIndex = longTitles.length - 1" />
+              <wd-button size="small" text="回到首项" @click="scrollIndex = 0" />
+              <wd-button size="small" text="定位当前项" @click="locateActiveTab" />
+            </view>
+          </demo-group-item>
+          <demo-group-item no-padding title="始终允许滚动（4 项，显示滚动条）">
+            <wd-tabs v-model="alwaysIndex" slidable="always" show-scrollbar>
+              <wd-tab v-for="title in fewTitles" :key="title" :title="title">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">{{ title }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+        </demo-group>
         <demo-group transparent title="组件样式">
           <demo-group-item no-padding title="底部条样式">
             <view v-for="theme in lineThemes" :key="theme" class="page-tabs__theme">
@@ -71,16 +96,12 @@
             <view class="page-tabs__section"><wd-button text="打开弹窗" @click="showPopup = true" /></view>
           </demo-group-item>
         </demo-group>
-        <!-- 能力差异：普通示例之后、扩展组之前，明确 x 尚未支持的旧版能力（逐项查 wd-tabs/wd-tab 的 types.ts）。 -->
         <demo-group transparent title="未迁移能力提示">
-          <demo-group-item title="x 尚未支持的旧版示例">
+          <demo-group-item title="经典版功能差异">
+            <text class="page-tabs__note">内容区手势切换（swipeable）和面板切换动画（animated、duration）尚未迁移。</text>
             <text class="page-tabs__note">
-              除 custom-class / custom-style 等 base props 外，x 的 wd-tabs 只有 modelValue / color / inactiveColor / lineTheme / lineWidth /
-              lineHeight，wd-tab 只有 name / title / disabled /
-              lazy。因此以下旧版能力尚未实现，对应示例本页不呈现：badgeProps（使用徽标）、swipeable（手势滑动）、sticky（粘性布局）、animated（切换动画）、slidable
-              / slidableNum（数量大于6滚动、左对齐超出可滚）、mapNum（数量大于10的导航地图）。
+              导航地图（mapNum、mapTitle）、吸顶（sticky、offsetTop）及标签标题徽标（wd-tab 的 badgeProps）尚未迁移。
             </text>
-            <text class="page-tabs__note">数字类型示例只演示名称匹配与禁用，不含旧版的 map-num 与 swipeable。</text>
           </demo-group-item>
         </demo-group>
         <!-- 扩展与专项验证：固定放在旧版全部示例之后，入口统一置底。 -->
@@ -128,6 +149,21 @@ const { locked, setActive, dispose } = providePagePortal()
 const { tokens } = useGlobalConfig()
 const tabs = ['this', 'is', 'a', 'individual', 'example']
 const numericTabs = [-1, 0, 1, 3, 2]
+const longTitles = [
+  '订单概览与待办事项',
+  '收货地址与联系方式',
+  '商品明细与优惠信息',
+  '付款记录与发票信息',
+  '仓库拣货与打包进度',
+  '物流跟踪与预计送达',
+  '签收凭证与验货记录',
+  '售后申请与处理进度',
+  '订单评价与服务反馈'
+]
+const fewTitles = longTitles.slice(0, 4)
+const scrollIndex = ref(0)
+const alwaysIndex = ref(0)
+const scrollTabs = ref<TabsExpose | null>(null)
 const tab1 = ref(0)
 const tab = ref('a')
 const numericTab = ref(-1)
@@ -141,6 +177,9 @@ const showPopup = ref(false)
 const popupTabs = ref<TabsExpose | null>(null)
 /** 旧页弹窗为 `padding: 0 var(--wot-padding-loose)`：左右用令牌解析值，上下不留白。 */
 const popupStyle = computed(() => `padding:0px ${tokens.value['padding-loose']};`)
+function locateActiveTab() {
+  void scrollTabs.value?.scrollIntoView()
+}
 function handleChange(value: TabsChange) {
   console.log('change', value)
 }
@@ -194,6 +233,14 @@ onUnload(dispose)
 .page-tabs__text {
   color: $text-main;
   font-size: $n-16;
+}
+.page-tabs__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  padding: $padding-main 0;
 }
 .page-tabs__theme {
   width: 100%;

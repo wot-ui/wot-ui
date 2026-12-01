@@ -26,7 +26,7 @@ const active = ref(0)
 
 ### name 匹配
 
-名称按严格相等匹配，数字 `1` 和字符串 `'1'` 是不同的标识。没有设置 `name` 的子项使用实际渲染索引。
+名称按严格相等匹配，数字 `1` 和字符串 `'1'` 是不同的标识。没有设置 `name` 的子项使用其在导航栏中的索引。
 
 ```html
 <wd-tabs v-model="active">
@@ -93,6 +93,43 @@ const active = ref('a')
 </wd-tabs>
 ```
 
+## 布局能力
+
+### 标签栏横向滚动
+
+默认使用 `slidable="auto"`。不超过 6 项时标签平分宽度，从第 7 项起按标题宽度从左排列，超出可视区域即可横滑。用 `slidable-num` 调整数量阈值。即使只有几项，也可以设置 `slidable="always"` 使用后一种布局。滚动条默认隐藏，设置 `show-scrollbar` 可显示。
+
+通过点击或外部 `v-model` 切换选中项时，导航会让选中标题尽量居中，首末项受滚动边界限制。在 Demo 中点击“切到末项”，可以同时检查第 9 项的标题、指示线和面板。手动把标签栏滑回开头，再点击“定位当前项”，可通过 `scrollIntoView()` 找回选中标题并保留当前面板。
+
+```vue
+<template>
+  <wd-tabs ref="scrollTabs" v-model="active">
+    <wd-tab v-for="title in titles" :key="title" :title="title">
+      <text>{{ title }}</text>
+    </wd-tab>
+  </wd-tabs>
+  <wd-button text="切到末项" @click="active = titles.length - 1" />
+  <wd-button text="定位当前项" @click="locateActiveTab" />
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { TabsExpose } from '@/uni_modules/wot-ui-x'
+
+const titles = [
+  '订单概览与待办事项', '收货地址与联系方式', '商品明细与优惠信息',
+  '付款记录与发票信息', '仓库拣货与打包进度', '物流跟踪与预计送达',
+  '签收凭证与验货记录', '售后申请与处理进度', '订单评价与服务反馈'
+]
+const active = ref(0)
+const scrollTabs = ref<TabsExpose | null>(null)
+
+function locateActiveTab() {
+  void scrollTabs.value?.scrollIntoView()
+}
+</script>
+```
+
 ## 组件样式
 
 ### 指示线样式
@@ -125,7 +162,7 @@ const active = ref('a')
 
 ### 点击事件
 
-成功点击一个可用标签时先切换内容，再依次派发 `change`、`update:modelValue` 和 `click`。点击禁用项只派发 `disabled`。
+点击其他可用标签时，组件切换内容，依次派发 `change`、`update:modelValue` 和 `click`。重复点击当前项只派发 `click`，点击禁用项只派发 `disabled`。
 
 ```html
 <wd-tabs
@@ -165,6 +202,9 @@ function handlePopupShow() {
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
 | model-value / v-model | 当前标签名称；没有匹配名称时，数字按索引解析 | `number \| string` | `0` |
+| slidable | 导航布局。可选值为 `auto`、`always` | `TabsSlidable` | `'auto'` |
+| slidable-num | 自动模式下，标签数超过此值时开启滚动布局 | `number` | `6` |
+| show-scrollbar | 滚动时显示导航栏的横向滚动条 | `boolean` | `false` |
 | color | 激活标题颜色 | `string` | 主题值 |
 | inactive-color | 非激活标题颜色 | `string` | 主题值 |
 | line-theme | 指示线形态，可选 `normal`、`text`、`underline`、`dot` | `TabsLineTheme` | `'normal'` |
@@ -188,6 +228,7 @@ function handlePopupShow() {
 | 方法名 | 说明 | 参数 | 返回值 |
 | --- | --- | --- | --- |
 | setActive | 按最新顺序设置激活值；目标项禁用时不切换 | `(value?: number \| string)` | `Promise<void>` |
+| scrollIntoView | 将当前选中的标题滚回可视区域，尽量居中 | - | `Promise<void>` |
 | updateLineStyle | 重新测量指示线 | `(animation?: boolean)` | `Promise<void>` |
 | refresh | 重新查询成员顺序，用于布局恢复后的显式重查 | - | `Promise<TabsOrderSnapshot>` |
 
@@ -201,7 +242,7 @@ function handlePopupShow() {
 
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
-| name | 标签唯一名称；未设置时使用实际渲染索引 | `number \| string` | - |
+| name | 标签唯一名称；未设置时使用导航栏中的索引 | `number \| string` | - |
 | title | 标签标题 | `string` | `''` |
 | disabled | 是否禁止用户选中 | `boolean` | `false` |
 | lazy | 首次选中后才创建内容，此后保留实例 | `boolean` | `true` |
@@ -216,6 +257,15 @@ function handlePopupShow() {
 
 ## 平台说明
 
-X 版 Tabs 当前支持受控切换、名称解析、禁用、懒加载、指示线形态和公开测量方法。业务页面依赖稳定选中值时，应为每个 `wd-tab` 设置唯一的 `name`。
+动态增删和重排标签时，建议为每个 `wd-tab` 设置唯一的 `name`。App 按元素树排序，Web 按 VNode 树排序，微信和支付宝小程序按注册顺序排列。在这两个小程序中，仅移动已有的 key 会保留原顺序，重新挂载的项追加到末尾。标识重复或无法确认完整顺序时，X 会派发 `error` 并暂停切换。
+
+### 与经典版的差异
+
+| 经典版能力 | X 版行为 |
+| --- | --- |
+| 导航地图（`map-num`、`map-title`）和吸顶（`sticky`、`offset-top`） | 尚未迁移 |
+| 内容区左右滑动切换（`swipeable`）和面板过渡（`animated`、`duration`） | 尚未迁移。横滑标签栏只移动标题 |
+| 标签标题徽标（`wd-tab` 的 `badge-props`） | 尚未迁移 |
+| 实例方法 | X 的 `setActive(value?)` 只接收选中值。它与 `scrollIntoView()`、`updateLineStyle(animation?)` 均返回 Promise，另提供 `refresh()` 重查顺序 |
 
 [返回 X 版安装指南](/x/guide/quick-use)

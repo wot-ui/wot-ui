@@ -1,11 +1,26 @@
 <template>
   <view :class="['wd-tabs', props.customClass]" :style="rootStyle">
-    <view class="wd-tabs__nav">
-      <view v-for="item in ordered" :id="item.id + '-nav'" :key="item.id" class="wd-tabs__nav-item" :style="itemStyle" @click="handleSelect(item.id)">
-        <text :id="item.id + '-title'" class="wd-tabs__title" :class="titleClass(item)" :style="titleStyle(item)">{{ item.title }}</text>
+    <scroll-view
+      class="wd-tabs__scroller"
+      :direction="slidable ? 'horizontal' : 'none'"
+      :scroll-left="scrollLeft"
+      :show-scrollbar="props.showScrollbar"
+    >
+      <view class="wd-tabs__nav" :class="slidable ? 'wd-tabs__nav--slidable' : 'wd-tabs__nav--fixed'">
+        <view
+          v-for="item in ordered"
+          :id="item.id + '-nav'"
+          :key="item.id"
+          class="wd-tabs__nav-item"
+          :class="{ 'wd-tabs__nav-item--slidable': slidable }"
+          :style="itemStyle"
+          @click="handleSelect(item.id)"
+        >
+          <text :id="item.id + '-title'" class="wd-tabs__title" :class="titleClass(item)" :style="titleStyle(item)">{{ item.title }}</text>
+        </view>
+        <view class="wd-tabs__line" :class="lineClass" :style="lineStyle" />
       </view>
-      <view class="wd-tabs__line" :class="lineClass" :style="lineStyle" />
-    </view>
+    </scroll-view>
     <view ref="panels" class="wd-tabs__panels"><slot /></view>
   </view>
 </template>
@@ -55,6 +70,9 @@ const panels = shallowRef<TabElement | null>(null)
 const instance = getCurrentInstance()
 const scope = instance?.proxy
 const ordered = shallowRef<OrderedTab[]>([])
+const slidable = computed(() => props.slidable === 'always' || ordered.value.length > props.slidableNum)
+const scrollLeft = ref(0)
+let lastScroll: { id: string; target: number } | null = null
 const activeId = ref('')
 const status = ref<TabsOrderSnapshot['status']>('pending')
 let strategy: TabsOrderSnapshot['strategy'] = 'element-tree'
@@ -76,9 +94,32 @@ let normalizeSignature = ''
 let lastError = ''
 const lineLayout = shallowRef<IndicatorLayout | null>(null)
 const lineAnimated = ref(false)
+/** 仅在选择或几何变化时定位，让用户能滑离当前标签自由浏览。 */
+function positionNav(scroll: IndicatorLayout['scroll']) {
+  if (!scroll) {
+    lastScroll = null
+    if (!slidable.value) scrollLeft.value = 0
+    return
+  }
+  const id = activeId.value
+  const { target, current } = scroll
+  if (lastScroll?.id === id && Math.abs(lastScroll.target - target) < 0.5) return
+  const placement = { id, target }
+  lastScroll = placement
+  if (scrollLeft.value === target && Math.abs(current - target) >= 1) {
+    // 手动滑动不更新绑定值；先同步真实位置，再重新下发同一目标。
+    scrollLeft.value = current
+    nextTick(() => {
+      if (mounted && lastScroll === placement) scrollLeft.value = target
+    })
+  } else {
+    scrollLeft.value = target
+  }
+}
 const indicator = createIndicatorController(
-  (id, done) => readIndicatorLayout(scope, id, done),
+  (id, done) => readIndicatorLayout(scope, id, done, slidable.value),
   (layout, animate) => {
+    positionNav(layout?.scroll)
     const previous = lineLayout.value
     if (
       previous !== layout &&
@@ -98,6 +139,11 @@ async function updateLineStyle(animation = true) {
   if (!mounted || !pageVisible) return
   await nextTick()
   if (mounted && pageVisible) await indicator.update(activeId.value, animation)
+}
+async function scrollIntoView() {
+  if (!slidable.value) return
+  lastScroll = null
+  await updateLineStyle(false)
 }
 const registry = createTabRegistry(
   (done) => {
@@ -140,6 +186,7 @@ function activate(index: number, items: OrderedTab[], notify: boolean) {
   }
   // 禁用阻止切换，不撤销已经显示的活动面板。
   if (item.disabled) return
+  if (notify) lastScroll = null
   activeId.value = item.id
   void updateLineStyle()
   if (notify && item.value !== props.modelValue) {
@@ -425,7 +472,7 @@ function titleStyle(item: OrderedTab) {
   else style['font-weight'] = '400'
   return styleToString(style)
 }
-defineExpose<TabsExpose>({ setActive, refresh, updateLineStyle })
+defineExpose<TabsExpose>({ setActive, refresh, updateLineStyle, scrollIntoView })
 </script>
 <style lang="scss">
 @use './index.scss';
