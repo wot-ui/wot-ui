@@ -106,5 +106,5 @@ export function createIndicatorController(read: IndicatorReader, commit: (layout
     cancel = undefined
     placed = false
   }
-  return { update, reset, dispose }
+  return { update, reset, dispose, cancelPending: () => cancel?.() }
 }

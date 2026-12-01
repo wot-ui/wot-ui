@@ -166,7 +166,9 @@ test('干净工作树的冻结摘要同样约束完整浅深键值，深色被�
     { 'table-shadow-gradient': 'linear-gradient(to left, red 0%, #0000000A 100%)' },
     { 'table-shadow-gradient': 'linear-gradient(to left, transparent 1%, #0000000A 100%)' },
     { 'table-shadow-gradient': 'linear-gradient(180deg, transparent 0%, #0000000A 100%)' },
-    { 'card-bg': '#123456' }
+    { 'card-bg': '#123456' },
+    { 'tabs-map-btn-before-bg': 'linear-gradient(to left, white, transparent)' },
+    { 'tabs-map-nav-btn-padding': '1px' }
   ]) {
     assert.throws(
       () =>

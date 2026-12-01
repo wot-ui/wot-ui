@@ -1,5 +1,6 @@
-import type { ExtractPropTypes } from 'vue'
+import type { ExtractPropTypes, PropType } from 'vue'
 import { baseProps } from '../../common/props'
+import type { BadgeProps } from '../wd-badge/types'
 export const tabProps = {
   ...baseProps,
   /**
@@ -21,6 +22,8 @@ export const tabProps = {
    * 首次选中后才创建内容，此后保留实例。
    * 默认值: true
    */
-  lazy: { type: Boolean, default: true }
+  lazy: { type: Boolean, default: true },
+  /** 标题角标，透传给 Badge。 */
+  badgeProps: Object as PropType<Partial<BadgeProps>>
 }
 export type TabProps = ExtractPropTypes<typeof tabProps>

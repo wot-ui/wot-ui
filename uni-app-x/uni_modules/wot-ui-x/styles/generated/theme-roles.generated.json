@@ -1,8 +1,8 @@
 {
   "version": 1,
   "mode": "production",
-  "schemaSHA256": "90e5c2f798b9b441e28c3314a9de40b2cdf1ef5a23131c895f2cbd91da554b07",
-  "acceptanceSHA256": "c54b4e6042855c7e46621a04d56590603cd6f6c1d23e4efdfaedc8a33d3fc97b",
+  "schemaSHA256": "d09b48ca3c088575aa30f0881994fc7e59d623471ca11756c9f2fbe5a94cdc54",
+  "acceptanceSHA256": "8bdd0599d64de132e2c717779665c89982692e8ad03892eabc759cb71711e322",
   "contracts": {
     "wd-action-sheet": "1d643af733f8fd5f7f153d4c04d4afe3347ceb249c9734974300a7838c304ce6",
     "wd-avatar": "2cdc628bd9df45895277f534ba9298cf11519b9566809377dbdbe7d076731ceb",
@@ -67,7 +67,7 @@
     "wd-tabbar": "82ccbd9b83e4e354f70d6a91a243707a98899e8ab232bb68b385c14a22d6a6d3",
     "wd-tabbar-item": "818ebbd4d8956101cd83d0becc2fd5085947ecfb28beb67ed3d04a96b26b220a",
     "wd-table": "4f9fa364f1f877545cab6c10a49ad32a6166cbfa39297e96d79a6ed7f0c354c1",
-    "wd-tabs": "337d099387190c048ab7d4765ecd5d46493b989cc8348477bec1751c8e05ff86",
+    "wd-tabs": "9d885a268be2b473fcf902e6d03bfa6791b431b10a4f4476ac4c7bf850127a9f",
     "wd-tag": "eaffc43ce8c03fc1f5bf3f95e2f8e415b0f83d9b78514aa32962b6eadef58862",
     "wd-textarea": "3ecc89cc69f85cb4de0a32d98c72e07b0c12e53fc6aa3f0133c667e06aa9f2fc",
     "wd-toast": "8e1311ce999180bace76c3548b5abdb073a5de6930c9118d6926a05408c106b8",
@@ -76,8 +76,8 @@
     "wd-video-preview": "440a482934d5874cffe9dc4bcd927b64c063b4a9cecc5f54d8c12a3431919ace"
   },
   "files": {
-    "styles/generated/_theme-role.generated.scss": "970ae1194402de152824bef17255f8aa453a30d8749768525f6b56c9cd958a9c",
-    "styles/generated/theme-uses.generated.json": "d49b0f93f83c44dfc2d9004896d2cd1033b857d0cd8dfd0d7052ddfdbf505eeb",
+    "styles/generated/_theme-role.generated.scss": "32e813fd1bf004a5d3849b55931ed3f5779c890275ffeeccfc3fd06d349de8fa",
+    "styles/generated/theme-uses.generated.json": "067fcd43dc20ad57cbac7955bcf732ae958c4a73b211010f726e475d404ec61c",
     "components/wd-action-sheet/theme.generated.ts": "5944c01b4954c6117c6fbccf6e38e97df5da28ddb089401800a93514841259e4",
     "components/wd-avatar/theme.generated.ts": "f1455e26d2594d76f058d071416a8ec3171b4e4997e409342aaddfb430fc5671",
     "components/wd-backtop/theme.generated.ts": "bfcaf390879ebf150de85e8f4d6b2ec4802c0bd857a7cfa65fb8e1b73d8b1f1f",
@@ -145,7 +145,7 @@
     "components/wd-tabbar/theme.generated.ts": "09b1dac0d235d8e67a979a1df7df8ec5a65c77ed56b9a02f90cf8b25c8cb438d",
     "components/wd-tabbar-item/theme.generated.ts": "391531522da6261a7a69130ad720c44eca48dc71562969f28099e4ddc060e0b8",
     "components/wd-table/theme.generated.ts": "e4c3aca281456cca3529e28d9d1004243517928c04d1fe04a2a308d0dcf233da",
-    "components/wd-tabs/theme.generated.ts": "ccbe74741ba5aa7b6c6848af6379540415cb6536e5a013f401b6fee3b33fa3d9",
+    "components/wd-tabs/theme.generated.ts": "e4058b89dcf4b6b44a7d1d89436bc7b7eb3c2a45bf68a12d592e77b2b662cb06",
     "components/wd-tag/theme.generated.ts": "1315fd1be8cb8f604be978b9839a57e25f5c0b222905acdbd478d2e49547c37e",
     "components/wd-textarea/theme.generated.ts": "698bde04246812150183f1ba2a8f3d6ffbb52f8c38219c2dfff6f17d2e4b76da",
     "components/wd-toast/theme.generated.ts": "cc52dd9ddb7ee97c63ece45eda7fc778622df502b4e1a35f6bf1a2b6a7267a55",

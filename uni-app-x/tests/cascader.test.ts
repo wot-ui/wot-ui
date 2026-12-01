@@ -193,7 +193,7 @@ describe('Cascader 真实 ActionSheet/Tabs/Tab 组合（Vue DOM 适配）', () =
     await wrapper.find('.wd-cascader__action').trigger('click')
     expect(wrapper.emitted('update:modelValue')).toEqual([[0]])
   })
-  it('弹层与指示线属性有效透传，不传未实现的 slidable/animated', async () => {
+  it('弹层与指示线属性有效透传，只有一个层级也能横向浏览标题', async () => {
     const wrapper = mountCascader({
       title: '地址',
       zIndex: 80,
@@ -214,8 +214,27 @@ describe('Cascader 真实 ActionSheet/Tabs/Tab 组合（Vue DOM 适配）', () =
       safeAreaInsetBottom: false,
       closeOnClickModal: false
     })
-    expect(wrapper.findComponent(WdTabs).props()).toMatchObject({ lineWidth: 40, lineHeight: 3, lineTheme: 'dot' })
-    expect(wrapper.findComponent(WdTabs).attributes('slidable')).toBeUndefined()
+    const tabs = wrapper.getComponent(WdTabs)
+    expect(tabs.props()).toMatchObject({ lineWidth: 40, lineHeight: 3, lineTheme: 'dot', slidable: 'always' })
+    expect(tabs.attributes('slidable')).toBeUndefined()
+    expect(tabs.findAll('.wd-tabs__title')).toHaveLength(1)
+    const nav = tabs.findAllComponents(ScrollView).find((scroll) => scroll.classes().includes('wd-tabs__scroller'))
+    expect(nav?.props('direction')).toBe('horizontal')
+  })
+  it('首次入场前静态回显已选路径，入场完成后开启层级切换动画', async () => {
+    const wrapper = mountCascader({ modelValue: 1 })
+    await settle()
+    const tabs = wrapper.getComponent(WdTabs)
+    expect(tabs.props()).toMatchObject({ animated: false, modelValue: 1 })
+    expect(tabs.findAll('.wd-tabs__title').map((title) => title.text())).toEqual(['父级', '叶子'])
+
+    wrapper.getComponent(WdActionSheet).vm.$emit('after-enter')
+    await settle()
+    expect(tabs.props()).toMatchObject({ animated: true, modelValue: 1 })
+    await tabs.get('.wd-tabs__nav-item').trigger('click')
+    await settle()
+    expect(tabs.props('modelValue')).toBe(0)
+    expect(wrapper.emitted('confirm')).toBeUndefined()
   })
   it('关闭按钮只派发一次 close，丢弃未确认路径，重开按 model 回显', async () => {
     const wrapper = mountCascader()

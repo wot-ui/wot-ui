@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { analyseThemeSchema, parseThemeSchema } from '../theme-schema'
-import { normalizeThemeBaseline } from '../theme-baseline'
+import { normalizeThemeBaseline, withClassicTabsDefaults } from '../theme-baseline'
 import type { ThemeSchema } from '../../../../uni-app-x/uni_modules/wot-ui-x/styles/theme-schema-types'
 
 function example(): ThemeSchema {
@@ -31,9 +31,9 @@ test('完整 X Schema 校验与拓扑排序，默认值仅兼容 Table 方向等
   const baseline = JSON.parse(fs.readFileSync(path.join(root, 'scripts/wot-ui-x/theme/fixtures/theme-default-baseline.json'), 'utf8'))
   const result = analyseThemeSchema(schema, directories)
   for (const mode of ['light', 'dark'] as const) {
-    assert.equal(result.orders[mode].length, 1522)
-    assert.equal(new Set(result.orders[mode]).size, 1522)
-    assert.deepEqual(normalizeThemeBaseline(result.defaults[mode]), baseline[mode])
+    assert.equal(result.orders[mode].length, 1544)
+    assert.equal(new Set(result.orders[mode]).size, 1544)
+    assert.deepEqual(normalizeThemeBaseline(result.defaults[mode]), withClassicTabsDefaults(baseline[mode]))
     assert.ok(result.orders[mode].indexOf(mode === 'light' ? 'blue-6' : 'blue-5') < result.orders[mode].indexOf('primary-6'))
   }
 })

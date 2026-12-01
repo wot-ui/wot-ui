@@ -1,27 +1,105 @@
 <template>
-  <view :class="['wd-tabs', props.customClass]" :style="rootStyle">
-    <scroll-view
-      class="wd-tabs__scroller"
-      :direction="slidable ? 'horizontal' : 'none'"
-      :scroll-left="scrollLeft"
-      :show-scrollbar="props.showScrollbar"
+  <view :class="['wd-tabs', props.customClass]" :style="mapMinHeight + rootStyle">
+    <view v-if="props.sticky" :id="boxId" class="wd-tabs__box" />
+    <view v-if="props.sticky" :id="targetId" class="wd-tabs__sticky-target" :style="targetStyle" />
+    <view v-if="spacerHeight" :style="spacerHeight" />
+    <view
+      :id="headerId"
+      class="wd-tabs__header"
+      :class="{ 'wd-tabs__header--sticky': props.sticky }"
+      :style="headerStyle"
+      @touchmove="panelSwipe.cancelAncestors"
     >
-      <view class="wd-tabs__nav" :class="slidable ? 'wd-tabs__nav--slidable' : 'wd-tabs__nav--fixed'">
-        <view
-          v-for="item in ordered"
-          :id="item.id + '-nav'"
-          :key="item.id"
-          class="wd-tabs__nav-item"
-          :class="{ 'wd-tabs__nav-item--slidable': slidable }"
-          :style="itemStyle"
-          @click="handleSelect(item.id)"
-        >
-          <text :id="item.id + '-title'" class="wd-tabs__title" :class="titleClass(item)" :style="titleStyle(item)">{{ item.title }}</text>
+      <view :id="barId" class="wd-tabs__header-row">
+        <view class="wd-tabs__nav-viewport">
+          <scroll-view
+            class="wd-tabs__scroller"
+            :direction="slidable ? 'horizontal' : 'none'"
+            :scroll-left="scrollLeft"
+            :scroll-with-animation="scrollAnimated"
+            :show-scrollbar="props.showScrollbar"
+          >
+            <view class="wd-tabs__nav" :class="slidable ? 'wd-tabs__nav--slidable' : 'wd-tabs__nav--fixed'">
+              <view
+                v-for="item in ordered"
+                :id="item.id + '-nav'"
+                :key="item.id"
+                class="wd-tabs__nav-item"
+                :class="{ 'wd-tabs__nav-item--slidable': slidable }"
+                :style="itemStyle"
+                @click="handleSelect(item.id)"
+              >
+                <view class="wd-tabs__title-wrap">
+                  <text :id="item.id + '-title'" class="wd-tabs__title" :class="titleClass(item)" :style="titleStyle(item)">{{ item.title }}</text>
+                  <view v-if="item.badgeProps" class="wd-tabs__badge">
+                    <wd-badge v-bind="item.badgeProps" :custom-style="'width:100%;height:100%;' + (item.badgeProps.customStyle || '')">
+                      <view class="wd-tabs__badge-anchor" />
+                    </wd-badge>
+                  </view>
+                </view>
+              </view>
+              <view class="wd-tabs__line" :class="lineClass" :style="lineStyle" />
+            </view>
+          </scroll-view>
+          <view
+            v-if="showMapButton && !mapOpen"
+            class="wd-tabs__map-fade"
+            :class="{ 'wd-tabs__map-fade--gradient': fadeIsGradient }"
+            :style="fadeStyle"
+          />
+          <view v-if="mapOpen" class="wd-tabs__map-header" :style="mapHeaderStyle">
+            <text class="wd-tabs__map-title" :style="mapTitleStyle">{{ props.mapTitle || translate('all') }}</text>
+          </view>
         </view>
-        <view class="wd-tabs__line" :class="lineClass" :style="lineStyle" />
+        <view v-if="showMapButton" class="wd-tabs__map-btn" :style="mapButtonStyle" @click="mapOpen = !mapOpen">
+          <view class="wd-tabs__map-arrow" :class="{ 'wd-tabs__map-arrow--open': mapOpen }" :style="mapArrowStyle">
+            <wd-icon name="down" :size="tokens['tabs-map-arrow-size']" :color="tokens['tabs-map-arrow-color']" />
+          </view>
+          <button class="wd-tabs__map-hit">{{ props.mapTitle || translate('all') }}</button>
+        </view>
       </view>
-    </scroll-view>
-    <view ref="panels" class="wd-tabs__panels"><slot /></view>
+      <scroll-view v-if="mapOpen" direction="vertical" class="wd-tabs__map-scroll" :style="mapScrollStyle">
+        <view class="wd-tabs__map-body" :style="mapBodyStyle">
+          <view
+            v-for="(row, rowIndex) in mapRows"
+            :key="rowIndex"
+            class="wd-tabs__map-row"
+            :class="{ 'wd-tabs__map-row--spaced': rowIndex > 0 }"
+            :style="rowIndex > 0 ? mapRowGap : ''"
+          >
+            <view
+              v-for="(item, column) in row"
+              :key="column"
+              class="wd-tabs__map-cell"
+              :class="{ 'wd-tabs__map-cell--spaced': column < 2 }"
+              :style="column < 2 ? mapColumnGap : ''"
+            >
+              <view
+                v-if="item"
+                class="wd-tabs__map-nav-item"
+                :class="{ 'wd-tabs__map-nav-item--disabled': item.disabled }"
+                :style="mapChoiceStyle(item)"
+                @click="handleSelect(item.id)"
+              >
+                <text class="wd-tabs__map-nav-btn" :style="mapLabelStyle(item)">{{ item.title }}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+    <view v-if="mapOpen" class="wd-tabs__mask" :style="maskStyle" @click="mapOpen = false" />
+    <view
+      ref="panels"
+      class="wd-tabs__panels"
+      :style="props.animated ? 'position:relative;overflow:hidden;' : ''"
+      @touchstart="panelSwipe.start"
+      @touchmove="panelSwipe.move"
+      @touchend="panelSwipe.end"
+      @touchcancel="panelSwipe.cancel"
+    >
+      <slot />
+    </view>
   </view>
 </template>
 <script setup lang="ts">
@@ -29,6 +107,8 @@ import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onU
 import { tabsProps, type TabsChange, type TabsExpose, type TabsOrderSnapshot } from './types'
 import { createTabRegistry, tabsKey, type OrderedTab, type TabName, type TabsOrderError } from './registry'
 import type { TabElement } from './order'
+import { useTabPanels } from './panels'
+import { usePanelSwipe } from './panel-swipe'
 // #ifdef APP
 import { readElementOrder } from './order'
 // #endif
@@ -45,6 +125,11 @@ import { componentBackground } from '../../styles/theme'
 import { useComponentTheme } from '../../styles/theme-role'
 import { tabsTheme } from './theme.generated'
 import { useGlobalConfig } from '../../composables/use-global-config'
+import { useTranslate } from '../../composables/use-translate'
+import WdBadge from '../wd-badge/wd-badge.vue'
+import WdIcon from '../wd-icon/wd-icon.vue'
+import { resolveTableShadowGradient } from '../wd-table/style-values'
+import { useTabsHeader } from './use-tabs-header'
 defineOptions({ name: 'wd-tabs', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(tabsProps)
 const emit = defineEmits<{
@@ -71,7 +156,74 @@ const instance = getCurrentInstance()
 const scope = instance?.proxy
 const ordered = shallowRef<OrderedTab[]>([])
 const slidable = computed(() => props.slidable === 'always' || ordered.value.length > props.slidableNum)
+const { translate } = useTranslate('tabs')
+const showMapButton = computed(() => props.mapNum !== 0 && ordered.value.length > props.mapNum)
+const mapOpen = ref(false)
+watch(showMapButton, (show) => {
+  if (!show) mapOpen.value = false
+})
+const { boxId, headerId, barId, targetId, targetStyle, position, spacerHeight, mapMinHeight, mapScrollStyle, windowWidth } = useTabsHeader(
+  scope,
+  props,
+  () => mapOpen.value,
+  () => (mapOpen.value ? [ordered.value, tokens.value, props.mapTitle] : null)
+)
+const mapRows = computed(() => {
+  const rows: (OrderedTab | null)[][] = []
+  for (let i = 0; i < ordered.value.length; i += 3) {
+    rows.push([ordered.value[i], ordered.value[i + 1] ?? null, ordered.value[i + 2] ?? null])
+  }
+  return rows
+})
+function navStyles(...roles: (keyof typeof tabsTheme)[]) {
+  const styles = roles.map((role) => theme.style(role))
+  return computed(() => styles.map((style) => styleToString(style.value)).join(''))
+}
+const stickyWidthToken = theme.use('nav-sticky-width')
+const stickyWidth = computed(() => {
+  let width = stickyWidthToken.value
+  // App 的 width 不接受 vw。等待窗口信息时先跟随容器，度量后继续受当前 Tabs 宽度约束。
+  // #ifdef APP
+  if (width.endsWith('vw')) width = windowWidth.value > 0 ? (parseFloat(width) * windowWidth.value) / 100 + 'px' : '100%'
+  // #endif
+  return 'width:' + width + ';'
+})
+const navBackground = computed(() => 'background-color:' + tokens.value['tabs-nav-bg'] + ';')
+const headerStyle = computed(
+  () => (props.sticky ? stickyWidth.value : '') + (props.sticky || mapOpen.value ? navBackground.value : '') + position.value
+)
+const headerPadding = navStyles('map-header-padding')
+const mapHeaderStyle = computed(() => navBackground.value + headerPadding.value)
+const mapTitleStyle = navStyles('map-color', 'map-header-font-size', 'map-header-line-height')
+const mapButtonStyle = navStyles('map-btn-width', 'map-btn-height')
+const mapArrowStyle = navStyles('duration')
+const mapBodyStyle = navStyles('map-body-padding', 'map-body-bg')
+const mapColumnGap = navStyles('map-nav-btn-gap')
+const mapRowGap = navStyles('map-row-gap')
+const maskStyle = navStyles('map-modal-bg')
+const choiceStyle = navStyles('map-nav-btn-bg', 'map-nav-btn-padding', 'map-nav-btn-radius')
+const disabledChoiceStyle = navStyles('map-nav-btn-disabled-opacity')
+const choiceLabelStyle = navStyles('map-nav-btn-color', 'map-nav-btn-font-size', 'map-nav-btn-line-height')
+const mapActiveColor = computed(() => props.color || tokens.value['tabs-nav-color-active'])
+function mapChoiceStyle(item: OrderedTab) {
+  let style = choiceStyle.value
+  if (activeId.value === item.id) style += navBackground.value + 'border-color:' + mapActiveColor.value + ';'
+  if (item.disabled) style += disabledChoiceStyle.value
+  return style
+}
+function mapLabelStyle(item: OrderedTab) {
+  const color = activeId.value === item.id ? mapActiveColor.value : props.inactiveColor
+  return choiceLabelStyle.value + (color ? 'color:' + color + ';' : '')
+}
+const fade = theme.use('map-btn-before-bg')
+const fadeIsGradient = computed(() => fade.value.startsWith('linear-gradient('))
+const fadeStyle = computed(() =>
+  styleToString(fadeIsGradient.value ? { 'background-image': resolveTableShadowGradient(fade.value) } : { 'background-color': fade.value })
+)
 const scrollLeft = ref(0)
+const scrollAnimated = ref(false)
+let selectionPosition: 'animate' | 'snap' | 'keep' = 'animate'
+let placementVersion = 0
 let lastScroll: { id: string; target: number } | null = null
 const activeId = ref('')
 const status = ref<TabsOrderSnapshot['status']>('pending')
@@ -95,7 +247,7 @@ let lastError = ''
 const lineLayout = shallowRef<IndicatorLayout | null>(null)
 const lineAnimated = ref(false)
 /** 仅在选择或几何变化时定位，让用户能滑离当前标签自由浏览。 */
-function positionNav(scroll: IndicatorLayout['scroll']) {
+function positionNav(scroll: IndicatorLayout['scroll'], animate: boolean) {
   if (!scroll) {
     lastScroll = null
     if (!slidable.value) scrollLeft.value = 0
@@ -106,6 +258,7 @@ function positionNav(scroll: IndicatorLayout['scroll']) {
   if (lastScroll?.id === id && Math.abs(lastScroll.target - target) < 0.5) return
   const placement = { id, target }
   lastScroll = placement
+  scrollAnimated.value = animate
   if (scrollLeft.value === target && Math.abs(current - target) >= 1) {
     // 手动滑动不更新绑定值；先同步真实位置，再重新下发同一目标。
     scrollLeft.value = current
@@ -119,8 +272,9 @@ function positionNav(scroll: IndicatorLayout['scroll']) {
 const indicator = createIndicatorController(
   (id, done) => readIndicatorLayout(scope, id, done, slidable.value),
   (layout, animate) => {
-    positionNav(layout?.scroll)
     const previous = lineLayout.value
+    // 初次测量直接就位；之后导航平滑滚动，init 仅控制经典版指示线的过渡。
+    positionNav(layout?.scroll, previous !== null)
     if (
       previous !== layout &&
       (!previous ||
@@ -137,13 +291,14 @@ const indicator = createIndicatorController(
 /** 外部显隐或布局变化后可重测；沿用旧版公开方法。 */
 async function updateLineStyle(animation = true) {
   if (!mounted || !pageVisible) return
+  const version = placementVersion
   await nextTick()
-  if (mounted && pageVisible) await indicator.update(activeId.value, animation)
+  if (mounted && pageVisible && version === placementVersion) await indicator.update(activeId.value, animation)
 }
 async function scrollIntoView() {
   if (!slidable.value) return
   lastScroll = null
-  await updateLineStyle(false)
+  await updateLineStyle()
 }
 const registry = createTabRegistry(
   (done) => {
@@ -177,7 +332,7 @@ function resolveTarget(value: TabName, items: OrderedTab[]) {
 function resolveIndex(value: TabName, items: OrderedTab[]) {
   return resolveTarget(value, items).index
 }
-function activate(index: number, items: OrderedTab[], notify: boolean) {
+function activate(index: number, items: OrderedTab[], notify: boolean, init = false, setScroll = true) {
   const item = items[index]
   if (!item) {
     activeId.value = ''
@@ -186,9 +341,15 @@ function activate(index: number, items: OrderedTab[], notify: boolean) {
   }
   // 禁用阻止切换，不撤销已经显示的活动面板。
   if (item.disabled) return
-  if (notify) lastScroll = null
+  if (notify || item.id !== activeId.value) {
+    // 保留显式选择的定位约定，避免父级 v-model 回显和 onUpdated 重查触发第二次定位。
+    placementVersion++
+    indicator.cancelPending()
+    selectionPosition = !setScroll ? 'keep' : init ? 'snap' : 'animate'
+    lastScroll = null
+  }
   activeId.value = item.id
-  void updateLineStyle()
+  if (selectionPosition !== 'keep') void updateLineStyle(selectionPosition === 'animate')
   if (notify && item.value !== props.modelValue) {
     emit('change', { index, name: item.value })
     emit('update:modelValue', item.value)
@@ -273,7 +434,8 @@ async function query() {
         item.name !== previous.name ||
         item.value !== previous.value ||
         item.title !== previous.title ||
-        item.disabled !== previous.disabled
+        item.disabled !== previous.disabled ||
+        !equalBadgeProps(item.badgeProps, previous.badgeProps)
       )
     })
   ) {
@@ -308,7 +470,12 @@ function schedule() {
     void refresh()
   })
 }
-const { members } = useChildren(tabsKey, { activeId }, registry.collection)
+const tabPanels = useTabPanels(props, ordered, activeId, scope)
+const panelSwipe = usePanelSwipe(() => props.swipeable, selectAdjacent)
+watch([activeId, () => props.swipeable], panelSwipe.cancel)
+const { members } = useChildren(tabsKey, { activeId, panels: tabPanels }, registry.collection)
+// 小程序可单独更新子组件属性，且标题与徽标不会触发面板自身的渲染。
+watch(() => members.value.map((entry) => entry.read()), schedule, { deep: true })
 const stopMembership = registry.collection.subscribe(() => {
   if (activeId.value && !registry.collection.snapshot().some((entry) => entry.id === activeId.value)) {
     activeId.value = ''
@@ -318,7 +485,14 @@ const stopMembership = registry.collection.subscribe(() => {
   // 成员变化必须重查顺序；点击/外部请求仍由各自 intent 决定最终生效者。
   schedule()
 })
-async function setActive(value: TabName = 0) {
+/** 内联 badge-props 可在每轮渲染生成新对象；只在字段变化时提交新快照。 */
+function equalBadgeProps(a: OrderedTab['badgeProps'], b: OrderedTab['badgeProps']) {
+  if (a === b) return true
+  if (!a || !b) return false
+  const keys = Object.keys(a) as (keyof typeof a)[]
+  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
+async function selectBy(indexOf: (items: OrderedTab[]) => number, init = false, setScroll = true) {
   const seq = ++intent
   normalize = null
   normalizeSignature = ''
@@ -327,8 +501,18 @@ async function setActive(value: TabName = 0) {
     flushDeferred()
     return
   }
-  activate(resolveIndex(value, items), items, true)
+  const index = indexOf(items)
+  if (index >= 0 && index < items.length) activate(index, items, true, init, setScroll)
   flushDeferred()
+}
+function setActive(value: TabName = 0, init = false, setScroll = true) {
+  return selectBy((items) => resolveIndex(value, items), init, setScroll)
+}
+function selectAdjacent(delta: number) {
+  return selectBy((items) => {
+    const current = items.findIndex((item) => item.id === activeId.value)
+    return current < 0 ? -1 : current + delta
+  })
 }
 async function handleSelect(id: string) {
   const seq = ++intent
@@ -351,6 +535,7 @@ async function handleSelect(id: string) {
     flushDeferred()
     return
   }
+  mapOpen.value = false
   activate(index, items, true)
   emit('click', payload)
   flushDeferred()
@@ -371,6 +556,8 @@ usePageLifecycleRelay(
   },
   () => {
     pageVisible = false
+    panelSwipe.cancel()
+    tabPanels.finish()
     indicator.reset()
   },
   () => {

@@ -1318,6 +1318,27 @@ export const tokenDefinitions = {
   'table-shadow-gradient': 'linear-gradient(to left, $base-transparent 0%, $opac-2_04 100%)',
   'table-sort-button-height': '$n-20',
   'table-stripe-bg': '$filled-bottom',
+  'tabs-duration': '0.3s',
+  'tabs-map-arrow-color': '$icon-secondary',
+  'tabs-map-arrow-size': '$n-16',
+  'tabs-map-body-bg': '$filled-oppo',
+  'tabs-map-body-padding': '$padding-loose $padding-extra-loose',
+  'tabs-map-btn-before-bg': 'linear-gradient(270deg, $filled-oppo 0%, $base-transparent 100%)',
+  'tabs-map-btn-height': '$n-44',
+  'tabs-map-btn-width': '$n-44',
+  'tabs-map-color': '$text-main',
+  'tabs-map-header-font-size': '$typography-body-size-extra-large',
+  'tabs-map-header-line-height': '$typography-body-line-height-size-extra-large',
+  'tabs-map-header-padding': '$padding-main $padding-extra-loose',
+  'tabs-map-modal-bg': '$opac-7_55',
+  'tabs-map-nav-btn-bg': '$filled-bottom',
+  'tabs-map-nav-btn-color': '$text-main',
+  'tabs-map-nav-btn-disabled-opacity': '$opacity-disabled',
+  'tabs-map-nav-btn-font-size': '$typography-body-size-ultra-large',
+  'tabs-map-nav-btn-gap': '$spacing-main',
+  'tabs-map-nav-btn-line-height': '$typography-body-line-height-size-ultra-large',
+  'tabs-map-nav-btn-padding': '$padding-tight $padding-extra-loose',
+  'tabs-map-nav-btn-radius': '$radius-main',
   'tabs-nav-bg': '$filled-oppo',
   'tabs-nav-color': '$text-secondary',
   'tabs-nav-color-active': '$primary-6',
@@ -1330,6 +1351,7 @@ export const tokenDefinitions = {
   'tabs-nav-line-bottom': '$n-2',
   'tabs-nav-line-height': '$n-4',
   'tabs-nav-line-width': '$n-24',
+  'tabs-nav-sticky-width': '100vw',
   'tag-color': '$text-white',
   'tag-cyan-bg': '$cyan-6',
   'tag-cyan-color': '$cyan-6',
@@ -2822,6 +2844,27 @@ export type ComponentCssToken =
   | 'table-shadow-gradient'
   | 'table-sort-button-height'
   | 'table-stripe-bg'
+  | 'tabs-duration'
+  | 'tabs-map-arrow-color'
+  | 'tabs-map-arrow-size'
+  | 'tabs-map-body-bg'
+  | 'tabs-map-body-padding'
+  | 'tabs-map-btn-before-bg'
+  | 'tabs-map-btn-height'
+  | 'tabs-map-btn-width'
+  | 'tabs-map-color'
+  | 'tabs-map-header-font-size'
+  | 'tabs-map-header-line-height'
+  | 'tabs-map-header-padding'
+  | 'tabs-map-modal-bg'
+  | 'tabs-map-nav-btn-bg'
+  | 'tabs-map-nav-btn-color'
+  | 'tabs-map-nav-btn-disabled-opacity'
+  | 'tabs-map-nav-btn-font-size'
+  | 'tabs-map-nav-btn-gap'
+  | 'tabs-map-nav-btn-line-height'
+  | 'tabs-map-nav-btn-padding'
+  | 'tabs-map-nav-btn-radius'
   | 'tabs-nav-bg'
   | 'tabs-nav-color'
   | 'tabs-nav-color-active'
@@ -2834,6 +2877,7 @@ export type ComponentCssToken =
   | 'tabs-nav-line-bottom'
   | 'tabs-nav-line-height'
   | 'tabs-nav-line-width'
+  | 'tabs-nav-sticky-width'
   | 'tag-color'
   | 'tag-cyan-bg'
   | 'tag-cyan-color'

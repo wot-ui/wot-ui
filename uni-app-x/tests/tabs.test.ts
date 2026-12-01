@@ -11,7 +11,7 @@ import { readElementOrder } from '../uni_modules/wot-ui-x/components/wd-tabs/ord
 import * as vnodeOrder from '../uni_modules/wot-ui-x/components/wd-tabs/order-vnode'
 import type { TabsExpose } from '../uni_modules/wot-ui-x/components/wd-tabs/types'
 
-const registrationOrder = !process.env.WOT_X_TEST_PLATFORM || process.env.WOT_X_TEST_PLATFORM === 'mp-weixin'
+const registrationOrder = ['mp-weixin', 'mp-alipay'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin')
 const pageHooks = vi.hoisted(() => ({ show: [] as (() => void)[], hide: [] as (() => void)[], resize: [] as (() => void)[] }))
 vi.mock('@dcloudio/uni-app', () => ({
   onShow: (callback: () => void) => pageHooks.show.push(callback),
@@ -46,7 +46,7 @@ beforeEach(() => {
         const index = siblings.indexOf(item)
         const left = 10 - navOffset + siblings.slice(0, index).reduce((sum, el) => sum + widthOf(el), 0)
         const title = selector.endsWith('-title')
-        return { left: left + (title ? 16 : 0), top: 20, width: widthOf(item) - (title ? 32 : 0), height: 40 }
+        return { left: left + (title ? 16 : 0), top: 20, width: title ? node.textContent!.length * 8 : widthOf(item), height: 40 }
       }
       const query = {
         in(value: typeof scope) {
@@ -169,6 +169,119 @@ function fixture(initial: Item[] = ['A', 'B', 'C'].map((name) => ({ key: name, n
 }
 
 describe('Tabs 横向导航', () => {
+  function mountScrollableTabs() {
+    const items = Array.from('ABCDEFGHIJKLMNOP', (name) => ({ key: name, name }))
+    return fixture(items, 'A')
+  }
+
+  it('setActive 的 init 保持导航平滑滚动，关闭本次及回显的指示线动画，下一次普通选择恢复动画', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    const line = f.tabs().get<HTMLElement>('.wd-tabs__line').element.style
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    await f.api().setActive('H', true)
+    await settle()
+    expect(f.tabs().props('modelValue')).toBe('H')
+    expect([line.left, line.transitionDuration]).toEqual(['300px', '0ms'])
+    expect(nav.attributes('scroll-left')).toBe('150')
+    expect(nav.attributes('scroll-with-animation')).toBe('true')
+
+    await f.tabs().findAll('.wd-tabs__nav-item')[9].trigger('click')
+    await settle()
+    expect(f.model.value).toBe('J')
+    expect([line.left, line.transitionDuration]).toEqual(['380px', '300ms'])
+    expect(nav.attributes('scroll-left')).toBe('230')
+    expect(nav.attributes('scroll-with-animation')).toBe('true')
+    expect(f.tabs().emitted('update:modelValue')).toEqual([['H'], ['J']])
+  })
+
+  it('setScroll=false 选择和回显只切面板，显式定位和后续外部切换仍可更新导航', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    const line = f.tabs().get<HTMLElement>('.wd-tabs__line').element.style
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    expect([line.left, nav.attributes('scroll-left')]).toEqual(['20px', '0'])
+
+    await f.api().setActive('H', false, false)
+    await settle()
+    expect(f.tabs().props('modelValue')).toBe('H')
+    expect(f.wrapper.get('.content-A').isVisible()).toBe(false)
+    expect(f.wrapper.get('.content-H').isVisible()).toBe(true)
+    expect([line.left, nav.attributes('scroll-left')]).toEqual(['20px', '0'])
+    expect(f.tabs().emitted('change')).toEqual([[{ index: 7, name: 'H' }]])
+    expect(f.tabs().emitted('update:modelValue')).toEqual([['H']])
+    expect(f.tabs().emitted('click')).toBeUndefined()
+
+    await f.api().updateLineStyle(false)
+    await settle()
+    expect(line.left).toBe('300px')
+    await f.api().scrollIntoView()
+    await settle()
+    expect(nav.attributes('scroll-left')).toBe('150')
+
+    await f.api().setActive('B', false, false)
+    await settle()
+    expect(f.tabs().props('modelValue')).toBe('B')
+    expect([line.left, nav.attributes('scroll-left')]).toEqual(['300px', '150'])
+    f.model.value = 'J'
+    await settle()
+    expect(f.wrapper.get('.content-J').isVisible()).toBe(true)
+    expect([line.left, nav.attributes('scroll-left')]).toEqual(['380px', '230'])
+    expect(f.tabs().emitted('update:modelValue')).toEqual([['H'], ['B']])
+  })
+
+  it('跳过定位时，前一次选择的延迟测量不能挪动已保留的导航和指示线', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    const line = f.tabs().get<HTMLElement>('.wd-tabs__line').element.style
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    delayMeasurement = true
+    f.model.value = 'J'
+    await settle()
+    expect(pendingMeasurements.length).toBeGreaterThan(0)
+    await f.api().setActive('H', false, false)
+    await settle()
+    for (const complete of pendingMeasurements.splice(0)) complete()
+    await settle()
+    expect(f.tabs().props('modelValue')).toBe('H')
+    expect([line.left, nav.attributes('scroll-left')]).toEqual(['20px', '0'])
+    expect(f.tabs().emitted('update:modelValue')).toEqual([['H']])
+  })
+
+  it('标题徽标支持原地更新、替换与移除，text 指示线只测量标题', async () => {
+    const badge = ref<{ value: number; max?: number }>()
+    // 仅子项订阅计数。父 Tabs 不接收新的 props、插槽或点击，也要更新标题上的徽标。
+    const InboxTab = defineComponent({
+      setup: () => () => h(WdTab, { title: '收件箱', badgeProps: badge.value && { ...badge.value } })
+    })
+    const wrapper = mount(WdTabs, {
+      props: { lineTheme: 'text' },
+      slots: { default: () => h(InboxTab) },
+      attachTo: document.body
+    })
+    await settle()
+    const item = () => wrapper.get('.wd-tabs__nav-item')
+    expect(item().text()).toBe('收件箱')
+    badge.value = { value: 3, max: 9 }
+    await settle()
+    expect(item().get('.wd-badge__text').text()).toBe('3')
+    badge.value.value = 4
+    await settle()
+    expect(item().get('.wd-badge__text').text()).toBe('4')
+    badge.value.value = 12
+    await settle()
+    expect(item().get('.wd-badge__text').text()).toBe('9+')
+    expect(wrapper.get<HTMLElement>('.wd-tabs__line').element.style.width).toBe('24px')
+    badge.value = { value: 23 }
+    await settle()
+    expect(item().get('.wd-badge__text').text()).toBe('23')
+    badge.value = undefined
+    await settle()
+    expect(item().find('.wd-badge').exists()).toBe(false)
+    expect(item().get('.wd-tabs__title').text()).toBe('收件箱')
+    expect(wrapper.emitted('change')).toBeUndefined()
+  })
+
   it('六项等分，第七项启用滚动，移除后恢复；支持自定义阈值、强制布局和滚动条', async () => {
     const items = ref(['A', 'B', 'C', 'D', 'E', 'F'])
     const wrapper = mount(WdTabs, { slots: { default: () => items.value.map((title) => h(WdTab, { key: title, title })) } })
@@ -190,6 +303,10 @@ describe('Tabs 横向导航', () => {
     await settle()
     expect(viewport().attributes('direction')).toBe('horizontal')
     expect(viewport().attributes('show-scrollbar')).toBe('true')
+    items.value = ['A']
+    await wrapper.setProps({ slidable: 'auto', slidableNum: 0 })
+    await settle()
+    expect(viewport().attributes('direction')).toBe('horizontal')
   })
 
   it('远端初始项居中，浏览后刷新保持位置，公开方法可再次定位同项', async () => {
@@ -224,7 +341,7 @@ describe('Tabs 横向导航', () => {
 })
 
 describe('Tabs 关系与事件契约（Vue/jsdom，不代表 Vapor）', () => {
-  it.runIf(registrationOrder)('微信不依赖 VNode，纯重排保留注册顺序，恢复子项追加且按名称选中', async () => {
+  it.runIf(registrationOrder)('微信、支付宝不依赖 VNode，纯重排保留注册顺序，恢复子项追加且按名称选中', async () => {
     const reader = vi.spyOn(vnodeOrder, 'readVNodeOrder').mockReturnValue(null)
     const f = fixture()
     await settle()

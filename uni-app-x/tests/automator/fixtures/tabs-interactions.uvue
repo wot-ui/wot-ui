@@ -1,0 +1,120 @@
+<template>
+  <scroll-view id="fixture-scroll" class="fixture" direction="vertical" :scroll-top="scrollTarget" @scroll="scrollTop = $event.detail.scrollTop">
+    <view class="intro">
+      <text id="test-ready">ready:tabs-interactions</text>
+      <text id="tab-events">{{ active }};changes:{{ changes }};disabled:{{ disabled }}</text>
+      <text id="scroll-state">{{ Math.round(scrollTop) }}</text>
+      <button id="scroll-down" @click="scrollTarget = 195">滚动到导航下方</button>
+    </view>
+    <wd-tabs
+      v-model="active"
+      sticky
+      :offset-top="8"
+      :map-num="2"
+      map-title="订单导航"
+      swipeable
+      animated
+      :duration="180"
+      @change="changes++"
+      @disabled="disabled++"
+    >
+      <wd-tab title="订单表单" name="form" :badge-props="{ value: badgeValue, max: 9, hidden: badgeHidden }">
+        <view id="form-panel" class="panel panel--form">
+          <text id="form-grip" class="grip">表单面板滑动区</text>
+          <input id="order-input" v-model="draft" class="field" placeholder="订单备注" @focus="focused = true" @blur="focused = false" />
+          <button id="save-order" @click="save">保存备注</button>
+          <text id="form-state">备注:{{ draft }};保存:{{ saved }};次数:{{ saves }}</text>
+          <text id="focus-state">focus:{{ focused }}</text>
+          <text id="badge-config">{{ badgeValue }}/{{ badgeHidden }}</text>
+          <button id="badge-update" @click="badgeValue = 12">增加徽标</button>
+          <button id="badge-hide" @click="badgeHidden = !badgeHidden">切换徽标显隐</button>
+        </view>
+      </wd-tab>
+      <wd-tab title="订单摘要" name="summary">
+        <view id="summary-panel" class="panel panel--summary">
+          <text id="summary-grip" class="grip">摘要面板滑动区</text>
+          <button id="summary-action" @click="confirmations++">确认摘要</button>
+          <text id="summary-state">确认:{{ confirmations }}</text>
+        </view>
+      </wd-tab>
+      <wd-tab title="已停用" name="disabled" disabled><text>禁用面板</text></wd-tab>
+    </wd-tabs>
+    <view class="outro"><text>标签区域结束</text></view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { getCurrentInstance, ref } from 'vue'
+import WdTabs from '../../../uni_modules/wot-ui-x/components/wd-tabs/wd-tabs.vue'
+import WdTab from '../../../uni_modules/wot-ui-x/components/wd-tab/wd-tab.vue'
+const active = ref('form')
+const changes = ref(0)
+const disabled = ref(0)
+const scrollTarget = ref(0)
+const scrollTop = ref(0)
+const badgeValue = ref(3)
+const badgeHidden = ref(false)
+const draft = ref('')
+const saved = ref('')
+const saves = ref(0)
+const confirmations = ref(0)
+const focused = ref(false)
+function save() {
+  saves.value++
+  saved.value = draft.value
+  uni.hideKeyboard()
+}
+// 页面节点的可视矩形仅供自动化换算设备点击坐标。
+const scope = getCurrentInstance()?.proxy
+function measureControl(id: string): Promise<{ left: number; top: number; width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    uni
+      .createSelectorQuery()
+      .in(scope)
+      .select('#' + id)
+      .boundingClientRect((value) => {
+        const rect = Array.isArray(value) ? value[0] : value
+        if (rect?.left == null || rect.top == null || rect.width == null || rect.height == null) return resolve(null)
+        resolve({ left: rect.left, top: rect.top, width: rect.width, height: rect.height })
+      })
+      .exec()
+  })
+}
+defineExpose({ measureControl })
+</script>
+<style>
+.fixture {
+  flex: 1;
+  background-color: #ffffff;
+}
+.intro {
+  height: 152px;
+  flex-shrink: 0;
+}
+.panel {
+  padding: 8px;
+  flex-shrink: 0;
+}
+.panel--form {
+  height: 760px;
+  background-color: #f0f6ff;
+}
+.panel--summary {
+  height: 164px;
+  background-color: #fff4e5;
+}
+.grip {
+  height: 40px;
+  color: #222222;
+  font-size: 16px;
+}
+.field {
+  height: 40px;
+  background-color: #ffffff;
+  color: #222222;
+}
+.outro {
+  height: 440px;
+  flex-shrink: 0;
+}
+</style>
