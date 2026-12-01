@@ -230,6 +230,60 @@ describe('Tabs 横向导航', () => {
     expect(f.tabs().emitted('update:modelValue')).toEqual([['H'], ['B']])
   })
 
+  it.each(['首轮迟到', '重试成功'])('快速往返后保留末项，一次显式定位接受%s的有效测量', async (delivery) => {
+    const f = mountScrollableTabs()
+    await settle()
+    await f.api().setActive('J')
+    await settle()
+    await f.api().setActive('A')
+    await settle()
+    await f.api().setActive('J', false, false)
+    await settle()
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    delayMeasurement = true
+    const locate = f.api().scrollIntoView()
+    await settle()
+    const original = pendingMeasurements.splice(0)
+    expect(original).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(517)
+    expect(nav.attributes('scroll-left')).toBe('0')
+    const retry = pendingMeasurements.splice(0)
+    expect(retry).toHaveLength(1)
+    const background = f.api().updateLineStyle()
+    await settle()
+    expect(pendingMeasurements).toHaveLength(0)
+    const [winner, late] = delivery === '首轮迟到' ? [original, retry] : [retry, original]
+    winner[0]()
+    await Promise.all([locate, background])
+    await settle()
+    expect(nav.attributes('scroll-left')).toBe('230')
+    expect(nav.attributes('scroll-with-animation')).toBe('true')
+    delayMeasurement = false
+    await f.api().setActive('B')
+    late[0]()
+    await settle()
+    expect(nav.attributes('scroll-left')).toBe('0')
+  })
+
+  it('新选择取消在途的两次显式定位测量', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    await f.api().setActive('J', false, false)
+    await settle()
+    delayMeasurement = true
+    const locate = f.api().scrollIntoView()
+    await settle()
+    await vi.advanceTimersByTimeAsync(510)
+    const stale = pendingMeasurements.splice(0)
+    expect(stale).toHaveLength(2)
+    await f.api().setActive('H', false, false)
+    await locate
+    for (const done of stale) done()
+    await settle()
+    expect(f.tabs().get('.wd-tabs__scroller').attributes('scroll-left')).toBe('0')
+    expect(f.tabs().get<HTMLElement>('.wd-tabs__line').element.style.left).toBe('20px')
+  })
+
   it('跳过定位时，前一次选择的延迟测量不能挪动已保留的导航和指示线', async () => {
     const f = mountScrollableTabs()
     await settle()

@@ -35,6 +35,31 @@ describe('Tabs 指示线测量契约（不代表原生动画渲染）', () => {
     expect(commit).toHaveBeenLastCalledWith(layout, false)
     controller.dispose()
   })
+  it('显式定位缺少视口或没有回调时仅重试一次，保留指示线并释放等待者', async () => {
+    vi.useFakeTimers()
+    const callbacks: ((value: IndicatorLayout | null) => void)[] = []
+    const commit = vi.fn()
+    const controller = createIndicatorController((_id, done) => callbacks.push(done), commit)
+    const initial = controller.update('A')
+    callbacks[0](layout)
+    await initial
+    const locate = controller.update('B', true, true)
+    callbacks[1](layout) // 标题已测出，滚动容器尚无尺寸。
+    await vi.advanceTimersByTimeAsync(500)
+    expect(callbacks).toHaveLength(3)
+    await vi.advanceTimersByTimeAsync(500)
+    await locate
+    const late = { ...layout, scroll: { current: 0, target: 100 } }
+    callbacks[1](late)
+    callbacks[2](late)
+    expect(commit.mock.calls).toEqual([[layout, false]])
+    expect(vi.getTimerCount()).toBe(0)
+    const again = controller.update('B', true, true)
+    callbacks[3](late)
+    await again
+    expect(commit).toHaveBeenLastCalledWith(late, true)
+  })
+
   it('零回调超时隐藏，卸载取消超时与旧回调', async () => {
     vi.useFakeTimers()
     const callbacks: ((value: IndicatorLayout | null) => void)[] = []

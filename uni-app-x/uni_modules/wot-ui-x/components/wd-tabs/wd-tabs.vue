@@ -288,17 +288,20 @@ const indicator = createIndicatorController(
     lineAnimated.value = animate
   }
 )
-/** 外部显隐或布局变化后可重测；沿用旧版公开方法。 */
-async function updateLineStyle(animation = true) {
+async function measureActive(animation: boolean, requireScroll: boolean) {
   if (!mounted || !pageVisible) return
   const version = placementVersion
   await nextTick()
-  if (mounted && pageVisible && version === placementVersion) await indicator.update(activeId.value, animation)
+  if (mounted && pageVisible && version === placementVersion) await indicator.update(activeId.value, animation, requireScroll)
+}
+/** 外部显隐或布局变化后可重测；沿用旧版公开方法。 */
+function updateLineStyle(animation = true) {
+  return measureActive(animation, false)
 }
 async function scrollIntoView() {
   if (!slidable.value) return
   lastScroll = null
-  await updateLineStyle()
+  await measureActive(true, true)
 }
 const registry = createTabRegistry(
   (done) => {
