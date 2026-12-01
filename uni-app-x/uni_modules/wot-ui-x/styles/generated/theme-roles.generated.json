@@ -2,7 +2,7 @@
   "version": 1,
   "mode": "production",
   "schemaSHA256": "d09b48ca3c088575aa30f0881994fc7e59d623471ca11756c9f2fbe5a94cdc54",
-  "acceptanceSHA256": "e472060ec6a7f2305dd4ce6710b4dddbc5f07aac96f590a990feb3ab7da66cec",
+  "acceptanceSHA256": "341df913abe5cbf8c3fc9f92ed18d1d95aa333e316dbb567c0b9b16b9ccef3ff",
   "contracts": {
     "wd-action-sheet": "1d643af733f8fd5f7f153d4c04d4afe3347ceb249c9734974300a7838c304ce6",
     "wd-avatar": "2cdc628bd9df45895277f534ba9298cf11519b9566809377dbdbe7d076731ceb",

@@ -21,15 +21,19 @@ vi.mock('@dcloudio/uni-app', () => ({
 enableAutoUnmount(afterEach)
 let layoutHidden = false
 let navOffset = 0
+let paintedLineOffset = 0
 let delayMeasurement = false
 let pendingMeasurements: (() => void)[] = []
+let pendingViewportChecks: (() => void)[] | undefined
 beforeEach(() => {
   vi.useFakeTimers()
   pageHooks.show.length = pageHooks.hide.length = pageHooks.resize.length = 0
   layoutHidden = false
   navOffset = 0
+  paintedLineOffset = 0
   delayMeasurement = false
   pendingMeasurements = []
+  pendingViewportChecks = undefined
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('uni', {
     createSelectorQuery() {
@@ -39,7 +43,17 @@ beforeEach(() => {
         const node = scope.$el.querySelector(selector)
         if (!node || layoutHidden) return null
         if (selector === '.wd-tabs__scroller') return { left: 10, top: 20, width: 300, height: 40 }
-        if (selector === '.wd-tabs__nav') return { left: 10 - navOffset, top: 20, width: 300, height: 40 }
+        if (selector === '.wd-tabs__nav') {
+          const width = Array.from(node.querySelectorAll(':scope > .wd-tabs__nav-item')).reduce(
+            (sum, el) => sum + el.querySelector('.wd-tabs__title')!.textContent!.length * 8 + 32,
+            0
+          )
+          return { left: 10 - navOffset, top: 20, width: Math.max(300, width), height: 40 }
+        }
+        if (selector === '.wd-tabs__line') {
+          const center = parseFloat((node as HTMLElement).style.left) + paintedLineOffset
+          return { left: 10 - navOffset + center - 12, top: 56, width: 24, height: 4 }
+        }
         const item = node.closest('.wd-tabs__nav-item')!
         const siblings = Array.from(item.parentElement!.querySelectorAll(':scope > .wd-tabs__nav-item'))
         const widthOf = (el: Element) => el.querySelector('.wd-tabs__title')!.textContent!.length * 8 + 32
@@ -68,7 +82,9 @@ beforeEach(() => {
         exec(callback?: (rects: unknown[]) => void) {
           if (callback) {
             const rects = selections.map(rect)
-            if (delayMeasurement) pendingMeasurements.push(() => callback(rects))
+            if (pendingViewportChecks && selections.join(',') === '.wd-tabs__nav,.wd-tabs__scroller') {
+              pendingViewportChecks.push(() => callback(rects))
+            } else if (delayMeasurement && selections.some((name) => name.endsWith('-title'))) pendingMeasurements.push(() => callback(rects))
             else callback(rects)
             return
           }
@@ -302,6 +318,88 @@ describe('Tabs 横向导航', () => {
     expect(f.tabs().emitted('update:modelValue')).toEqual([['H']])
   })
 
+  it('显式定位等待已经发起的异步保留位置选择，按最新面板滚动', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    const selection = f.api().setActive('P', false, false)
+    const locate = f.api().scrollIntoView()
+    await Promise.all([selection, locate])
+    await settle()
+    expect(f.model.value).toBe('P')
+    expect(f.tabs().get('.wd-tabs__scroller').attributes('scroll-left')).toBe('470')
+  })
+
+  it('等待选择时出现更新的保留位置意图，旧定位不滚动', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    const first = f.api().setActive('P', false, false)
+    const locate = f.api().scrollIntoView()
+    const latest = f.api().setActive('H', false, false)
+    await Promise.all([first, locate, latest])
+    await settle()
+    expect(f.model.value).toBe('H')
+    expect(f.tabs().get('.wd-tabs__scroller').attributes('scroll-left')).toBe('0')
+  })
+
+  it('相同绑定值重发后仍停在半途，只按实际可达末端补正一次', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    await f.api().setActive('P')
+    await settle()
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    navOffset = 180
+    await f.api().scrollIntoView()
+    await settle()
+    expect(nav.attributes('scroll-with-animation')).toBe('true')
+    // 模拟原生动画接受命令后停在 210，而实际末端为 640 - 300。
+    navOffset = 210
+    await vi.advanceTimersByTimeAsync(800)
+    expect(nav.attributes('scroll-left')).toBe('340')
+    expect(nav.attributes('scroll-with-animation')).toBe('false')
+    pendingViewportChecks = []
+    navOffset = 100
+    await vi.advanceTimersByTimeAsync(1500)
+    expect(pendingViewportChecks).toHaveLength(0)
+  })
+
+  it('末项居中目标超出滚动边界，已抵达实际末端时不重新下发', async () => {
+    const f = mountScrollableTabs()
+    await settle()
+    await f.api().setActive('P')
+    await settle()
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    const command = nav.attributes('scroll-left')
+    navOffset = 340
+    pendingViewportChecks = []
+    await vi.advanceTimersByTimeAsync(800)
+    expect(pendingViewportChecks).toHaveLength(1)
+    pendingViewportChecks[0]()
+    await settle()
+    expect(nav.attributes('scroll-left')).toBe(command)
+    expect(nav.attributes('scroll-with-animation')).toBe('true')
+  })
+
+  it.each(['touchstart', 'touchmove', 'wheel', 'mousedown', '新选择', '隐藏', '卸载'])('视口复核已经发出时，%s取消迟到的补正', async (cancel) => {
+    const f = mountScrollableTabs()
+    await settle()
+    await f.api().setActive('H')
+    await settle()
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    navOffset = 42
+    pendingViewportChecks = []
+    await vi.advanceTimersByTimeAsync(800)
+    const reads = pendingViewportChecks.splice(0)
+    expect(reads).toHaveLength(1)
+    if (['touchstart', 'touchmove', 'wheel', 'mousedown'].includes(cancel)) await nav.trigger(cancel)
+    if (cancel === '新选择') await f.api().setActive('J', false, false)
+    if (cancel === '隐藏') pageHooks.hide.forEach((hide) => hide())
+    if (cancel === '卸载') f.wrapper.unmount()
+    for (const read of reads) read()
+    await settle()
+    expect(nav.attributes('scroll-left')).toBe('150')
+    expect(nav.attributes('scroll-with-animation')).toBe('true')
+  })
+
   it('标题徽标支持原地更新、替换与移除，text 指示线只测量标题', async () => {
     const badge = ref<{ value: number; max?: number }>()
     // 仅子项订阅计数。父 Tabs 不接收新的 props、插槽或点击，也要更新标题上的徽标。
@@ -458,6 +556,29 @@ describe('Tabs 关系与事件契约（Vue/jsdom，不代表 Vapor）', () => {
     await settle()
     expect(f.tabs().get('.wd-tabs__line').attributes('style')).toContain('opacity: 1')
   })
+  it.skipIf(process.env.WOT_X_TEST_UTS_PLATFORM !== 'app-android')('Android 终态蓝线偏离时无动画落回标题，已对齐时复用节点', async () => {
+    const f = fixture()
+    await settle()
+    const line = () => f.tabs().get<HTMLElement>('.wd-tabs__line').element
+    const original = line()
+    await vi.advanceTimersByTimeAsync(400)
+    expect(line()).toBe(original)
+
+    await f.tabs().findAll('.wd-tabs__nav-item')[2].trigger('click')
+    await settle()
+    paintedLineOffset = -10.2857
+    await vi.advanceTimersByTimeAsync(250)
+    expect(line()).toBe(original)
+    await vi.advanceTimersByTimeAsync(150)
+    await settle()
+    expect(line()).not.toBe(original)
+    expect(line().style.left).toBe('100px')
+    const restored = line()
+    paintedLineOffset = 0
+    await vi.advanceTimersByTimeAsync(500)
+    expect(line()).toBe(restored)
+  })
+
   it('共享同一个指示线节点，切换、宽度形态和动态重排更新位置', async () => {
     const f = fixture()
     await settle()

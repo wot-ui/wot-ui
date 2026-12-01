@@ -42,17 +42,21 @@ export function resolveIndicatorLayout(rects: (IndicatorRect | null)[]): Indicat
   return layout
 }
 
-export function readIndicatorLayout(scope: unknown, id: string, done: (layout: IndicatorLayout | null) => void, slidable = false) {
+/** 同批读取 Tabs 自己的节点，页面隐藏或查询失败时由调用方决定是否重试。 */
+export function readTabsRects(scope: unknown, selectors: string[], done: (rects: (IndicatorRect | null)[]) => void) {
   try {
     const query = uni.createSelectorQuery().in(scope)
-    query.select('.wd-tabs__nav').boundingClientRect()
-    query.select('#' + id + '-nav').boundingClientRect()
-    query.select('#' + id + '-title').boundingClientRect()
-    if (slidable) query.select('.wd-tabs__scroller').boundingClientRect()
-    query.exec((rects) => done(Array.isArray(rects) ? resolveIndicatorLayout(rects) : null))
+    for (const selector of selectors) query.select(selector).boundingClientRect()
+    query.exec((rects) => done(Array.isArray(rects) ? rects : []))
   } catch {
-    done(null)
+    done([])
   }
+}
+
+export function readIndicatorLayout(scope: unknown, id: string, done: (layout: IndicatorLayout | null) => void, slidable = false) {
+  const selectors = ['.wd-tabs__nav', '#' + id + '-nav', '#' + id + '-title']
+  if (slidable) selectors.push('.wd-tabs__scroller')
+  readTabsRects(scope, selectors, (rects) => done(resolveIndicatorLayout(rects)))
 }
 
 /** 取消过期测量；失败或隐藏后重新定位不从旧坐标滑入。 */
