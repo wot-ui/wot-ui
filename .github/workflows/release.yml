@@ -98,9 +98,14 @@ jobs:
       - name: Publish @wot-ui/vitepress-theme
         run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno "$RELEASE_PUBLISHER" --publish "$RUNNER_TEMP/wot-npm" @wot-ui/vitepress-theme
 
-      - name: Generate GitHub changelog
+      - name: Publish GitHub Release notes
         if: ${{ !contains(env.RELEASE_TAG, '-') }}
-        run: pnpx changelogithub --to "$RELEASE_TAG"
-        continue-on-error: true
+        run: |
+          notes="$RUNNER_TEMP/wot-npm/notes.md"
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release edit "$RELEASE_TAG" --notes-file "$notes"
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --title "$RELEASE_TAG" --notes-file "$notes"
+          fi
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}

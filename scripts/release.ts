@@ -1,171 +1,223 @@
+import getReleasePlan from '@changesets/get-release-plan'
 import inquirer from 'inquirer'
-import type { DistinctQuestion } from 'inquirer'
-import { execFileSync, execSync } from 'child_process'
-import { writeFileSync, readFileSync, readdirSync, statSync } from 'fs'
-import path from 'path'
-
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+import os from 'node:os'
+import path from 'node:path'
+import { releaseChannel } from './publish-packages'
+import { changelogTargets } from './syncChangelog'
 import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
-const oldVersion = require('../package.json').version
-const LOWEST_VERSION = '$LOWEST_VERSION$'
 
-const STABLE_RELEASE_COMMANDS = {
-  '🐛 patch 小版本': 'pnpm release-patch',
-  '✨ minor 中版本': 'pnpm release-minor',
-  '🚀 major 大版本': 'pnpm release-major'
-} as const
+const manifests = {
+  '@wot-ui/ui': 'uni-app/src/uni_modules/wot-ui/package.json',
+  '@wot-ui/x': 'uni-app-x/uni_modules/wot-ui-x/package.json',
+  '@wot-ui/vitepress-theme': 'packages/vitepress-theme/package.json'
+}
+const channels = ['latest', 'alpha', 'beta', 'rc']
+const preFile = '.changeset/pre.json'
+const themeVars = 'uni-app/src/uni_modules/wot-ui/components/wd-config-provider/theme-vars.ts'
+const xLog = 'uni-app-x/uni_modules/wot-ui-x/changelog.md'
+type Notes = Awaited<ReturnType<typeof getReleasePlan>>['changesets']
+type Files = Map<string, string | undefined>
 
-const PREVIEW_RELEASE_TYPES = {
-  '🧪 prepatch 预览小版本': 'patch',
-  '🧪 preminor 预览中版本': 'minor',
-  '🧪 premajor 预览大版本': 'major',
-  '🔁 prerelease 继续迭代当前预览版': 'prerelease'
-} as const
-
-const PREVIEW_CHANNELS = ['alpha', 'beta', 'rc'] as const
-
-type StableReleaseChoice = keyof typeof STABLE_RELEASE_COMMANDS
-type PreviewReleaseChoice = keyof typeof PREVIEW_RELEASE_TYPES
-type PreviewChannel = (typeof PREVIEW_CHANNELS)[number]
-type ReleaseVersionChoice = StableReleaseChoice | PreviewReleaseChoice
-
-type ReleaseAnswers = {
-  version: ReleaseVersionChoice
-  previewChannel?: PreviewChannel
-  release: 'Y' | 'N'
+function git(...args: string[]) {
+  return execFileSync('git', args, { encoding: 'utf8' }).trimEnd()
 }
 
-function runCommand(command: string) {
-  execSync(command, { stdio: 'inherit' })
+function tracked(...patterns: string[]) {
+  return git('ls-files', '-z', '--', ...patterns)
+    .split('\0')
+    .filter(Boolean)
 }
 
-function runRelease(versionType: string, previewChannel?: PreviewChannel) {
-  if (versionType in STABLE_RELEASE_COMMANDS) {
-    runCommand(STABLE_RELEASE_COMMANDS[versionType as StableReleaseChoice])
-    return
+function read(file: string) {
+  return fs.readFileSync(file, 'utf8')
+}
+
+function optional(file: string) {
+  return fs.existsSync(file) ? read(file) : undefined
+}
+
+function write(file: string, content: string | undefined) {
+  if (content === undefined) fs.rmSync(file, { force: true })
+  else fs.writeFileSync(file, content)
+}
+
+function renderNotes(notes: Notes) {
+  const sections = new Map<string, string[]>()
+  for (const { releases, summary, id } of notes) {
+    if (!releases.length) continue
+    assert(summary.trim(), '请填写变更说明：' + id)
+    const names = releases.map(({ name }) => name)
+    const ui = names.includes('@wot-ui/ui')
+    const x = names.includes('@wot-ui/x')
+    const theme = names.includes('@wot-ui/vitepress-theme')
+    assert(
+      names.every((name) => Object.hasOwn(manifests, name)),
+      '未知发布包：' + names.join(', ')
+    )
+    const scope = ui && x ? '两端共用' : ui ? 'uni-app' : x ? 'uni-app x' : '文档主题'
+    const prefix = theme && (ui || x) ? '（含文档主题）' : ''
+    const entries = sections.get(scope) ?? []
+    entries.push('- ' + prefix + summary.trim().replace(/\n(?=\S| )/g, '\n  '))
+    sections.set(scope, entries)
+  }
+  return ['uni-app', 'uni-app x', '两端共用', '文档主题']
+    .filter((scope) => sections.has(scope))
+    .map((scope) => '### ' + scope + '\n\n' + sections.get(scope)!.join('\n\n'))
+    .join('\n\n')
+}
+
+function prepend(file: string, entry: string) {
+  const history = read(file).replace(/^# 更新日志[^\S\r\n]*\r?\n\s*/, '')
+  return '# 更新日志\n\n' + entry + '\n\n' + history
+}
+
+// 在清单副本中运行 Changesets，预览和取消都不会改变真实的 pre.json 或消费说明。
+async function prepare(directory: string, channel: string) {
+  assert(channels.includes(channel), '无效的发布渠道')
+  const inputs = tracked('package.json', '*/package.json', 'pnpm-workspace.yaml', '.changeset')
+  for (const file of inputs) {
+    const target = path.join(directory, file)
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    fs.copyFileSync(file, target)
+  }
+  const cli = path.join(path.dirname(createRequire(__filename).resolve('@changesets/cli/package.json')), 'bin.js')
+  const changeset = (...args: string[]) => execFileSync(process.execPath, [cli, ...args], { cwd: directory })
+  const pre = JSON.parse(optional(preFile) ?? 'null')
+  if (pre?.mode === 'pre' && channel !== pre.tag) changeset('pre', 'exit')
+  if (channel !== 'latest' && (pre?.mode !== 'pre' || channel !== pre.tag)) changeset('pre', 'enter', channel)
+
+  const current = JSON.parse(read('package.json')).version
+  const plan = await getReleasePlan(directory)
+  const notes = renderNotes(plan.changesets)
+  assert(notes, '没有待发布的变更，请先运行 pnpm changeset 并提交说明')
+  const version = plan.releases.find((pkg) => pkg.name === '@wot-ui/ui')?.newVersion
+  assert(version && version !== current, '未生成新的统一版本')
+  const tag = 'v' + version
+  assert.equal(releaseChannel(tag, version), channel)
+  assert(!git('tag', '--list', tag), '标签已存在：' + tag)
+  for (const name of Object.keys(manifests)) {
+    const pkg = plan.releases.find((item) => item.name === name)
+    assert(pkg && pkg.oldVersion === current && pkg.newVersion === version, name + ' 与统一版本不一致')
   }
 
-  const previewReleaseType = PREVIEW_RELEASE_TYPES[versionType as PreviewReleaseChoice]
-  if (!previewReleaseType || !previewChannel) {
-    throw new Error('预览版参数缺失')
+  changeset('version')
+  const changes: Files = new Map()
+  for (const file of new Set([...inputs, preFile])) {
+    const result = optional(path.join(directory, file))
+    if (result !== optional(file)) changes.set(file, result)
+  }
+  // 保留 uni_modules 清单的原有排版，同时核对 Changesets 实际写出的字段。
+  for (const file of ['package.json', ...Object.values(manifests)]) {
+    const updated: string = read(file).replace(/("version"\s*:\s*)"[^"]+"/, '$1"' + version + '"')
+    assert.equal(JSON.parse(updated).version, version, file + ' 版本同步失败')
+    if (file !== 'package.json') {
+      assert.deepEqual(JSON.parse(updated), JSON.parse(read(path.join(directory, file))), file + ' 存在额外的清单改动')
+    }
+    changes.set(file, updated)
   }
 
-  if (previewReleaseType === 'prerelease') {
-    runCommand(`pnpm exec standard-version --prerelease ${previewChannel}`)
-    return
-  }
-
-  runCommand(`pnpm exec standard-version --release-as ${previewReleaseType} --prerelease ${previewChannel}`)
-}
-
-const handleLowestVersion = (dir: string, version: string) => {
-  const files = readdirSync(dir)
-
-  for (const item of files) {
-    const itemPath = path.resolve(dir, item)
-    const stat = statSync(itemPath)
-
-    if (stat.isFile()) {
-      if (item.endsWith('.md')) {
-        let content = readFileSync(itemPath, 'utf-8')
-
-        if (content.includes(LOWEST_VERSION)) {
-          content = content.replace(/\$LOWEST_VERSION\$/g, version)
-          writeFileSync(itemPath, content)
-        }
-      }
-    } else {
-      handleLowestVersion(itemPath, version)
+  const date = new Date().toISOString().slice(0, 10)
+  const heading = `## [${version}](https://github.com/wot-ui/wot-ui/compare/v${current}...${tag}) (${date})\n\n`
+  const log = prepend('CHANGELOG.md', heading + notes)
+  for (const file of ['CHANGELOG.md', ...changelogTargets]) changes.set(file, log)
+  const xNotes = plan.changesets.filter((note) => note.releases.some((pkg) => pkg.name === '@wot-ui/x'))
+  if (xNotes.length) changes.set(xLog, prepend(xLog, heading + renderNotes(xNotes)))
+  if (channel === 'latest') {
+    for (const file of tracked('docs/*.md')) {
+      if (changes.has(file)) continue
+      const content = read(file)
+      if (content.includes('$LOWEST_VERSION$')) changes.set(file, content.replace(/\$LOWEST_VERSION\$/g, version))
     }
   }
+  return { version, tag, changes, notes }
 }
 
-const versionQuestion: DistinctQuestion<ReleaseAnswers> = {
-  type: 'list',
-  name: 'version',
-  message: '请选择发版类型（默认值：✨ minor)',
-  choices: [
-    '🐛 patch 小版本',
-    '✨ minor 中版本',
-    '🚀 major 大版本',
-    '🧪 prepatch 预览小版本',
-    '🧪 preminor 预览中版本',
-    '🧪 premajor 预览大版本',
-    '🔁 prerelease 继续迭代当前预览版'
-  ],
-  default: '✨ minor 中版本'
-}
-
-const previewChannelQuestion: DistinctQuestion<ReleaseAnswers> = {
-  type: 'list',
-  name: 'previewChannel',
-  message: '请选择预览版标识（默认值：alpha）',
-  choices: [...PREVIEW_CHANNELS],
-  default: 'alpha',
-  when: (answers: Partial<ReleaseAnswers>) => !!answers.version && answers.version in PREVIEW_RELEASE_TYPES
-}
-
-const releaseQuestion: DistinctQuestion<ReleaseAnswers> = {
-  type: 'list',
-  name: 'release',
-  message: '确认发布？',
-  choices: ['Y', 'N'],
-  default: 'Y'
-}
-
-const questions: DistinctQuestion<ReleaseAnswers>[] = [versionQuestion, previewChannelQuestion, releaseQuestion]
-
-inquirer
-  .prompt(questions)
-  .then((answers: ReleaseAnswers) => {
-    if (!answers['release'] || answers['release'].toLowerCase() != 'y') {
-      console.log('🚨 操作取消')
-      return
+function apply({ version, tag, changes }: Awaited<ReturnType<typeof prepare>>) {
+  const originals: Files = new Map()
+  let staged = false
+  let digest: string
+  try {
+    for (const [file, content] of changes) {
+      originals.set(file, optional(file))
+      write(file, content)
     }
-    const isPreviewRelease = answers['version'] in PREVIEW_RELEASE_TYPES
-
-    // 项目版本更新
-    runRelease(answers['version'], answers['previewChannel'])
-    // 生成日志
-    runCommand('pnpm build:changelog')
-    // 更新版本
-    const file = readFileSync(path.resolve(__dirname, '../package.json'))
-    const packageJson = JSON.parse(file.toString())
-    const newVersion = packageJson.version
-
-    // 处理文档中的最低版本标识
-    if (!isPreviewRelease) {
-      handleLowestVersion(path.resolve(__dirname, '../docs'), newVersion)
+    originals.set(themeVars, read(themeVars))
+    for (const script of ['build:theme-vars', 'lint', 'check:release:x']) {
+      execFileSync('pnpm', [script], { stdio: 'inherit', shell: process.platform === 'win32' })
     }
+    digest = moduleDigest('uni-app-x/unpackage/release/uni_modules/wot-ui-x')
+    const extra = git('diff', 'HEAD', '--name-only', '-z')
+      .split('\0')
+      .filter((file) => file && !originals.has(file))
+    assert(!extra.length, '请先检查构建或 lint 产生的额外改动：' + extra.join(', '))
+    const files = [...originals.keys()]
+    git('add', '-A', '--', ...files)
+    staged = true
+    git('commit', '-m', 'chore(repo): release ' + version, '--', ...files)
+  } catch (error) {
+    if (staged) git('reset', '-q', 'HEAD', '--', ...originals.keys())
+    for (const [file, content] of originals) write(file, content)
+    throw error
+  }
 
-    console.log(`√ bumping version in package.json from ${oldVersion} to ${newVersion}`)
-    for (const directory of ['uni-app/src/uni_modules/wot-ui', 'uni-app-x/uni_modules/wot-ui-x', 'packages/vitepress-theme']) {
-      const manifest = path.resolve(__dirname, '..', directory, 'package.json')
-      const content = readFileSync(manifest, 'utf8')
-      // 保留每个清单原有的排版。
-      const old = JSON.parse(content).version as string
-      const updated = content.replace(/("version"\s*:\s*)"(.*?)"/, (_, prefix, value) => {
-        if (value !== old) throw new Error('版本字段不匹配：' + manifest)
-        return prefix + JSON.stringify(newVersion)
-      })
-      if (JSON.parse(updated).version !== newVersion) throw new Error('版本同步失败：' + manifest)
-      writeFileSync(manifest, updated)
+  const commit = git('rev-parse', 'HEAD')
+  const title = 'chore(release): ' + version
+  const checksum = 'Wot-X-SHA256: ' + digest
+  try {
+    git('tag', '-a', tag, commit, '-m', title, '-m', checksum)
+  } catch (error) {
+    console.error(`版本已提交。排查标签错误后可重试：git tag -a ${tag} ${commit} -m "${title}" -m "${checksum}"`)
+    throw error
+  }
+  console.log('已创建 ' + tag + '。推送命令：git push --follow-tags origin ' + git('branch', '--show-current'))
+}
+
+export async function release(channel: string, confirm: () => Promise<boolean>) {
+  const lock = git('rev-parse', '--git-path', 'wot-release.lock')
+  const head = git('rev-parse', 'HEAD')
+  assert(!git('status', '--porcelain'), '请先提交工作区改动和 Changeset')
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wot-plan-'))
+  try {
+    const plan = await prepare(directory, channel)
+    console.log(plan.tag + '\n\n' + plan.notes)
+    if (!(await confirm())) return
+    fs.mkdirSync(lock)
+    try {
+      assert(git('rev-parse', 'HEAD') === head && !git('status', '--porcelain'), '工作区已变化，请重新预览')
+      apply(plan)
+    } finally {
+      fs.rmdirSync(lock)
     }
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true })
+  }
+}
 
-    // 生成制品
-    runCommand('pnpm build:theme-vars')
-    runCommand('pnpm lint')
-    runCommand('pnpm check:release:x')
-    const digest = moduleDigest(path.resolve(__dirname, '../uni-app-x/unpackage/release/uni_modules/wot-ui-x'))
-    runCommand('git add -A')
-    runCommand(`git commit -am "build: compile ${newVersion}"`)
-    execFileSync('git', ['tag', '-a', `v${newVersion}`, '-m', `chore(release): ${newVersion}`, '-m', `Wot-X-SHA256: ${digest}`], { stdio: 'inherit' })
-    console.log('√ committing changes')
-    const branch = execSync('git branch --show-current').toString().replace(/\*/g, '').replace(/ /g, '')
-    console.log('🎉 版本发布成功')
-    const tip = 'Run `git push --follow-tags origin ' + branch + '` ' + 'to publish'
-    console.log(tip.replace(/\n/g, ''))
+async function main() {
+  assert(process.argv.length === 2, '请运行 pnpm release-tag 并选择发布渠道')
+  const pre = JSON.parse(optional(preFile) ?? 'null')
+  const { channel } = await inquirer.prompt([
+    {
+      type: 'list',
+      name: 'channel',
+      message: '选择发布渠道（latest 为正式版）',
+      choices: channels,
+      default: pre?.mode === 'pre' ? pre.tag : 'latest'
+    }
+  ])
+  await release(channel, async () => {
+    const { confirmed } = await inquirer.prompt([{ type: 'confirm', name: 'confirmed', message: '确认执行发行检查并提交、打标签？', default: false }])
+    return confirmed
   })
-  .catch((error) => {
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  main().catch((error) => {
     console.error(error)
     process.exitCode = 1
   })
+}

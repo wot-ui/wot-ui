@@ -52,9 +52,7 @@
     "prepare": "husky install",
     "lint": "eslint --fix --ext .js,.vue,.ts uni-app/src",
     "commit": "git-cz",
-    "release-major": "standard-version --release-as major",
-    "release-minor": "standard-version --release-as minor",
-    "release-patch": "standard-version --release-as patch",
+    "changeset": "changeset",
     "release-tag": "esno ./scripts/release.ts",
     "build:web-types": "pnpm --dir uni-app run build:web-types",
     "build:lib": "pnpm --dir uni-app run build:lib",
@@ -114,8 +112,8 @@
     "@babel/core": "^7.25.2",
     "@babel/preset-env": "^7.25.4",
     "@babel/preset-typescript": "^7.26.0",
-    "@commitlint/cli": "^19.5.0",
-    "@commitlint/config-conventional": "^19.5.0",
+    "@changesets/cli": "^2.31.1",
+    "@changesets/get-release-plan": "^4.0.16",
     "@dcloudio/types": "^3.4.12",
     "@dcloudio/uni-app": "3.0.0-4080720251210001",
     "@dcloudio/uni-cli-shared": "3.0.0-4080720251210001",
@@ -162,7 +160,6 @@
     "rimraf": "^4.4.0",
     "rollup-plugin-visualizer": "^5.9.0",
     "sass": "^1.98.0",
-    "standard-version": "^9.5.0",
     "typescript": "~5.6.3",
     "unplugin-auto-import": "^0.17.5",
     "unplugin-vue-components": "^0.26.0",
@@ -175,11 +172,6 @@
   "config": {
     "commitizen": {
       "path": "git-cz"
-    }
-  },
-  "standard-version": {
-    "skip": {
-      "tag": true
     }
   },
   "browserslist": [

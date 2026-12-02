@@ -79,6 +79,14 @@ export function alreadyPublished(pkg: Pick<Packed, 'name' | 'version' | 'integri
   return true
 }
 
+// 兼容历史日志中 patch 使用三级标题、minor 使用二级标题的格式。
+export function releaseNotes(log: string, version: string) {
+  const headings = [...log.matchAll(/^#{2,3} \[?(\d+\.\d+\.\d+(?:-[\w.-]+)?)(?=\]|\s|$).*$/gm)]
+  const index = headings.findIndex((heading) => heading[1] === version)
+  assert(index >= 0, '更新日志缺少版本：' + version)
+  return log.slice(headings[index].index, headings[index + 1]?.index).trim()
+}
+
 async function main() {
   const [operation, directory, ...names] = process.argv.slice(2)
   assert.ok(directory && (operation === '--prepare' || operation === '--publish'), '需要指定 --prepare 或 --publish 及制品目录')
@@ -95,6 +103,9 @@ async function main() {
     assert.equal(git('rev-parse', ref + '^{}'), git('rev-parse', 'HEAD'), '检出提交与标签不一致')
     verifyModule(xSource, git('for-each-ref', '--format=%(contents)', ref))
     fs.mkdirSync(destination, { recursive: true })
+    if (channel === 'latest') {
+      fs.writeFileSync(path.join(destination, 'notes.md'), releaseNotes(fs.readFileSync('CHANGELOG.md', 'utf8'), version))
+    }
     const packages = [
       packRelease('lib', '@wot-ui/ui', version, destination),
       packRelease(xSource, xPackage, version, destination),
@@ -126,7 +137,7 @@ async function main() {
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ' + result + '\n')
 }
 
-if (require.main === module) {
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   main().catch((error) => {
     console.error(error)
     process.exitCode = 1

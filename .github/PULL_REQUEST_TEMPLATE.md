@@ -1,6 +1,7 @@
 <!--
 请务必阅读[贡献指南](https://github.com/wot-ui/wot-ui/blob/main/.github/CONTRIBUTING.md)
-建议在标题的类型前缀后标明框架，如 fix: [uni-app x] 修复 Button 点击无响应。
+标题建议使用 type(scope): 描述，如 fix(uni-app-x): [button] 修复点击无响应。
+scope 与下方选择对应，依次为 uni-app、uni-app-x、both、repo。
 -->
 
 <!-- (将"[ ]"更新为"[x]"以勾选一个框) -->
@@ -11,6 +12,8 @@
 - [ ] uni-app x（Wot UI X）
 - [ ] uni-app 和 uni-app x
 - [ ] 与框架无关（如仓库模板、贡献指南）
+
+<!-- 面向用户的改动请运行 pnpm changeset，只选择实际受影响的发布包。两端共用的改动写在同一份说明里。 -->
 
 ### 🤔 这个 PR 的性质是？(至少选择一个)
 
@@ -72,5 +75,6 @@ AI 工具/模型及参与范围（可选）：
 请逐项自查并勾选。
 
 - [ ] 文档已补充或无须补充
+- [ ] 已提交 Changeset，或本次改动无需发版
 - [ ] 代码演示已提供或无须提供
 - [ ] TypeScript 定义已补充或无须补充

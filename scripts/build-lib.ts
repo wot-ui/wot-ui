@@ -9,7 +9,7 @@ const staging = fs.mkdtempSync(path.join(root, '.lib-build-'))
 try {
   fs.cpSync(source, staging, {
     recursive: true,
-    filter: (file) => path.extname(file).toLowerCase() !== '.md' || path.basename(file) === 'changelog.md'
+    filter: (file) => path.basename(file) !== 'node_modules' && (path.extname(file).toLowerCase() !== '.md' || path.basename(file) === 'changelog.md')
   })
   const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
   fs.writeFileSync(

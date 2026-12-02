@@ -45,99 +45,32 @@
 
 ## Commit
 
-开发之后，在 commit 代码时，commit message 请遵循以下格式：
+可以自由填写提交标题，也可以暂存改动后运行 `pnpm commit`，按提示选择类型和影响范围。推荐使用 `type(scope): [组件名] 描述`，方便在提交列表里查找组件和框架。
 
-> 如不按照此以下格式，`git commit` 可能无法正常工作。
+| 范围 | 适用改动 | 提交示例 |
+| --- | --- | --- |
+| `uni-app` | Wot UI 经典版 | `fix(uni-app): [tabs] 修复横向滚动` |
+| `uni-app-x` | Wot UI X | `fix(uni-app-x): [tabs] 修复横向滚动` |
+| `both` | 两套框架 | `feat(both): [button] 增加新尺寸` |
+| `repo` | 仓库工具、CI、贡献指南等 | `chore(repo): 更新提交模板` |
 
+### 变更说明
+
+组件修复、新功能、破坏性变更和文档主题包的用户可见改动，请运行 `pnpm changeset`，把生成的 `.changeset/*.md` 随代码一起提交。纯测试、CI、贡献指南和普通文档改动可以跳过。
+
+1. 只选实际改动的包。经典版选 `@wot-ui/ui`，X 版选 `@wot-ui/x`，主题包选 `@wot-ui/vitepress-theme`。两端共用的改动在同一份说明中选两个组件包。
+2. 修复选 `patch`，兼容的新功能选 `minor`，破坏性变更选 `major`。写清组件、用户可见的变化和必要的迁移步骤。
+3. 用 `pnpm changeset status` 查看计划。三个包按最高级别统一升版，日志按每份说明中选中的包标明范围。
+
+例如，下面的说明只会出现在 uni-app x 分组。
+
+```md
+---
+"@wot-ui/x": patch
+---
+
+修复 Tabs 横向滚动后无法定位选中项的问题。
 ```
-<Commit 类型>(Commit 修改项): <commit 描述>
-// 或者
-<Commit 类型>: <commit 描述>
-```
-
-例如：
-
-```shell script
-npm run commit
-# 或者
-yarn commit
-
-# 或者
-pnpm commit
-
-## 执行命令后根据修改类型选择
-```
-
-### commit 类型
-
-```json
-[
-  {
-    "type": "feat",
-    "section": "✨ Features | 新功能",
-    "hidden": false
-  },
-  {
-    "type": "fix",
-    "section": "🐛 Bug Fixes | Bug 修复",
-    "hidden": false
-  },
-  {
-    "type": "init",
-    "section": "🎉 Init | 初始化",
-    "hidden": true
-  },
-  {
-    "type": "docs",
-    "section": "✏️ Documentation | 文档",
-    "hidden": false
-  },
-  {
-    "type": "style",
-    "section": "💄 Styles | 风格",
-    "hidden": true
-  },
-  {
-    "type": "refactor",
-    "section": "♻️ Code Refactoring | 代码重构",
-    "hidden": true
-  },
-  {
-    "type": "perf",
-    "section": "⚡ Performance Improvements | 性能优化",
-    "hidden": true
-  },
-  {
-    "type": "test",
-    "section": "✅ Tests | 测试",
-    "hidden": true
-  },
-  {
-    "type": "revert",
-    "section": "⏪ Revert | 回退",
-    "hidden": true
-  },
-  {
-    "type": "build",
-    "section": "📦‍ Build System | 打包构建",
-    "hidden": true
-  },
-  {
-    "type": "chore",
-    "section": "🚀 Chore | 构建/工程依赖/工具",
-    "hidden": true
-  },
-  {
-    "type": "ci",
-    "section": "👷 Continuous Integration | CI 配置",
-    "hidden": true
-  }
-]
-```
-
-### commit 描述
-
-commit 描述说明了我们本次提交的具体描述，具体内容视情况而定，无固定规范。
 
 ## 提交 Pull Request
 
@@ -166,34 +99,7 @@ commit 描述说明了我们本次提交的具体描述，具体内容视情况�
 
 ### Pull Request 标题格式
 
-Pull Request 的标题应该遵循以下格式：
-
-```bash
-type：commit message
-```
-
-示例：
-
-- docs: fix typo in quickstart
-- build: optimize build speed
-- fix: incorrect style
-- feat: add color prop
-
-可选的类型：
-
-- fix
-- feat
-- docs
-- perf
-- test
-- types
-- style
-- build
-- chore
-- release
-- refactor
-- breaking change
-- revert
+PR 标题建议与提交使用相同格式，如 `fix(uni-app-x): [tabs] 修复横向滚动`。Squash 合并时保留框架和组件名。
 
 ### 同步最新代码
 
@@ -268,6 +174,10 @@ git merge upstream/master
 
 ### 同步发布 npm 包
 
-经典版、X 版和文档主题共用根版本号。本次从 `2.4.0` 发布 `2.5.0` 时，运行 `pnpm release-tag` 并选择 `minor`。该命令会更新版本、使用本地证据运行 X 发行检查、提交并创建带制品摘要的标签。推送此标签会触发 npm 发布。
+提交待发布的 Changeset 后，在干净工作区运行 `pnpm release-tag`。选择 `latest`、`alpha`、`beta` 或 `rc`，核对目标版本和中文日志后确认。由此入口统一执行 Changesets 升版、根版本同步、主题构建、lint 和基于本地证据的 X 发行检查。请勿提前运行 `changeset version` 或 `changeset publish`。
+
+预览版保留变更说明和 `.changeset/pre.json`。有新改动时继续选择预览渠道，选择 `latest` 转正并汇总预览期间的说明。正式版会替换文档的 `$LOWEST_VERSION$` 占位符。
+
+检查通过后，脚本提交并创建带 X 制品摘要的附注标签。推送标签触发 npm 发布，正式版 GitHub Release 使用该版本的仓库日志。检查失败会恢复版本、日志和 Changesets 状态。如 lint 修改了其他源码，请检查这些改动后再重试。
 
 三个包均通过 npm Trusted Publishing（OIDC）发布。每个包的绑定使用 GitHub 仓库 `wot-ui/wot-ui` 和工作流 `release.yml`，并允许直接执行 `npm publish`。新建绑定后，首次成功发布应在 npm 设置页显示的截止时间前完成。发布后在设置页确认该连接显示为 `Valid`。
