@@ -9,6 +9,7 @@ export function useTabsHeader(scope: unknown, props: { sticky: boolean; offsetTo
   const targetId = createStickyId('tabs-sticky-target')
   const headerId = createStickyId('tabs-header')
   const barId = createStickyId('tabs-bar')
+  const mapId = createStickyId('tabs-map')
   const measurement = createStickyMeasure(scope)
   const position = ref('')
   const spacerHeight = ref('')
@@ -32,30 +33,30 @@ export function useTabsHeader(scope: unknown, props: { sticky: boolean; offsetTo
   async function measure(ticket: number) {
     const sticky = props.sticky
     const open = mapOpen()
-    const [bar, header, box, target] = await Promise.all([
+    const [bar, map, box, target] = await Promise.all([
       measurement.read('#' + barId),
-      open ? measurement.read('#' + headerId) : null,
+      open ? measurement.read('#' + mapId) : null,
       sticky ? measurement.read('#' + boxId) : null,
       sticky ? measurement.read('#' + targetId) : null
     ])
     if (generation !== ticket) return
     if (bar && bar.height > 0) {
-      const height = header && header.height > 0 ? header.height : bar.height
       // 选择器坐标和 fixed 的 top 在部分 Web 导航栏下有原点差，参照节点与 box 在同一查询坐标系。
-      const next = box && target ? resolveStickyPosition(box.top, height, target.top, box) : null
+      // 地图覆盖内容，展开时只用导航条高度计算吸顶位置。
+      const next = box && target ? resolveStickyPosition(box.top, bar.height, target.top, box) : null
       let placement = ''
       if (next?.state === 'sticky' && box && target) {
+        // 退出吸顶且仍在视口内时保留固定层，开合地图不触发原生视图重新挂载。
+        const fixedTop = next.position === 'fixed' ? targetTop.value : targetTop.value + box.bottom - bar.height - target.top
         placement =
-          next.position === 'fixed'
-            ? 'position:fixed;top:' + targetTop.value + 'px;left:' + (box.left - target.left) + 'px;'
+          next.position === 'fixed' || fixedTop + bar.height > windowTop.value
+            ? 'position:fixed;top:' + fixedTop + 'px;left:' + (box.left - target.left) + 'px;'
             : 'position:absolute;top:' + next.top + 'px;left:0;'
-      } else if (open) {
-        placement = 'position:absolute;left:0;top:0;'
       }
       position.value = placement + (box && box.width > 0 ? 'max-width:' + box.width + 'px;' : '')
       spacerHeight.value = placement ? 'height:' + bar.height + 'px;flex-shrink:0;' : ''
       // 小面板也给展开列表留下完整命中区域；较高面板保持自身高度。
-      mapMinHeight.value = open ? 'min-height:' + height + 'px;' : ''
+      mapMinHeight.value = open && map && map.height > 0 ? 'min-height:' + (bar.height + map.height) + 'px;' : ''
     }
     // 非吸顶实例只在地图内容或窗口改变时测量一次。
     if (sticky) timer = setTimeout(() => void measure(ticket), 50)
@@ -102,5 +103,5 @@ export function useTabsHeader(scope: unknown, props: { sticky: boolean; offsetTo
     stop()
     measurement.dispose()
   })
-  return { boxId, targetId, headerId, barId, targetStyle, position, spacerHeight, mapMinHeight, mapScrollStyle, windowWidth }
+  return { boxId, targetId, headerId, barId, mapId, targetStyle, position, spacerHeight, mapMinHeight, mapScrollStyle, windowWidth }
 }

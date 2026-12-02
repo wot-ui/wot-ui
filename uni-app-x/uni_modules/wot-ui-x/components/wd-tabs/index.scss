@@ -18,6 +18,7 @@
   @include e(header) {
     position: relative;
     z-index: 2;
+    overflow: visible;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
@@ -193,6 +194,9 @@
     }
   }
   @include e(map-scroll) {
+    position: absolute;
+    top: 100%;
+    left: 0;
     width: 100%;
   }
   @include e(map-body) {

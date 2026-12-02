@@ -9,6 +9,7 @@ vi.mock('@dcloudio/uni-app', () => ({ onShow: vi.fn(), onHide: vi.fn(), onResize
 enableAutoUnmount(afterEach)
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
 type Item = { name: TabName; title: string; disabled?: boolean; lazy?: boolean }
@@ -122,6 +123,66 @@ describe('Tabs 经典版导航地图', () => {
     expect(tabs.emitted('change')).toEqual([[{ index: 2, name: 0 }]])
     expect(tabs.emitted('update:modelValue')).toEqual([[0]])
   })
+
+  it('靠近吸顶容器底部展开地图时，导航位置仍以标题栏高度计算', async () => {
+    vi.useFakeTimers()
+    let boxHeight = 680
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 390, windowHeight: 720, windowTop: 0 }),
+      createSelectorQuery() {
+        let rect: ((value: unknown) => void) | undefined
+        let selector = ''
+        const query = {
+          in: () => query,
+          select(value: string) {
+            selector = value
+            return query
+          },
+          boundingClientRect(callback: (value: unknown) => void) {
+            rect = callback
+            return query
+          },
+          exec() {
+            const boundsByNode = {
+              '#tabs-box': { top: -500, height: boxHeight },
+              '#tabs-map': { top: 60, height: 220 },
+              '#tabs-header': { top: 16, height: 264 },
+              '#tabs-sticky-target': { top: 16, height: 1 }
+            }
+            const bounds = Object.entries(boundsByNode).find(([node]) => selector.startsWith(node))?.[1] ?? { top: 16, height: 44 }
+            rect?.({ ...bounds, bottom: bounds.top + bounds.height, width: 390, left: 0, right: 390 })
+          }
+        }
+        return query
+      }
+    })
+    const { tabs } = mountTabs([first, second, third], { sticky: true, offsetTop: 16, mapNum: 2 })
+    await settle()
+    const header = tabs.get<HTMLElement>('.wd-tabs__header').element
+    expect(header.style.position).toBe('fixed')
+    expect(header.style.top).toBe('16px')
+    await tabs.get('.wd-tabs__map-btn').trigger('click')
+    await settle()
+    expect(tabs.get('.wd-tabs__map-title').text()).toBe('全部')
+    expect(header.style.position).toBe('fixed')
+    expect(header.style.top).toBe('16px')
+    expect((tabs.element as HTMLElement).style.minHeight).toBe('264px')
+
+    boxHeight = 550
+    await vi.advanceTimersByTimeAsync(50)
+    expect(header.style.position).toBe('fixed')
+    expect(header.style.top).toBe('6px')
+    await tabs.get('.wd-tabs__map-btn').trigger('click')
+    await settle()
+    expect(header.style.position).toBe('fixed')
+    expect(header.style.top).toBe('6px')
+    expect((tabs.element as HTMLElement).style.minHeight).toBe('')
+
+    boxHeight = 500
+    await vi.advanceTimersByTimeAsync(50)
+    expect(header.style.position).toBe('absolute')
+    expect(header.style.top).toBe('456px')
+  })
 })
 
 describe('Tabs 内容区手势与面板复用', () => {
@@ -213,10 +274,12 @@ describe('Tabs 内容区手势与面板复用', () => {
     model.value = 0
     await settle()
     const isWeb = process.env.WOT_X_TEST_PLATFORM === 'h5'
-    expect(previous.attributes('aria-hidden')).toBe(isWeb ? 'true' : undefined)
-    expect(current.attributes('aria-hidden')).toBe(isWeb ? 'false' : undefined)
-    expect(previous.element.hasAttribute('inert')).toBe(isWeb)
-    expect(current.element.hasAttribute('inert')).toBe(false)
+    const previousBody = previous.get('.wd-tab__body')
+    const currentBody = current.get('.wd-tab__body')
+    expect(previousBody.attributes('aria-hidden')).toBe(isWeb ? 'true' : undefined)
+    expect(currentBody.attributes('aria-hidden')).toBeUndefined()
+    expect(previousBody.element.hasAttribute('inert')).toBe(isWeb)
+    expect(currentBody.element.hasAttribute('inert')).toBe(false)
     expect(previousStyle.transform).toBe('translateX(-100%)')
     expect(currentStyle.transform).toBe('translateX(0%)')
     expect(previousStyle.transitionDuration).toBe('180ms')
@@ -226,6 +289,8 @@ describe('Tabs 内容区手势与面板复用', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(previous.get('input').isVisible()).toBe(false)
     expect(current.get('input').isVisible()).toBe(true)
+    expect(previousBody.attributes('aria-hidden')).toBeUndefined()
+    expect(previousBody.element.hasAttribute('inert')).toBe(false)
 
     props.value.duration = 0
     model.value = 'first'
@@ -233,6 +298,28 @@ describe('Tabs 内容区手势与面板复用', () => {
     expect(previous.get('input').isVisible()).toBe(true)
     expect(current.get('input').isVisible()).toBe(false)
     expect(previousStyle.transitionDuration).toBe('0ms')
+  })
+
+  it.each([false, true])('保留调用方对活动面板的 inert 和 aria-hidden（animated=%s）', async (animated) => {
+    const locked = ref(true)
+    const host = mount(
+      defineComponent({
+        setup: () => () =>
+          h(WdTabs, { animated }, () => [
+            h(WdTab, { title: '第一项', inert: locked.value ? '' : undefined, 'aria-hidden': locked.value ? 'true' : undefined }),
+            h(WdTab, { title: '第二项' })
+          ])
+      }),
+      { attachTo: document.body, global: { stubs: { 'scroll-view': { template: '<div><slot /></div>' } } } }
+    )
+    await settle()
+    const panel = host.findAllComponents(WdTab)[0]
+    expect(panel.attributes('aria-hidden')).toBe('true')
+    expect(panel.element.hasAttribute('inert')).toBe(true)
+    locked.value = false
+    await settle()
+    expect(panel.attributes('aria-hidden')).toBeUndefined()
+    expect(panel.element.hasAttribute('inert')).toBe(false)
   })
 
   it('animated 保留非活动面板参与过渡，懒加载只在首次访问创建，来回切换复用同一表单', async () => {

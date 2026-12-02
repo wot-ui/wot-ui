@@ -62,7 +62,7 @@
           <button class="wd-tabs__map-hit">{{ props.mapTitle || translate('all') }}</button>
         </view>
       </view>
-      <scroll-view v-if="mapOpen" direction="vertical" class="wd-tabs__map-scroll" :style="mapScrollStyle">
+      <scroll-view v-if="mapOpen" :id="mapId" direction="vertical" class="wd-tabs__map-scroll" :style="mapScrollStyle">
         <view class="wd-tabs__map-body" :style="mapBodyStyle">
           <view
             v-for="(row, rowIndex) in mapRows"
@@ -170,7 +170,7 @@ const mapOpen = ref(false)
 watch(showMapButton, (show) => {
   if (!show) mapOpen.value = false
 })
-const { boxId, headerId, barId, targetId, targetStyle, position, spacerHeight, mapMinHeight, mapScrollStyle, windowWidth } = useTabsHeader(
+const { boxId, headerId, barId, mapId, targetId, targetStyle, position, spacerHeight, mapMinHeight, mapScrollStyle, windowWidth } = useTabsHeader(
   scope,
   props,
   () => mapOpen.value,
@@ -251,7 +251,7 @@ let refreshAfterQuery = false
 let request = 0
 let intent = 0
 let inFlight: { request: number; seq: number } | null = null
-let normalize: { seq: number; value: TabName } | null = null
+let normalize: { seq: number; value: TabName; navTicket: number } | null = null
 let normalizeSignature = ''
 let lastError = ''
 const lineLayout = shallowRef<IndicatorLayout | null>(null)
@@ -320,15 +320,17 @@ function updateLineStyle(animation = true) {
   return measureActive(animation, false)
 }
 async function scrollIntoView() {
-  if (!mounted || !pageVisible || !slidable.value) return
+  if (!mounted || !pageVisible) return
   const ticket = ++navIntent
   browsingNav = false
   // 后发的定位等待已经开始的选择确认顺序，尤其是 setActive(..., false, false)。
   if (selectionOrder && !(await selectionOrder)) return
   await nextTick()
   if (ticket !== navIntent) return
-  if (normalize && ordered.value.find((item) => item.id === activeId.value)?.value !== props.modelValue) await refresh()
-  if (ticket !== navIntent || !slidable.value) return
+  if (status.value === 'pending' || (normalize && ordered.value.find((item) => item.id === activeId.value)?.value !== props.modelValue)) {
+    await refresh()
+  }
+  if (!mounted || !pageVisible || ticket !== navIntent || !slidable.value) return
   navScroll.reset()
   await measureActive(true, true)
 }
@@ -364,7 +366,7 @@ function resolveTarget(value: TabName, items: OrderedTab[]) {
 function resolveIndex(value: TabName, items: OrderedTab[]) {
   return resolveTarget(value, items).index
 }
-function activate(index: number, items: OrderedTab[], notify: boolean, init = false, setScroll = true) {
+function activate(index: number, items: OrderedTab[], notify: boolean, navTicket?: number, init = false, setScroll = true) {
   const item = items[index]
   if (!item) {
     activeId.value = ''
@@ -374,6 +376,8 @@ function activate(index: number, items: OrderedTab[], notify: boolean, init = fa
   // 禁用阻止切换，不撤销已经显示的活动面板。
   if (item.disabled) return
   if (notify || item.id !== activeId.value) {
+    // 仅有效选择取消旧定位，保留选择发出之后的定位或手动浏览意图。
+    if (navTicket === navIntent) interruptNav(false)
     // 保留显式选择的定位约定，避免父级 v-model 回显和 onUpdated 重查触发第二次定位。
     placementVersion++
     indicator.cancelPending()
@@ -389,8 +393,7 @@ function activate(index: number, items: OrderedTab[], notify: boolean, init = fa
 }
 /** 初始化/外部绑定才创建规范化请求；结构、布局和标题更新不重复通知。 */
 function requestNormalize(value: TabName) {
-  if (ordered.value.find((item) => item.id === activeId.value)?.value !== value) interruptNav(false)
-  normalize = { seq: ++intent, value }
+  normalize = { seq: ++intent, value, navTicket: navIntent }
   normalizeSignature = ''
   schedule()
 }
@@ -418,8 +421,8 @@ function apply(items: OrderedTab[]) {
     consumeNormalize(value)
     return
   }
-  activate(target.index, items, false)
   const pending = normalize
+  activate(target.index, items, false, pending?.value === value ? pending.navTicket : undefined)
   if (!pending || pending.value !== value) {
     normalizeSignature = ''
     return
@@ -532,7 +535,6 @@ function interruptNav(manual: boolean) {
   navScroll.reset(true)
 }
 function querySelection() {
-  interruptNav(false)
   const pending = query()
   selectionOrder = pending
   void pending.then(() => {
@@ -542,6 +544,7 @@ function querySelection() {
 }
 async function selectBy(indexOf: (items: OrderedTab[]) => number, init = false, setScroll = true) {
   const seq = ++intent
+  const navTicket = navIntent
   normalize = null
   normalizeSignature = ''
   const items = await querySelection()
@@ -550,7 +553,7 @@ async function selectBy(indexOf: (items: OrderedTab[]) => number, init = false, 
     return
   }
   const index = indexOf(items)
-  if (index >= 0 && index < items.length) activate(index, items, true, init, setScroll)
+  if (index >= 0 && index < items.length) activate(index, items, true, navTicket, init, setScroll)
   flushDeferred()
 }
 function setActive(value: TabName = 0, init = false, setScroll = true) {
@@ -564,6 +567,7 @@ function selectAdjacent(delta: number) {
 }
 async function handleSelect(id: string) {
   const seq = ++intent
+  const navTicket = navIntent
   normalize = null
   normalizeSignature = ''
   const items = await querySelection()
@@ -584,7 +588,7 @@ async function handleSelect(id: string) {
     return
   }
   mapOpen.value = false
-  activate(index, items, true)
+  activate(index, items, true, navTicket)
   emit('click', payload)
   flushDeferred()
 }

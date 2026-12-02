@@ -1,4 +1,4 @@
-import type { TabsChange } from '../uni_modules/wot-ui-x/components/wd-tabs/types'
+import type { TabsChange, TabsExpose, TabsProps } from '../uni_modules/wot-ui-x/components/wd-tabs/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, onMounted, ref } from 'vue'
@@ -9,7 +9,6 @@ import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 import { createTabRegistry, type TabsOrderError } from '../uni_modules/wot-ui-x/components/wd-tabs/registry'
 import { readElementOrder } from '../uni_modules/wot-ui-x/components/wd-tabs/order'
 import * as vnodeOrder from '../uni_modules/wot-ui-x/components/wd-tabs/order-vnode'
-import type { TabsExpose } from '../uni_modules/wot-ui-x/components/wd-tabs/types'
 
 const registrationOrder = ['mp-weixin', 'mp-alipay'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin')
 const pageHooks = vi.hoisted(() => ({ show: [] as (() => void)[], hide: [] as (() => void)[], resize: [] as (() => void)[] }))
@@ -116,7 +115,11 @@ const Shell = defineComponent({
       h('view', {}, slots.default?.())
 })
 type Item = { key: string; name?: string | number; disabled?: boolean }
-function fixture(initial: Item[] = ['A', 'B', 'C'].map((name) => ({ key: name, name })), value: string | number = 'B') {
+function fixture(
+  initial: Item[] = ['A', 'B', 'C'].map((name) => ({ key: name, name })),
+  value: string | number = 'B',
+  options: Partial<TabsProps> = {}
+) {
   const items = ref(initial),
     model = ref(value),
     showB = ref(true),
@@ -134,6 +137,7 @@ function fixture(initial: Item[] = ['A', 'B', 'C'].map((name) => ({ key: name, n
                   h(
                     WdTabs,
                     {
+                      ...options,
                       modelValue: model.value,
                       'onUpdate:modelValue': (name: string | number) => {
                         model.value = name
@@ -329,6 +333,21 @@ describe('Tabs 横向导航', () => {
     expect(f.tabs().get('.wd-tabs__scroller').attributes('scroll-left')).toBe('470')
   })
 
+  it.each(['setActive', 'v-model'])('同一轮从六项增加至八项，%s 选择后可立即定位', async (selection) => {
+    const makeItems = (names: string) => Array.from(names, (name) => ({ key: name.repeat(9), name }))
+    const f = fixture(makeItems('ABCDEF'), 'A')
+    await settle()
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    expect(nav.attributes('direction')).toBe('none')
+    f.items.value = makeItems('ABCDEFGH')
+    if (selection === 'v-model') f.model.value = 'H'
+    await Promise.all([selection === 'setActive' ? f.api().setActive('H', false, false) : undefined, f.api().scrollIntoView()])
+    await settle()
+    expect(nav.attributes('direction')).toBe('horizontal')
+    expect(f.wrapper.get('.content-HHHHHHHHH').isVisible()).toBe(true)
+    expect(Number(nav.attributes('scroll-left'))).toBeGreaterThan(0)
+  })
+
   it('等待选择时出现更新的保留位置意图，旧定位不滚动', async () => {
     const f = mountScrollableTabs()
     await settle()
@@ -377,6 +396,41 @@ describe('Tabs 横向导航', () => {
     await settle()
     expect(nav.attributes('scroll-left')).toBe(command)
     expect(nav.attributes('scroll-with-animation')).toBe('true')
+  })
+
+  it.each([
+    ['代码选择禁用项', 'H', '150'],
+    ['绑定值切到禁用项', 'H', '150'],
+    ['首项继续右滑', 'A', '0'],
+    ['末项继续左滑', 'P', '340']
+  ])('%s保留当前项的滚动补正', async (action, active, destination) => {
+    const items = Array.from('ABCDEFGHIJKLMNOP', (name) => ({ key: name, name, disabled: name === 'I' }))
+    const f = fixture(items, 'B', { swipeable: true })
+    await settle()
+    await f.api().setActive(active)
+    await settle()
+    const nav = f.tabs().get('.wd-tabs__scroller')
+    expect(nav.attributes('scroll-with-animation')).toBe('true')
+    navOffset = 42
+    if (action === '代码选择禁用项') await f.api().setActive('I')
+    else if (action === '绑定值切到禁用项') f.model.value = 'I'
+    else {
+      const panels = f.tabs().get('.wd-tabs__panels')
+      const start = { clientX: 100, clientY: 100 }
+      const end = { clientX: active === 'A' ? 180 : 20, clientY: 100 }
+      await panels.trigger('touchstart', { touches: [start] })
+      await panels.trigger('touchmove', { touches: [end] })
+      await panels.trigger('touchend', { touches: [], changedTouches: [end] })
+    }
+    await settle()
+    expect(f.wrapper.get('.content-' + active).isVisible()).toBe(true)
+    pendingViewportChecks = []
+    await vi.advanceTimersByTimeAsync(600)
+    expect(pendingViewportChecks).toHaveLength(1)
+    pendingViewportChecks[0]()
+    await settle()
+    expect(nav.attributes('scroll-left')).toBe(destination)
+    expect(nav.attributes('scroll-with-animation')).toBe('false')
   })
 
   it.each(['touchstart', 'touchmove', 'wheel', 'mousedown', '新选择', '隐藏', '卸载'])('视口复核已经发出时，%s取消迟到的补正', async (cancel) => {

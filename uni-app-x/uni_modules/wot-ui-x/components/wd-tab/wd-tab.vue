@@ -1,6 +1,6 @@
 <template>
-  <view ref="panelElement" :id="id" :class="['wd-tab', props.customClass, { 'wd-tab--offstage': animated && !active }]" :style="panelStyle">
-    <view v-if="!props.lazy || painted || active" class="wd-tab__body" :style="active || leaving ? '' : 'display:none;'">
+  <view :id="id" :class="['wd-tab', props.customClass, { 'wd-tab--offstage': animated && !active }]" :style="panelStyle">
+    <view v-if="!props.lazy || painted || active" ref="panelBody" class="wd-tab__body" :style="active || leaving ? '' : 'display:none;'">
       <slot />
     </view>
   </view>
@@ -23,20 +23,21 @@ const tabs = useParent(tabsKey, {
 })
 const scope = getCurrentInstance()?.proxy
 const active = computed(() => tabs?.activeId.value === id)
-// #ifdef WEB
-const panelElement = shallowRef<HTMLElement | { $el: HTMLElement } | null>(null)
-watchPostEffect(() => {
-  const node = panelElement.value
-  const element = node && '$el' in node ? node.$el : node
-  if (!element) return
-  if (active.value) element.removeAttribute('inert')
-  else element.setAttribute('inert', '')
-  element.setAttribute('aria-hidden', String(!active.value))
-})
-// #endif
 const animated = computed(() => tabs?.panels.animated.value ?? false)
 const transition = computed(() => tabs?.panels.transition.value)
 const leaving = computed(() => transition.value?.from === id)
+// #ifdef WEB
+const panelBody = shallowRef<HTMLElement | { $el: HTMLElement } | null>(null)
+watchPostEffect(() => {
+  const node = panelBody.value
+  const element = node && '$el' in node ? node.$el : node
+  if (!element) return
+  // 只屏蔽仍可见的退场内容，根节点继续透传调用方的属性。
+  element.toggleAttribute('inert', leaving.value)
+  if (leaving.value) element.setAttribute('aria-hidden', 'true')
+  else element.removeAttribute('aria-hidden')
+})
+// #endif
 const leaveTop = ref(0)
 watch(transition, async (motion, _, onCleanup) => {
   leaveTop.value = 0
