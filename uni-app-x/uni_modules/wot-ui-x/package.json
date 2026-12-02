@@ -2,7 +2,7 @@
   "id": "wot-ui-x",
   "name": "@wot-ui/x",
   "displayName": "Wot UI X",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "面向 uni-app x Vapor 的 Wot UI 组件库，首批原型",
   "license": "MIT",
   "keywords": ["wot-ui", "uni-app-x", "vue3", "vapor"],
