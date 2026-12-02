@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { releaseChannel } from './publish-packages'
 import { changelogTargets } from './syncChangelog'
 import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
@@ -107,8 +108,19 @@ async function prepare(directory: string, channel: string) {
   changeset('version')
   const changes: Files = new Map()
   for (const file of new Set([...inputs, preFile])) {
-    const result = optional(path.join(directory, file))
-    if (result !== optional(file)) changes.set(file, result)
+    const original = optional(file)
+    let result = optional(path.join(directory, file))
+    if (result === original) continue
+    // Changesets 转正时可能给私有 Demo 补发 patch。只保留依赖范围等实际变化。
+    if (file.endsWith('/package.json') && !Object.values(manifests).includes(file)) {
+      assert(original && result, '工作区清单缺失：' + file)
+      const before = JSON.parse(original)
+      const after = JSON.parse(result)
+      after.version = before.version
+      if (isDeepStrictEqual(before, after)) continue
+      result = JSON.stringify(after, null, 2) + '\n'
+    }
+    changes.set(file, result)
   }
   // 保留 uni_modules 清单的原有排版，同时核对 Changesets 实际写出的字段。
   for (const file of ['package.json', ...Object.values(manifests)]) {
@@ -121,7 +133,15 @@ async function prepare(directory: string, channel: string) {
   }
 
   const date = new Date().toISOString().slice(0, 10)
-  const heading = `## [${version}](https://github.com/wot-ui/wot-ui/compare/v${current}...${tag}) (${date})\n\n`
+  let previous = 'v' + current
+  if (channel === 'latest' && current.includes('-')) {
+    const stable = git('tag', '--merged', 'HEAD', '--sort=-version:refname')
+      .split('\n')
+      .find((ref) => /^v\d+\.\d+\.\d+$/.test(ref))
+    assert(stable, '找不到上一个正式版，请先获取发行标签')
+    previous = stable
+  }
+  const heading = `## [${version}](https://github.com/wot-ui/wot-ui/compare/${previous}...${tag}) (${date})\n\n`
   const log = prepend('CHANGELOG.md', heading + notes)
   for (const file of ['CHANGELOG.md', ...changelogTargets]) changes.set(file, log)
   const xNotes = plan.changesets.filter((note) => note.releases.some((pkg) => pkg.name === '@wot-ui/x'))
@@ -177,7 +197,7 @@ function apply({ version, tag, changes }: Awaited<ReturnType<typeof prepare>>) {
 }
 
 export async function release(channel: string, confirm: () => Promise<boolean>) {
-  const lock = git('rev-parse', '--git-path', 'wot-release.lock')
+  const lock = path.join(git('rev-parse', '--git-common-dir'), 'wot-release.lock')
   const head = git('rev-parse', 'HEAD')
   assert(!git('status', '--porcelain'), '请先提交工作区改动和 Changeset')
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wot-plan-'))
@@ -188,6 +208,7 @@ export async function release(channel: string, confirm: () => Promise<boolean>) 
     fs.mkdirSync(lock)
     try {
       assert(git('rev-parse', 'HEAD') === head && !git('status', '--porcelain'), '工作区已变化，请重新预览')
+      assert(!git('tag', '--list', plan.tag), '标签已存在：' + plan.tag)
       apply(plan)
     } finally {
       fs.rmdirSync(lock)

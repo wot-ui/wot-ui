@@ -180,4 +180,6 @@ git merge upstream/master
 
 检查通过后，脚本提交并创建带 X 制品摘要的附注标签。推送标签触发 npm 发布，正式版 GitHub Release 使用该版本的仓库日志。检查失败会恢复版本、日志和 Changesets 状态。如 lint 修改了其他源码，请检查这些改动后再重试。
 
+如需补发历史正式版的 GitHub Release 说明，在 GitHub Actions 中从 main 手动运行 Release and Publish，填写原标签并勾选 `notes_only`。此入口仅从该标签提取日志并创建或更新 GitHub Release。
+
 三个包均通过 npm Trusted Publishing（OIDC）发布。每个包的绑定使用 GitHub 仓库 `wot-ui/wot-ui` 和工作流 `release.yml`，并允许直接执行 `npm publish`。新建绑定后，首次成功发布应在 npm 设置页显示的截止时间前完成。发布后在设置页确认该连接显示为 `Valid`。

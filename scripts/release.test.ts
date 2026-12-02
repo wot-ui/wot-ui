@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { releaseNotes } from './publish-packages'
+import { notesForTag, releaseNotes } from './release-notes'
 import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
 import { release } from './release'
 import { changelogTargets } from './syncChangelog'
@@ -89,6 +89,8 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
     fs.unlinkSync('fail-check')
     await release('latest', yes)
     const single = checkVersion('2.5.2')
+    assert.equal(notesForTag('v2.5.2'), single)
+    assert.throws(() => notesForTag('v2.5.1'), /附注标签/)
     assert.ok(!read(x + '/package.json').includes('\n'), '发行清单必须保留原始排版')
     assert.match(single, /### uni-app x\n/)
     assert.doesNotMatch(single, /### uni-app\n|文档主题|两端共用|历史记录/)
@@ -112,6 +114,13 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
     fs.unlinkSync('fail-check')
     await release('latest', yes)
     const stable = checkVersion('2.6.0')
+    assert.match(stable, /compare\/v2\.5\.2\.\.\.v2\.6\.0\)/)
+    for (const name of ['uni-app', 'uni-app-x', 'docs']) {
+      const file = name + '/package.json'
+      assert.equal(read(file), read(join(cwd, file)))
+    }
+    assert.throws(() => notesForTag('v2.5.2'), /检出提交/)
+    assert.throws(() => notesForTag('v2.6.0-beta.1'), /正式版/)
     assert.equal(stable.split('新增尺寸').length, 2)
     assert.match(stable, /### 文档主题/)
     assert.doesNotMatch(read(x + '/changelog.md'), /修复文档样式/)
@@ -127,6 +136,27 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
     assert.match(classic, /### uni-app\n/)
     assert.match(classic, /\n\n {2}请迁移到新属性/)
     assert.equal(read(x + '/changelog.md'), previousXLog)
+
+    note('race', '"@wot-ui/x": patch', '修复样式')
+    commit()
+    const head = git('rev-parse', 'HEAD')
+    const sibling = join(directory, 'unpackage', 'worktree')
+    git('worktree', 'add', '--detach', sibling, head)
+    const lock = join(directory, '.git', 'wot-release.lock')
+    fs.mkdirSync(lock)
+    process.chdir(sibling)
+    await assert.rejects(release('latest', yes), { code: 'EEXIST' })
+    process.chdir(directory)
+    fs.rmdirSync(lock)
+    await assert.rejects(
+      release('latest', async () => {
+        git('tag', 'v3.0.1')
+        return true
+      }),
+      /标签已存在/
+    )
+    assert.equal(git('rev-parse', 'HEAD'), head)
+    assert.equal(git('status', '--porcelain'), '')
   } finally {
     process.chdir(cwd)
     fs.rmSync(directory, { recursive: true, force: true })

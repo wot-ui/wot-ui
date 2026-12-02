@@ -10,6 +10,10 @@ on:
         description: 'Existing release tag (e.g. v2.5.0)'
         type: string
         required: true
+      notes_only:
+        description: 'Only create or update GitHub Release notes for a stable tag'
+        type: boolean
+        default: false
 
 concurrency:
   group: npm-release-${{ inputs.tag || github.ref_name }}
@@ -21,6 +25,7 @@ permissions:
 
 jobs:
   release:
+    if: ${{ !inputs.notes_only }}
     runs-on: ubuntu-latest
     env:
       RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
@@ -98,10 +103,29 @@ jobs:
       - name: Publish @wot-ui/vitepress-theme
         run: GITHUB_REF_NAME="$RELEASE_TAG" pnpm exec esno "$RELEASE_PUBLISHER" --publish "$RUNNER_TEMP/wot-npm" @wot-ui/vitepress-theme
 
-      - name: Publish GitHub Release notes
-        if: ${{ !contains(env.RELEASE_TAG, '-') }}
+  release-notes:
+    needs: release
+    if: ${{ !cancelled() && (inputs.notes_only || (needs.release.result == 'success' && !contains(inputs.tag || github.ref_name, '-'))) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Read notes from the tagged release
         run: |
-          notes="$RUNNER_TEMP/wot-npm/notes.md"
+          git show "$GITHUB_WORKFLOW_SHA:scripts/release-notes.ts" > "$RUNNER_TEMP/release-notes.mts"
+          node -e 'const { notesForTag } = require(process.env.RUNNER_TEMP + "/release-notes.mts"); console.log(notesForTag(process.env.RELEASE_TAG))' > "$RUNNER_TEMP/notes.md"
+      - name: Publish GitHub Release notes
+        run: |
+          notes="$RUNNER_TEMP/notes.md"
           if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
             gh release edit "$RELEASE_TAG" --notes-file "$notes"
           else
