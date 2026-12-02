@@ -14,7 +14,8 @@
         <view class="wd-tabs__nav-viewport">
           <scroll-view
             class="wd-tabs__scroller"
-            :direction="slidable ? 'horizontal' : 'none'"
+            :key="navScrollKey"
+            :direction="navDirection"
             :scroll-with-animation="scrollAnimated"
             :scroll-left="scrollLeft"
             :show-scrollbar="props.showScrollbar"
@@ -164,6 +165,13 @@ const instance = getCurrentInstance()
 const scope = instance?.proxy
 const ordered = shallowRef<OrderedTab[]>([])
 const slidable = computed(() => props.slidable === 'always' || ordered.value.length > props.slidableNum)
+const navDirection = computed(() => (slidable.value ? 'horizontal' : 'none'))
+let recreateScrollerOnDirectionChange = false
+// #ifdef APP-ANDROID
+// 原生滚动方向切换时重新创建节点，让 show-scrollbar 随新方向一同初始化。
+recreateScrollerOnDirectionChange = true
+// #endif
+const navScrollKey = computed(() => (recreateScrollerOnDirectionChange ? navDirection.value : 'nav'))
 const { translate } = useTranslate('tabs')
 const showMapButton = computed(() => props.mapNum !== 0 && ordered.value.length > props.mapNum)
 const mapOpen = ref(false)

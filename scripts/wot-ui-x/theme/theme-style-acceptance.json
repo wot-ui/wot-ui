@@ -7684,7 +7684,7 @@
       "state": "props.showConfirm 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-confirm-border-color",
@@ -7695,7 +7695,7 @@
       "state": "props.showConfirm 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-confirm-border-color",
@@ -7706,7 +7706,7 @@
       "state": "props.showConfirm 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-confirm-padding",
@@ -7717,7 +7717,7 @@
       "state": "props.showConfirm 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-confirm-padding",
@@ -7728,7 +7728,7 @@
       "state": "props.showConfirm 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-confirm-padding",
@@ -7739,7 +7739,7 @@
       "state": "props.showConfirm 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-color-placeholder",
@@ -7750,7 +7750,7 @@
       "state": "该侧未选值（rangePlaceholder 为 true，带 is-placeholder 类）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-color-placeholder",
@@ -7761,7 +7761,7 @@
       "state": "该侧未选值（rangePlaceholder 为 true，带 is-placeholder 类）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-color-placeholder",
@@ -7772,7 +7772,7 @@
       "state": "该侧未选值（rangePlaceholder 为 true，带 is-placeholder 类）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-color",
@@ -7783,7 +7783,7 @@
       "state": "该侧已选值（rangePlaceholder 为 false）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-color",
@@ -7794,7 +7794,7 @@
       "state": "该侧已选值（rangePlaceholder 为 false）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-color",
@@ -7805,7 +7805,7 @@
       "state": "该侧已选值（rangePlaceholder 为 false）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-padding",
@@ -7816,7 +7816,7 @@
       "state": "范围回显两侧项常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-padding",
@@ -7827,7 +7827,7 @@
       "state": "范围回显两侧项常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-padding",
@@ -7838,7 +7838,7 @@
       "state": "范围回显两侧项常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-color",
@@ -7849,7 +7849,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-color",
@@ -7860,7 +7860,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-color",
@@ -7871,7 +7871,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-height",
@@ -7882,7 +7882,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-height",
@@ -7893,7 +7893,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-height",
@@ -7904,7 +7904,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-margin",
@@ -7915,7 +7915,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-margin",
@@ -7926,7 +7926,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-margin",
@@ -7937,7 +7937,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-width",
@@ -7948,7 +7948,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-width",
@@ -7959,7 +7959,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-separator-width",
@@ -7970,7 +7970,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-color-placeholder",
@@ -7981,7 +7981,7 @@
       "state": "该侧未选值（rangePlaceholder 为 true）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-color-placeholder",
@@ -7992,7 +7992,7 @@
       "state": "该侧未选值（rangePlaceholder 为 true）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-color-placeholder",
@@ -8003,7 +8003,7 @@
       "state": "该侧未选值（rangePlaceholder 为 true）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-color",
@@ -8014,7 +8014,7 @@
       "state": "该侧已选值（rangePlaceholder 为 false）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-color",
@@ -8025,7 +8025,7 @@
       "state": "该侧已选值（rangePlaceholder 为 false）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-color",
@@ -8036,7 +8036,7 @@
       "state": "该侧已选值（rangePlaceholder 为 false）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-font-size",
@@ -8047,7 +8047,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-font-size",
@@ -8058,7 +8058,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-font-size",
@@ -8069,7 +8069,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-font-weight",
@@ -8080,7 +8080,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-font-weight",
@@ -8091,7 +8091,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-font-weight",
@@ -8102,7 +8102,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-height",
@@ -8113,7 +8113,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-height",
@@ -8124,7 +8124,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-item-line-height",
@@ -8135,7 +8135,7 @@
       "state": "范围回显两侧文本常态（占位与非占位都应用）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-font-size",
@@ -8146,7 +8146,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-font-size",
@@ -8157,7 +8157,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-font-size",
@@ -8168,7 +8168,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-padding",
@@ -8179,7 +8179,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-padding",
@@ -8190,7 +8190,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-range-padding",
@@ -8201,7 +8201,7 @@
       "state": "rangeVisible 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-shortcuts-padding",
@@ -8212,7 +8212,7 @@
       "state": "props.shortcuts.length > 0 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-shortcuts-padding",
@@ -8223,7 +8223,7 @@
       "state": "props.shortcuts.length > 0 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-shortcuts-padding",
@@ -8234,7 +8234,7 @@
       "state": "props.shortcuts.length > 0 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-bg",
@@ -8245,7 +8245,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-bg",
@@ -8256,7 +8256,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-bg",
@@ -8267,7 +8267,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tabs-padding",
@@ -8278,7 +8278,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tabs-padding",
@@ -8289,7 +8289,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tabs-padding",
@@ -8300,7 +8300,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tabs-width",
@@ -8311,7 +8311,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tabs-width",
@@ -8322,7 +8322,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tabs-width",
@@ -8333,7 +8333,7 @@
       "state": "props.showTypeSwitch 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tag-spacing-right",
@@ -8344,7 +8344,7 @@
       "state": "索引不是最后一个快捷项（否则 margin-right 为 0px）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tag-spacing-right",
@@ -8355,7 +8355,7 @@
       "state": "索引不是最后一个快捷项（否则 margin-right 为 0px）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "calendar-tag-spacing-right",
@@ -8366,7 +8366,7 @@
       "state": "索引不是最后一个快捷项（否则 margin-right 为 0px）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "6ac18f89f89e6072f0bdb411c74fbcc71d47928b55d41f7a7b65e87e8ae3b814"
+      "sourceSHA256": "6db34d9315d3f5d60b975387a1e491e44f85fdae87081879306f9e2ed615ea8f"
     },
     {
       "token": "card-content-border-color",
@@ -9004,7 +9004,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-color",
@@ -9015,7 +9015,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-color",
@@ -9026,7 +9026,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-font-size",
@@ -9037,7 +9037,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-font-size",
@@ -9048,7 +9048,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-font-size",
@@ -9059,7 +9059,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-font-weight",
@@ -9070,7 +9070,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-font-weight",
@@ -9081,7 +9081,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-font-weight",
@@ -9092,7 +9092,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-line-height",
@@ -9103,7 +9103,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-line-height",
@@ -9114,7 +9114,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-confirm-line-height",
@@ -9125,7 +9125,7 @@
       "state": "props.checkStrictly 为 true 时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-opacity-disabled",
@@ -9136,7 +9136,7 @@
       "state": "item.disabled 为 true",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-opacity-disabled",
@@ -9147,7 +9147,7 @@
       "state": "item.disabled 为 true",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-opacity-disabled",
@@ -9158,7 +9158,7 @@
       "state": "item.disabled 为 true",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-color-checked",
@@ -9169,7 +9169,7 @@
       "state": "isSelected(tab, item) 为 true",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-color-checked",
@@ -9180,7 +9180,7 @@
       "state": "isSelected(tab, item) 为 true",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-color-checked",
@@ -9191,7 +9191,7 @@
       "state": "isSelected(tab, item) 为 true",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-font-weight-checked",
@@ -9202,7 +9202,7 @@
       "state": "isSelected(tab, item) 为 true",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-font-weight-checked",
@@ -9213,7 +9213,7 @@
       "state": "isSelected(tab, item) 为 true",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-font-weight-checked",
@@ -9224,7 +9224,7 @@
       "state": "isSelected(tab, item) 为 true",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-color",
@@ -9235,7 +9235,7 @@
       "state": "isSelected(tab, item) 为 false",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-color",
@@ -9246,7 +9246,7 @@
       "state": "isSelected(tab, item) 为 false",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-color",
@@ -9257,7 +9257,7 @@
       "state": "isSelected(tab, item) 为 false",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-font-size",
@@ -9268,7 +9268,7 @@
       "state": "普通列与虚拟列选项文本常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-font-size",
@@ -9279,7 +9279,7 @@
       "state": "普通列与虚拟列选项文本常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-font-size",
@@ -9290,7 +9290,7 @@
       "state": "普通列与虚拟列选项文本常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-line-height",
@@ -9301,7 +9301,7 @@
       "state": "普通列与虚拟列选项文本常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-line-height",
@@ -9312,7 +9312,7 @@
       "state": "普通列与虚拟列选项文本常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-line-height",
@@ -9323,7 +9323,7 @@
       "state": "普通列与虚拟列选项文本常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-color",
@@ -9334,7 +9334,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-color",
@@ -9345,7 +9345,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-color",
@@ -9356,7 +9356,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-font-size",
@@ -9367,7 +9367,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-font-size",
@@ -9378,7 +9378,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-font-size",
@@ -9389,7 +9389,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-line-height",
@@ -9400,7 +9400,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-line-height",
@@ -9411,7 +9411,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-line-height",
@@ -9422,7 +9422,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-margin-top",
@@ -9433,7 +9433,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-margin-top",
@@ -9444,7 +9444,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-tip-margin-top",
@@ -9455,7 +9455,7 @@
       "state": "item[props.tipKey] 有值时渲染",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-padding",
@@ -9466,7 +9466,7 @@
       "state": "普通列与虚拟列每行常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-padding",
@@ -9477,7 +9477,7 @@
       "state": "普通列与虚拟列每行常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-item-padding",
@@ -9488,7 +9488,7 @@
       "state": "普通列与虚拟列每行常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-height",
@@ -9499,7 +9499,7 @@
       "state": "常态：列高度（listStyle）",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-height",
@@ -9510,7 +9510,7 @@
       "state": "常态：列高度（listStyle）",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-height",
@@ -9521,7 +9521,7 @@
       "state": "常态：列高度（listStyle）",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-bg",
@@ -9532,7 +9532,7 @@
       "state": "常态：每个 wd-cascader__panel 渲染即生效",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-bg",
@@ -9543,7 +9543,7 @@
       "state": "常态：每个 wd-cascader__panel 渲染即生效",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-bg",
@@ -9554,7 +9554,7 @@
       "state": "常态：每个 wd-cascader__panel 渲染即生效",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-height",
@@ -9565,7 +9565,7 @@
       "state": "常态：面板高度",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/android-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-height",
@@ -9576,7 +9576,7 @@
       "state": "常态：面板高度",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/ios-vapor.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cascader-list-height",
@@ -9587,7 +9587,7 @@
       "state": "常态：面板高度",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/c-wave-05-production-admission-v1/web-vdom.json",
-      "sourceSHA256": "0ba039d322eb0c46b307177c38e727c1ee88d0f1d9251d5899c55660316bfe2b"
+      "sourceSHA256": "129b4e8591960879c5c58dee83b83bf4ad468457c958604f9d3db9a90cf23e12"
     },
     {
       "token": "cell-group-bg",
@@ -41973,7 +41973,7 @@
       "state": "常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-padding",
@@ -41984,7 +41984,7 @@
       "state": "常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-padding",
@@ -41995,7 +41995,7 @@
       "state": "常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-bg",
@@ -42006,7 +42006,7 @@
       "state": "存在选中项且可见",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-bg",
@@ -42017,7 +42017,7 @@
       "state": "存在选中项且可见",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-bg",
@@ -42028,7 +42028,7 @@
       "state": "存在选中项且可见",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-bottom",
@@ -42039,7 +42039,7 @@
       "state": "lineTheme≠underline 且 ≠dot",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-bottom",
@@ -42050,7 +42050,7 @@
       "state": "lineTheme≠underline 且 ≠dot",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-bottom",
@@ -42061,7 +42061,7 @@
       "state": "lineTheme≠underline 且 ≠dot",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-height",
@@ -42072,7 +42072,7 @@
       "state": "lineTheme 为默认且未传 lineHeight",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-height",
@@ -42083,7 +42083,7 @@
       "state": "lineTheme 为默认且未传 lineHeight",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-height",
@@ -42094,7 +42094,7 @@
       "state": "lineTheme 为默认且未传 lineHeight",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-width",
@@ -42105,7 +42105,7 @@
       "state": "lineTheme 为默认且未传 lineWidth",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-width",
@@ -42116,7 +42116,7 @@
       "state": "lineTheme 为默认且未传 lineWidth",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-line-width",
@@ -42127,7 +42127,7 @@
       "state": "lineTheme 为默认且未传 lineWidth",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-bg",
@@ -42138,7 +42138,7 @@
       "state": "常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-bg",
@@ -42149,7 +42149,7 @@
       "state": "常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-bg",
@@ -42160,7 +42160,7 @@
       "state": "常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color-active",
@@ -42171,7 +42171,7 @@
       "state": "选中且未传 color",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color-active",
@@ -42182,7 +42182,7 @@
       "state": "选中且未传 color",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color-active",
@@ -42193,7 +42193,7 @@
       "state": "选中且未传 color",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color-disabled",
@@ -42204,7 +42204,7 @@
       "state": "选项 disabled",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color-disabled",
@@ -42215,7 +42215,7 @@
       "state": "选项 disabled",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color-disabled",
@@ -42226,7 +42226,7 @@
       "state": "选项 disabled",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color",
@@ -42237,7 +42237,7 @@
       "state": "未选中、未禁用且未传 inactiveColor",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color",
@@ -42248,7 +42248,7 @@
       "state": "未选中、未禁用且未传 inactiveColor",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-color",
@@ -42259,7 +42259,7 @@
       "state": "未选中、未禁用且未传 inactiveColor",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-font-weight-active",
@@ -42270,7 +42270,7 @@
       "state": "选中",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-font-weight-active",
@@ -42281,7 +42281,7 @@
       "state": "选中",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-font-weight-active",
@@ -42292,7 +42292,7 @@
       "state": "选中",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-font-size",
@@ -42303,7 +42303,7 @@
       "state": "常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-font-size",
@@ -42314,7 +42314,7 @@
       "state": "常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-font-size",
@@ -42325,7 +42325,7 @@
       "state": "常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-line-height",
@@ -42336,7 +42336,7 @@
       "state": "常态",
       "target": "android-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/android-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-line-height",
@@ -42347,7 +42347,7 @@
       "state": "常态",
       "target": "ios-vapor",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/ios-vapor.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tabs-nav-item-line-height",
@@ -42358,7 +42358,7 @@
       "state": "常态",
       "target": "web-vdom",
       "report": "source-rebindings/2026-12-02-tabs-map-flicker/a-wave-override-full-v1/web-vdom.json",
-      "sourceSHA256": "561422fd317c6e58966e48ba2e0dfdc9f6cdbfeb079480f828df63e2a7fad262"
+      "sourceSHA256": "3cfe30219e9987994f579c7c13da85a592a372e560ab2402e2a3d787e39af2a9"
     },
     {
       "token": "tag-default-icon-size",
