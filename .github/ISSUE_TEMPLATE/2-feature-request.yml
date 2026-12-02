@@ -1,6 +1,6 @@
-name: 向 Wot UI 提出新功能需求
-description: 创建一个 Issue 描述一下你的功能需求。
-title: "[新功能需求] 请在此填写标题"
+name: 提出新功能需求
+description: 为 Wot UI（uni-app）或 Wot UI X（uni-app x）提出功能建议。
+title: "[新功能需求] "
 labels: ["feature: need confirm"]
 body:
   - type: markdown
@@ -12,6 +12,18 @@ body:
         - 尝试在 [Issue](https://github.com/wot-ui/wot-ui/issues)列表中搜索，并且没有发现同样的需求。
         - 可以先到 [Discussions 讨论区](https://github.com/wot-ui/wot-ui/discussions) 发帖，讨论一下需求是否合理。
         - 请确保描述清楚你的需求，以便其他开发者更好地理解你的需求。
+
+  - type: dropdown
+    id: framework
+    attributes:
+      label: 期望支持的框架
+      description: 建议在标题中标明框架和组件，如 `[新功能需求] [uni-app] Calendar 支持自定义节假日`。
+      options:
+        - uni-app（Wot UI）
+        - uni-app x（Wot UI X）
+        - uni-app 和 uni-app x
+    validations:
+      required: true
 
   - type: textarea
     id: description

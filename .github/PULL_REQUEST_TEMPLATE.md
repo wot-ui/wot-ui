@@ -1,8 +1,16 @@
 <!--
-请务必阅读[贡献指南](https://github.com/wot-ui/wot-ui/blob/master/.github/CONTRIBUTING.md)
+请务必阅读[贡献指南](https://github.com/wot-ui/wot-ui/blob/main/.github/CONTRIBUTING.md)
+建议在标题的类型前缀后标明框架，如 fix: [uni-app x] 修复 Button 点击无响应。
 -->
 
 <!-- (将"[ ]"更新为"[x]"以勾选一个框) -->
+
+### 影响范围（请选择一项）
+
+- [ ] uni-app（Wot UI）
+- [ ] uni-app x（Wot UI X）
+- [ ] uni-app 和 uni-app x
+- [ ] 与框架无关（如仓库模板、贡献指南）
 
 ### 🤔 这个 PR 的性质是？(至少选择一个)
 
@@ -55,12 +63,13 @@ AI 工具/模型及参与范围（可选）：
 1. 要解决的具体问题。
 2. 列出最终的 API 实现和用法。
 3. 涉及UI/交互变动需要有截图或 GIF。
+4. 涉及两套框架时，请分别说明改动和已验证的运行平台。
 -->
 
 
 ### ☑️ 请求合并前的自查清单
 
-⚠️ 请自检并全部**勾选全部选项**。⚠️
+请逐项自查并勾选。
 
 - [ ] 文档已补充或无须补充
 - [ ] 代码演示已提供或无须提供
