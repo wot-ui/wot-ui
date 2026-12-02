@@ -58,7 +58,7 @@ const panelStyle = computed(() => {
   const transform = 'transform:translateX(' + tabs.panels.side(id) * 100 + '%);'
   const offset = leaving.value ? 'top:' + leaveTop.value + 'px;' : ''
   const hidden = !active.value && !leaving.value ? 'opacity:0;' : ''
-  return props.customStyle + ';transition-property:transform;transition-duration:' + duration + 'ms;' + transform + offset + hidden
+  return 'transition-property:transform;transition-duration:' + duration + 'ms;' + transform + offset + hidden + props.customStyle
 })
 const painted = ref(false)
 watch(active, (value) => {

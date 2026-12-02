@@ -12,7 +12,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-type Item = { name: TabName; title: string; disabled?: boolean; lazy?: boolean }
+type Item = { name: TabName; title: string; disabled?: boolean; lazy?: boolean; customStyle?: string }
 async function settle() {
   for (let tick = 0; tick < 30; tick++) await nextTick()
 }
@@ -298,6 +298,24 @@ describe('Tabs 内容区手势与面板复用', () => {
     expect(previous.get('input').isVisible()).toBe(true)
     expect(current.get('input').isVisible()).toBe(false)
     expect(previousStyle.transitionDuration).toBe('0ms')
+  })
+
+  it('animated 保留调用方的 transform 和 transition-duration 覆盖', async () => {
+    vi.useFakeTimers()
+    const { tabs, model } = mountTabs([first, { ...second, customStyle: 'transform:scale(0.9);transition-duration:90ms' }], {
+      animated: true,
+      duration: 180
+    })
+    await settle()
+    model.value = 0
+    await settle()
+    const [previous, current] = tabs.findAllComponents(WdTab)
+    const previousStyle = (previous.element as HTMLElement).style
+    const currentStyle = (current.element as HTMLElement).style
+    expect(currentStyle.transform).toBe('scale(0.9)')
+    expect(currentStyle.transitionDuration).toBe('90ms')
+    expect(previousStyle.transform).toBe('translateX(-100%)')
+    expect(previousStyle.transitionDuration).toBe('180ms')
   })
 
   it.each([false, true])('保留调用方对活动面板的 inert 和 aria-hidden（animated=%s）', async (animated) => {
