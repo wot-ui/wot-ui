@@ -23,7 +23,7 @@
             </wd-tabs>
           </demo-group-item>
           <demo-group-item no-padding title="name匹配 (数字类型)">
-            <wd-tabs v-model="numericTab" @change="handleChange">
+            <wd-tabs v-model="numericTab" :map-num="3" swipeable @change="handleChange">
               <wd-tab v-for="name in numericTabs" :key="name" :title="'标签' + name" :name="name" :disabled="name === 0">
                 <view class="page-tabs__content">
                   <text class="page-tabs__text">内容{{ name }}</text>
@@ -31,8 +31,27 @@
               </wd-tab>
             </wd-tabs>
           </demo-group-item>
+          <demo-group-item no-padding title="使用徽标">
+            <wd-tabs v-model="badgeIndex" @change="handleChange">
+              <wd-tab v-for="item in tabsWithBadge" :key="item.title" :title="item.title" :badge-props="item.badgeProps">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">{{ item.title }}徽标</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
         </demo-group>
-        <demo-group transparent title="组件状态">
+
+        <demo-group transparent overflow-visible title="组件状态">
+          <demo-group-item no-padding overflow-visible title="粘性布局">
+            <wd-tabs v-model="stickyValue" sticky @change="handleChange">
+              <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ stickyValue + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
           <demo-group-item no-padding title="禁用tab">
             <wd-tabs v-model="tab3" @change="handleChange">
               <wd-tab v-for="item in 4" :key="item" :title="'标签' + item" :disabled="item === 1">
@@ -43,6 +62,7 @@
             </wd-tabs>
           </demo-group-item>
         </demo-group>
+
         <demo-group transparent title="组件样式">
           <demo-group-item no-padding title="底部条样式">
             <view v-for="theme in lineThemes" :key="theme" class="page-tabs__theme">
@@ -57,7 +77,8 @@
             </view>
           </demo-group-item>
         </demo-group>
-        <demo-group transparent title="特殊样式">
+
+        <demo-group transparent overflow-visible title="特殊样式">
           <demo-group-item no-padding title="点击事件">
             <wd-tabs v-model="tab4" @click="handleClick" @change="handleChange">
               <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
@@ -67,22 +88,145 @@
               </wd-tab>
             </wd-tabs>
           </demo-group-item>
+          <demo-group-item no-padding title="切换动画">
+            <wd-tabs v-model="animationValue" animated @change="handleChange">
+              <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ animationValue + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding title="手势滑动">
+            <wd-tabs v-model="swipeValue" swipeable animated @change="handleChange">
+              <wd-tab v-for="item in 4" :key="item" :title="'标签' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ swipeValue + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding title="数量大于6时可滚动">
+            <wd-tabs v-model="scrollValue" @change="handleChange">
+              <wd-tab v-for="item in 7" :key="item" :title="'标签' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ scrollValue + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding title="左对齐超出即可滚动">
+            <wd-tabs v-model="leftAlignedValue" slidable="always" @change="handleChange">
+              <wd-tab v-for="item in 5" :key="item" :title="'超大标签' + item">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">内容{{ leftAlignedValue + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding overflow-visible title="数量大于10时出现导航地图">
+            <wd-tabs v-model="mapValue" @change="handleChange">
+              <wd-tab v-for="item in 11" :key="item" :title="'标签' + item">
+                <view class="page-tabs__content page-tabs__content--large">
+                  <text class="page-tabs__text">内容{{ mapValue + 1 }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
           <demo-group-item no-padding title="在弹出框中使用">
             <view class="page-tabs__section"><wd-button text="打开弹窗" @click="showPopup = true" /></view>
           </demo-group-item>
         </demo-group>
-        <!-- 能力差异：普通示例之后、扩展组之前，明确 x 尚未支持的旧版能力（逐项查 wd-tabs/wd-tab 的 types.ts）。 -->
-        <demo-group transparent title="未迁移能力提示">
-          <demo-group-item title="x 尚未支持的旧版示例">
-            <text class="page-tabs__note">
-              除 custom-class / custom-style 等 base props 外，x 的 wd-tabs 只有 modelValue / color / inactiveColor / lineTheme / lineWidth /
-              lineHeight，wd-tab 只有 name / title / disabled /
-              lazy。因此以下旧版能力尚未实现，对应示例本页不呈现：badgeProps（使用徽标）、swipeable（手势滑动）、sticky（粘性布局）、animated（切换动画）、slidable
-              / slidableNum（数量大于6滚动、左对齐超出可滚）、mapNum（数量大于10的导航地图）。
-            </text>
-            <text class="page-tabs__note">数字类型示例只演示名称匹配与禁用，不含旧版的 map-num 与 swipeable。</text>
+
+        <demo-group transparent overflow-visible title="扩展示例">
+          <demo-group-item no-padding title="动态徽标">
+            <view id="tabs-badges" class="page-tabs__example">
+              <wd-tabs v-model="dynamicBadgeIndex" line-theme="text">
+                <wd-tab title="待处理" :badge-props="{ value: unreadCount, right: -8 }">
+                  <view class="page-tabs__content">
+                    <text class="page-tabs__text">待处理 {{ unreadCount }} 条</text>
+                  </view>
+                </wd-tab>
+                <wd-tab title="全部消息" :badge-props="{ value: 100, max: 99, right: -8 }">
+                  <view class="page-tabs__content"><text class="page-tabs__text">共 100 条消息</text></view>
+                </wd-tab>
+                <wd-tab title="新通知" :badge-props="{ isDot: true, right: -8 }">
+                  <view class="page-tabs__content"><text class="page-tabs__text">有新通知</text></view>
+                </wd-tab>
+              </wd-tabs>
+              <view class="page-tabs__actions">
+                <wd-button text="增加待处理数" size="small" @click="unreadCount++" />
+              </view>
+            </view>
+          </demo-group-item>
+          <demo-group-item no-padding overflow-visible title="吸顶导航与订单地图">
+            <view id="tabs-sticky-map" class="page-tabs__example">
+              <wd-tabs v-model="orderIndex" sticky :map-num="10" map-title="订单分类">
+                <wd-tab v-for="title in orderTitles" :key="title" :title="title" :disabled="title === '已关闭'">
+                  <view class="page-tabs__list">
+                    <text v-for="row in 20" :key="row" class="page-tabs__row">{{ title }} · 订单 {{ 1000 + row }}</text>
+                  </view>
+                </wd-tab>
+              </wd-tabs>
+              <text id="tabs-sticky-end" class="page-tabs__row">订单列表结束</text>
+            </view>
+          </demo-group-item>
+          <demo-group-item no-padding title="长标题滚动与定位">
+            <wd-tabs ref="scrollTabs" v-model="scrollIndex">
+              <wd-tab v-for="(title, index) in longTitles" :key="title" :title="title">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">第 {{ index + 1 }} 项 · {{ title }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+            <view class="page-tabs__actions">
+              <wd-button size="small" text="切到末项" @click="scrollIndex = longTitles.length - 1" />
+              <wd-button size="small" text="回到首项" @click="scrollIndex = 0" />
+              <wd-button size="small" text="定位当前项" @click="locateActiveTab" />
+              <wd-button size="small" text="选中末项并保留滚动位置" @click="selectLastWithoutScroll" />
+            </view>
+          </demo-group-item>
+          <demo-group-item no-padding title="横向滚动条">
+            <wd-tabs v-model="alwaysIndex" slidable="always" show-scrollbar>
+              <wd-tab v-for="title in fewTitles" :key="title" :title="title">
+                <view class="page-tabs__content">
+                  <text class="page-tabs__text">{{ title }}</text>
+                </view>
+              </wd-tab>
+            </wd-tabs>
+          </demo-group-item>
+          <demo-group-item no-padding title="滑动切换长短表单">
+            <view id="tabs-animated-forms" class="page-tabs__example">
+              <view class="page-tabs__actions">
+                <wd-button size="small" text="打开短表单" @click="formIndex = 0" />
+                <wd-button size="small" text="打开长表单" @click="formIndex = 1" />
+              </view>
+              <wd-tabs v-model="formIndex" swipeable animated :duration="400">
+                <wd-tab title="短表单">
+                  <view id="tabs-short-form" class="page-tabs__form">
+                    <text class="page-tabs__text">收件人</text>
+                    <input class="page-tabs__input" placeholder="填写收件人" />
+                  </view>
+                </wd-tab>
+                <wd-tab title="长表单">
+                  <view id="tabs-long-form" class="page-tabs__form">
+                    <text class="page-tabs__text">配送备注</text>
+                    <input class="page-tabs__input" placeholder="填写配送备注" />
+                    <scroll-view direction="vertical" class="page-tabs__delivery">
+                      <view class="page-tabs__list">
+                        <text v-for="row in 8" :key="row" class="page-tabs__row">包裹 {{ row }} · 待配送</text>
+                      </view>
+                    </scroll-view>
+                  </view>
+                </wd-tab>
+                <wd-tab title="锁定表单" disabled>
+                  <text class="page-tabs__text">表单已锁定</text>
+                </wd-tab>
+              </wd-tabs>
+            </view>
           </demo-group-item>
         </demo-group>
+
         <!-- 扩展与专项验证：固定放在旧版全部示例之后，入口统一置底。 -->
         <demo-group transparent title="uni-app x 扩展与验证">
           <text class="page-tabs__note page-tabs__note--lead">以下示例用于展示 uni-app x 额外能力或平台专项验证，非旧版对应示例。</text>
@@ -128,11 +272,43 @@ const { locked, setActive, dispose } = providePagePortal()
 const { tokens } = useGlobalConfig()
 const tabs = ['this', 'is', 'a', 'individual', 'example']
 const numericTabs = [-1, 0, 1, 3, 2]
+const longTitles = [
+  '订单概览与待办事项',
+  '收货地址与联系方式',
+  '商品明细与优惠信息',
+  '付款记录与发票信息',
+  '仓库拣货与打包进度',
+  '物流跟踪与预计送达',
+  '签收凭证与验货记录',
+  '售后申请与处理进度',
+  '订单评价与服务反馈'
+]
+const orderTitles = ['全部订单', '待确认', '待付款', '待出库', '运输中', '已签收', '待开票', '已开票', '退款中', '已关闭', '已归档']
+const orderIndex = ref(0)
+const formIndex = ref(0)
+const badgeIndex = ref(0)
+const tabsWithBadge = [
+  { title: '普通数值', badgeProps: { value: 10, right: '-8px' } },
+  { title: '最大值', badgeProps: { value: 100, max: 99, right: '-8px' } },
+  { title: '点状', badgeProps: { isDot: true, right: '-8px', showZero: true } }
+]
+const dynamicBadgeIndex = ref(0)
+const unreadCount = ref(10)
+const fewTitles = longTitles.slice(0, 4)
+const scrollIndex = ref(0)
+const alwaysIndex = ref(0)
+const scrollTabs = ref<TabsExpose | null>(null)
 const tab1 = ref(0)
 const tab = ref('a')
 const numericTab = ref(-1)
+const stickyValue = ref(0)
 const tab3 = ref(1)
 const tab4 = ref(2)
+const animationValue = ref(0)
+const swipeValue = ref(0)
+const scrollValue = ref(0)
+const leftAlignedValue = ref(0)
+const mapValue = ref(0)
 // 沿用旧版初始索引 3；有效注册后定位第 4 项，并依次回写 change 与名称 individual。
 const tab10 = ref<string | number>(3)
 const lineThemes: TabsLineTheme[] = ['normal', 'text', 'underline', 'dot']
@@ -141,6 +317,13 @@ const showPopup = ref(false)
 const popupTabs = ref<TabsExpose | null>(null)
 /** 旧页弹窗为 `padding: 0 var(--wot-padding-loose)`：左右用令牌解析值，上下不留白。 */
 const popupStyle = computed(() => `padding:0px ${tokens.value['padding-loose']};`)
+function selectLastWithoutScroll() {
+  void scrollTabs.value?.setActive(longTitles.length - 1, false, false)
+}
+
+function locateActiveTab() {
+  void scrollTabs.value?.scrollIntoView()
+}
 function handleChange(value: TabsChange) {
   console.log('change', value)
 }
@@ -191,9 +374,56 @@ onUnload(dispose)
   justify-content: center;
   width: 100%;
 }
+.page-tabs__content--large {
+  height: 320px;
+}
+
 .page-tabs__text {
   color: $text-main;
   font-size: $n-16;
+}
+.page-tabs__example,
+.page-tabs__list,
+.page-tabs__form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.page-tabs__row {
+  padding: $padding-loose;
+  color: $text-secondary;
+  font-size: $n-14;
+  line-height: $n-20;
+}
+
+.page-tabs__form {
+  box-sizing: border-box;
+  padding: $padding-loose;
+}
+
+.page-tabs__input {
+  height: 40px;
+  margin-top: $spacing-main;
+  padding: 0 $padding-main;
+  border: 1px solid $border-main;
+  border-radius: $radius-main;
+  color: $text-main;
+  font-size: $n-16;
+}
+
+.page-tabs__delivery {
+  height: 168px;
+  margin-top: $spacing-main;
+}
+
+.page-tabs__actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  padding: $padding-main 0;
 }
 .page-tabs__theme {
   width: 100%;

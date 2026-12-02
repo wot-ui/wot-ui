@@ -12,7 +12,7 @@ import { prepareGeneratedAssetVerification } from '../theme/generate-assets'
 import { readThemeStyleTable, type ThemeStyleCandidate } from '../theme/theme-style-assets'
 import { analyseThemeSchema } from '../theme/theme-schema'
 import { expectedDirectories, listComponentDirectories } from '../quality/component-inventory'
-import { normalizeThemeBaseline } from '../theme/theme-baseline'
+import { classicTabsAdditions, normalizeThemeBaseline, withClassicTabsDefaults } from '../theme/theme-baseline'
 
 const read = (file: string) => fs.readFileSync(file, 'utf8')
 const requireModule = createRequire(__filename)
@@ -74,8 +74,14 @@ export function verifyRuntime(
 ) {
   for (const mode of ['light', 'dark'] as const) {
     const values = runtime.resolveTheme(mode)
-    if (baseline) sameEntries(normalizeThemeBaseline(values), baseline.resolveTheme(mode), mode + ' 完整主题键及默认值发生漂移')
-    else assert.equal(digest(normalizeThemeBaseline(values)), before[mode], mode + ' 完整主题键及默认值与改造前快照不符')
+    const normalized = normalizeThemeBaseline(values)
+    if (baseline) sameEntries(normalized, baseline.resolveTheme(mode), mode + ' 完整主题键及默认值发生漂移')
+    else {
+      const historical = { ...normalized }
+      for (const name of Object.keys(classicTabsAdditions)) delete historical[name]
+      assert.equal(digest(historical), before[mode], mode + ' 历史主题键及默认值与改造前快照不符')
+      sameEntries(normalized, withClassicTabsDefaults(historical), mode + ' 完整主题键及默认值与经典 Tabs 快照不符')
+    }
     const entries = runtime.providerDeclarations(values)
     const declarations = Object.fromEntries(entries)
     assert.equal(entries.length, Object.keys(declarations).length, 'Provider 重复声明')
@@ -233,13 +239,14 @@ export function checkRollout(root: string, includeRelease: boolean, candidateFil
   const previewDir = path.join(work, 'preview-module')
   const baselineFile = path.join(work, 'baseline.json')
   assert.equal(fs.existsSync(baselineDir), fs.existsSync(baselineFile), '本地改造前快照不完整')
-  let baseline: Runtime | null = null
+  let baseline: Pick<Runtime, 'resolveTheme'> | null = null
   if (fs.existsSync(baselineDir)) {
     const entries = JSON.parse(read(baselineFile))
     assert.equal(digest(entries), before.manifest, '本地快照清单不是改造前版本')
     sameEntries(manifest(baselineDir), entries, '改造前快照与摘要不一致')
-    baseline = requireModule(path.join(baselineDir, 'styles/theme.ts')) as Runtime
-    for (const mode of ['light', 'dark'] as const) assert.equal(digest(baseline.resolveTheme(mode)), before[mode], '本地快照主题摘要不符：' + mode)
+    const snapshot = requireModule(path.join(baselineDir, 'styles/theme.ts')) as Runtime
+    for (const mode of ['light', 'dark'] as const) assert.equal(digest(snapshot.resolveTheme(mode)), before[mode], '本地快照主题摘要不符：' + mode)
+    baseline = { resolveTheme: (mode) => withClassicTabsDefaults(snapshot.resolveTheme(mode)) }
   }
   const directories = listComponentDirectories(path.join(mod, 'components'))
   assert.deepEqual(directories, expectedDirectories, '组件目录与当前组件台账不一致')

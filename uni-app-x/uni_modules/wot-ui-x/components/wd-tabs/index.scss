@@ -11,14 +11,70 @@
  */
 @include b(tabs) {
   @include theme-use('nav-bg');
+  position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
+  @include e(header) {
+    position: relative;
+    z-index: 2;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 100%;
+    /* #ifndef APP */
+    max-width: 100%;
+    /* #endif */
+    @include m(sticky) {
+      /* #ifndef APP */
+      @include theme-use('nav-sticky-width');
+      /* #endif */
+    }
+  }
+  @include e(box) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
+  }
+  @include e(sticky-target) {
+    position: fixed;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  @include e(header-row) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+  @include e(nav-viewport) {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+  @include e(scroller) {
+    width: 100%;
+    flex-shrink: 0;
+  }
   @include e(nav) {
     position: relative;
     display: flex;
     flex-direction: row;
     flex-wrap: nowrap;
+    flex-shrink: 0;
+    @include m(fixed) {
+      width: 100%;
+    }
+    @include m(slidable) {
+      align-self: flex-start;
+    }
   }
   @include e(nav-item) {
     flex: 1;
@@ -29,6 +85,9 @@
     align-items: center;
     justify-content: center;
     @include theme-use('nav-item-padding');
+    @include m(slidable) {
+      flex: 0 0 auto;
+    }
   }
   @include e(line) {
     position: absolute;
@@ -49,6 +108,151 @@
     @include m(nav-line-bottom) {
       @include theme-use('nav-line-bottom');
     }
+  }
+  @include e(title-wrap) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    /* #ifndef APP */
+    max-width: 100%;
+    /* #endif */
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: visible;
+  }
+  @include e(badge) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+  }
+  @include e(badge-anchor) {
+    width: 0;
+    height: 0;
+  }
+  @include e(map-header) {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    @include theme-use('map-header-padding');
+  }
+  @include e(map-title) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    @include theme-use('map-color');
+    @include theme-use('map-header-font-size');
+    @include theme-use('map-header-line-height');
+  }
+  @include e(map-btn) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    @include theme-use('map-btn-width');
+    @include theme-use('map-btn-height');
+  }
+  @include e(map-fade) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: 24px;
+    pointer-events: none;
+    @include m(gradient) {
+      /* #ifndef APP */
+      @include theme-use('map-btn-before-bg');
+      /* #endif */
+    }
+  }
+  @include e(map-hit) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+  }
+  @include e(map-arrow) {
+    transition-property: transform;
+    @include theme-use('duration');
+    @include m(open) {
+      transform: rotate(180deg);
+    }
+  }
+  @include e(map-scroll) {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+  }
+  @include e(map-body) {
+    display: flex;
+    flex-direction: column;
+    @include theme-use('map-body-bg');
+    @include theme-use('map-body-padding');
+  }
+  @include e(map-row) {
+    display: flex;
+    flex-direction: row;
+    @include m(spaced) {
+      @include theme-use('map-row-gap');
+    }
+  }
+  @include e(map-cell) {
+    flex: 1;
+    min-width: 0;
+    @include m(spaced) {
+      @include theme-use('map-nav-btn-gap');
+    }
+  }
+  @include e(map-nav-item) {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    border-width: 1px;
+    border-style: solid;
+    border-color: transparent;
+    @include theme-use('map-nav-btn-bg');
+    @include theme-use('map-nav-btn-radius');
+    @include theme-use('map-nav-btn-padding');
+    @include m(disabled) {
+      @include theme-use('map-nav-btn-disabled-opacity');
+    }
+  }
+  @include e(map-nav-btn) {
+    min-width: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    @include theme-use('map-nav-btn-color');
+    @include theme-use('map-nav-btn-font-size');
+    @include theme-use('map-nav-btn-line-height');
+  }
+  @include e(mask) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    @include theme-use('map-modal-bg');
   }
   @include e(panels) {
     display: flex;

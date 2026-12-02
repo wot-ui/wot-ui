@@ -5,8 +5,8 @@ import path from 'node:path'
 import vm from 'node:vm'
 import ts from 'typescript'
 import * as sass from 'sass'
-import { compileThemeSchema } from '../compile-theme-schema'
-import { normalizeThemeBaseline } from '../theme-baseline'
+import { compileThemeSchema, legacyThemeExpression } from '../compile-theme-schema'
+import { classicTabsAdditions, normalizeThemeBaseline, withClassicTabsDefaults } from '../theme-baseline'
 import { resolveTheme } from '../../../../uni-app-x/uni_modules/wot-ui-x/styles/theme'
 import type { ThemeSchema } from '../../../../uni-app-x/uni_modules/wot-ui-x/styles/theme-schema-types'
 
@@ -17,7 +17,8 @@ const golden = JSON.parse(fs.readFileSync(path.join(root, 'scripts/wot-ui-x/them
   string,
   Record<string, string>
 >
-const baseline = JSON.parse(fs.readFileSync(path.join(root, 'scripts/wot-ui-x/theme/fixtures/theme-default-baseline.json'), 'utf8'))
+const historical = JSON.parse(fs.readFileSync(path.join(root, 'scripts/wot-ui-x/theme/fixtures/theme-default-baseline.json'), 'utf8'))
+const baseline = { light: withClassicTabsDefaults(historical.light), dark: withClassicTabsDefaults(historical.dark) }
 const output = compileThemeSchema(schema, directories)
 const code = output['styles/generated/theme-resolver.generated.ts']
 const moduleExports = {} as {
@@ -33,7 +34,7 @@ vm.runInNewContext(ts.transpileModule(code, { compilerOptions: { target: ts.Scri
 
 /** 独立的冻结旧算法，不读取新 Schema 的依赖结构。 */
 function oldResolve(mode: 'light' | 'dark', overrides: Record<string, string | undefined> = {}) {
-  const definitions = { ...golden.tokenDefinitions, ...golden[mode + 'TokenDefinitions'] }
+  const definitions = { ...golden.tokenDefinitions, ...classicTabsAdditions, ...golden[mode + 'TokenDefinitions'] }
   const values: Record<string, string> = {}
   function resolve(key: string): string {
     if (values[key] !== undefined) return values[key]
@@ -45,7 +46,25 @@ function oldResolve(mode: 'light' | 'dark', overrides: Record<string, string | u
   return values
 }
 
-test('实际生成 Resolver 的 1522 个明暗结果仅兼容 Table 方向等价写法', () => {
+test('22 个新增表达式及原有 12 个 Tabs 键与经典版声明一一对应', () => {
+  const source = fs.readFileSync(path.join(root, 'uni-app/src/uni_modules/wot-ui/components/wd-tabs/index.scss'), 'utf8')
+  const classic = Object.fromEntries(
+    Array.from(source.matchAll(/^\$(tabs-[\w-]+): var\(--wot-\1, (.+)\) !default;/gm), ([, key, expression]) => [key, expression])
+  )
+  assert.equal(Object.keys(classic).length, 34)
+  const additions = Object.fromEntries(Object.entries(classic).filter(([key]) => !(key in golden.tokenDefinitions)))
+  assert.equal(Object.keys(additions).length, 22)
+  assert.deepEqual(additions, classicTabsAdditions)
+  for (const [key, expression] of Object.entries(classic)) assert.equal(legacyThemeExpression(schema.tokens[key].value), expression, key)
+  assert.deepEqual(
+    Object.keys(schema.tokens)
+      .filter((key) => schema.tokens[key].owner === 'wd-tabs')
+      .sort(),
+    Object.keys(classic).sort()
+  )
+})
+
+test('实际生成 Resolver 的 1544 个明暗结果仅兼容 Table 方向等价写法', () => {
   assert.deepEqual(Array.from(moduleExports.themeTokenNames).sort(), Object.keys(baseline.light).sort())
   for (const mode of ['light', 'dark'] as const) {
     const fn = mode === 'light' ? moduleExports.resolveLightTheme : moduleExports.resolveDarkTheme
@@ -53,7 +72,7 @@ test('实际生成 Resolver 的 1522 个明暗结果仅兼容 Table 方向等价
     assert.deepEqual(normalizeThemeBaseline(fn()), oldResolve(mode))
     assert.deepEqual(normalizeThemeBaseline(resolveTheme(mode)), oldResolve(mode))
   }
-  assert.equal(Object.keys(moduleExports.componentThemeCssNames).length, 1311)
+  assert.equal(Object.keys(moduleExports.componentThemeCssNames).length, 1333)
   for (const [key, token] of Object.entries(schema.tokens)) {
     if (token.layer === 'component') assert.equal(moduleExports.componentThemeCssNames[key], token.cssVar)
     else assert.equal(moduleExports.componentThemeCssNames[key], undefined)
@@ -129,7 +148,7 @@ test('生成函数只包含直接赋值和引用，不包含运行期调用、�
   assert.equal(functions, 2)
 })
 
-test('实际编译 1522 个 Sass 默认值，仅 Table 方向等价写法不同', () => {
+test('实际编译 1544 个 Sass 默认值，仅 Table 方向等价写法不同', () => {
   const keys = Object.keys(baseline.light).sort()
   const probe = '.tokens {\n' + keys.map((key) => '--probe-' + key + ': #{$' + key + '};').join('\n') + '\n}'
   const oldVariables = keys.map((key) => '$' + key + ': ' + baseline.light[key] + ' !default;').join('\n')

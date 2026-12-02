@@ -1,5 +1,7 @@
 import type { InjectionKey, Ref } from 'vue'
 import type { TabOrderReader } from './order'
+import type { useTabPanels } from './panels'
+import type { BadgeProps } from '../wd-badge/types'
 import { createChildCollection } from '../../common/child-collection'
 import type { ChildrenContext } from '../../composables/use-children'
 
@@ -8,6 +10,7 @@ export interface TabData {
   name?: TabName
   title: string
   disabled: boolean
+  badgeProps?: Partial<BadgeProps>
 }
 export interface TabEntry {
   id: string
@@ -23,6 +26,7 @@ export interface TabsOrderError {
 }
 export interface TabsContext {
   activeId: Ref<string>
+  panels: ReturnType<typeof useTabPanels>
 }
 export const tabsKey: InjectionKey<ChildrenContext<TabsContext, TabEntry>> = Symbol('wot-tabs-x')
 let sequence = 0
@@ -75,7 +79,7 @@ export function createTabRegistry(readOrder: TabOrderReader, fail: (error: TabsO
         }
         const ordered = own.map((id, index) => {
           const data = entries.get(id)!.read()
-          return { ...data, id, value: data.name ?? index }
+          return { ...data, badgeProps: data.badgeProps ? { ...data.badgeProps } : undefined, id, value: data.name ?? index }
         })
         if (new Set(ordered.map((item) => item.value)).size !== ordered.length) {
           fail({ code: 'duplicate-name', message: 'Tabs 子项标识重复，请为 name 设置唯一值。' })

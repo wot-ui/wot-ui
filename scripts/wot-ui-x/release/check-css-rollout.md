@@ -20,7 +20,7 @@ pnpm exec esno scripts/wot-ui-x/release/check-css-rollout.ts --release --css-can
 `uni-app-x/tasks/` 用于本地任务与历史记录。主题定义和默认值的回归基线位于 `scripts/wot-ui-x/theme/fixtures/`，本地验收证据继续沿用原路径。
 
 - 发布时按当前组件台账逐项核对公开组件、子组件和内部组件目录。历史七批清单位于 `scripts/wot-ui-x/replay/fixtures/theme-batches.json`，供批次重放使用。
-- X 自有 Schema 的默认值和生成产物一致；浅/深各 1522 个键保持改前摘要。Provider 必须完整发布最终组件变量，不能漏项、重复、发布基础/语义或输出变量引用；不再使用“省略已开放变量”的旧 Provider 断言。
+- X 自有 Schema 的默认值和生成产物一致；浅/深主题各校验 1544 个键，其中 1522 个历史键保留改前摘要，22 个 Tabs 新键逐项核对经典版默认值和依赖。Provider 必须完整发布最终组件变量，不能漏项、重复、发布基础/语义或输出变量引用；不再使用“省略已开放变量”的旧 Provider 断言。
 - 新 CSS 准入唯一来自 `theme-style-acceptance.json`，逐 consumer/属性/selector/节点/状态/平台/renderer 核对。报告绑定当前组件和公共实现摘要、十阶段实际取样、实际输出链及截图/原始制品摘要；旧报告不能批准新 SCSS 节点。
 - 实际编译全部 `index.scss`，双向检查准入与单层消费、具体回退、平坦 BEM 和真实可达模板。多/少消费、错状态/属性/平台、嵌套 var、非法选择器或绕过 mixin 都失败。条件编译包含正式与实验 Web、iOS/Android Vapor，以及未开放 CSS 的微信、鸿蒙、非 Vapor 分支。
 - `css-variables.md` 通过同一生成器核对。历史内联范围与新 SCSS 的真实节点、属性和 renderer 分别展示；候选不进入支持表。

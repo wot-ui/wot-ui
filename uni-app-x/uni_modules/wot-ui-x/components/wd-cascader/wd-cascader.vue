@@ -12,7 +12,7 @@
       @update:model-value="handleSheetValue"
       @close="emit('close')"
       @enter="updateLine"
-      @after-enter="updateLine"
+      @after-enter="handleAfterEnter"
       @leave="updateLine"
       @after-leave="handleAfterLeave"
     >
@@ -26,6 +26,8 @@
         <wd-tabs
           ref="tabsRef"
           :model-value="activeTab"
+          slidable="always"
+          :animated="inited"
           :line-width="props.lineWidth"
           :line-height="props.lineHeight"
           :line-theme="props.lineTheme"
@@ -143,6 +145,7 @@ const emit = defineEmits<{
 }>()
 let disposed = false
 const pickerShow = ref(false)
+const inited = ref(false)
 const tabsRef = ref<TabsExpose | null>(null)
 const { tokens } = useGlobalConfig()
 const theme = useComponentTheme(cascaderTheme)
@@ -246,6 +249,10 @@ function handleTabClick({ name }: TabsChange) {
 }
 function updateLine() {
   void tabsRef.value?.updateLineStyle()
+}
+function handleAfterEnter() {
+  if (pickerShow.value) inited.value = true
+  updateLine()
 }
 function handleAfterLeave() {
   // 快速重开时旧动画回调不能清空新请求。

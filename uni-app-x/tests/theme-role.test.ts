@@ -61,7 +61,8 @@ describe('组件主题 role facade', () => {
 
   it('theme-uses 索引冻结稳定 consumer、物理 selector 与已知目标', () => {
     expect(uses.version).toBe(1)
-    expect(uses.uses).toHaveLength(1377)
+    expect(uses.uses).toHaveLength(1398)
+    expect(uses.uses.filter((use) => use.owner === 'wd-tabs' && use.concreteOnly)).toHaveLength(21)
     const keys = uses.uses.map((use) => `${use.owner}|${use.role}`)
     expect(new Set(keys).size).toBe(keys.length)
     for (const use of uses.uses) {

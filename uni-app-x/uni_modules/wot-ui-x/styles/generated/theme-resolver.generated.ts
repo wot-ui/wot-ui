@@ -1317,6 +1317,27 @@ export const themeTokenNames = [
   'table-shadow-gradient',
   'table-sort-button-height',
   'table-stripe-bg',
+  'tabs-duration',
+  'tabs-map-arrow-color',
+  'tabs-map-arrow-size',
+  'tabs-map-body-bg',
+  'tabs-map-body-padding',
+  'tabs-map-btn-before-bg',
+  'tabs-map-btn-height',
+  'tabs-map-btn-width',
+  'tabs-map-color',
+  'tabs-map-header-font-size',
+  'tabs-map-header-line-height',
+  'tabs-map-header-padding',
+  'tabs-map-modal-bg',
+  'tabs-map-nav-btn-bg',
+  'tabs-map-nav-btn-color',
+  'tabs-map-nav-btn-disabled-opacity',
+  'tabs-map-nav-btn-font-size',
+  'tabs-map-nav-btn-gap',
+  'tabs-map-nav-btn-line-height',
+  'tabs-map-nav-btn-padding',
+  'tabs-map-nav-btn-radius',
   'tabs-nav-bg',
   'tabs-nav-color',
   'tabs-nav-color-active',
@@ -1329,6 +1350,7 @@ export const themeTokenNames = [
   'tabs-nav-line-bottom',
   'tabs-nav-line-height',
   'tabs-nav-line-width',
+  'tabs-nav-sticky-width',
   'tag-color',
   'tag-cyan-bg',
   'tag-cyan-color',
@@ -2843,6 +2865,27 @@ export const themeOverrideNames = [
   'tableShadowGradient',
   'tableSortButtonHeight',
   'tableStripeBg',
+  'tabsDuration',
+  'tabsMapArrowColor',
+  'tabsMapArrowSize',
+  'tabsMapBodyBg',
+  'tabsMapBodyPadding',
+  'tabsMapBtnBeforeBg',
+  'tabsMapBtnHeight',
+  'tabsMapBtnWidth',
+  'tabsMapColor',
+  'tabsMapHeaderFontSize',
+  'tabsMapHeaderLineHeight',
+  'tabsMapHeaderPadding',
+  'tabsMapModalBg',
+  'tabsMapNavBtnBg',
+  'tabsMapNavBtnColor',
+  'tabsMapNavBtnDisabledOpacity',
+  'tabsMapNavBtnFontSize',
+  'tabsMapNavBtnGap',
+  'tabsMapNavBtnLineHeight',
+  'tabsMapNavBtnPadding',
+  'tabsMapNavBtnRadius',
   'tabsNavBg',
   'tabsNavColor',
   'tabsNavColorActive',
@@ -2855,6 +2898,7 @@ export const themeOverrideNames = [
   'tabsNavLineBottom',
   'tabsNavLineHeight',
   'tabsNavLineWidth',
+  'tabsNavStickyWidth',
   'tagColor',
   'tagCyanBg',
   'tagCyanColor',
@@ -4196,6 +4240,27 @@ export const componentThemeCssNames = {
   'table-shadow-gradient': '--wot-table-shadow-gradient',
   'table-sort-button-height': '--wot-table-sort-button-height',
   'table-stripe-bg': '--wot-table-stripe-bg',
+  'tabs-duration': '--wot-tabs-duration',
+  'tabs-map-arrow-color': '--wot-tabs-map-arrow-color',
+  'tabs-map-arrow-size': '--wot-tabs-map-arrow-size',
+  'tabs-map-body-bg': '--wot-tabs-map-body-bg',
+  'tabs-map-body-padding': '--wot-tabs-map-body-padding',
+  'tabs-map-btn-before-bg': '--wot-tabs-map-btn-before-bg',
+  'tabs-map-btn-height': '--wot-tabs-map-btn-height',
+  'tabs-map-btn-width': '--wot-tabs-map-btn-width',
+  'tabs-map-color': '--wot-tabs-map-color',
+  'tabs-map-header-font-size': '--wot-tabs-map-header-font-size',
+  'tabs-map-header-line-height': '--wot-tabs-map-header-line-height',
+  'tabs-map-header-padding': '--wot-tabs-map-header-padding',
+  'tabs-map-modal-bg': '--wot-tabs-map-modal-bg',
+  'tabs-map-nav-btn-bg': '--wot-tabs-map-nav-btn-bg',
+  'tabs-map-nav-btn-color': '--wot-tabs-map-nav-btn-color',
+  'tabs-map-nav-btn-disabled-opacity': '--wot-tabs-map-nav-btn-disabled-opacity',
+  'tabs-map-nav-btn-font-size': '--wot-tabs-map-nav-btn-font-size',
+  'tabs-map-nav-btn-gap': '--wot-tabs-map-nav-btn-gap',
+  'tabs-map-nav-btn-line-height': '--wot-tabs-map-nav-btn-line-height',
+  'tabs-map-nav-btn-padding': '--wot-tabs-map-nav-btn-padding',
+  'tabs-map-nav-btn-radius': '--wot-tabs-map-nav-btn-radius',
   'tabs-nav-bg': '--wot-tabs-nav-bg',
   'tabs-nav-color': '--wot-tabs-nav-color',
   'tabs-nav-color-active': '--wot-tabs-nav-color-active',
@@ -4208,6 +4273,7 @@ export const componentThemeCssNames = {
   'tabs-nav-line-bottom': '--wot-tabs-nav-line-bottom',
   'tabs-nav-line-height': '--wot-tabs-nav-line-height',
   'tabs-nav-line-width': '--wot-tabs-nav-line-width',
+  'tabs-nav-sticky-width': '--wot-tabs-nav-sticky-width',
   'tag-color': '--wot-tag-color',
   'tag-cyan-bg': '--wot-tag-cyan-bg',
   'tag-cyan-color': '--wot-tag-cyan-color',
@@ -6312,6 +6378,38 @@ export function resolveLightTheme(overrides: ConfigProviderThemeVars = {}): Reso
       : 'linear-gradient(to left, ' + tokens['base-transparent'] + ' 0%, ' + tokens['opac-2_04'] + ' 100%)'
   tokens['table-sort-button-height'] = overrides.tableSortButtonHeight !== undefined ? overrides.tableSortButtonHeight : tokens['n-20']
   tokens['table-stripe-bg'] = overrides.tableStripeBg !== undefined ? overrides.tableStripeBg : tokens['filled-bottom']
+  tokens['tabs-duration'] = overrides.tabsDuration !== undefined ? overrides.tabsDuration : '0.3s'
+  tokens['tabs-map-arrow-color'] = overrides.tabsMapArrowColor !== undefined ? overrides.tabsMapArrowColor : tokens['icon-secondary']
+  tokens['tabs-map-arrow-size'] = overrides.tabsMapArrowSize !== undefined ? overrides.tabsMapArrowSize : tokens['n-16']
+  tokens['tabs-map-body-bg'] = overrides.tabsMapBodyBg !== undefined ? overrides.tabsMapBodyBg : tokens['filled-oppo']
+  tokens['tabs-map-body-padding'] =
+    overrides.tabsMapBodyPadding !== undefined ? overrides.tabsMapBodyPadding : tokens['padding-loose'] + ' ' + tokens['padding-extra-loose']
+  tokens['tabs-map-btn-before-bg'] =
+    overrides.tabsMapBtnBeforeBg !== undefined
+      ? overrides.tabsMapBtnBeforeBg
+      : 'linear-gradient(270deg, ' + tokens['filled-oppo'] + ' 0%, ' + tokens['base-transparent'] + ' 100%)'
+  tokens['tabs-map-btn-height'] = overrides.tabsMapBtnHeight !== undefined ? overrides.tabsMapBtnHeight : tokens['n-44']
+  tokens['tabs-map-btn-width'] = overrides.tabsMapBtnWidth !== undefined ? overrides.tabsMapBtnWidth : tokens['n-44']
+  tokens['tabs-map-color'] = overrides.tabsMapColor !== undefined ? overrides.tabsMapColor : tokens['text-main']
+  tokens['tabs-map-header-font-size'] =
+    overrides.tabsMapHeaderFontSize !== undefined ? overrides.tabsMapHeaderFontSize : tokens['typography-body-size-extra-large']
+  tokens['tabs-map-header-line-height'] =
+    overrides.tabsMapHeaderLineHeight !== undefined ? overrides.tabsMapHeaderLineHeight : tokens['typography-body-line-height-size-extra-large']
+  tokens['tabs-map-header-padding'] =
+    overrides.tabsMapHeaderPadding !== undefined ? overrides.tabsMapHeaderPadding : tokens['padding-main'] + ' ' + tokens['padding-extra-loose']
+  tokens['tabs-map-modal-bg'] = overrides.tabsMapModalBg !== undefined ? overrides.tabsMapModalBg : tokens['opac-7_55']
+  tokens['tabs-map-nav-btn-bg'] = overrides.tabsMapNavBtnBg !== undefined ? overrides.tabsMapNavBtnBg : tokens['filled-bottom']
+  tokens['tabs-map-nav-btn-color'] = overrides.tabsMapNavBtnColor !== undefined ? overrides.tabsMapNavBtnColor : tokens['text-main']
+  tokens['tabs-map-nav-btn-disabled-opacity'] =
+    overrides.tabsMapNavBtnDisabledOpacity !== undefined ? overrides.tabsMapNavBtnDisabledOpacity : tokens['opacity-disabled']
+  tokens['tabs-map-nav-btn-font-size'] =
+    overrides.tabsMapNavBtnFontSize !== undefined ? overrides.tabsMapNavBtnFontSize : tokens['typography-body-size-ultra-large']
+  tokens['tabs-map-nav-btn-gap'] = overrides.tabsMapNavBtnGap !== undefined ? overrides.tabsMapNavBtnGap : tokens['spacing-main']
+  tokens['tabs-map-nav-btn-line-height'] =
+    overrides.tabsMapNavBtnLineHeight !== undefined ? overrides.tabsMapNavBtnLineHeight : tokens['typography-body-line-height-size-ultra-large']
+  tokens['tabs-map-nav-btn-padding'] =
+    overrides.tabsMapNavBtnPadding !== undefined ? overrides.tabsMapNavBtnPadding : tokens['padding-tight'] + ' ' + tokens['padding-extra-loose']
+  tokens['tabs-map-nav-btn-radius'] = overrides.tabsMapNavBtnRadius !== undefined ? overrides.tabsMapNavBtnRadius : tokens['radius-main']
   tokens['tabs-nav-bg'] = overrides.tabsNavBg !== undefined ? overrides.tabsNavBg : tokens['filled-oppo']
   tokens['tabs-nav-color'] = overrides.tabsNavColor !== undefined ? overrides.tabsNavColor : tokens['text-secondary']
   tokens['tabs-nav-color-active'] = overrides.tabsNavColorActive !== undefined ? overrides.tabsNavColorActive : tokens['primary-6']
@@ -6328,6 +6426,7 @@ export function resolveLightTheme(overrides: ConfigProviderThemeVars = {}): Reso
   tokens['tabs-nav-line-bottom'] = overrides.tabsNavLineBottom !== undefined ? overrides.tabsNavLineBottom : tokens['n-2']
   tokens['tabs-nav-line-height'] = overrides.tabsNavLineHeight !== undefined ? overrides.tabsNavLineHeight : tokens['n-4']
   tokens['tabs-nav-line-width'] = overrides.tabsNavLineWidth !== undefined ? overrides.tabsNavLineWidth : tokens['n-24']
+  tokens['tabs-nav-sticky-width'] = overrides.tabsNavStickyWidth !== undefined ? overrides.tabsNavStickyWidth : '100vw'
   tokens['tag-color'] = overrides.tagColor !== undefined ? overrides.tagColor : tokens['text-white']
   tokens['tag-cyan-bg'] = overrides.tagCyanBg !== undefined ? overrides.tagCyanBg : tokens['cyan-6']
   tokens['tag-cyan-color'] = overrides.tagCyanColor !== undefined ? overrides.tagCyanColor : tokens['cyan-6']
@@ -8483,6 +8582,38 @@ export function resolveDarkTheme(overrides: ConfigProviderThemeVars = {}): Resol
       : 'linear-gradient(to left, ' + tokens['base-transparent'] + ' 0%, ' + tokens['opac-2_04'] + ' 100%)'
   tokens['table-sort-button-height'] = overrides.tableSortButtonHeight !== undefined ? overrides.tableSortButtonHeight : tokens['n-20']
   tokens['table-stripe-bg'] = overrides.tableStripeBg !== undefined ? overrides.tableStripeBg : tokens['filled-bottom']
+  tokens['tabs-duration'] = overrides.tabsDuration !== undefined ? overrides.tabsDuration : '0.3s'
+  tokens['tabs-map-arrow-color'] = overrides.tabsMapArrowColor !== undefined ? overrides.tabsMapArrowColor : tokens['icon-secondary']
+  tokens['tabs-map-arrow-size'] = overrides.tabsMapArrowSize !== undefined ? overrides.tabsMapArrowSize : tokens['n-16']
+  tokens['tabs-map-body-bg'] = overrides.tabsMapBodyBg !== undefined ? overrides.tabsMapBodyBg : tokens['filled-oppo']
+  tokens['tabs-map-body-padding'] =
+    overrides.tabsMapBodyPadding !== undefined ? overrides.tabsMapBodyPadding : tokens['padding-loose'] + ' ' + tokens['padding-extra-loose']
+  tokens['tabs-map-btn-before-bg'] =
+    overrides.tabsMapBtnBeforeBg !== undefined
+      ? overrides.tabsMapBtnBeforeBg
+      : 'linear-gradient(270deg, ' + tokens['filled-oppo'] + ' 0%, ' + tokens['base-transparent'] + ' 100%)'
+  tokens['tabs-map-btn-height'] = overrides.tabsMapBtnHeight !== undefined ? overrides.tabsMapBtnHeight : tokens['n-44']
+  tokens['tabs-map-btn-width'] = overrides.tabsMapBtnWidth !== undefined ? overrides.tabsMapBtnWidth : tokens['n-44']
+  tokens['tabs-map-color'] = overrides.tabsMapColor !== undefined ? overrides.tabsMapColor : tokens['text-main']
+  tokens['tabs-map-header-font-size'] =
+    overrides.tabsMapHeaderFontSize !== undefined ? overrides.tabsMapHeaderFontSize : tokens['typography-body-size-extra-large']
+  tokens['tabs-map-header-line-height'] =
+    overrides.tabsMapHeaderLineHeight !== undefined ? overrides.tabsMapHeaderLineHeight : tokens['typography-body-line-height-size-extra-large']
+  tokens['tabs-map-header-padding'] =
+    overrides.tabsMapHeaderPadding !== undefined ? overrides.tabsMapHeaderPadding : tokens['padding-main'] + ' ' + tokens['padding-extra-loose']
+  tokens['tabs-map-modal-bg'] = overrides.tabsMapModalBg !== undefined ? overrides.tabsMapModalBg : tokens['opac-7_55']
+  tokens['tabs-map-nav-btn-bg'] = overrides.tabsMapNavBtnBg !== undefined ? overrides.tabsMapNavBtnBg : tokens['filled-bottom']
+  tokens['tabs-map-nav-btn-color'] = overrides.tabsMapNavBtnColor !== undefined ? overrides.tabsMapNavBtnColor : tokens['text-main']
+  tokens['tabs-map-nav-btn-disabled-opacity'] =
+    overrides.tabsMapNavBtnDisabledOpacity !== undefined ? overrides.tabsMapNavBtnDisabledOpacity : tokens['opacity-disabled']
+  tokens['tabs-map-nav-btn-font-size'] =
+    overrides.tabsMapNavBtnFontSize !== undefined ? overrides.tabsMapNavBtnFontSize : tokens['typography-body-size-ultra-large']
+  tokens['tabs-map-nav-btn-gap'] = overrides.tabsMapNavBtnGap !== undefined ? overrides.tabsMapNavBtnGap : tokens['spacing-main']
+  tokens['tabs-map-nav-btn-line-height'] =
+    overrides.tabsMapNavBtnLineHeight !== undefined ? overrides.tabsMapNavBtnLineHeight : tokens['typography-body-line-height-size-ultra-large']
+  tokens['tabs-map-nav-btn-padding'] =
+    overrides.tabsMapNavBtnPadding !== undefined ? overrides.tabsMapNavBtnPadding : tokens['padding-tight'] + ' ' + tokens['padding-extra-loose']
+  tokens['tabs-map-nav-btn-radius'] = overrides.tabsMapNavBtnRadius !== undefined ? overrides.tabsMapNavBtnRadius : tokens['radius-main']
   tokens['tabs-nav-bg'] = overrides.tabsNavBg !== undefined ? overrides.tabsNavBg : tokens['filled-oppo']
   tokens['tabs-nav-color'] = overrides.tabsNavColor !== undefined ? overrides.tabsNavColor : tokens['text-secondary']
   tokens['tabs-nav-color-active'] = overrides.tabsNavColorActive !== undefined ? overrides.tabsNavColorActive : tokens['primary-6']
@@ -8499,6 +8630,7 @@ export function resolveDarkTheme(overrides: ConfigProviderThemeVars = {}): Resol
   tokens['tabs-nav-line-bottom'] = overrides.tabsNavLineBottom !== undefined ? overrides.tabsNavLineBottom : tokens['n-2']
   tokens['tabs-nav-line-height'] = overrides.tabsNavLineHeight !== undefined ? overrides.tabsNavLineHeight : tokens['n-4']
   tokens['tabs-nav-line-width'] = overrides.tabsNavLineWidth !== undefined ? overrides.tabsNavLineWidth : tokens['n-24']
+  tokens['tabs-nav-sticky-width'] = overrides.tabsNavStickyWidth !== undefined ? overrides.tabsNavStickyWidth : '100vw'
   tokens['tag-color'] = overrides.tagColor !== undefined ? overrides.tagColor : tokens['text-white']
   tokens['tag-cyan-bg'] = overrides.tagCyanBg !== undefined ? overrides.tagCyanBg : tokens['cyan-6']
   tokens['tag-cyan-color'] = overrides.tagCyanColor !== undefined ? overrides.tagCyanColor : tokens['cyan-6']

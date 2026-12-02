@@ -16158,6 +16158,36 @@
       ]
     },
     {
+      "id": "tabs.sticky-map",
+      "suite": "tabs",
+      "route": "tests/automator/fixtures/tabs-interactions",
+      "title": "导航吸顶后打开地图，禁用项保留地图，选择摘要后收起",
+      "components": [
+        "wd-tabs",
+        "wd-tab"
+      ]
+    },
+    {
+      "id": "tabs.title-badge",
+      "suite": "tabs",
+      "route": "tests/automator/fixtures/tabs-interactions",
+      "title": "标题徽标从数字更新为截断值，隐藏后恢复",
+      "components": [
+        "wd-tabs",
+        "wd-tab"
+      ]
+    },
+    {
+      "id": "tabs.form-swipe",
+      "suite": "tabs",
+      "route": "tests/automator/fixtures/tabs-interactions",
+      "title": "输入并保存备注，双向滑动高矮面板并点击面板内按钮",
+      "components": [
+        "wd-tabs",
+        "wd-tab"
+      ]
+    },
+    {
       "id": "tabs.dynamic-order",
       "title": "首次懒挂载切回保留内容重排改名禁用更新与指示线位置一致",
       "suite": "tabs",

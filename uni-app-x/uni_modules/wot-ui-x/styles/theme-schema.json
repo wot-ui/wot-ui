@@ -12257,6 +12257,227 @@
       "owner": "wd-table",
       "cssVar": "--wot-table-stripe-bg"
     },
+    "tabs-duration": {
+      "layer": "component",
+      "valueType": "time",
+      "value": "0.3s",
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-duration"
+    },
+    "tabs-map-arrow-color": {
+      "layer": "component",
+      "valueType": "color",
+      "value": {
+        "ref": "icon-secondary"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-arrow-color"
+    },
+    "tabs-map-arrow-size": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "n-16"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-arrow-size"
+    },
+    "tabs-map-body-bg": {
+      "layer": "component",
+      "valueType": "color",
+      "value": {
+        "ref": "filled-oppo"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-body-bg"
+    },
+    "tabs-map-body-padding": {
+      "layer": "component",
+      "valueType": "css",
+      "value": {
+        "concat": [
+          {
+            "ref": "padding-loose"
+          },
+          " ",
+          {
+            "ref": "padding-extra-loose"
+          }
+        ]
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-body-padding"
+    },
+    "tabs-map-btn-before-bg": {
+      "layer": "component",
+      "valueType": "css",
+      "value": {
+        "concat": [
+          "linear-gradient(270deg, ",
+          {
+            "ref": "filled-oppo"
+          },
+          " 0%, ",
+          {
+            "ref": "base-transparent"
+          },
+          " 100%)"
+        ]
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-btn-before-bg"
+    },
+    "tabs-map-btn-height": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "n-44"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-btn-height"
+    },
+    "tabs-map-btn-width": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "n-44"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-btn-width"
+    },
+    "tabs-map-color": {
+      "layer": "component",
+      "valueType": "color",
+      "value": {
+        "ref": "text-main"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-color"
+    },
+    "tabs-map-header-font-size": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "typography-body-size-extra-large"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-header-font-size"
+    },
+    "tabs-map-header-line-height": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "typography-body-line-height-size-extra-large"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-header-line-height"
+    },
+    "tabs-map-header-padding": {
+      "layer": "component",
+      "valueType": "css",
+      "value": {
+        "concat": [
+          {
+            "ref": "padding-main"
+          },
+          " ",
+          {
+            "ref": "padding-extra-loose"
+          }
+        ]
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-header-padding"
+    },
+    "tabs-map-modal-bg": {
+      "layer": "component",
+      "valueType": "color",
+      "value": {
+        "ref": "opac-7_55"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-modal-bg"
+    },
+    "tabs-map-nav-btn-bg": {
+      "layer": "component",
+      "valueType": "color",
+      "value": {
+        "ref": "filled-bottom"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-bg"
+    },
+    "tabs-map-nav-btn-color": {
+      "layer": "component",
+      "valueType": "color",
+      "value": {
+        "ref": "text-main"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-color"
+    },
+    "tabs-map-nav-btn-disabled-opacity": {
+      "layer": "component",
+      "valueType": "number",
+      "value": {
+        "ref": "opacity-disabled"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-disabled-opacity"
+    },
+    "tabs-map-nav-btn-font-size": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "typography-body-size-ultra-large"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-font-size"
+    },
+    "tabs-map-nav-btn-gap": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "spacing-main"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-gap"
+    },
+    "tabs-map-nav-btn-line-height": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "typography-body-line-height-size-ultra-large"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-line-height"
+    },
+    "tabs-map-nav-btn-padding": {
+      "layer": "component",
+      "valueType": "css",
+      "value": {
+        "concat": [
+          {
+            "ref": "padding-tight"
+          },
+          " ",
+          {
+            "ref": "padding-extra-loose"
+          }
+        ]
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-padding"
+    },
+    "tabs-map-nav-btn-radius": {
+      "layer": "component",
+      "valueType": "length",
+      "value": {
+        "ref": "radius-main"
+      },
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-map-nav-btn-radius"
+    },
     "tabs-nav-bg": {
       "layer": "component",
       "valueType": "color",
@@ -12372,6 +12593,13 @@
       },
       "owner": "wd-tabs",
       "cssVar": "--wot-tabs-nav-line-width"
+    },
+    "tabs-nav-sticky-width": {
+      "layer": "component",
+      "valueType": "length",
+      "value": "100vw",
+      "owner": "wd-tabs",
+      "cssVar": "--wot-tabs-nav-sticky-width"
     },
     "tag-color": {
       "layer": "component",
