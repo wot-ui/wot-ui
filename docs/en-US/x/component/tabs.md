@@ -95,13 +95,13 @@ const count = ref(10)
 
 ### Sticky Navigation and the Order Map
 
-Set `sticky` to pin the tab bar while its panels are in view. Set `offset-top` to leave space above the bar, in pixels. Scroll down the order list to pin the bar. When you scroll past the end of the list, the bar leaves the viewport with its panels.
+Set `sticky` to pin the tab bar while its panels are in view. In this example, the bar pins to the top of the page content. If the page has a fixed toolbar, use `offset-top` to leave space for it, in pixels. When you scroll past the end of the list, the bar leaves the viewport with its panels.
 
 The navigation map appears when there are 11 or more tabs by default. Change the threshold with `map-num`, or set it to `0` to hide the map control. With the bar pinned, open the map and select **Archived** to activate the last panel and close the map. Selecting the disabled **Closed** item emits `disabled` and leaves the map open. Tap the backdrop to close it.
 
 ```vue
 <template>
-  <wd-tabs v-model="active" sticky :offset-top="16" :map-num="10" map-title="Order status">
+  <wd-tabs v-model="active" sticky :map-num="10" map-title="Order status">
     <wd-tab v-for="title in titles" :key="title" :title="title" :disabled="title === 'Closed'">
       <view v-for="n in 20" :key="n" class="order-row"><text>{{ title }} · Order {{ 1000 + n }}</text></view>
     </wd-tab>

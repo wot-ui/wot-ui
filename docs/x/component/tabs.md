@@ -95,13 +95,13 @@ const count = ref(10)
 
 ### 吸顶导航与订单地图
 
-`sticky` 让导航在 Tabs 内容范围内吸顶，`offset-top` 设置顶部偏移，单位为 px。沿订单列表向下滚动，导航会停在偏移位置。继续滚过“订单列表结束”，导航会随 Tabs 一起离开视口。
+`sticky` 让导航在 Tabs 内容范围内吸顶。本例的导航贴在页面内容区顶部。页面顶部有固定栏时，可用 `offset-top` 留出空间，单位为 px。继续滚过“订单列表结束”，导航会随 Tabs 一起离开视口。
 
 默认从第 11 项起显示地图入口，可用 `map-num` 调整阈值，设为 `0` 可关闭入口。吸顶后打开“订单分类”，选择“已归档”可跳到最后一个面板并收起地图。点击禁用的“已关闭”会派发 `disabled`，地图保持打开。点击遮罩可收起地图。
 
 ```vue
 <template>
-  <wd-tabs v-model="active" sticky :offset-top="16" :map-num="10" map-title="订单分类">
+  <wd-tabs v-model="active" sticky :map-num="10" map-title="订单分类">
     <wd-tab v-for="title in titles" :key="title" :title="title" :disabled="title === '已关闭'">
       <view v-for="n in 20" :key="n" class="order-row"><text>{{ title }} · 订单 {{ 1000 + n }}</text></view>
     </wd-tab>
