@@ -1,6 +1,13 @@
 # 更新日志 
 
 
+### [2.5.1](https://github.com/wot-ui/wot-ui/compare/v2.5.0...v2.5.1) (2026-12-02)
+
+
+### 🐛 Bug Fixes | Bug 修复
+
+* **tabs:** 恢复 Wot UI X 横向滚动并对齐经典版 ([#224](https://github.com/wot-ui/wot-ui/issues/224)) ([eb301ca](https://github.com/wot-ui/wot-ui/commit/eb301caea2b1ee709ca81f0fbe319c38deca777f))
+
 ## [2.5.0](https://github.com/wot-ui/wot-ui/compare/v2.4.0...v2.5.0) (2026-11-30)
 
 
