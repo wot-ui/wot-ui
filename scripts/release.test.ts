@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { notesForTag, releaseNotes } from './release-notes'
 import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
 import { release } from './release'
+import { acquireReleaseLock, recoverRelease, unlockRelease } from './release-lock'
 import { changelogTargets } from './syncChangelog'
 
 const ui = 'uni-app/src/uni_modules/wot-ui'
@@ -69,6 +71,10 @@ test('Changesets 统一升版、保留真实范围并恢复失败的发布', asy
     write(
       'check.cjs',
       `const fs = require('fs')
+if (process.env.WOT_TEST_RELEASE_PID) {
+  process.kill(Number(process.env.WOT_TEST_RELEASE_PID), 'SIGKILL')
+  process.exit(0)
+}
 if (fs.existsSync('fail-check')) process.exit(1)
 fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursive: true })`
     )
@@ -108,6 +114,11 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
     commit()
     await release('beta', yes)
     assert.doesNotMatch(checkVersion('2.6.0-beta.1'), /新增尺寸/)
+    await release('rc', yes)
+    const candidate = checkVersion('2.6.0-rc.2')
+    assert.match(candidate, /新增尺寸/)
+    assert.match(candidate, /修复文档样式/)
+    await assert.rejects(release('rc', yes), /没有待发布/)
     write('fail-check', '')
     await assert.rejects(release('latest', yes), /check:release:x/)
     assert.equal(git('status', '--porcelain'), '')
@@ -142,12 +153,43 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
     const head = git('rev-parse', 'HEAD')
     const sibling = join(directory, 'unpackage', 'worktree')
     git('worktree', 'add', '--detach', sibling, head)
-    const lock = join(directory, '.git', 'wot-release.lock')
-    fs.mkdirSync(lock)
+    const lock = acquireReleaseLock(head, 'v3.0.1', [])
+    assert.throws(recoverRelease, /发布进程仍在运行/)
     process.chdir(sibling)
-    await assert.rejects(release('latest', yes), { code: 'EEXIST' })
+    await assert.rejects(release('latest', yes), /存在发布锁/)
+    assert.throws(recoverRelease, /原主机和工作树/)
     process.chdir(directory)
-    fs.rmdirSync(lock)
+    unlockRelease(lock)
+
+    // 在 X 检查中强制结束真正持锁的父进程，此时版本和日志已写入，提交尚未创建。
+    const loader = createRequire(createRequire(__filename).resolve('esno/package.json')).resolve('tsx/cjs')
+    const interrupted = () =>
+      execFileSync(process.execPath, [
+        '--require',
+        loader,
+        '-e',
+        'process.env.WOT_TEST_RELEASE_PID = String(process.pid); require(process.argv[1]).release(process.argv[2], async () => true)',
+        join(cwd, 'scripts/release.ts'),
+        'beta'
+      ])
+    assert.throws(interrupted, { signal: 'SIGKILL' })
+    assert.ok(fs.existsSync('.changeset/pre.json'))
+    assert.equal(JSON.parse(read('package.json')).version, '3.0.1-beta.0')
+    await assert.rejects(release('beta', yes), /--recover/)
+    fs.appendFileSync('CHANGELOG.md', '中断后手动编辑')
+    fs.unlinkSync(changelogTargets[0])
+    git('add', '-u', '--', changelogTargets[0])
+    write('unrelated.md', '保留暂存内容')
+    git('add', 'unrelated.md')
+    recoverRelease()
+    assert.equal(git('rev-parse', 'HEAD'), head)
+    assert.equal(git('status', '--porcelain'), 'A  unrelated.md')
+    assert.equal(git('show', ':unrelated.md'), '保留暂存内容')
+    assert.match(git('show', 'stash@{0}:CHANGELOG.md'), /中断后手动编辑/)
+    assert.ok(!fs.existsSync('.changeset/pre.json'))
+    assert.equal(JSON.parse(read('package.json')).version, '3.0.0')
+    commit()
+    const retryHead = git('rev-parse', 'HEAD')
     await assert.rejects(
       release('latest', async () => {
         git('tag', 'v3.0.1')
@@ -155,8 +197,10 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
       }),
       /标签已存在/
     )
-    assert.equal(git('rev-parse', 'HEAD'), head)
+    assert.equal(git('rev-parse', 'HEAD'), retryHead)
     assert.equal(git('status', '--porcelain'), '')
+    await release('beta', yes)
+    checkVersion('3.0.1-beta.0')
   } finally {
     process.chdir(cwd)
     fs.rmSync(directory, { recursive: true, force: true })

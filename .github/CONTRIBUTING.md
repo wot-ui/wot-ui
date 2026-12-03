@@ -176,9 +176,11 @@ git merge upstream/master
 
 提交待发布的 Changeset 后，在干净工作区运行 `pnpm release-tag`。选择 `latest`、`alpha`、`beta` 或 `rc`，核对目标版本和中文日志后确认。由此入口统一执行 Changesets 升版、根版本同步、主题构建、lint 和基于本地证据的 X 发行检查。请勿提前运行 `changeset version` 或 `changeset publish`。
 
-预览版保留变更说明和 `.changeset/pre.json`。有新改动时继续选择预览渠道，选择 `latest` 转正并汇总预览期间的说明。正式版会替换文档的 `$LOWEST_VERSION$` 占位符。
+预览版保留变更说明和 `.changeset/pre.json`。同一预览渠道再次发版需要新的 Changeset。将同一批变更从 `alpha` 晋级到 `beta` 或从 `beta` 晋级到 `rc` 时，可以直接选择目标渠道。选择 `latest` 转正并汇总预览期间的说明。正式版会替换文档的 `$LOWEST_VERSION$` 占位符。
 
 检查通过后，脚本提交并创建带 X 制品摘要的附注标签。推送标签触发 npm 发布，正式版 GitHub Release 使用该版本的仓库日志。检查失败会恢复版本、日志和 Changesets 状态。如 lint 修改了其他源码，请检查这些改动后再重试。
+
+若发布进程被强制终止，请确认构建子进程也已退出，然后在原主机、原工作树运行 `pnpm release-tag --recover`。提交前中断时，脚本将发布文件上的改动存入 Git stash，并输出 stash 的标识，可用 `git stash show -p --include-untracked <标识>` 查看。若 HEAD 已变化，脚本仅解除锁，请先核对发布提交和标签再继续。
 
 如需补发历史正式版的 GitHub Release 说明，在 GitHub Actions 中从 main 手动运行 Release and Publish，填写原标签并勾选 `notes_only`。此入口仅从该标签提取日志并创建或更新 GitHub Release。
 

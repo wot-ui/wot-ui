@@ -7,6 +7,7 @@ import { createRequire } from 'node:module'
 import os from 'node:os'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { acquireReleaseLock, checkReleaseLock, recoverRelease, unlockRelease } from './release-lock'
 import { releaseChannel } from './publish-packages'
 import { changelogTargets } from './syncChangelog'
 import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
@@ -92,7 +93,15 @@ async function prepare(directory: string, channel: string) {
   if (channel !== 'latest' && (pre?.mode !== 'pre' || channel !== pre.tag)) changeset('pre', 'enter', channel)
 
   const current = JSON.parse(read('package.json')).version
-  const plan = await getReleasePlan(directory)
+  let plan = await getReleasePlan(directory)
+  const promoting = pre?.mode === 'pre' && channel !== 'latest' && channels.indexOf(channel) > channels.indexOf(pre.tag)
+  if (promoting && !plan.changesets.some((note) => note.releases.length)) {
+    // 晋级相同候选内容时，让 Changesets 重新读取本轮保留的说明并计算新渠道版本。
+    const file = path.join(directory, preFile)
+    const state = JSON.parse(read(file))
+    fs.writeFileSync(file, JSON.stringify({ ...state, changesets: [] }))
+    plan = await getReleasePlan(directory)
+  }
   const notes = renderNotes(plan.changesets)
   assert(notes, '没有待发布的变更，请先运行 pnpm changeset 并提交说明')
   const version = plan.releases.find((pkg) => pkg.name === '@wot-ui/ui')?.newVersion
@@ -197,7 +206,7 @@ function apply({ version, tag, changes }: Awaited<ReturnType<typeof prepare>>) {
 }
 
 export async function release(channel: string, confirm: () => Promise<boolean>) {
-  const lock = path.join(git('rev-parse', '--git-common-dir'), 'wot-release.lock')
+  checkReleaseLock()
   const head = git('rev-parse', 'HEAD')
   assert(!git('status', '--porcelain'), '请先提交工作区改动和 Changeset')
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'wot-plan-'))
@@ -205,13 +214,13 @@ export async function release(channel: string, confirm: () => Promise<boolean>) 
     const plan = await prepare(directory, channel)
     console.log(plan.tag + '\n\n' + plan.notes)
     if (!(await confirm())) return
-    fs.mkdirSync(lock)
+    const lock = acquireReleaseLock(head, plan.tag, [...plan.changes.keys(), themeVars])
     try {
       assert(git('rev-parse', 'HEAD') === head && !git('status', '--porcelain'), '工作区已变化，请重新预览')
       assert(!git('tag', '--list', plan.tag), '标签已存在：' + plan.tag)
       apply(plan)
     } finally {
-      fs.rmdirSync(lock)
+      unlockRelease(lock)
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true })
@@ -219,6 +228,7 @@ export async function release(channel: string, confirm: () => Promise<boolean>) 
 }
 
 async function main() {
+  if (process.argv.length === 3 && process.argv[2] === '--recover') return recoverRelease()
   assert(process.argv.length === 2, '请运行 pnpm release-tag 并选择发布渠道')
   const pre = JSON.parse(optional(preFile) ?? 'null')
   const { channel } = await inquirer.prompt([
