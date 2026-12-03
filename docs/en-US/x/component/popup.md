@@ -169,7 +169,7 @@ onUnload(dispose)
 | after-leave | Triggered after the leave animation ends | - |
 | error | Triggered when the Portal host is missing, not ready, or mounting fails | `PortalError` |
 
-`PortalError` contains `code` and `message`. `code` can be `missing-provider`, `missing-host`, `host-not-ready`, or `mount-failed`.
+`PortalError` contains `code` and `message`. `code` can be `missing-provider`, `missing-host`, `duplicate-host`, `host-not-ready`, or `mount-failed`.
 
 ## Slots
 

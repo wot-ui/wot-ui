@@ -169,7 +169,7 @@ onUnload(dispose)
 | after-leave       | 离开动画结束后触发                      | -                |
 | error             | Portal 宿主缺失、未就绪或挂载失败时触发 | `PortalError`    |
 
-`PortalError` 包含 `code` 和 `message`。`code` 可选值为 `missing-provider`、`missing-host`、`host-not-ready`、`mount-failed`。
+`PortalError` 包含 `code` 和 `message`。`code` 可选值为 `missing-provider`、`missing-host`、`duplicate-host`、`host-not-ready`、`mount-failed`。
 
 ## Slots
 

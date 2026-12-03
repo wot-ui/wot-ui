@@ -1,8 +1,9 @@
 <template>
-  <view :id="portal.targetId" class="fixture">
-    <text id="test-ready">ready:page-root</text>
+  <view class="fixture">
+    <text id="test-ready">ready:portal-host</text>
+    <wd-portal-host v-if="!changed" />
     <text id="status">{{ portal.status.value }}</text>
-    <button id="change" @click="toggleActive">切换页面显隐</button>
+    <button id="change" @click="changed = !changed">切换状态</button>
     <button id="show-content" @click="content = true">显示外移内容</button>
     <button id="hide-content" @click="content = false">卸载外移内容</button>
     <text id="ready-count">ready:{{ readyCount }}</text>
@@ -26,17 +27,14 @@
 </template>
 <script setup lang="ts">
 import { ref } from 'vue'
+import WdPortalHost from '../../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRootPortal from '../../../uni_modules/wot-ui-x/components/wd-root-portal/wd-root-portal.vue'
 import WdConfigProvider from '../../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import WdButton from '../../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+const changed = ref(false)
 import { providePagePortal } from '../../../uni_modules/wot-ui-x/composables/use-page-portal'
 import { onUnload } from '@dcloudio/uni-app'
-const portal = providePagePortal({ usePageRoot: true })
-const active = ref(true)
-function toggleActive() {
-  active.value = !active.value
-  portal.setActive(active.value)
-}
+const portal = providePagePortal()
 onUnload(portal.dispose)
 const content = ref(false)
 const purple = ref(false)

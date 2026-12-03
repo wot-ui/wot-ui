@@ -1,16 +1,15 @@
-import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRootPortal from '../uni_modules/wot-ui-x/components/wd-root-portal/wd-root-portal.vue'
 import WdOverlay from '../uni_modules/wot-ui-x/components/wd-overlay/wd-overlay.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import { providePagePortal, type PagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
-import { measurePageRoot, retryPortalProbe } from '../uni_modules/wot-ui-x/adapters/overlay'
+import { measurePageRoot, retryPortalProbe, verifyPortalTarget } from '../uni_modules/wot-ui-x/adapters/overlay'
 
 enableAutoUnmount(afterEach)
 let measurable = true
-mockPageRoot(() => measurable)
 beforeEach(() => {
   vi.useFakeTimers()
   measurable = true
@@ -61,7 +60,7 @@ function fixture(options: { host?: boolean; shown?: boolean; nested?: boolean } 
   const wrapper = mount(
     defineComponent({
       setup() {
-        page = providePagePortal({ usePageRoot: true })
+        page = providePagePortal()
         const portal = () =>
           shown.value
             ? h(
@@ -73,14 +72,15 @@ function fixture(options: { host?: boolean; shown?: boolean; nested?: boolean } 
               )
             : null
         return () =>
-          h('view', { id: host.value ? page.targetId : undefined }, [
+          h('view', {}, [
             h(
               WdConfigProvider,
               { themeVars: { primary6: color.value }, customStyle: logicalStyle.value },
               {
                 default: () => (options.nested ? h(WdConfigProvider, { themeVars: { primary6: childColor.value } }, portal) : portal())
               }
-            )
+            ),
+            host.value ? h(WdPortalHost) : null
           ])
       }
     }),
@@ -133,6 +133,7 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     function expectMounted(page: ReturnType<typeof mountPageRoot>) {
       expect(page.mounts.get('.business').element.closest('.wd-root-portal')?.parentElement).toBe(page.mounts.element)
       expect(page.mounts.get<HTMLElement>('.wd-root-portal').element.style.zIndex).toBe('1020')
+      expect(page.mounts.findComponent(WdPortalHost).exists()).toBe(false)
       expect(page.page.locked.value).toBe(true)
     }
     expectMounted(first)
@@ -214,10 +215,8 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     await settle()
     expect(f.page.locked.value).toBe(false)
     expect(document.querySelector('.business')).toBeNull()
-    expect(f.wrapper.findComponent(WdRootPortal).emitted('error')?.[0]).toEqual([expect.objectContaining({ code: 'host-not-ready' })])
+    expect(f.wrapper.findComponent(WdRootPortal).emitted('error')?.[0]).toEqual([expect.objectContaining({ code: 'missing-host' })])
     f.host.value = true
-    await settle()
-    f.page.refresh()
     await settle()
     expect(f.page.locked.value).toBe(true)
   })
@@ -239,8 +238,7 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
   it('外移失败时只移除探针，不挂载业务或报告 ready', async () => {
     const f = fixture()
     // 模拟宿主作用域内查询不到 Teleport 探针。
-    const lookup = document.getElementById.bind(document)
-    vi.spyOn(document, 'getElementById').mockImplementation((id) => (id.startsWith('wot-x-content-') ? null : lookup(id)))
+    vi.spyOn(f.wrapper.findComponent(WdPortalHost).element, 'querySelector').mockReturnValue(null)
     await settle()
     await vi.advanceTimersByTimeAsync(600)
     await settle()
@@ -272,13 +270,9 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     expect(document.querySelector<HTMLElement>('.wd-root-portal')!.style.getPropertyValue('--wot-button-primary-bg')).toBe('#123456')
     f.host.value = false
     await settle()
-    f.page.refresh()
-    await settle()
-    expect(f.page.status.value).toBe('pending')
+    expect(f.page.status.value).toBe('missing')
     expect(f.page.locked.value).toBe(false)
     f.host.value = true
-    await settle()
-    f.page.refresh()
     await settle()
     expect(f.page.locked.value).toBe(true)
     f.wrapper.unmount()
@@ -309,10 +303,10 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     const wrapper = mount(
       defineComponent({
         setup() {
-          page = providePagePortal({ usePageRoot: true })
+          page = providePagePortal()
           const portal = (zIndex: number) =>
             h(WdRootPortal, { key: zIndex, zIndex }, { default: () => h(WdOverlay, { show: true, duration: false }) })
-          return () => h('view', { id: page.targetId }, [first.value ? portal(1) : null, second.value ? portal(2) : null])
+          return () => h('view', {}, [first.value ? portal(1) : null, second.value ? portal(2) : null, h(WdPortalHost)])
         }
       }),
       { attachTo: document.body }
@@ -322,7 +316,7 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     const roots = Array.from(host.querySelectorAll<HTMLElement>('.wd-root-portal'))
     expect(roots).toHaveLength(2)
     expect(roots.every((root) => root.parentElement === host)).toBe(true)
-    expect(roots.map((root) => root.style.zIndex)).toEqual(['1001', '1002'])
+    expect(roots.map((root) => root.style.zIndex)).toEqual(['1', '2'])
     expect(page.locked.value).toBe(true)
     second.value = false
     await settle()
@@ -344,6 +338,23 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     await settle()
     expect(wrapper.find('text').exists()).toBe(false)
     expect(wrapper.emitted('error')?.[0]).toEqual([expect.objectContaining({ code: 'missing-provider' })])
+  })
+  it('拒绝重复宿主，不产生重复目标 id', async () => {
+    let page!: PagePortal
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          page = providePagePortal()
+          return () => h('view', {}, [h(WdPortalHost), h(WdPortalHost)])
+        }
+      }),
+      { attachTo: document.body }
+    )
+    await settle()
+    expect(document.querySelectorAll(`#${page.targetId}`)).toHaveLength(1)
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('duplicate-host'))
+    expect(page.status.value).toBe('ready')
+    wrapper.unmount()
   })
 })
 
@@ -429,7 +440,18 @@ describe('Portal 查询与重试', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('取消或不回调的查询会清理', async () => {
+  it('查询限于宿主作用域；取消或不回调的查询会清理', async () => {
+    const done = vi.fn()
+    const host = document.createElement('view')
+    host.innerHTML = '<view id="inside"></view>'
+    document.body.appendChild(host)
+    const outside = document.createElement('view')
+    outside.id = 'outside'
+    document.body.appendChild(outside)
+    verifyPortalTarget({ $el: host }, 'inside', done)
+    expect(done).toHaveBeenLastCalledWith(true)
+    verifyPortalTarget({ $el: host }, 'outside', done)
+    expect(done).toHaveBeenLastCalledWith(false)
     let late!: (value: boolean) => void
     const finish = vi.fn()
     const cancel = retryPortalProbe((callback) => {

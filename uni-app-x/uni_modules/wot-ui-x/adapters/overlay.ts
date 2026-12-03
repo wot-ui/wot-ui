@@ -35,6 +35,38 @@ export function measurePageRoot(scope: unknown, rootId: string, done: (ready: bo
   }
 }
 
+/** 使用组件公开实例限定查询，零尺寸不能作为宿主就绪证据。 */
+export function measurePortalHost(scope: unknown, id: string, done: (ready: boolean) => void) {
+  try {
+    uni
+      .createSelectorQuery()
+      .in(scope)
+      .select(`#${id}`)
+      .boundingClientRect((rect) => {
+        done(rect != null && rect.width > 0 && rect.height > 0)
+      })
+      .exec()
+  } catch {
+    done(false)
+  }
+}
+
+/** 核实探针确实处于宿主中，不能仅以 Teleport 已执行或来源节点存在判定成功。 */
+export function verifyPortalTarget(scope: unknown, portalId: string, done: (ready: boolean) => void) {
+  try {
+    uni
+      .createSelectorQuery()
+      .in(scope)
+      .select(`#${portalId}`)
+      .boundingClientRect((rect) => {
+        done(rect != null && rect.width > 0 && rect.height > 0)
+      })
+      .exec()
+  } catch {
+    done(false)
+  }
+}
+
 /** 有上限的就绪检查；取消后任何晚到回调均不生效，API 不回调也会超时。 */
 export function retryPortalProbe(probe: (done: (ready: boolean) => void) => void, finish: (ready: boolean) => void, initialResponseTimeout = 600) {
   let stopped = false

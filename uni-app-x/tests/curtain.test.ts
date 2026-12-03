@@ -1,4 +1,3 @@
-import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 微信 teleport 编译为原生 root-portal，不进入 to 指定的 DOM 宿主。
@@ -15,6 +14,7 @@ import WdCurtain from '../uni_modules/wot-ui-x/components/wd-curtain/wd-curtain.
 import WdPopup from '../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
 import WdTransition from '../uni_modules/wot-ui-x/components/wd-transition/wd-transition.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import { providePagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
 
 /**
@@ -28,7 +28,6 @@ vi.setConfig({ testTimeout: 30000, hookTimeout: 30000 })
 
 let navigateTo: ReturnType<typeof vi.fn>
 
-mockPageRoot()
 beforeEach(() => {
   vi.useFakeTimers()
   let frame = 0
@@ -125,7 +124,7 @@ function mountCurtain(options: MountOptions = {}) {
   const wrapper = mount(
     defineComponent({
       setup() {
-        const page = options.portal ? providePagePortal({ usePageRoot: true }) : null
+        if (options.portal) providePagePortal()
         return () => {
           const curtain = h(
             WdCurtain,
@@ -144,7 +143,7 @@ function mountCurtain(options: MountOptions = {}) {
             options.slots
           )
           const content = options.themeVars ? h(WdConfigProvider, { themeVars: options.themeVars }, { default: () => curtain }) : curtain
-          return h('view', { id: page?.targetId }, [content])
+          return h('view', {}, [content, options.portal ? h(WdPortalHost) : null])
         }
       }
     }),
@@ -532,7 +531,7 @@ describe('Curtain hideWhenClose 与 rootPortal', () => {
     const wrapper = mountCurtain({ props: { modelValue: true, rootPortal: true }, portal: true })
     await settle()
     await finish()
-    const host = wrapper.element
+    const host = wrapper.get('.wd-portal-host').element
     const target = isWeixin ? wrapper.get('root-portal-stub').element : host
     expect(target.querySelector('.wd-curtain__content')).not.toBeNull()
     expect(wrapper.get('.wd-root-portal').element.parentElement).toBe(target)

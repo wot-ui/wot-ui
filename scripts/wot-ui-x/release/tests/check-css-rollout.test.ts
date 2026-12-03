@@ -189,7 +189,7 @@ test('发布检查拒绝组件数量相同但目录被替换的模块', () => {
     const components = path.join(root, 'uni-app-x/uni_modules/wot-ui-x/components')
     fs.mkdirSync(components, { recursive: true })
     for (const name of expectedDirectories) fs.mkdirSync(path.join(components, name))
-    fs.renameSync(path.join(components, 'wd-root-portal'), path.join(components, 'wd-unregistered'))
+    fs.renameSync(path.join(components, 'wd-portal-host'), path.join(components, 'wd-unregistered'))
     assert.throws(() => checkRollout(root, false), /组件目录与当前组件台账不一致/)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
