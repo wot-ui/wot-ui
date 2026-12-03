@@ -239,8 +239,13 @@ export async function release(channel: string, confirm: () => Promise<boolean>) 
 async function main() {
   if (process.argv.length === 3 && process.argv[2] === '--recover') return recoverRelease()
   if (process.argv.length === 4 && process.argv[2] === '--recover-tag') {
-    checkReleaseLock()
-    return tagReleaseCommit(process.argv[3])
+    const tag = process.argv[3]
+    const lock = acquireReleaseLock(git('rev-parse', 'HEAD'), tag, [])
+    try {
+      return tagReleaseCommit(tag)
+    } finally {
+      unlockRelease(lock)
+    }
   }
   assert(process.argv.length === 2, '请运行 pnpm release-tag 并选择发布渠道')
   const pre = JSON.parse(optional(preFile) ?? 'null')

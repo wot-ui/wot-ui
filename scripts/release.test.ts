@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { notesForTag, releaseNotes } from './release-notes'
 import { moduleDigest } from './wot-ui-x/release/check-css-rollout'
 import { release } from './release'
-import { acquireReleaseLock, recoverRelease, unlockRelease } from './release-lock'
+import { acquireReleaseLock, checkReleaseLock, recoverRelease, unlockRelease } from './release-lock'
 import { changelogTargets } from './syncChangelog'
 
 const ui = 'uni-app/src/uni_modules/wot-ui'
@@ -225,7 +225,22 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
     const digest = moduleDigest(artifact)
     fs.rmSync(artifact, { recursive: true })
     assert.throws(() => cli('--recover-tag', 'v3.1.1'), /版本不匹配/)
+    checkReleaseLock()
+
+    // 在 Git 真正准备写入标签时，从另一个工作树确认共享锁仍存在。
+    const transactionHook = '.git/hooks/reference-transaction'
+    write(
+      transactionHook,
+      `#!/bin/sh
+if [ "$1" = prepared ] && grep -q ' refs/tags/v3.1.0$'; then
+  git -C unpackage/worktree rev-parse --verify refs/wot-ui/release-lock > unpackage/tag-lock || exit 1
+fi
+`
+    )
+    fs.chmodSync(transactionHook, 0o755)
     cli('--recover-tag', tag)
+    assert.ok(read('unpackage/tag-lock').trim())
+    checkReleaseLock()
     assert.equal(git('rev-parse', 'HEAD'), releaseHead)
     assert.equal(git('rev-parse', tag + '^{commit}'), releaseHead)
     assert.equal(git('cat-file', '-t', tag), 'tag')
