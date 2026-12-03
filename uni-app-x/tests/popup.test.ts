@@ -1,10 +1,11 @@
+import { mockPageRoot } from './helpers/page-root'
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 原生 root-portal 不接受 to；使用原生标签替身，保留编译后的子节点数组及业务实例。
 vi.mock('vue', async (importOriginal) => {
   const vue = await importOriginal<typeof import('vue')>()
-  if ((process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') !== 'mp-weixin') return vue
+  if (!['mp-weixin', 'mp-alipay'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin')) return vue
   return {
     ...vue,
     Teleport: 'root-portal-stub'
@@ -13,18 +14,18 @@ vi.mock('vue', async (importOriginal) => {
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WdPopup from '../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import WdTransition from '../uni_modules/wot-ui-x/components/wd-transition/wd-transition.vue'
 import type { PopupProps, PopupType } from '../uni_modules/wot-ui-x/components/wd-popup/types'
 import { providePagePortal, type PagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
 
 enableAutoUnmount(afterEach)
-const isWeixin = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'mp-weixin'
+const isNativeMiniProgram = ['mp-weixin', 'mp-alipay'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin')
 let measurable = true
 let frameClock = 0
 let frameSequence = 0
 const pendingFrames = new Map<number, FrameRequestCallback>()
+mockPageRoot(() => measurable)
 beforeEach(() => {
   vi.useFakeTimers()
   frameClock = 0
@@ -59,7 +60,7 @@ beforeEach(() => {
             callback(measurable && el ? { width: 390, height: 800 } : null)
           }
           // 原生查询异步返回，需等待 root-portal 容器渲染提交。
-          if (isWeixin) nextTick(measure)
+          if (isNativeMiniProgram) nextTick(measure)
           else measure()
         }
       }
@@ -105,9 +106,9 @@ function fixture(options: Partial<PopupProps> = {}, withHost = true) {
   const wrapper = mount(
     defineComponent({
       setup() {
-        page = providePagePortal()
+        page = providePagePortal({ usePageRoot: true })
         return () =>
-          h('view', {}, [
+          h('view', { id: host.value ? page.targetId : undefined }, [
             h(
               WdConfigProvider,
               { themeVars: { popupBg: color.value, popupRadius: '20px' } },
@@ -127,8 +128,7 @@ function fixture(options: Partial<PopupProps> = {}, withHost = true) {
                   )
                 ]
               }
-            ),
-            host.value ? h(WdPortalHost) : null
+            )
           ])
       }
     }),
@@ -223,12 +223,12 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     await settle()
     await finish()
     const host = document.getElementById(f.page.targetId)!
-    const target: Element = isWeixin ? f.wrapper.element : host
+    const target: Element = isNativeMiniProgram ? f.wrapper.element : host
     const roots = Array.from(target.querySelectorAll<HTMLElement>('.wd-root-portal'))
-    expect(roots.map((root) => root.style.zIndex)).toEqual(['10', '20'])
+    expect(roots.map((root) => root.style.zIndex)).toEqual(isNativeMiniProgram ? ['10', '20'] : ['1010', '1020'])
     expect(roots.map((root) => root.querySelector<HTMLElement>('.wd-popup-wrapper')!.style.zIndex)).toEqual(['10', '20'])
     // 微信原生 root-portal 不接收 to，不能要求内容成为占位宿主的子节点。
-    expect(roots.every((root) => root.parentElement === host)).toBe(!isWeixin)
+    expect(roots.every((root) => root.parentElement === host)).toBe(!isNativeMiniProgram)
     f.second.value = false
     await settle()
     await finish()
@@ -276,7 +276,7 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     })
     await settle()
     const panel = f.popup().getComponent(WdTransition)
-    expect(panel.element.closest(`#${f.page.targetId}`) != null).toBe(!isWeixin)
+    expect(panel.element.closest('.wd-root-portal')?.parentElement?.id === f.page.targetId).toBe(!isNativeMiniProgram)
     expect(panel.props('name')).toBe('fade')
     expect(panel.element.style.width).toBe('280px')
     expectThemeBackground(panel.element.style.backgroundColor, 'popup-bg', 'rgb(255, 255, 255)')
@@ -286,16 +286,18 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     const panelParent: Element = panel.element.parentElement!
     expect(panelParent.querySelector<HTMLElement>('.wd-overlay')!.style.backgroundColor).toBe('rgb(18, 52, 86)')
   })
-  it.skipIf(isWeixin)('缺少宿主或宿主测量失败不报告进入、不渲染内容或残留锁，可恢复', async () => {
+  it.skipIf(isNativeMiniProgram)('缺少宿主或宿主测量失败不报告进入、不渲染内容或残留锁，可恢复', async () => {
     const f = fixture({ modelValue: true, rootPortal: true }, false)
     await settle()
     await finish(600)
-    expect(f.popup().emitted('error')?.[0]).toEqual([expect.objectContaining({ code: 'missing-host' })])
+    expect(f.popup().emitted('error')?.[0]).toEqual([expect.objectContaining({ code: 'host-not-ready' })])
     expect(f.popup().emitted('before-enter')).toBeUndefined()
     expect(f.page.locked.value).toBe(false)
     expect(f.wrapper.find('.content').exists()).toBe(false)
     measurable = false
     f.host.value = true
+    await settle()
+    f.page.refresh()
     await settle()
     await finish(600)
     expect(f.popup().emitted('error')?.at(-1)).toEqual([expect.objectContaining({ code: 'host-not-ready' })])
@@ -308,7 +310,7 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     expect(f.page.locked.value).toBe(true)
   })
   it('宿主就绪前关闭会取消检查，不产生迟到错误、进入事件或滚动锁', async () => {
-    if (isWeixin) measurable = false
+    if (isNativeMiniProgram) measurable = false
     const f = fixture({ modelValue: true, rootPortal: true }, false)
     await settle()
     const popup = f.popup()
@@ -319,6 +321,8 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     expect(popup.emitted('before-enter')).toBeUndefined()
     expect(f.page.locked.value).toBe(false)
     f.host.value = true
+    await settle()
+    f.page.refresh()
     await settle()
     expect(f.wrapper.find('.content').exists()).toBe(false)
     measurable = true
@@ -344,7 +348,9 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     expect(f.page.locked.value).toBe(true)
     f.host.value = false
     await settle()
-    expect(f.page.locked.value).toBe(isWeixin)
+    f.page.refresh()
+    await settle()
+    expect(f.page.locked.value).toBe(isNativeMiniProgram)
     f.extra.value = { ...f.extra.value, rootPortal: false }
     await settle()
     expect(f.page.locked.value).toBe(true)

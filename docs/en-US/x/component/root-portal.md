@@ -104,7 +104,7 @@ RootPortals in the same page root layout can use `z-index` to determine their re
 
 - `rootPortal` defaults to `true`. On App and H5, bind `targetId` to a root layout with a measurable size. If the page uses a `scroll-view`, bind the ID to the root `view` outside it.
 - Call `setActive()` when the page is shown or hidden and `dispose()` when it unloads.
-- Existing App and H5 pages can continue using `providePagePortal()` together with `wd-portal-host`.
+- When migrating an existing page, remove `wd-portal-host` and bind `targetId` to the page root as shown above.
 - Detached content is suitable for modals and popups. Ordinary content is easier to keep in the component tree when layout and style inheritance should remain intact.
 
 ## Page Host API
@@ -143,7 +143,7 @@ Call `providePagePortal(options?)` once in the page's `setup`. When `usePageRoot
 
 | Field | Description | Type |
 | --- | --- | --- |
-| code | Error category | `'missing-provider' \| 'missing-host' \| 'duplicate-host' \| 'host-not-ready' \| 'mount-failed'` |
+| code | Error category | `'missing-provider' \| 'missing-host' \| 'host-not-ready' \| 'mount-failed'` |
 | message | Human-readable error message | `string` |
 
 ## Slots

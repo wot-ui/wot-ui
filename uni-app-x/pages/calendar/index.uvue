@@ -1,5 +1,5 @@
 <template>
-  <view class="page-calendar">
+  <view :id="targetId" class="page-calendar">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-calendar__scroll">
       <demo-group title="组件类型">
         <wd-cell-group border>
@@ -120,7 +120,6 @@
 
     <wd-toast />
     <wd-dialog />
-    <wd-portal-host />
   </view>
 </template>
 
@@ -134,7 +133,6 @@ import WdCalendar from '../../uni_modules/wot-ui-x/components/wd-calendar/wd-cal
 import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
 import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
 import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
 import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
@@ -153,7 +151,7 @@ import {
 } from './demo-state'
 
 const toast = useToast()
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 
 const {
   minDate,

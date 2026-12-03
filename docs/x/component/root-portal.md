@@ -104,7 +104,7 @@ RootPortal 会在物理页面根节点重新发布当前逻辑主题。声明位
 
 - `rootPortal` 默认为 `true`。App 和 H5 需要把 `targetId` 绑定到有有效尺寸的根布局。页面有 `scroll-view` 时，将 ID 绑在它外面的页面根 `view`。
 - 页面显隐时通过 `setActive()` 同步状态，卸载时调用 `dispose()`。
-- App 和 H5 已使用 `providePagePortal()` 加 `wd-portal-host` 的页面仍可沿用原写法。
+- 升级旧页面时，移除 `wd-portal-host`，按基本用法把 `targetId` 绑定到已有页面根布局。
 - 外移内容适合弹窗和弹出层。普通内容留在组件树中更容易保持布局与样式继承关系。
 
 ## 页面宿主 API
@@ -143,7 +143,7 @@ RootPortal 会在物理页面根节点重新发布当前逻辑主题。声明位
 
 | 字段 | 说明 | 类型 |
 | --- | --- | --- |
-| code | 错误类别 | `'missing-provider' \| 'missing-host' \| 'duplicate-host' \| 'host-not-ready' \| 'mount-failed'` |
+| code | 错误类别 | `'missing-provider' \| 'missing-host' \| 'host-not-ready' \| 'mount-failed'` |
 | message | 可读错误信息 | `string` |
 
 ## Slots

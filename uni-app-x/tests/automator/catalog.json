@@ -2987,57 +2987,6 @@
       ]
     },
     {
-      "id": "wd-portal-host",
-      "batch": "B03",
-      "source": "uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue",
-      "status": "partial",
-      "requirements": [
-        "宿主注册/移除/重建",
-        "多层内容次序",
-        "路由退出清理",
-        "与 RootPortal 组合"
-      ],
-      "contracts": [
-        "tests/action-sheet-demo.test.ts",
-        "tests/calendar-demo.test.ts",
-        "tests/curtain.test.ts",
-        "tests/datetime-picker-demo.test.ts",
-        "tests/drop-menu-item.test.ts",
-        "tests/keyboard-demo.test.ts",
-        "tests/password-input-demo.test.ts",
-        "tests/picker-demo.test.ts",
-        "tests/popup.test.ts",
-        "tests/portal-host-boundaries.test.ts",
-        "tests/portal-host-lifecycle.test.ts",
-        "tests/root-portal-weixin.test.ts",
-        "tests/root-portal.test.ts"
-      ],
-      "apiReviewed": false,
-      "api": [
-        {
-          "kind": "prop",
-          "name": "customStyle",
-          "source": "uni_modules/wot-ui-x/common/props.ts",
-          "scenarios": [],
-          "contracts": []
-        },
-        {
-          "kind": "prop",
-          "name": "customClass",
-          "source": "uni_modules/wot-ui-x/common/props.ts",
-          "scenarios": [],
-          "contracts": []
-        },
-        {
-          "kind": "prop",
-          "name": "zIndex",
-          "source": "uni_modules/wot-ui-x/components/wd-portal-host/types.ts",
-          "scenarios": [],
-          "contracts": []
-        }
-      ]
-    },
-    {
       "id": "wd-popup",
       "batch": "B03",
       "source": "uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue",
@@ -18522,36 +18471,18 @@
       ]
     },
     {
-      "id": "portal-host.initial",
-      "title": "初始内容与布局符合公开属性",
-      "suite": "portal-host",
-      "route": "tests/automator/fixtures/portal-host",
-      "components": [
-        "wd-portal-host"
-      ]
-    },
-    {
-      "id": "portal-host.update",
-      "title": "外部属性切换更新实际渲染结果",
-      "suite": "portal-host",
-      "route": "tests/automator/fixtures/portal-host",
-      "components": [
-        "wd-portal-host"
-      ]
-    },
-    {
-      "id": "portal-host.clip-theme-events",
+      "id": "page-root.clip-theme-events",
       "title": "外移越过小父层裁剪并保留逻辑主题和实际点击",
-      "suite": "portal-host",
-      "route": "tests/automator/fixtures/portal-host",
-      "components": ["wd-portal-host", "wd-root-portal", "wd-config-provider", "wd-button"]
+      "suite": "page-root",
+      "route": "tests/automator/fixtures/page-root",
+      "components": ["wd-root-portal", "wd-config-provider", "wd-button"]
     },
     {
-      "id": "portal-host.remove-restore-content",
+      "id": "page-root.hide-restore-content",
       "title": "移除宿主实际清除内容恢复后重新ready并可点击",
-      "suite": "portal-host",
-      "route": "tests/automator/fixtures/portal-host",
-      "components": ["wd-portal-host", "wd-root-portal"]
+      "suite": "page-root",
+      "route": "tests/automator/fixtures/page-root",
+      "components": ["wd-root-portal"]
     },
     {
       "id": "backtop.initial",
@@ -19371,10 +19302,5 @@
       ]
     }
   ],
-  "discrepancies": [
-    {
-      "component": "wd-portal-host",
-      "reason": "已由 global.d.ts/index.ts 公开，旧支持矩阵漏项；单独纳入测试，不据此升级平台支持"
-    }
-  ]
+  "discrepancies": []
 }

@@ -1,5 +1,5 @@
 <template>
-  <view class="page-form-demo5">
+  <view :id="targetId" class="page-form-demo5">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-form-demo5__scroll">
       <wd-select-picker v-model="model.platform" v-model:visible="showPlatformPicker" :columns="platformList" />
       <wd-picker v-model="model.promotion" v-model:visible="showPromotionPicker" :columns="promotionList" />
@@ -78,7 +78,6 @@
         </wd-cell-group>
       </wd-form>
     </scroll-view>
-    <wd-portal-host />
   </view>
 </template>
 
@@ -97,7 +96,6 @@ import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-fo
 import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
 import WdInputNumber from '../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
 import WdPicker from '../../uni_modules/wot-ui-x/components/wd-picker/wd-picker.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
 import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
 import WdRate from '../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
@@ -112,7 +110,7 @@ import type { UploadFileItem } from '../../uni_modules/wot-ui-x/components/wd-up
 import { areaData } from '../cascader/area-data'
 import { formatFormDemoDate, formatFormDemoDateTime } from './demo-state'
 
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 
 const disabled = ref(true)
 const showPlatformPicker = ref(false)

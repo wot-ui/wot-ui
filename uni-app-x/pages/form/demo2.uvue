@@ -1,5 +1,5 @@
 <template>
-  <view class="page-form-demo2">
+  <view :id="targetId" class="page-form-demo2">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-form-demo2__scroll">
       <demo-group title="校验时机综合示例">
         <wd-form ref="form" :model="model" :schema="activeSchema" validate-trigger="change" :reset-on-change="false" :title-width="120">
@@ -63,7 +63,6 @@
       <wd-calendar v-model="model.date" v-model:visible="showDatePicker" placeholder="请选择日期" />
     </scroll-view>
     <wd-toast />
-    <wd-portal-host />
   </view>
 </template>
 
@@ -81,7 +80,6 @@ import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-fo
 import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue'
 import WdInputNumber from '../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
 import WdPicker from '../../uni_modules/wot-ui-x/components/wd-picker/wd-picker.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
 import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
 import WdTextarea from '../../uni_modules/wot-ui-x/components/wd-textarea/wd-textarea.vue'
@@ -92,7 +90,7 @@ import type { FormExpose, FormSchema } from '../../uni_modules/wot-ui-x/componen
 import { formatFormDemoDate, formatFormDemoDateTime } from './demo-state'
 
 const toast = useToast()
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 
 const form = ref<FormExpose | null>(null)
 const useZodSchema = ref(true)

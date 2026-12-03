@@ -1,5 +1,5 @@
 <template>
-  <view class="page-config-provider">
+  <view :id="targetId" class="page-config-provider">
     <wd-config-provider
       :theme="theme"
       custom-class="page-config-provider__provider"
@@ -346,7 +346,6 @@
       <wd-cascader v-model="model.address" v-model:visible="showAddressPicker" :options="areaData" @confirm="handleAddressConfirm" />
 
       <wd-toast />
-      <wd-portal-host />
     </wd-config-provider>
   </view>
 </template>
@@ -373,7 +372,6 @@ import WdInput from '../../uni_modules/wot-ui-x/components/wd-input/wd-input.vue
 import WdInputNumber from '../../uni_modules/wot-ui-x/components/wd-input-number/wd-input-number.vue'
 import WdPicker from '../../uni_modules/wot-ui-x/components/wd-picker/wd-picker.vue'
 import WdPopup from '../../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRadio from '../../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
 import WdRadioGroup from '../../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
 import WdRate from '../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
@@ -423,7 +421,7 @@ const themeRowStyle = computed(() => `background-color:${themeTokens.value['fill
 const themeLabelStyle = computed(() => `color:${themeTokens.value['text-main']};`)
 const previewStyle = computed(() => `background-color:${themeTokens.value['filled-bottom']};`)
 
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 const toast = useToast()
 
 const showPlatformPicker = ref(false)

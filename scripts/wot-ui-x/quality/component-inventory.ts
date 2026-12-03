@@ -22,9 +22,7 @@ export const childComponents: Record<string, string[]> = {
   tabs: ['wd-tab']
 }
 
-export const internalComponents: Record<string, string> = {
-  'wd-portal-host': 'RootPortal、Overlay 等页面级浮层的运行时宿主，无经典版公开文档页，也不供业务页面直接使用'
-}
+export const internalComponents: Record<string, string> = {}
 
 export const catalogSlugs = getDocsComponentSidebar('zh-CN')
   .flatMap((group) => group.items.map((item) => item.link.replace('/component/', '')))

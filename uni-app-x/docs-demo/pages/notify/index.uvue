@@ -1,5 +1,5 @@
 <template>
-  <view class="page-notify">
+  <view :id="targetId" class="page-notify">
     <scroll-view direction="vertical" class="page-notify__scroll">
       <demo-group title="组件状态" transparent>
         <demo-group-item no-padding title="基础用法" transparent>
@@ -132,7 +132,7 @@
           </view>
           <text class="page-notify__note">
             用途：验证插槽（prefix/close）、受控 visible 的接受/拒绝/异步，以及 rootPortal 外移与局部主题；适用平台：App、H5、微信小程序（rootPortal
-            依赖页面 wd-portal-host）；操作：逐个点击并配合本组读数；预期：插槽按自定义内容渲染，受控关闭由父级决定，rootPortal
+            使用页面根布局）；操作：逐个点击并配合本组读数；预期：插槽按自定义内容渲染，受控关闭由父级决定，rootPortal
             外移后颜色与页内一致、缺宿主时经 @error 上报而不是伪装成功（本页已挂宿主，正常路径不应出现 error）。
           </text>
         </demo-group-item>
@@ -187,8 +187,6 @@
     <wd-config-provider :theme-vars="portalThemeVars">
       <wd-notify selector="portal" @error="handlePortalError" />
     </wd-config-provider>
-
-    <wd-portal-host />
   </view>
 </template>
 
@@ -201,13 +199,12 @@ import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-
 import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
 import WdNotify from '../../uni_modules/wot-ui-x/components/wd-notify/wd-notify.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import { resetNotifyDefaultOptions, setNotifyDefaultOptions, useNotify } from '../../uni_modules/wot-ui-x/components/wd-notify/index'
 import type { NotifyPortalError, NotifyType } from '../../uni_modules/wot-ui-x/components/wd-notify/types'
 import { providePagePortal, useGlobalConfig } from '../../uni_modules/wot-ui-x'
 
 const { tokens } = useGlobalConfig()
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 
 const primary = useNotify()
 const second = useNotify('second')

@@ -1,5 +1,5 @@
 <template>
-  <view class="page-cascader">
+  <view :id="targetId" class="page-cascader">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-cascader__scroll">
       <demo-group title="组件类型">
         <demo-group-item no-padding>
@@ -60,7 +60,6 @@
     <wd-cascader v-model="value11" v-model:visible="show11" :lazy-load="lazyLoad11" @confirm="handleConfirm11" />
     <wd-cascader v-model="value12" v-model:visible="show12" :options="areaData" check-strictly @confirm="handleConfirm12" />
     <wd-toast />
-    <wd-portal-host />
   </view>
 </template>
 <script lang="ts" setup>
@@ -73,13 +72,12 @@ import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
 import WdCascader from '../../uni_modules/wot-ui-x/components/wd-cascader/wd-cascader.vue'
 import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import { useToast } from '../../uni_modules/wot-ui-x/components/wd-toast'
 import { areaData } from './area-data'
 import { type CascaderOption, type CascaderLazyLoad } from '../../uni_modules/wot-ui-x/components/wd-cascader/types'
 
 const toast = useToast()
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 const timers = new Set<ReturnType<typeof setTimeout>>()
 function delay(callback: () => void) {
   const timer = setTimeout(() => {

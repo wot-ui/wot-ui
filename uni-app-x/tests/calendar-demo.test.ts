@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
@@ -24,7 +25,6 @@ import WdCalendarView from '../uni_modules/wot-ui-x/components/wd-calendar-view/
 import WdCell from '../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
 import WdDialog from '../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRadio from '../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
 import WdRadioGroup from '../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
 import WdToast from '../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
@@ -100,7 +100,6 @@ const pageGlobal = {
     WdCell,
     WdCellGroup,
     WdDialog,
-    WdPortalHost,
     WdRadio,
     WdRadioGroup,
     WdToast
@@ -129,6 +128,7 @@ function itemTitles(wrapper: ReturnType<typeof mount>) {
   return wrapper.findAll('.demo-group-item__title').map((item) => item.text())
 }
 
+mockPageRoot()
 beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})

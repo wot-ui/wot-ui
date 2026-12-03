@@ -1,10 +1,10 @@
+import { mockPageRoot } from './helpers/page-root'
 import type { DropMenuItemChange } from '../uni_modules/wot-ui-x/components/wd-drop-menu-item/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WdDropMenuItem from '../uni_modules/wot-ui-x/components/wd-drop-menu-item/wd-drop-menu-item.vue'
 import WdDropMenu from '../uni_modules/wot-ui-x/components/wd-drop-menu/wd-drop-menu.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import { providePagePortal, type PagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
 import type { DropMenuItemBeforeToggle } from '../uni_modules/wot-ui-x/components/wd-drop-menu-item/types'
 import { createAnimationClock } from './animation-clock'
@@ -26,6 +26,7 @@ let contentMeasureFails = false
 let animationClock: ReturnType<typeof createAnimationClock>
 const menuRect = { top: 100, bottom: 148, width: 390, height: 48 }
 
+mockPageRoot()
 beforeEach(() => {
   vi.useFakeTimers()
   animationClock = createAnimationClock()
@@ -415,9 +416,9 @@ describe('DropMenuItem 面板、滚动与外移', () => {
     const wrapper = mount(
       defineComponent({
         setup() {
-          page = providePagePortal()
+          page = providePagePortal({ usePageRoot: true })
           return () =>
-            h('view', {}, [
+            h('view', { id: page.targetId }, [
               h(
                 WdDropMenu,
                 {},
@@ -431,8 +432,7 @@ describe('DropMenuItem 面板、滚动与外移', () => {
                       'onUpdate:modelValue': (next: string | number) => (value.value = next)
                     })
                 }
-              ),
-              h(WdPortalHost)
+              )
             ])
         }
       }),
@@ -445,8 +445,8 @@ describe('DropMenuItem 面板、滚动与外移', () => {
     expect(host.querySelector('.wd-overlay')).toBeTruthy()
     expect(host.querySelector('.wd-drop-item__popup')).toBeTruthy()
     const layers = Array.from(host.querySelectorAll<HTMLElement>('.wd-root-portal')).map((node) => node.style.zIndex)
-    expect(layers).toContain('12')
-    expect(layers).toContain('13')
+    expect(layers).toContain(['mp-weixin', 'mp-alipay'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') ? '12' : '1012')
+    expect(layers).toContain(['mp-weixin', 'mp-alipay'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') ? '13' : '1013')
   })
 
   it('rootPortal 缺少页面宿主时明确失败，不静默退回页内', async () => {

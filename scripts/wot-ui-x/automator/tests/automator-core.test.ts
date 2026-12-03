@@ -303,7 +303,7 @@ test('拒绝数量相同但身份错误或重复的报告', () => {
 })
 
 test('全组件清单不能把少量场景冒充完整实现，场景选择保持精确', () => {
-  assert.equal(checkCatalog().components, 103)
+  assert.equal(checkCatalog().components, 102)
   const unreviewed = structuredClone(coverageCatalog)
   unreviewed.components.find((entry) => entry.id === 'wd-button')!.apiReviewed = false
   assert.throws(() => checkCatalog(unreviewed, undefined, ['wd-button']), /API 尚未完整审查/)

@@ -1,5 +1,5 @@
 <template>
-  <view class="page-upload__root">
+  <view :id="page.targetId" class="page-upload__root">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-upload__scroll">
       <wd-dialog></wd-dialog>
       <wd-toast></wd-toast>
@@ -240,13 +240,11 @@
         </demo-group>
       </view>
     </scroll-view>
-    <wd-portal-host />
   </view>
 </template>
 <script setup lang="ts">
 import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
 import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import DemoGroup from '../../components/demo-group/demo-group.vue'
 import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
 import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
@@ -256,7 +254,7 @@ import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-fo
 import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
 import WdUpload from '../../uni_modules/wot-ui-x/components/wd-upload/wd-upload.vue'
 
-const page = providePagePortal()
+const page = providePagePortal({ usePageRoot: true })
 const { locked } = page
 onShow(() => page.setActive(true))
 onHide(() => page.setActive(false))

@@ -1,5 +1,5 @@
 <template>
-  <view class="page-video-preview__root">
+  <view :id="page.targetId" class="page-video-preview__root">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-video-preview__scroll">
       <view class="page-video-preview">
         <demo-group :title="'组件类型'">
@@ -27,20 +27,18 @@
         <wd-video-preview selector="sub-preview" />
       </view>
     </scroll-view>
-    <wd-portal-host />
   </view>
 </template>
 
 <script setup lang="ts">
 import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
 import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import DemoGroup from '../../components/demo-group/demo-group.vue'
 import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
 import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
 import WdVideoPreview from '../../uni_modules/wot-ui-x/components/wd-video-preview/wd-video-preview.vue'
 
-const page = providePagePortal()
+const page = providePagePortal({ usePageRoot: true })
 const { locked } = page
 onShow(() => page.setActive(true))
 onHide(() => page.setActive(false))

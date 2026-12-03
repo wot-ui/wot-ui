@@ -86,12 +86,12 @@ onUnload(() => pageScroll.dispose())
 
 ## 外移弹层与页面宿主
 
-仅当业务启用或实际依赖 RootPortal 外移时接入对应宿主。先查目标版本的 Popup、RootPortal、PortalHost 和 `providePagePortal()` 公共契约，区分页内与外移模式。
+仅当业务启用或实际依赖 RootPortal 外移时接入对应宿主。先查目标版本的 Popup、RootPortal 和 `providePagePortal()` 公共契约，区分页内与外移模式。
 
 当前公开接入形态包含：
 
 - 页面 setup 内调用 `providePagePortal()`。
-- 在该页面实际根布局声明匹配的 `wd-portal-host`，确认存在可测量尺寸和正确层级。
+- App 和 H5 通过 `providePagePortal({ usePageRoot: true })` 将 `targetId` 绑定到页面根布局，确认存在可测量尺寸和正确层级。
 - 页面隐藏、显示、卸载时同步活跃状态并释放资源。
 - 将 `locked` 接到业务实际滚动容器的滚动控制，避免多套锁互相覆盖。
 

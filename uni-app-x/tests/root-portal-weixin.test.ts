@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
+import { defineComponent, h, nextTick } from 'vue'
 import WdRootPortal from '../uni_modules/wot-ui-x/components/wd-root-portal/wd-root-portal.vue'
 import WdOverlay from '../uni_modules/wot-ui-x/components/wd-overlay/wd-overlay.vue'
 import { providePagePortal, type PagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
@@ -12,7 +11,6 @@ type Rect = { width: number; height: number } | null
 enableAutoUnmount(afterEach)
 
 describe.skipIf(!isNativeMiniProgram)('小程序 RootPortal 原生外移契约（模拟查询，不代表真机）', () => {
-  let hostMeasurable = true
   let rootMeasurable = true
   let deferRoot = false
   let rootCallbacks: ((rect: Rect) => void)[] = []
@@ -20,7 +18,7 @@ describe.skipIf(!isNativeMiniProgram)('小程序 RootPortal 原生外移契约�
 
   beforeEach(() => {
     vi.useFakeTimers()
-    hostMeasurable = rootMeasurable = true
+    rootMeasurable = true
     deferRoot = false
     rootCallbacks = []
     queries = []
@@ -50,7 +48,7 @@ describe.skipIf(!isNativeMiniProgram)('小程序 RootPortal 原生外移契约�
             }
             const root = scope.$el
             const element = root instanceof Element ? (root.matches(selector) ? root : root.querySelector(selector)) : null
-            const measurable = isRoot ? rootMeasurable : hostMeasurable
+            const measurable = isRoot && rootMeasurable
             callback(element && measurable ? { width: 390, height: isRoot ? 1 : 800 } : null)
           }
         }
@@ -67,24 +65,22 @@ describe.skipIf(!isNativeMiniProgram)('小程序 RootPortal 原生外移契约�
   async function settle() {
     for (let i = 0; i < 8; i++) await nextTick()
   }
-  function fixture(withHost = false) {
+  function fixture() {
     let page!: PagePortal
-    const host = ref(withHost)
     const wrapper = mount(
       defineComponent({
         setup() {
           page = providePagePortal()
           return () =>
             h('view', {}, [
-              h(WdRootPortal, {}, { default: () => h(WdOverlay, { show: true }, { default: () => h('text', { class: 'business' }, '业务') }) }),
-              host.value ? h(WdPortalHost) : null
+              h(WdRootPortal, {}, { default: () => h(WdOverlay, { show: true }, { default: () => h('text', { class: 'business' }, '业务') }) })
             ])
         }
       }),
       // 原生 root-portal 不会进入传入的 to 宿主；保留声明组件作用域模拟查询。
       { attachTo: document.body, global: { stubs: { teleport: true } } }
     )
-    return { wrapper, page, host, portal: wrapper.findComponent(WdRootPortal) }
+    return { wrapper, page, portal: wrapper.findComponent(WdRootPortal) }
   }
 
   it('无宿主时直接测量原生节点，确认后才报告 ready 和持锁', async () => {
@@ -100,22 +96,8 @@ describe.skipIf(!isNativeMiniProgram)('小程序 RootPortal 原生外移契约�
     await settle()
     expect(f.portal.emitted('ready')).toEqual([['portal']])
     expect(f.wrapper.find('.business').text()).toBe('业务')
-    expect(f.wrapper.findComponent(WdPortalHost).exists()).toBe(false)
     expect(f.page.locked.value).toBe(true)
     expect(queries.some(({ scope, selector }) => scope.$options.name === 'wd-root-portal' && selector === '.wd-root-portal')).toBe(true)
-    expect(queries.some(({ scope }) => scope.$options.name === 'wd-portal-host')).toBe(false)
-  })
-
-  it('旧宿主尺寸无效时仍可完成原生外移', async () => {
-    hostMeasurable = false
-    const f = fixture(true)
-    await settle()
-    await vi.advanceTimersByTimeAsync(600)
-    await settle()
-    expect(f.page.status.value).toBe('failed')
-    expect(f.portal.emitted('error')).toBeUndefined()
-    expect(f.portal.emitted('ready')).toEqual([['portal']])
-    expect(f.page.locked.value).toBe(true)
   })
 
   it('原生外移探针零尺寸超时，不挂载业务或假报成功', async () => {

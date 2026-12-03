@@ -1,5 +1,5 @@
 <template>
-  <view class="page-drop-menu">
+  <view :id="page.targetId" class="page-drop-menu">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-drop-menu__scroll">
       <view class="page-drop-menu__groups">
         <demo-group transparent title="组件类型">
@@ -125,7 +125,6 @@
     </scroll-view>
 
     <wd-dialog />
-    <wd-portal-host />
   </view>
 </template>
 
@@ -139,7 +138,6 @@ import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
 import WdDropMenu from '../../uni_modules/wot-ui-x/components/wd-drop-menu/wd-drop-menu.vue'
 import WdDropMenuItem from '../../uni_modules/wot-ui-x/components/wd-drop-menu-item/wd-drop-menu-item.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdSlider from '../../uni_modules/wot-ui-x/components/wd-slider/wd-slider.vue'
 import WdSortButton from '../../uni_modules/wot-ui-x/components/wd-sort-button/wd-sort-button.vue'
 import type { DropMenuItemInstance } from '../../uni_modules/wot-ui-x/components/wd-drop-menu-item/types'
@@ -149,7 +147,7 @@ import { providePagePortal } from '../../uni_modules/wot-ui-x'
 import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
 import { DROP_MENU_LONG_OPTIONS, createDropMenuDemo } from './demo-state'
 
-const page = providePagePortal()
+const page = providePagePortal({ usePageRoot: true })
 const { locked } = page
 const dialog = useDialog()
 

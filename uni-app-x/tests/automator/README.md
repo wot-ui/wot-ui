@@ -66,7 +66,7 @@ Button 的加载颜色检查读取实际截图像素，使用 Python 3 与 Pillo
 
 Picker、DatetimePicker、SelectPicker 的白底夹具另检查打开/关闭截图区域：归一化 x=5%–95%、y=55%–94%，打开时白色比例小于 0.99，关闭后大于 0.999；计数和真实操作同时保留。该断言不作为通用页面可见性检查。iOS 删除节点后仍可能返回旧尺寸，不能单据 size() 判断弹层仍可见。Table 虚拟滚动在 App 使用官方 device.swipe，H5 使用官方 scroll-view.scrollTo；后者证明滚动与窗口更新，不证明浏览器手指手势。
 
-台账有 103 项；支持矩阵少一项 PortalHost 的差异单独记录。普通组件初始/更新场景只覆盖测试中列明的具体行为，手势、媒体、文件与系统 UI 不由简单挂载代替。PNG 场景读取真实导出文件并检查签名、尺寸、IDAT 解压及 IEND；二维码语义解码仍需单独验收。
+当前台账包含 102 个组件。普通组件初始/更新场景只覆盖测试中列明的具体行为，手势、媒体、文件与系统 UI 不由简单挂载代替。PNG 场景读取真实导出文件并检查签名、尺寸、IDAT 解压及 IEND；二维码语义解码仍需单独验收。
 
 ## 用例与证据
 
@@ -112,7 +112,7 @@ pnpm coverage:x --pool=threads --maxWorkers=2 --minWorkers=2
 pnpm coverage:x:summary
 ```
 
-报告位于 `uni-app-x/unpackage/coverage-x/<platform>/`。`coverage:x:summary` 按实际源码文件累计 branches/functions/lines 的命中数，生成 103 个组件的 `components.json` 和 `components.md`，分别列出是否达到 80% / 90%；任一源码文件缺失不能达标。仅统计组件目录内 `.ts/.vue`，不含 `.d.ts` 和纯类型文件（逐文件记录排除理由），共享 composables 不并入某个组件的分母。关键组件使用 90% 要求。失败时也会生成覆盖报告供定位，必须另外核对 Vitest 报告完整成功；百分比不代表原生平台通过率。
+报告位于 `uni-app-x/unpackage/coverage-x/<platform>/`。`coverage:x:summary` 按实际源码文件累计 branches/functions/lines 的命中数，按当前组件目录生成 `components.json` 和 `components.md`，分别列出是否达到 80% / 90%；任一源码文件缺失不能达标。仅统计组件目录内 `.ts/.vue`，不含 `.d.ts` 和纯类型文件（逐文件记录排除理由），共享 composables 不并入某个组件的分母。关键组件使用 90% 要求。失败时也会生成覆盖报告供定位，必须另外核对 Vitest 报告完整成功；百分比不代表原生平台通过率。
 
 不要使用 `--pool=forks` 与当前 singleFork 配置组合跑全集：本机已验证会触发 `enableAutoUnmount cannot be called more than once`，使大量套件初始化失败。失败报告单独保留，不参与完整覆盖结论。
 

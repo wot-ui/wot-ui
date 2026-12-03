@@ -1,7 +1,6 @@
-const { defineCases, steps } = require('./helpers/assertions')
+const { steps } = require('./helpers/assertions')
 const { testCase, openFixture, tapButton, captureAfterEach } = require('./helpers/page')
 const { screenshotColor } = require('./helpers/screenshot-color')
-const usesNativePageRoot = ['mp-weixin', 'mp-alipay'].includes(process.env.UNI_PLATFORM)
 
 async function expectPortalColor(page, color, visible) {
   const info = await program.systemInfo()
@@ -15,59 +14,11 @@ async function expectPortalColor(page, color, visible) {
   }
   throw new Error(`外移颜色物理像素不匹配，visible=${visible}，count=${count}，ratio=${ratio}`)
 }
-defineCases('portal-host', [
-  {
-    id: 'portal-host.initial',
-    title: '初始内容与布局符合公开属性',
-    steps: [
-      {
-        kind: 'count',
-        selector: '.wd-portal-host',
-        expected: 1
-      },
-      {
-        kind: 'text',
-        selector: '#status',
-        expected: 'ready'
-      }
-    ]
-  },
-  {
-    id: 'portal-host.update',
-    title: '外部属性切换更新实际渲染结果',
-    steps: [
-      {
-        kind: 'count',
-        selector: '.wd-portal-host',
-        expected: 1
-      },
-      {
-        kind: 'text',
-        selector: '#status',
-        expected: 'ready'
-      },
-      {
-        kind: 'tap',
-        selector: '#change'
-      },
-      {
-        kind: 'count',
-        selector: '.wd-portal-host',
-        expected: 0
-      },
-      {
-        kind: 'text',
-        selector: '#status',
-        expected: usesNativePageRoot ? 'ready' : 'missing'
-      }
-    ]
-  }
-])
 
-describe('RootPortal 真实外移和宿主重建', () => {
+describe('RootPortal 页面根外移和显隐恢复', () => {
   captureAfterEach('portal-integration')
-  testCase('[portal-host.clip-theme-events] 外移越过小父层裁剪并保留逻辑主题和实际点击', async () => {
-    const page = await openFixture('portal-host')
+  testCase('[page-root.clip-theme-events] 外移越过小父层裁剪并保留逻辑主题和实际点击', async () => {
+    const page = await openFixture('page-root')
     await steps(page, [
       { kind: 'text', selector: '#status', expected: 'ready' },
       { kind: 'tap', selector: '#show-content' },
@@ -86,32 +37,17 @@ describe('RootPortal 真实外移和宿主重建', () => {
     await expectPortalColor(page, [124, 58, 237], false)
     await steps(page, [{ kind: 'text', selector: '#status', expected: 'ready' }])
   })
-  testCase('[portal-host.remove-restore-content] 按平台验证宿主移除和恢复后浮层仍可操作', async () => {
-    const page = await openFixture('portal-host')
+  testCase('[page-root.hide-restore-content] 页面隐藏与恢复后浮层仍可操作', async () => {
+    const page = await openFixture('page-root')
     await steps(page, [
       { kind: 'text', selector: '#status', expected: 'ready' },
       { kind: 'tap', selector: '#show-content' },
       { kind: 'text', selector: '#ready-count', expected: 'ready:1' }
     ])
     await expectPortalColor(page, [229, 72, 77], true)
-    if (usesNativePageRoot) {
-      await steps(page, [
-        { kind: 'tap', selector: '#change' },
-        { kind: 'text', selector: '#status', expected: 'ready' },
-        { kind: 'count', selector: '#portal-counter', expected: 1 }
-      ])
-      await expectPortalColor(page, [229, 72, 77], true)
-      await steps(page, [
-        { kind: 'tap', selector: '#change' },
-        { kind: 'text', selector: '#ready-count', expected: 'ready:1' }
-      ])
-      await tapButton(page, '#portal-counter')
-      await steps(page, [{ kind: 'text', selector: '#clicks', expected: 'clicks:1' }])
-      return
-    }
     await steps(page, [
       { kind: 'tap', selector: '#change' },
-      { kind: 'text', selector: '#status', expected: 'missing' },
+      { kind: 'text', selector: '#status', expected: 'hidden' },
       { kind: 'count', selector: '#portal-counter', expected: 0 }
     ])
     await expectPortalColor(page, [229, 72, 77], false)

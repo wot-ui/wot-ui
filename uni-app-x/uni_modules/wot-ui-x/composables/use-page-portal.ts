@@ -4,7 +4,7 @@ import { providePageScrollLock } from './use-page-scroll-lock'
 
 export type PortalStatus = 'missing' | 'pending' | 'ready' | 'hidden' | 'failed' | 'disposed'
 export interface PortalError {
-  code: 'missing-provider' | 'missing-host' | 'duplicate-host' | 'host-not-ready' | 'mount-failed'
+  code: 'missing-provider' | 'missing-host' | 'host-not-ready' | 'mount-failed'
   message: string
 }
 export interface PagePortalOptions {
@@ -23,18 +23,12 @@ export interface PagePortal {
   /** 页面 onUnload 接入，销毁后不可复用。 */
   dispose: () => void
 }
-interface HostRegistration {
-  /** 首次异步测量响应的等待上限；收到零尺寸后仍只重试 600ms。 */
-  initialResponseTimeout?: number
-  measure: (done: (ready: boolean) => void) => void
-  verify: (portalId: string, done: (ready: boolean) => void) => void
-}
+
 interface PagePortalContext extends PagePortal {
   usePageRoot: boolean
   revision: ComputedRef<number>
   nativeRevision: ComputedRef<number>
-  register: (host: HostRegistration) => (() => void) | null
-  verify: HostRegistration['verify']
+  verify: (id: string, done: (ready: boolean) => void) => void
 }
 export function usesNativePagePortal() {
   // #ifdef MP-WEIXIN || MP-ALIPAY
@@ -65,21 +59,13 @@ export function providePagePortal(options: PagePortalOptions = {}): PagePortal {
   const native = usesNativePagePortal()
   const scope = usePageRoot && !native ? getCurrentInstance()?.proxy : null
   const targetId = createPortalId('host')
-  const pageRoot: HostRegistration | null =
-    usePageRoot && !native
-      ? {
-          measure: (done) => measurePageRoot(scope, targetId, done),
-          verify: (id, done) => measurePageRoot(scope, targetId, done, id),
-          initialResponseTimeout: 3000
-        }
-      : null
   const status = ref<PortalStatus>(native ? 'ready' : 'missing')
   const error = ref<PortalError | null>(null)
   const revision = ref(0)
   const nativeRevision = ref(0)
   let active = true
   let disposed = false
-  let host: HostRegistration | null = null
+  let mounted = false
   let cancel: (() => void) | undefined
   function invalidate() {
     revision.value++
@@ -94,23 +80,22 @@ export function providePagePortal(options: PagePortalOptions = {}): PagePortal {
       status.value = 'hidden'
       return
     }
-    if (!host) {
+    if (!mounted || native || !usePageRoot) {
       status.value = native ? 'ready' : 'missing'
       return
     }
     status.value = 'pending'
     const version = revision.value
-    const current = host
     nextTick(() => {
       if (version !== revision.value || disposed) return
       cancel = retryPortalProbe(
-        current.measure,
+        (done) => measurePageRoot(scope, targetId, done),
         (ready) => {
           if (version !== revision.value || disposed) return
           status.value = ready ? 'ready' : 'failed'
           if (!ready) error.value = reportPortalError('host-not-ready', '页面外移目标无法测量，请确认已配置且具有有效尺寸。')
         },
-        current.initialResponseTimeout
+        3000
       )
     })
   }
@@ -137,36 +122,21 @@ export function providePagePortal(options: PagePortalOptions = {}): PagePortal {
       if (disposed) return
       disposed = true
       invalidate()
-      host = null
       status.value = 'disposed'
       scroll.dispose()
     },
-    register(value) {
-      if (disposed || usePageRoot) return null
-      if (host) {
-        reportPortalError('duplicate-host', '一个页面只能声明一个 wd-portal-host。')
-        return null
-      }
-      host = value
-      refresh()
-      return () => {
-        if (host !== value) return
-        host = null
-        refresh()
-      }
-    },
     verify(id, done) {
-      if (status.value !== 'ready' || !host) {
+      if (status.value !== 'ready' || native) {
         done(false)
         return
       }
-      host.verify(id, done)
+      measurePageRoot(scope, targetId, done, id)
     }
   }
   provide(portalKey, context)
-  if (pageRoot) {
+  if (usePageRoot && !native) {
     onMounted(() => {
-      host = pageRoot
+      mounted = true
       refresh()
     })
   }

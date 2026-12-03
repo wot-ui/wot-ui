@@ -97,7 +97,6 @@ declare module 'vue' {
     WdPopup: typeof import('./components/wd-popup/wd-popup.vue')['default']
     WdButton: typeof import('./components/wd-button/wd-button.vue')['default']
     WdIcon: typeof import('./components/wd-icon/wd-icon.vue')['default']
-    WdPortalHost: typeof import('./components/wd-portal-host/wd-portal-host.vue')['default']
     WdRootPortal: typeof import('./components/wd-root-portal/wd-root-portal.vue')['default']
     WdOverlay: typeof import('./components/wd-overlay/wd-overlay.vue')['default']
     WdLoading: typeof import('./components/wd-loading/wd-loading.vue')['default']
