@@ -180,7 +180,43 @@ git merge upstream/master
 
 检查通过后，脚本提交并创建带 X 制品摘要的附注标签。推送标签触发 npm 发布，正式版 GitHub Release 使用该版本的仓库日志。检查失败会恢复版本、日志和 Changesets 状态。如 lint 修改了其他源码，请检查这些改动后再重试。
 
-若发布进程被强制终止，请确认构建子进程也已退出，然后在原主机、原工作树运行 `pnpm release-tag --recover`。提交前中断时，脚本将发布文件上的改动存入 Git stash，并输出 stash 的标识，可用 `git stash show -p --include-untracked <标识>` 查看。若 HEAD 已变化，脚本仅解除锁，请先核对发布提交和标签再继续。
+#### 发布中断后如何恢复
+
+若发布进程被强制终止，先确认构建子进程也已退出，在原主机、原工作树运行 `pnpm release-tag --recover`。
+
+- **提交前中断**。脚本将发布文件上的改动存入 Git stash 并输出标识。用 `git stash show -p --include-untracked <标识>` 检查需保留的编辑，确认工作区干净后重新运行 `pnpm release-tag`。
+- **提交后中断**。若 HEAD 已变化，恢复命令只解除锁。此时先核对发布提交和标签。正式版提交已经消费 Changeset，直接补建缺失的标签即可。
+
+以下以 `2.6.0` 为例，请替换为实际版本。在发布提交上运行这些检查，确认 HEAD、版本和验收摘要，并检查本地和远端是否已有标签。
+
+```sh
+git log -1 --format=full
+git tag -l v2.6.0
+git ls-remote --tags origin refs/tags/v2.6.0
+```
+
+已有标签时核对其指向和内容。仅在两处都缺失时执行补建。正常发布和补建都从发布提交读取 `Wot-X-SHA256`，即使本地制品已清理也能恢复。
+
+```sh
+pnpm release-tag --recover-tag v2.6.0
+git cat-file -p refs/tags/v2.6.0
+```
+
+确认标签指向原发布提交，标题为 `chore(release): 2.6.0`，正文的 `Wot-X-SHA256` 与验收摘要一致后，按正常流程推送。
+
+**旧版发布提交缺少摘要时**，在该提交的干净工作树中重新执行 X 发行检查。核对验收证据后，用检查通过的模块生成摘要并手动补建附注标签。检查失败时先解决验收问题。
+
+```sh
+version=2.6.0
+test "$(node -p "require('./package.json').version")" = "$version" &&
+  pnpm check:release:x &&
+  digest=$(pnpm exec esno -e "import { moduleDigest } from './scripts/wot-ui-x/release/check-css-rollout'; console.log(moduleDigest('uni-app-x/unpackage/release/uni_modules/wot-ui-x'))") &&
+  test "${#digest}" -eq 64 &&
+  printf '%s\n' "$digest" | grep -Eq '^[a-f0-9]{64}$' &&
+  git tag -a "v$version" HEAD -m "chore(release): $version" -m "Wot-X-SHA256: $digest"
+```
+
+#### 补发说明与 npm 配置
 
 如需补发历史正式版的 GitHub Release 说明，在 GitHub Actions 中从 main 手动运行 Release and Publish，填写原标签并勾选 `notes_only`。此入口仅从该标签提取日志并创建或更新 GitHub Release。
 

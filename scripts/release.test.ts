@@ -71,7 +71,7 @@ test('Changesets 统一升版、保留真实范围并恢复失败的发布', asy
     write(
       'check.cjs',
       `const fs = require('fs')
-if (process.env.WOT_TEST_RELEASE_PID) {
+if (process.env.WOT_TEST_INTERRUPT === 'check') {
   process.kill(Number(process.env.WOT_TEST_RELEASE_PID), 'SIGKILL')
   process.exit(0)
 }
@@ -163,16 +163,22 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
 
     // 在 X 检查中强制结束真正持锁的父进程，此时版本和日志已写入，提交尚未创建。
     const loader = createRequire(createRequire(__filename).resolve('esno/package.json')).resolve('tsx/cjs')
-    const interrupted = () =>
+    const script = join(cwd, 'scripts/release.ts')
+    const cli = (...args: string[]) => execFileSync(process.execPath, ['--require', loader, script, ...args], { encoding: 'utf8', stdio: 'pipe' })
+    const interrupted = (channel: string, stage: 'check' | 'commit') =>
       execFileSync(process.execPath, [
         '--require',
         loader,
         '-e',
-        'process.env.WOT_TEST_RELEASE_PID = String(process.pid); require(process.argv[1]).release(process.argv[2], async () => true)',
-        join(cwd, 'scripts/release.ts'),
-        'beta'
+        `process.env.WOT_TEST_RELEASE_PID = String(process.pid)
+         process.env.WOT_TEST_INTERRUPT = process.argv[4]
+         require(process.argv[2]).release(process.argv[3], async () => true)`,
+        'release-test',
+        script,
+        channel,
+        stage
       ])
-    assert.throws(interrupted, { signal: 'SIGKILL' })
+    assert.throws(() => interrupted('beta', 'check'), { signal: 'SIGKILL' })
     assert.ok(fs.existsSync('.changeset/pre.json'))
     assert.equal(JSON.parse(read('package.json')).version, '3.0.1-beta.0')
     await assert.rejects(release('beta', yes), /--recover/)
@@ -201,6 +207,38 @@ fs.cpSync('${x}', 'uni-app-x/unpackage/release/uni_modules/wot-ui-x', { recursiv
     assert.equal(git('status', '--porcelain'), '')
     await release('beta', yes)
     checkVersion('3.0.1-beta.0')
+
+    // Git 已更新 HEAD，但发布进程还没机会创建标签。
+    note('promote', '"@wot-ui/ui": minor', '新增属性')
+    commit()
+    const hook = '.git/hooks/post-commit'
+    git('config', 'core.hooksPath', '.git/hooks')
+    write(hook, '#!/bin/sh\nif [ "$WOT_TEST_INTERRUPT" = commit ]; then kill -KILL "$WOT_TEST_RELEASE_PID"; fi\n')
+    fs.chmodSync(hook, 0o755)
+    assert.throws(() => interrupted('latest', 'commit'), { signal: 'SIGKILL' })
+    const releaseHead = git('rev-parse', 'HEAD')
+    const tag = 'v3.1.0'
+    assert.equal(git('tag', '--list', tag), '')
+    assert.ok(!fs.existsSync('.changeset/promote.md'))
+    assert.match(cli('--recover'), /--recover-tag v3\.1\.0/)
+    const artifact = 'uni-app-x/unpackage/release/uni_modules/wot-ui-x'
+    const digest = moduleDigest(artifact)
+    fs.rmSync(artifact, { recursive: true })
+    assert.throws(() => cli('--recover-tag', 'v3.1.1'), /版本不匹配/)
+    cli('--recover-tag', tag)
+    assert.equal(git('rev-parse', 'HEAD'), releaseHead)
+    assert.equal(git('rev-parse', tag + '^{commit}'), releaseHead)
+    assert.equal(git('cat-file', '-t', tag), 'tag')
+    assert.equal(git('for-each-ref', '--format=%(contents)', 'refs/tags/' + tag), 'chore(release): 3.1.0\n\nWot-X-SHA256: ' + digest)
+    assert.match(checkVersion('3.1.0'), /新增属性/)
+    assert.throws(() => cli('--recover-tag', tag), /标签已存在/)
+
+    git('commit', '--allow-empty', '-m', 'chore(repo): release 3.1.0')
+    assert.throws(() => cli('--recover-tag', tag), /唯一有效的 X 验收摘要/)
+    const duplicate = 'Wot-X-SHA256: ' + digest
+    git('commit', '--allow-empty', '-m', 'chore(repo): release 3.1.0', '-m', duplicate + '\n' + duplicate)
+    assert.throws(() => cli('--recover-tag', tag), /唯一有效的 X 验收摘要/)
+    assert.equal(git('rev-parse', tag + '^{commit}'), releaseHead)
   } finally {
     process.chdir(cwd)
     fs.rmSync(directory, { recursive: true, force: true })

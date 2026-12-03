@@ -89,7 +89,7 @@ export function recoverRelease() {
   if (git('rev-parse', 'HEAD') === owner.head) {
     stashReleaseFiles(owner)
   } else {
-    console.log('HEAD 已变化，保留当前提交和文件。请核对发布提交及标签 ' + owner.tag + ' 后再继续。')
+    console.log('HEAD 已变化，保留当前提交和文件。请核对发布提交，若标签缺失可运行 pnpm release-tag --recover-tag ' + owner.tag + '。')
   }
   unlockRelease(recovery)
   console.log('已解除发布锁')

@@ -165,10 +165,22 @@ async function prepare(directory: string, channel: string) {
   return { version, tag, changes, notes }
 }
 
+// 摘要随发布提交持久化，补建标签时即使本地制品已被清理也能使用原验收结果。
+function tagReleaseCommit(tag: string) {
+  const commit = git('rev-parse', 'HEAD')
+  const version = JSON.parse(git('show', commit + ':package.json')).version
+  releaseChannel(tag, version)
+  assert.equal(git('show', '-s', '--format=%s', commit), 'chore(repo): release ' + version, '请先检出对应的发布提交')
+  const checksum = git('show', '-s', '--format=%(trailers:key=Wot-X-SHA256)', commit)
+  assert.match(checksum, /^Wot-X-SHA256: [a-f0-9]{64}$/, '发布提交必须包含唯一有效的 X 验收摘要，请查看贡献指南中的标签恢复步骤')
+  assert(!git('tag', '--list', tag), '标签已存在：' + tag)
+  git('tag', '-a', tag, commit, '-m', 'chore(release): ' + version, '-m', checksum)
+  console.log('已创建 ' + tag + '，指向 ' + commit)
+}
+
 function apply({ version, tag, changes }: Awaited<ReturnType<typeof prepare>>) {
   const originals: Files = new Map()
   let staged = false
-  let digest: string
   try {
     for (const [file, content] of changes) {
       originals.set(file, optional(file))
@@ -178,7 +190,7 @@ function apply({ version, tag, changes }: Awaited<ReturnType<typeof prepare>>) {
     for (const script of ['build:theme-vars', 'lint', 'check:release:x']) {
       execFileSync('pnpm', [script], { stdio: 'inherit', shell: process.platform === 'win32' })
     }
-    digest = moduleDigest('uni-app-x/unpackage/release/uni_modules/wot-ui-x')
+    const digest = moduleDigest('uni-app-x/unpackage/release/uni_modules/wot-ui-x')
     const extra = git('diff', 'HEAD', '--name-only', '-z')
       .split('\0')
       .filter((file) => file && !originals.has(file))
@@ -186,23 +198,20 @@ function apply({ version, tag, changes }: Awaited<ReturnType<typeof prepare>>) {
     const files = [...originals.keys()]
     git('add', '-A', '--', ...files)
     staged = true
-    git('commit', '-m', 'chore(repo): release ' + version, '--', ...files)
+    git('commit', '-m', 'chore(repo): release ' + version, '-m', 'Wot-X-SHA256: ' + digest, '--', ...files)
   } catch (error) {
     if (staged) git('reset', '-q', 'HEAD', '--', ...originals.keys())
     for (const [file, content] of originals) write(file, content)
     throw error
   }
 
-  const commit = git('rev-parse', 'HEAD')
-  const title = 'chore(release): ' + version
-  const checksum = 'Wot-X-SHA256: ' + digest
   try {
-    git('tag', '-a', tag, commit, '-m', title, '-m', checksum)
+    tagReleaseCommit(tag)
   } catch (error) {
-    console.error(`版本已提交。排查标签错误后可重试：git tag -a ${tag} ${commit} -m "${title}" -m "${checksum}"`)
+    console.error('版本已提交。核对提交和标签后，可运行 pnpm release-tag --recover-tag ' + tag)
     throw error
   }
-  console.log('已创建 ' + tag + '。推送命令：git push --follow-tags origin ' + git('branch', '--show-current'))
+  console.log('推送命令：git push --follow-tags origin ' + git('branch', '--show-current'))
 }
 
 export async function release(channel: string, confirm: () => Promise<boolean>) {
@@ -229,6 +238,10 @@ export async function release(channel: string, confirm: () => Promise<boolean>) 
 
 async function main() {
   if (process.argv.length === 3 && process.argv[2] === '--recover') return recoverRelease()
+  if (process.argv.length === 4 && process.argv[2] === '--recover-tag') {
+    checkReleaseLock()
+    return tagReleaseCommit(process.argv[3])
+  }
   assert(process.argv.length === 2, '请运行 pnpm release-tag 并选择发布渠道')
   const pre = JSON.parse(optional(preFile) ?? 'null')
   const { channel } = await inquirer.prompt([
