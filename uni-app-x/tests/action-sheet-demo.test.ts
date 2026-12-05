@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { expectedBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
@@ -8,7 +9,6 @@ import ActionSheetPage from '../pages/action-sheet/index.uvue'
 import WdActionSheet from '../uni_modules/wot-ui-x/components/wd-action-sheet/wd-action-sheet.vue'
 import WdButton from '../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdToast from '../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
 import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 import type { Action, Panel } from '../uni_modules/wot-ui-x/components/wd-action-sheet/types'
@@ -38,7 +38,6 @@ const pageGlobal = {
     WdActionSheet,
     WdButton,
     WdConfigProvider,
-    WdPortalHost,
     WdToast,
     'scroll-view': ScrollViewStub
   }
@@ -48,6 +47,7 @@ const theme = resolveTheme('light')
 const app = ['app', 'app-harmony'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin')
 let animationClock: ReturnType<typeof createAnimationClock>
 
+mockPageRoot()
 beforeEach(() => {
   vi.useFakeTimers()
   animationClock = createAnimationClock()

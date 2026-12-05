@@ -1,5 +1,5 @@
 <template>
-  <view class="page-datetime-picker-view">
+  <view :id="targetId" class="page-datetime-picker-view">
     <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
       <demo-group title="组件类型">
         <demo-group-item title="日期选择">
@@ -45,18 +45,16 @@
     </scroll-view>
 
     <wd-toast />
-    <wd-portal-host />
   </view>
 </template>
 
 <script setup lang="ts">
 import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import { providePagePortal, useToast } from '../../uni_modules/wot-ui-x'
 import { createDatetimePickerViewDemo, datetimeViewFormatter, datetimeViewMinuteFilter } from './demo-state'
 
 const toast = useToast()
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 
 const { value1, value2, value3, value4, value5, value6, value7, value8, value9 } = createDatetimePickerViewDemo()
 

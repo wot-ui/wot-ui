@@ -90,7 +90,7 @@ onUnload(dispose)
 
 ### Page-Level Detachment
 
-`root-portal` addresses stacking, clipping, and `fixed` positioning. Bind `targetId` to the root `view` outside the scroll container and use the returned `locked` value to control scrolling. Call `providePagePortal()` once per page to set up both the portal and the scroll lock. The `error` event reports the cause if detachment fails. See [RootPortal](./root-portal) for more about page hosts.
+`root-portal` addresses stacking, clipping, and `fixed` positioning. Bind `targetId` to the root `view` outside the scroll container and use the returned `locked` value to control scrolling. Call `providePagePortal({ usePageRoot: true })` once per page to set up both the portal and the scroll lock. The `error` event reports the cause if detachment fails. See [RootPortal](./root-portal) for more about page hosts.
 
 ```vue
 <template>

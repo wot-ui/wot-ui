@@ -1,5 +1,5 @@
 <template>
-  <view class="page-select-picker">
+  <view :id="targetId" class="page-select-picker">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-select-picker__scroll">
       <demo-group title="组件类型" transparent>
         <demo-group-item title="选择地址" no-padding>
@@ -75,7 +75,6 @@
     <wd-select-picker v-model="value9" v-model:visible="show9" :columns="columns1" :before-confirm="beforeConfirm" @confirm="handleConfirm" />
     <wd-select-picker type="radio" :show-confirm="false" v-model="value19" v-model:visible="show19" :columns="columns1" @confirm="handleConfirm" />
     <wd-toast />
-    <wd-portal-host />
   </view>
 </template>
 <script lang="ts" setup>
@@ -88,11 +87,10 @@ import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
 import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
 import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import type { SelectPickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-select-picker/types'
 import { ref } from 'vue'
 
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 onHide(() => setActive(false))
 onShow(() => setActive(true))
 onUnload(() => {

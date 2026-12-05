@@ -90,7 +90,7 @@ onUnload(dispose)
 
 ### 页面级外移
 
-`root-portal` 适合解决复杂层级、裁剪和 `fixed` 定位问题。把 `targetId` 绑定到滚动容器外的页面根 `view`，并用 `providePagePortal()` 返回的 `locked` 控制滚动。每页调用一次 `providePagePortal()` 即可同时配置外移与滚动锁。外移失败时，`error` 事件会提供错误原因。页面宿主的详细用法见 [RootPortal](./root-portal)。
+`root-portal` 适合解决复杂层级、裁剪和 `fixed` 定位问题。每页调用一次 `providePagePortal({ usePageRoot: true })`，把返回的 `targetId` 绑定到滚动容器外的页面根 `view`，用 `locked` 控制滚动。外移失败时，`error` 事件会提供错误原因。页面宿主的详细用法见 [RootPortal](./root-portal)。
 
 ```vue
 <template>

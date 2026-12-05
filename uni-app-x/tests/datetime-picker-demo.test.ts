@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
@@ -21,7 +22,6 @@ import WdCell from '../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
 import WdDatetimePicker from '../uni_modules/wot-ui-x/components/wd-datetime-picker/wd-datetime-picker.vue'
 import WdDatetimePickerView from '../uni_modules/wot-ui-x/components/wd-datetime-picker-view/wd-datetime-picker-view.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdToast from '../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
 import type { DatetimePickerBeforeConfirm } from '../uni_modules/wot-ui-x/components/wd-datetime-picker/types'
 
@@ -72,7 +72,6 @@ const pickerPageGlobal = {
     WdCell,
     WdCellGroup,
     WdDatetimePicker,
-    WdPortalHost,
     WdToast,
     'scroll-view': ScrollViewStub
   },
@@ -84,7 +83,6 @@ const viewPageGlobal = {
     DemoGroup,
     DemoGroupItem,
     WdDatetimePickerView,
-    WdPortalHost,
     WdToast,
     'scroll-view': ScrollViewStub
   },
@@ -103,6 +101,7 @@ async function settle(times = 8) {
   for (let index = 0; index < times; index++) await nextTick()
 }
 
+mockPageRoot()
 beforeEach(() => {
   pageHooks.show.length = 0
   pageHooks.hide.length = 0

@@ -1,5 +1,5 @@
 <template>
-  <view class="page-password-input" :style="pageStyle">
+  <view :id="targetId" class="page-password-input" :style="pageStyle">
     <wd-config-provider :theme="theme" :theme-vars="themeVars" custom-style="flex:1;">
       <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
         <view class="page-password-input__content">
@@ -60,7 +60,6 @@
       <wd-keyboard v-model="value5" v-model:visible="visible[4]" :maxlength="6" />
       <wd-keyboard v-model="value6" v-model:visible="visible[5]" :maxlength="6" random-key-order />
     </wd-config-provider>
-    <wd-portal-host />
   </view>
 </template>
 
@@ -94,7 +93,7 @@ const pageTokens = computed(() => resolveTheme(theme.value, themeVars.value))
 const pageStyle = computed(() => `background-color:${pageTokens.value['filled-bottom']};`)
 const noteStyle = computed(() => `color:${pageTokens.value['text-secondary']};`)
 
-const { locked, refresh, setActive, dispose } = providePagePortal()
+const { targetId, locked, refresh, setActive, dispose } = providePagePortal({ usePageRoot: true })
 
 const value1 = ref<string>('123')
 const value2 = ref<string>('12')

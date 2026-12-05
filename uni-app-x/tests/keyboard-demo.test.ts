@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
@@ -14,7 +15,6 @@ import WdKeyboard from '../uni_modules/wot-ui-x/components/wd-keyboard/wd-keyboa
 import WdKey from '../uni_modules/wot-ui-x/components/wd-keyboard/key/wd-key.vue'
 import WdPopup from '../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
 import WdToast from '../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 
 enableAutoUnmount(afterEach)
 
@@ -49,7 +49,6 @@ const pageGlobal = {
     WdKey,
     WdPopup,
     WdToast,
-    WdPortalHost,
     'scroll-view': ScrollViewStub
   }
 }
@@ -77,6 +76,7 @@ const EXPECTED_CELLS = [
   'maxlength 3（00 可超一位）'
 ]
 
+mockPageRoot(() => portalReady)
 beforeEach(() => {
   portalReady = true
   vi.useFakeTimers()
@@ -324,7 +324,7 @@ describe('Keyboard Demo 主题验证', () => {
     await click('切换暗色')
     expect(wrapper.findComponent(WdConfigProvider).props('theme')).toBe('dark')
     await click('打开主题键盘')
-    const root = wrapper.get('.wd-portal-host .wd-keyboard').element as HTMLElement
+    const root = wrapper.get('.wd-keyboard').element as HTMLElement
     const expected = resolveTheme('dark')['keyboard-bg']
     expectThemeBackground(root.style.backgroundColor, 'keyboard-bg', expected)
     await click('开启局部主题')
@@ -342,8 +342,7 @@ describe('Keyboard 页面宿主就绪恢复', () => {
     await flush()
     await vi.advanceTimersByTimeAsync(650)
     expect(document.querySelector('.wd-keyboard')).toBeNull()
-    const host = wrapper.findComponent(WdPortalHost)
-    expect(host.element.parentElement?.classList.contains('page-keyboard')).toBe(true)
+    expect(wrapper.element.id).toMatch(/^wot-x-host-/)
     expect(pageHooks.ready).toHaveLength(1)
     portalReady = true
     pageHooks.ready[0]()

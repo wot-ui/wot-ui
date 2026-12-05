@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
@@ -79,6 +80,7 @@ const pageGlobal = {
   }
 }
 
+mockPageRoot()
 beforeEach(() => {
   pageHooks.show.length = 0
   pageHooks.hide.length = 0
@@ -266,7 +268,7 @@ describe('ConfigProvider 正式 Demo：全局配置 Playground', () => {
     const popup = wrapper.findAllComponents(WdPopup).find((item) => item.props('rootPortal') === true)
     expect(popup, '未找到 root-portal popup').toBeTruthy()
     expect(popup!.props('modelValue')).toBe(true)
-    expect(wrapper.find('.wd-portal-host').exists()).toBe(true)
+    expect(wrapper.element.id.startsWith('wot-x-host-')).toBe(true)
     expect(wrapper.get('.page-config-provider__popup-content').text()).toContain('popup 内')
 
     const popupContent = wrapper.get('.page-config-provider__popup-content')

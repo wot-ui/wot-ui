@@ -1,5 +1,5 @@
 <template>
-  <view class="page-action-sheet">
+  <view :id="targetId" class="page-action-sheet">
     <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
       <demo-group title="组件类型">
         <demo-group-item title="基本用法">
@@ -169,7 +169,6 @@
     </wd-config-provider>
 
     <wd-toast />
-    <wd-portal-host />
   </view>
 </template>
 
@@ -181,7 +180,7 @@ import { useToast } from '../../uni_modules/wot-ui-x'
 import type { Action, ActionSheetSelectPayload, Panel, Panels } from '../../uni_modules/wot-ui-x/components/wd-action-sheet/types'
 
 const toast = useToast()
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 const { tokens } = useGlobalConfig()
 
 const showBasic = ref<boolean>(false)

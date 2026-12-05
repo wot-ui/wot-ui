@@ -1,5 +1,5 @@
 <template>
-  <view class="acceptance">
+  <view :id="targetId" class="acceptance">
     <view class="acceptance__intro">
       <text class="acceptance__intro-text">用途：SelectPicker / Cascader 弹层宿主、主题覆盖与长列表边界的独立验收页，不是旧版 Demo 的对应示例。</text>
       <text class="acceptance__intro-text">适用平台：H5、微信小程序、App（App 需真机确认原生弹层与滚动锁）。</text>
@@ -18,7 +18,6 @@
         <wd-button custom-style="flex:1;margin:2px;" size="small" @click="refresh" text="重测宿主" />
       </view>
       <view class="acceptance__row">
-        <wd-button custom-style="flex:1;margin:2px;" size="small" @click="hostVisible = !hostVisible" text="切换宿主" />
         <wd-button custom-style="flex:1;margin:2px;" size="small" @click="toggleActive" text="隐藏恢复" />
         <wd-button custom-style="flex:1;margin:2px;" size="small" @click="mounted = !mounted" text="卸载重挂" />
         <wd-button custom-style="flex:1;margin:2px;" size="small" @click="cycleState" text="切换状态" />
@@ -65,7 +64,6 @@
         </view>
       </wd-config-provider>
     </wd-config-provider>
-    <wd-portal-host v-if="hostVisible" />
   </view>
 </template>
 <script setup lang="ts">
@@ -75,14 +73,13 @@ import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.
 import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
 import WdCascader from '../../uni_modules/wot-ui-x/components/wd-cascader/wd-cascader.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRootPortal from '../../uni_modules/wot-ui-x/components/wd-root-portal/wd-root-portal.vue'
 import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
 import type { ConfigProviderThemeVars } from '../../uni_modules/wot-ui-x/styles/theme'
 import type { SelectPickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-select-picker/types'
 import type { CascaderBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-cascader/types'
 
-const { status, locked, refresh, setActive, dispose } = providePagePortal()
+const { targetId, status, locked, refresh, setActive, dispose } = providePagePortal({ usePageRoot: true })
 const caseIndex = ref(0)
 const themeMode = computed(() => caseIndex.value % 5)
 const portal = computed(() => Math.floor(caseIndex.value / 5) % 2 === 1)
@@ -108,7 +105,6 @@ const selected = ref<(string | number | boolean)[]>([0])
 const cascadeValue = ref<string | number | (string | number)[]>(0)
 const selectVisible = ref(true)
 const cascadeVisible = ref(false)
-const hostVisible = ref(true)
 const mounted = ref(true)
 const active = ref(true)
 const probeState = ref('未启用')

@@ -1,5 +1,5 @@
 <template>
-  <view class="page-keyboard" :style="pageStyle">
+  <view :id="targetId" class="page-keyboard" :style="pageStyle">
     <wd-config-provider :theme="theme" :theme-vars="themeVars" custom-style="flex:1;">
       <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
         <view class="page-keyboard__content">
@@ -138,7 +138,6 @@
 
       <wd-toast />
     </wd-config-provider>
-    <wd-portal-host />
   </view>
 </template>
 
@@ -173,7 +172,7 @@ const pageTokens = computed(() => resolveTheme(theme.value, themeVars.value))
 const pageStyle = computed(() => `background-color:${pageTokens.value['filled-bottom']};`)
 const noteStyle = computed(() => `color:${pageTokens.value['text-secondary']};`)
 
-const { locked, status, refresh, setActive, dispose } = providePagePortal()
+const { targetId, locked, status, refresh, setActive, dispose } = providePagePortal({ usePageRoot: true })
 const { show: showToast } = useToast()
 
 const value1 = ref<string>('')
@@ -186,7 +185,7 @@ const visible = ref<boolean[]>(Array.from({ length: 16 }, () => false))
 /** 与旧版一致：同一时刻只显示一个键盘。 */
 function showKeyboard(index: number) {
   // 首次渲染超时后，用户再次打开外移示例时重新测量，不把失败当作永久不可用。
-  if (index === 14 && status.value === 'failed') refresh()
+  if (index === 14 && (status.value === 'failed' || visible.value[index - 1])) refresh()
   visible.value = visible.value.map((_, itemIndex) => itemIndex === index - 1)
 }
 

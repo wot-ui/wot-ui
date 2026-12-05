@@ -1,5 +1,5 @@
 <template>
-  <view class="page-dialog">
+  <view :id="page.targetId" class="page-dialog">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-dialog__scroll">
       <view class="page-dialog__groups">
         <demo-group v-for="group in groups" :key="group.title" :title="group.title">
@@ -57,8 +57,6 @@
         <image mode="widthFix" class="page-dialog__header-image" :src="blackMao" />
       </template>
     </wd-dialog>
-
-    <wd-portal-host />
   </view>
 </template>
 
@@ -69,7 +67,6 @@ import DemoGroup from '../../components/demo-group/demo-group.vue'
 import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
 import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
 import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdRate from '../../uni_modules/wot-ui-x/components/wd-rate/wd-rate.vue'
 import { providePagePortal } from '../../uni_modules/wot-ui-x'
 import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
@@ -78,7 +75,7 @@ import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue
 import { useToast } from '../../uni_modules/wot-ui-x'
 import blackMao from '../../static/deepseek-round-4/01/black-mao.png'
 
-const page = providePagePortal()
+const page = providePagePortal({ usePageRoot: true })
 const { locked } = page
 const groups = DIALOG_DEMO_GROUPS.map((group) => ({
   ...group,

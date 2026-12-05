@@ -1,5 +1,5 @@
 <template>
-  <view class="page-switch__root">
+  <view :id="page.targetId" class="page-switch__root">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-switch__scroll">
       <view class="page-switch">
         <demo-group title="组件类型">
@@ -63,7 +63,6 @@
       </view>
     </scroll-view>
     <wd-dialog></wd-dialog>
-    <wd-portal-host />
   </view>
 </template>
 
@@ -72,12 +71,11 @@ import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
 import { providePagePortal } from '../../uni_modules/wot-ui-x/composables/use-page-portal'
 import WdDialog from '../../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
 import WdFormItem from '../../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdSwitch from '../../uni_modules/wot-ui-x/components/wd-switch/wd-switch.vue'
 import { useDialog } from '../../uni_modules/wot-ui-x/components/wd-dialog'
 import { createSwitchDemo } from './demo-state'
 
-const page = providePagePortal()
+const page = providePagePortal({ usePageRoot: true })
 const { locked } = page
 const dialog = useDialog()
 

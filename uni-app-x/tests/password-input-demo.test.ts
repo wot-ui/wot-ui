@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
@@ -11,7 +12,6 @@ import { expectThemeBackground } from './theme-pilot/platform'
 import WdKey from '../uni_modules/wot-ui-x/components/wd-keyboard/key/wd-key.vue'
 import WdKeyboard from '../uni_modules/wot-ui-x/components/wd-keyboard/wd-keyboard.vue'
 import WdPasswordInput from '../uni_modules/wot-ui-x/components/wd-password-input/wd-password-input.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 
 enableAutoUnmount(afterEach)
 
@@ -43,7 +43,6 @@ const pageGlobal = {
     WdKey,
     WdKeyboard,
     WdPasswordInput,
-    WdPortalHost,
     'scroll-view': ScrollViewStub
   }
 }
@@ -52,6 +51,7 @@ const EXPECTED_GROUPS = ['组件类型', '组件变体', '组件样式', '内容
 const EXPECTED_ITEMS = ['基本用法', '自定义长度', '格子间距', '明文展示', '提示信息', '随机键盘', '主题验证']
 const EXPECTED_VALUES = ['123', '12', '123', '123', '123', '12']
 
+mockPageRoot()
 beforeEach(() => {
   vi.useFakeTimers()
   pageHooks.ready.length = 0

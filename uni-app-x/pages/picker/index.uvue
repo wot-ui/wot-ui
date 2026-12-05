@@ -1,5 +1,5 @@
 <template>
-  <view class="page-picker">
+  <view :id="targetId" class="page-picker">
     <scroll-view :direction="locked ? 'none' : 'vertical'" style="flex: 1">
       <demo-group transparent title="基础用法">
         <!-- 基础用法（单列） -->
@@ -75,19 +75,17 @@
     </scroll-view>
 
     <wd-toast />
-    <wd-portal-host />
   </view>
 </template>
 
 <script setup lang="ts">
 import { onHide, onShow, onUnload } from '@dcloudio/uni-app'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import { providePagePortal, useToast } from '../../uni_modules/wot-ui-x'
 import type { PickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-picker/types'
 import { PICKER_BEFORE_CONFIRM_DELAY, createPickerDemo, isPickerBeforeConfirmRejected } from './demo-state'
 
 const toast = useToast()
-const { locked, setActive, dispose } = providePagePortal()
+const { targetId, locked, setActive, dispose } = providePagePortal({ usePageRoot: true })
 
 const {
   show0,

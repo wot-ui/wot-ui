@@ -1,5 +1,5 @@
 <template>
-  <view class="page-curtain">
+  <view :id="page.targetId" class="page-curtain">
     <scroll-view :direction="locked ? 'none' : 'vertical'" class="page-curtain__scroll">
       <demo-group v-for="group in groups" :key="group.title" :title="group.title">
         <demo-group-item v-for="item in group.items" :key="item.title" :title="item.title">
@@ -141,9 +141,9 @@
             </text>
             <text class="page-curtain__extension-text">操作：点击「打开外移幕帘」，观察圆角与间距，再关闭。</text>
             <text class="page-curtain__extension-text">
-              预期：探测通过后内容外移至页面层（微信使用原生 root-portal，其余端使用 wd-portal-host），圆角 24px、间距 8px 生效。
+              预期：探测通过后内容外移至页面层（小程序使用原生 root-portal，App 和 H5 使用页面根布局），圆角 24px、间距 8px 生效。
             </text>
-            <text class="page-curtain__extension-text">限制：外移要求页面已调用 providePagePortal，且页面上存在 wd-portal-host。</text>
+            <text class="page-curtain__extension-text">限制：外移要求页面已调用 providePagePortal，App 和 H5 需将 targetId 绑定到页面根布局。</text>
             <text class="page-curtain__extension-text">未提供、无宿主或测量失败时，组件只 emit error 并取消内容挂载，不回退页内。</text>
             <text class="page-curtain__extension-text">（源码：只有 rootPortal=false 才走 inline 分支；本页已挂载宿主。）</text>
           </view>
@@ -233,7 +233,6 @@
       <wd-curtain v-model="themeVisible" :src="img" :width="width" close-position="bottom-right" root-portal />
     </wd-config-provider>
     <wd-curtain v-if="mountAlive" v-model="mountVisible" :src="img" :width="width" @load="handleMountLoad" />
-    <wd-portal-host />
   </view>
 </template>
 
@@ -245,11 +244,10 @@ import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
 import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
 import WdCurtain from '../../uni_modules/wot-ui-x/components/wd-curtain/wd-curtain.vue'
 import WdConfigProvider from '../../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
-import WdPortalHost from '../../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import { providePagePortal } from '../../uni_modules/wot-ui-x'
 import { CURTAIN_DEMO_GROUPS, CURTAIN_DEMO_LINK, CURTAIN_DEMO_WIDTH, CURTAIN_IMAGE_SRC, CURTAIN_IMAGE_SRC_LANDSCAPE } from './demo-state'
 
-const page = providePagePortal()
+const page = providePagePortal({ usePageRoot: true })
 const { locked, setActive, dispose } = page
 onHide(() => setActive(false))
 onShow(() => setActive(true))

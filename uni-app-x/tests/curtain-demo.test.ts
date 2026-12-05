@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 微信 teleport 编译为原生 root-portal，不进入 to 指定的 DOM 宿主。
@@ -48,6 +49,7 @@ const pageGlobal = { components: { 'scroll-view': scrollViewStub } }
 let navigateTo: ReturnType<typeof vi.fn>
 let animationClock: ReturnType<typeof createAnimationClock>
 
+mockPageRoot()
 beforeEach(() => {
   vi.useFakeTimers()
   animationClock = createAnimationClock()
@@ -333,7 +335,7 @@ describe('Curtain Demo 诊断项', () => {
     await click(wrapper, '打开外移幕帘')
     await settle()
     await finish()
-    const host = wrapper.get('.wd-portal-host').element
+    const host = wrapper.element
     const target = isWeixin ? wrapper.get('root-portal-stub').element : host
     const image = target.querySelector('.wd-curtain__image') as HTMLElement | null
     expect(image).not.toBeNull()

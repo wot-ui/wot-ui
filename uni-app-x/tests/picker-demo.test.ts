@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
@@ -15,7 +16,6 @@ import WdCell from '../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
 import WdPicker from '../uni_modules/wot-ui-x/components/wd-picker/wd-picker.vue'
 import WdPopup from '../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
-import WdPortalHost from '../uni_modules/wot-ui-x/components/wd-portal-host/wd-portal-host.vue'
 import WdToast from '../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
 import type { PickerBeforeConfirm, PickerConfirmPayload } from '../uni_modules/wot-ui-x/components/wd-picker/types'
 
@@ -67,7 +67,6 @@ const pageGlobal = {
     WdCellGroup,
     WdPicker,
     WdPopup,
-    WdPortalHost,
     WdToast,
     'scroll-view': ScrollViewStub
   },
@@ -85,6 +84,7 @@ async function settle(times = 12) {
   for (let index = 0; index < times; index++) await nextTick()
 }
 
+mockPageRoot()
 beforeEach(() => {
   pageHooks.show.length = 0
   pageHooks.hide.length = 0
