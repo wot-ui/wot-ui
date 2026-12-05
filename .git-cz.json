@@ -1,10 +1,11 @@
 {
   "disableEmoji": false,
-  "list": ["test", "feat", "fix", "chore", "docs", "refactor", "style", "ci", "perf", "release", "revert", "build"],
+  "format": "{type}{scope}: {subject}",
+  "list": ["test", "feat", "fix", "chore", "docs", "refactor", "style", "ci", "perf", "revert", "build"],
   "maxMessageLength": 64,
   "minMessageLength": 3,
   "questions": ["type", "scope", "subject", "body", "breaking", "issues", "lerna"],
-  "scopes": [],
+  "scopes": ["uni-app", "uni-app-x", "both", "repo"],
   "types": {
     "chore": {
       "description": "Chore | 构建/工程依赖/工具",
@@ -40,11 +41,6 @@
       "description": "Code Refactoring | 代码重构",
       "emoji": "♻️ ",
       "value": "refactor"
-    },
-    "release": {
-      "description": "Create a release commit | 发版提交",
-      "emoji": "🏹",
-      "value": "release"
     },
     "style": {
       "description": "Styles | 风格",

@@ -2,4 +2,6 @@ packages:
   - 'docs'
   - 'uni-app'
   - 'uni-app-x'
+  - 'uni-app/src/uni_modules/wot-ui'
+  - 'uni-app-x/uni_modules/wot-ui-x'
   - 'packages/*'

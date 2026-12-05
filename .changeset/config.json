@@ -1,0 +1,8 @@
+{
+  "baseBranch": "main",
+  "access": "public",
+  "fixed": [["@wot-ui/ui", "@wot-ui/x", "@wot-ui/vitepress-theme"]],
+  "privatePackages": { "version": false, "tag": false },
+  "commit": false,
+  "changelog": false
+}
