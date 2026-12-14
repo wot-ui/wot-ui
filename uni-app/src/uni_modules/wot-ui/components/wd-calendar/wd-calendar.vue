@@ -21,11 +21,12 @@
             <wd-tab :title="translate('month')" :name="translate('month')" />
           </wd-tabs>
         </view>
-        <view v-if="shortcuts.length > 0" class="wd-calendar__shortcuts">
+        <view v-if="shortcuts.length > 0" class="wd-calendar__shortcuts" :style="shortcutsStyle">
           <wd-tag
             v-for="(item, index) in shortcuts"
             :key="index"
             :custom-class="`wd-calendar__tag ${index === shortcuts.length - 1 ? 'is-last-tag' : ''}`"
+            :custom-style="getShortcutTagStyle(index)"
             :type="activeShortcutIndex === index ? 'primary' : 'default'"
             :variant="activeShortcutIndex === index ? 'dark' : 'light'"
             @click="handleShortcutClick(index)"
@@ -105,6 +106,7 @@ import { callInterceptor } from '../../common/interceptor'
 import { formatDate } from '../../common/formatDate'
 import { deepClone, isArray, isEqual, padZero, pause } from '../../common/util'
 import { getWeekNumber, isRange } from '../wd-calendar-view/utils'
+import { useGlobalConfig } from '../../composables/useGlobalConfig'
 import { useTranslate } from '../../composables/useTranslate'
 import { calendarProps, type CalendarExpose } from './types'
 import type { CalendarType } from '../wd-calendar-view/types'
@@ -127,6 +129,19 @@ const calendarTabs = ref()
 const isConfirming = ref<boolean>(false)
 /** 当前激活的快捷选项索引，-1 表示无激活项 */
 const activeShortcutIndex = ref<number>(-1)
+
+const globalConfig = useGlobalConfig()
+const shortcutsStyle = computed(() => {
+  const { n16, spacingExtraLoose } = globalConfig.value.themeVars
+  return !props.rootPortal && n16 && spacingExtraLoose == null ? '--wot-spacing-extra-loose: var(--wot-n-16);' : ''
+})
+
+function getShortcutTagStyle(index: number): string {
+  if (!props.rootPortal) return ''
+  return index === props.shortcuts.length - 1
+    ? 'margin-right: 0;'
+    : 'margin-right: var(--wot-calendar-tag-spacing-right, var(--wot-spacing-extra-loose, var(--wot-n-16, 16px)));'
+}
 
 const formatRange = (value: number, rangeType: 'start' | 'end', type: CalendarType) => {
   switch (type) {
