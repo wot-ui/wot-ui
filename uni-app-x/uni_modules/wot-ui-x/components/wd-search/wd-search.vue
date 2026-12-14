@@ -84,7 +84,7 @@ defineOptions({
 const props = defineProps(searchProps)
 const emit = defineEmits(['update:modelValue', 'change', 'clear', 'search', 'focus', 'blur', 'cancel', 'click'])
 
-const { tokens } = useGlobalConfig()
+const { config, tokens, customStyle: providerCustomStyle } = useGlobalConfig()
 const theme = useComponentTheme(searchTheme)
 
 /** 旧版使用 pause(100) 隐藏 cover，再用 pause()（约 33ms）完成聚焦。 */
@@ -195,8 +195,38 @@ const rootStyle = computed(() => {
   }
   return styleToString(style) + props.customStyle
 })
+function hasBlockMarginOverride(style: string): boolean {
+  const property = '--wot-search-block-margin-right'
+  return style.split(';').some((declaration) => {
+    const name = declaration.slice(0, declaration.indexOf(':')).trim()
+    return name === property && getStyleValue(declaration, property) !== undefined
+  })
+}
+function getBlockMarginOverride(style: string): string | undefined {
+  const property = '--wot-search-block-margin-right'
+  let result: string | undefined
+  for (const declaration of style.split(';')) {
+    const colon = declaration.indexOf(':')
+    if (colon < 0 || declaration.slice(0, colon).trim() !== property) continue
+    const value = declaration
+      .slice(colon + 1)
+      .replace(/!important\s*$/i, '')
+      .trim()
+    if (value) result = value
+  }
+  return result
+}
+const hideBlockMargin = computed(
+  () =>
+    props.hideCancel &&
+    config.value.themeVars.searchBlockMarginRight === undefined &&
+    config.value.themeConfig[config.value.theme].searchBlockMarginRight === undefined &&
+    !hasBlockMarginOverride(props.customStyle) &&
+    !hasBlockMarginOverride(providerCustomStyle.value)
+)
 const blockTokenClasses = computed(() => {
-  const classes = [theme.class('block-radius').value, theme.class('block-margin-right').value]
+  const classes = [theme.class('block-radius').value]
+  classes.push(hideBlockMargin.value ? 'wd-search__block--without-cancel' : theme.class('block-margin-right').value)
   if (variant.value === 'light') {
     classes.push(theme.class('block-light-bg').value)
   } else if (variant.value === 'plain') {
@@ -208,9 +238,11 @@ const blockTokenClasses = computed(() => {
   return classes
 })
 const blockStyle = computed(() => {
-  const style: Record<string, string> = {
-    ...theme.style('block-radius').value,
-    ...theme.style('block-margin-right').value
+  const style: Record<string, string> = { ...theme.style('block-radius').value }
+  if (!hideBlockMargin.value) {
+    Object.assign(style, theme.style('block-margin-right').value)
+    const marginOverride = getBlockMarginOverride(props.customStyle) ?? getBlockMarginOverride(providerCustomStyle.value)
+    if (marginOverride !== undefined) style['margin-right'] = marginOverride
   }
   if (variant.value === 'light') {
     Object.assign(style, theme.style('block-light-bg').value)
