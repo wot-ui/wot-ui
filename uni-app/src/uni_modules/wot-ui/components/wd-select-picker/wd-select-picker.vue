@@ -111,7 +111,7 @@ import wdButton from '../wd-button/wd-button.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 import wdSearch from '../wd-search/wd-search.vue'
 
-import { getCurrentInstance, onBeforeMount, ref, watch, nextTick, computed } from 'vue'
+import { getCurrentInstance, onBeforeMount, onBeforeUnmount, ref, watch, nextTick, computed } from 'vue'
 import { getRect, isArray, isDef, isFunction, pause } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
@@ -123,15 +123,16 @@ const props = defineProps(selectPickerProps)
 const emit = defineEmits(['change', 'cancel', 'confirm', 'update:modelValue', 'open', 'close', 'update:visible'])
 
 const pickerShow = ref<boolean>(false)
-const selectList = ref<Array<number | boolean | string> | number | boolean | string>([])
+const selectList = ref<Array<number | boolean | string> | number | boolean | string | undefined>([])
 const isConfirm = ref<boolean>(false)
-const lastSelectList = ref<Array<number | boolean | string> | number | boolean | string>([])
+const lastSelectList = ref<Array<number | boolean | string> | number | boolean | string | undefined>([])
 const filterVal = ref<string>('')
 const filterColumns = ref<Array<Record<string, any>>>([])
 const scrollTop = ref<number>(0) // 滚动位置
+let confirmationVersion = 0
 
 const valueItemMap = computed(() => {
-  const map = new Map<string | number | boolean, Record<string, any>>()
+  const map = new Map<string | number | boolean | undefined, Record<string, any>>()
   const { columns, valueKey } = props
   columns.forEach((item) => {
     map.set(item[valueKey], item)
@@ -143,11 +144,10 @@ const showHighlightText = computed(() => {
   return props.filterable && !!filterVal.value
 })
 
-function getModelValueWatchKey(value: string | number | boolean | (string | number | boolean)[]) {
-  if (props.type === 'checkbox') {
-    return isArray(value) ? value.join('|') : ''
-  }
-  return isDef(value) ? String(value) : ''
+function getModelValueWatchKey(value: string | number | boolean | (string | number | boolean)[] | undefined) {
+  if (!isDef(value)) return 'undefined'
+  if (isArray(value)) return `array:${JSON.stringify(value.map((item) => [typeof item, String(item)]))}`
+  return `${typeof value}:${String(value)}`
 }
 
 function getColumnsWatchKey(columns: Record<string, any>[]) {
@@ -162,12 +162,12 @@ function getColumnsWatchKey(columns: Record<string, any>[]) {
 }
 
 watch(
-  () => getModelValueWatchKey(props.modelValue),
+  () => `${props.type}:${getModelValueWatchKey(props.modelValue)}`,
   () => {
     const newValue = props.modelValue
-    if (newValue === selectList.value) return
-    selectList.value = valueFormat(newValue)
+    confirmationVersion++
     lastSelectList.value = valueFormat(newValue)
+    selectList.value = valueFormat(newValue)
   },
   {
     immediate: true
@@ -192,6 +192,8 @@ watch(
 watch(
   () => props.visible,
   (val) => {
+    restoreExternalValue()
+    if (val) isConfirm.value = false
     pickerShow.value = val
   },
   {
@@ -202,6 +204,10 @@ watch(
 onBeforeMount(() => {
   selectList.value = valueFormat(props.modelValue)
   filterColumns.value = props.columns
+})
+
+onBeforeUnmount(() => {
+  confirmationVersion++
 })
 
 const { proxy } = getCurrentInstance() as any
@@ -243,7 +249,7 @@ async function setScrollIntoView() {
 
 function noop() {}
 
-function getSelectedItem(value: string | number | boolean) {
+function getSelectedItem(value: string | number | boolean | undefined) {
   const { valueKey, labelKey } = props
   const selected = valueItemMap.value.get(value)
 
@@ -257,11 +263,12 @@ function getSelectedItem(value: string | number | boolean) {
   }
 }
 
-function valueFormat(value: string | number | boolean | (string | number | boolean)[]) {
+function valueFormat(value: string | number | boolean | (string | number | boolean)[] | undefined) {
   return props.type === 'checkbox' ? (isArray(value) ? value : []) : value
 }
 
 function handleChange({ value }: { value: string | number | boolean | (string | number | boolean)[] }) {
+  confirmationVersion++
   selectList.value = value
   emit('change', { value })
   if (props.type === 'radio' && !props.showConfirm) {
@@ -270,25 +277,32 @@ function handleChange({ value }: { value: string | number | boolean | (string | 
 }
 
 function close() {
+  confirmationVersion++
   pickerShow.value = false
   emit('update:visible', false)
-  // 未确定选项时，数据还原复位
-  if (!isConfirm.value) {
-    selectList.value = valueFormat(lastSelectList.value)
-  }
+  if (!isConfirm.value) restoreExternalValue()
   emit('cancel')
   emit('close')
 }
 
 function open() {
-  selectList.value = valueFormat(props.modelValue)
+  restoreExternalValue()
   pickerShow.value = true
   emit('update:visible', true)
   isConfirm.value = false
   emit('open')
 }
 
+function restoreExternalValue() {
+  confirmationVersion++
+  selectList.value = valueFormat(props.modelValue)
+}
+
 function onConfirm() {
+  const version = ++confirmationVersion
+  if (pickerShow.value !== true) {
+    return
+  }
   if (props.loading) {
     pickerShow.value = false
     emit('update:visible', false)
@@ -299,7 +313,7 @@ function onConfirm() {
   callInterceptor(props.beforeConfirm, {
     args: [selectList.value],
     done: () => {
-      handleConfirm()
+      if (version === confirmationVersion) handleConfirm()
     }
   })
 }
@@ -315,7 +329,7 @@ function handleConfirm() {
       return getSelectedItem(item)
     })
   } else {
-    selectedItems = getSelectedItem(lastSelectList.value as string | number | boolean)
+    selectedItems = getSelectedItem(lastSelectList.value as string | number | boolean | undefined)
   }
   emit('update:modelValue', lastSelectList.value)
   emit('confirm', {

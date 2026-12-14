@@ -16,6 +16,23 @@ const Resolver = defineComponent({
 })
 
 describe('Popup 实际面板的 SCSS 接线（逻辑验证，不代表原生绘制）', () => {
+  it('重复挂载时仅 Android 在容器挂载后提升固定定位，关闭仍隐藏', async () => {
+    const android = process.env.WOT_X_TEST_UTS_PLATFORM === 'app-android'
+    for (const position of ['bottom', 'center'] as const) {
+      const wrapper = mount(PopupContent, { props: { modelValue: true, position, duration: false, lockScroll: false } })
+      const style = wrapper.get<HTMLElement>('.wd-popup-wrapper').element.style
+      expect(style.position).toBe(android ? 'absolute' : '')
+      await nextTick()
+      expect(style.position).toBe(android ? 'fixed' : '')
+      expect(style.pointerEvents).toBe('auto')
+      await wrapper.setProps({ modelValue: false })
+      await vi.waitFor(() => expect(wrapper.emitted('after-leave')).toEqual([[]]))
+      expect(style.display).toBe('none')
+      expect(style.pointerEvents).toBe('none')
+      wrapper.unmount()
+    }
+  })
+
   it('切换五种位置时只保留朝向内容区的圆角，关闭图标始终位于面板内', async () => {
     const corners = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
     const positions = [

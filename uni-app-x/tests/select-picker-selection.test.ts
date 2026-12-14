@@ -34,6 +34,14 @@ describe('SelectPicker 搜索与值契约', () => {
     expect(copySelectValue(0, 'radio')).toBe(0)
     expect(copySelectValue(0, 'checkbox')).toEqual([])
   })
+  it('未赋值的 radio 保留 undefined，checkbox 归为空数组；空字符串是有效值', () => {
+    expect(copySelectValue(undefined, 'radio')).toBeUndefined()
+    expect(copySelectValue(undefined, 'checkbox')).toEqual([])
+    expect(copySelectValue('', 'radio')).toBe('')
+    expect(getSelectItems(undefined, [], 'value', 'label')).toEqual({ value: undefined, label: '' })
+    expect(getSelectItems(undefined, [], 'id', 'text')).toEqual({ id: undefined, text: '' })
+    expect(getSelectItems([], [], 'value', 'label')).toEqual([])
+  })
   it('重复 key 沿用 Map 最后一项，缺失值保留原始类型', () => {
     const columns = [
       { id: 0, text: '旧' },
