@@ -6,8 +6,8 @@ import year from '@/uni_modules/wot-ui/components/wd-calendar-view/year/year.vue
 import month from '@/uni_modules/wot-ui/components/wd-calendar-view/month/month.vue'
 
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { nextTick } from 'vue'
-import { type CalendarFormatter, type CalendarTimeFilter } from '@/uni_modules/wot-ui/components/wd-calendar-view/types'
+import { nextTick, watch } from 'vue'
+import { type CalendarFormatter, type CalendarTimeFilter, type CalendarViewExpose } from '@/uni_modules/wot-ui/components/wd-calendar-view/types'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 config.global.components = { monthPanel, yearPanel, year, month, WdIcon }
 describe('WdCalendarView', () => {
@@ -607,5 +607,157 @@ describe('Calendar SubComponents', () => {
 
     expect(beforeTitle).not.toBe('')
     expect(afterTitle).not.toBe('')
+  })
+
+  describe('month-panel: 越界滚动目标', () => {
+    const today = new Date(2026, 5, 15, 12).getTime()
+    const before = new Date(2025, 0, 1).getTime()
+    const after = new Date(2027, 0, 1).getTime()
+
+    async function settleScroll() {
+      await nextTick()
+      await vi.runAllTimersAsync()
+      await nextTick()
+    }
+
+    function mountView(options: Record<string, unknown> = {}) {
+      return mount(WdCalendarView, { props: { modelValue: today, minDate, maxDate, ...options } })
+    }
+
+    async function readScrollTop(options: Record<string, unknown> = {}) {
+      const wrapper = mountView(options)
+      await settleScroll()
+      const top = wrapper.findComponent({ name: 'uni-scroll-view' }).props('scrollTop')
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+      return top
+    }
+
+    test('越界、空值及非有限值回到今天，数组忽略无效项且不改变用户选择', async () => {
+      vi.setSystemTime(today)
+      const target = await readScrollTop()
+      expect(target).toBeGreaterThan(0)
+      expect(target).not.toBe(await readScrollTop({ modelValue: minDate }))
+      expect(target).not.toBe(await readScrollTop({ modelValue: maxDate }))
+
+      for (const modelValue of [undefined, null, NaN, Infinity, -Infinity, before, after, [], [after, before]]) {
+        expect(await readScrollTop({ modelValue, type: Array.isArray(modelValue) ? 'daterange' : 'date' })).toBe(target)
+      }
+
+      const selected = [new Date(2026, 8, 10).getTime(), today]
+      expect(await readScrollTop({ modelValue: selected, type: 'dates' })).toBe(target)
+      expect(selected).toEqual([new Date(2026, 8, 10).getTime(), today])
+      expect(await readScrollTop({ modelValue: [null, NaN, Infinity, today], type: 'dates' })).toBe(target)
+      expect(await readScrollTop({ modelValue: 0, minDate: 0, maxDate: new Date(1970, 2, 31).getTime() })).toBe(0)
+    })
+
+    test.each(['date', 'dates', 'datetime', 'week', 'daterange', 'datetimerange', 'weekrange'])('%s 不因滚动回写用户选择', async (type) => {
+      vi.setSystemTime(today)
+      const isArrayType = type === 'dates' || type.includes('range')
+      const target = await readScrollTop({ type, modelValue: isArrayType ? [today, today] : today })
+      expect(await readScrollTop({ type, modelValue: isArrayType ? [before, after] : before })).toBe(target)
+    })
+
+    test.each([before, after])('今天在范围外时夹取今天，系统时间 %s', async (now) => {
+      vi.setSystemTime(now)
+      const boundary = now < minDate ? minDate : maxDate
+      const target = await readScrollTop({ modelValue: boundary })
+      for (const modelValue of [null, NaN, Infinity, before, after, [after, before]]) {
+        expect(await readScrollTop({ modelValue })).toBe(target)
+      }
+    })
+
+    test('滚离最小边界后重复定位会重新下发零偏移，且不滚到负值或回写选择', async () => {
+      const wrapper = mountView({ modelValue: minDate })
+      const scroll = wrapper.findComponent({ name: 'uni-scroll-view' })
+      const commands: number[] = []
+      const stop = watch(
+        () => scroll.props('scrollTop') as number,
+        (top) => commands.push(top)
+      )
+      await settleScroll()
+      expect(scroll.props('scrollTop')).toBe(0)
+      for (const offset of [3507, 450, 960]) {
+        commands.length = 0
+        scroll.vm.$emit('scroll', { detail: { scrollTop: offset } })
+        ;(wrapper.vm as unknown as CalendarViewExpose).scrollIntoView()
+        await settleScroll()
+        expect(commands).toEqual([offset, 0])
+        scroll.vm.$emit('scroll', { detail: { scrollTop: 0 } })
+      }
+      expect(wrapper.props('modelValue')).toBe(minDate)
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      stop()
+      wrapper.unmount()
+    })
+
+    test('范围缩小后通过公开方法按最新边界重定位，恢复范围后回到选中日期', async () => {
+      vi.setSystemTime(today)
+      const wrapper = mountView()
+      await settleScroll()
+      const scroll = wrapper.findComponent({ name: 'uni-scroll-view' })
+      const original = scroll.props('scrollTop')
+      await scroll.trigger('scroll', { detail: { scrollTop: 4000 } })
+      const nextMin = new Date(2026, 8, 1).getTime()
+      await wrapper.setProps({ minDate: nextMin, maxDate: new Date(2026, 9, 31).getTime() })
+      ;(wrapper.vm as unknown as CalendarViewExpose).scrollIntoView()
+      await settleScroll()
+      expect(scroll.props('scrollTop')).toBe(0)
+      await wrapper.setProps({ minDate, maxDate })
+      ;(wrapper.vm as unknown as CalendarViewExpose).scrollIntoView()
+      await settleScroll()
+      expect(scroll.props('scrollTop')).toBe(original)
+      expect(wrapper.props('modelValue')).toBe(today)
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    test('恢复范围时即使未收到最终滚动事件也同步标题，手动滚动仍更新标题', async () => {
+      vi.setSystemTime(today)
+      const wrapper = mountView({ modelValue: before, maxDate: new Date(2026, 3, 1).getTime() })
+      await settleScroll()
+      const scroll = wrapper.findComponent({ name: 'uni-scroll-view' })
+      const title = () => wrapper.get('.wd-month-panel__title').text()
+      await wrapper.setProps({ maxDate })
+      scroll.vm.$emit('scroll', { detail: { scrollTop: 0 } })
+      ;(wrapper.vm as unknown as CalendarViewExpose).scrollIntoView()
+      await settleScroll()
+      expect(scroll.props('scrollTop')).toBeGreaterThan(0)
+      expect(title()).toBe('2026年6月')
+      scroll.vm.$emit('scroll', { detail: { scrollTop: 0 } })
+      await nextTick()
+      expect(title()).toBe('2026年1月')
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+    })
+
+    test.each(['month', 'year-month'])('固定模式 %s 使用同一回退月份', async (switchMode) => {
+      vi.setSystemTime(today)
+      const wrapper = mountView({ modelValue: before, switchMode })
+      await settleScroll()
+      expect(wrapper.find('.wd-month-panel__controls-title').text()).toBe('2026年6月')
+      expect(wrapper.findAllComponents(month)).toHaveLength(1)
+      expect(wrapper.findComponent({ name: 'uni-scroll-view' }).props('scrollTop')).toBe(128)
+      wrapper.unmount()
+    })
+
+    test.each([
+      { minDate: maxDate, maxDate: minDate },
+      { minDate: NaN, maxDate },
+      { minDate, maxDate: Infinity },
+      { minDate: -Infinity, maxDate }
+    ])('非法范围 %j 不生成月份或触发值变更', async (range) => {
+      const wrapper = mountView(range)
+      await settleScroll()
+      expect(wrapper.findAllComponents(month)).toHaveLength(0)
+      expect(wrapper.findComponent({ name: 'uni-scroll-view' }).props('scrollTop')).toBe(0)
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+    })
   })
 })
