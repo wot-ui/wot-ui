@@ -25,6 +25,8 @@ interface UniState {
   capsule: NavbarCapsuleRect | null
   mode: 'sync' | 'defer' | 'fail'
   defaultHeight: number
+  leftWidth: number
+  rightWidth: number
   heightsByOrder: number[]
   selectorOrder: Map<string, number>
   selectors: string[]
@@ -44,6 +46,8 @@ function resetState() {
     capsule: null,
     mode: 'sync',
     defaultHeight: 44,
+    leftWidth: 48,
+    rightWidth: 52,
     heightsByOrder: [],
     selectorOrder: new Map(),
     selectors: [],
@@ -71,7 +75,8 @@ function resetState() {
           state.queryCount += 1
           const order = state.selectorOrder.get(selector) ?? 0
           const height = state.heightsByOrder[order] ?? state.defaultHeight
-          const payload = [height > 0 ? { left: 0, top: 0, width: 375, height } : { left: 0, top: 0, width: 0, height: 0 }]
+          const width = selector.endsWith('-left') ? state.leftWidth : selector.endsWith('-right') ? state.rightWidth : state.windowInfo.windowWidth
+          const payload = [height > 0 ? { left: 0, top: 0, width, height } : { left: 0, top: 0, width: 0, height: 0 }]
           if (state.mode === 'defer') {
             state.deferCallbacks.push(() => callback(payload))
             return
@@ -239,20 +244,42 @@ describe('Navbar 安全区、固定占位与重测', () => {
     expect(withoutInset.find('.wd-navbar__status').exists()).toBe(false)
   })
 
-  it('小程序胶囊参与导航高度；只有 fixed 条形为系统胶囊留出右侧避让与标题可用宽度', () => {
+  it('fixed 标题在整栏居中，宽度同时避开右侧胶囊和按钮', async () => {
     state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
-    const wrapper = mount(WdNavbar, { props: { title: '标题', rightText: '设置', fixed: true } })
-    // 32 + (24 - 20) * 2 = 40，不再使用 44。
+    const wrapper = mount(WdNavbar, { props: { title: '较长的导航栏标题', rightText: '设置', fixed: true } })
+    await flush()
+    const content = (wrapper.find('.wd-navbar__content').element as HTMLElement).style
+    const title = (wrapper.find('.wd-navbar__title').element as HTMLElement).style
+    const right = (wrapper.find('.wd-navbar__right').element as HTMLElement).style
+    // 高度仍是 32 + (24 - 20) * 2；按钮仍避让 375 - 281 + 8。
     expect((barOf(wrapper).element as HTMLElement).style.height).toBe('40px')
-    // 375 - 281 + 8 = 102。
-    expect((wrapper.find('.wd-navbar__right').element as HTMLElement).style.right).toBe('102px')
-    expect((wrapper.find('.wd-navbar__content').element as HTMLElement).style.paddingRight).toBe('102px')
-    expect((wrapper.find('.wd-navbar__title').element as HTMLElement).style.width).toBe('60%')
+    expect(right.right).toBe('102px')
+    expect(content.paddingRight).toBe('')
+    expect(content.justifyContent).toBe('center')
+    expect(title.width).toBe('60%')
+    expect(title.maxWidth).toBe('67px') // 375 - 2 * (102 + 52)
+    expect(title.overflow).toBe('hidden')
 
-    // 普通流内 Navbar 不避让系统胶囊，保持旧版右侧边距。
-    const inline = mount(WdNavbar, { props: { title: '标题', rightText: '设置' } })
-    expect((inline.find('.wd-navbar__right').element as HTMLElement).style.right).toBe('0px')
-    expect((inline.find('.wd-navbar__content').element as HTMLElement).style.paddingRight).toBe('')
+    await wrapper.setProps({ rightText: '' })
+    await flush()
+    expect(title.maxWidth).toBe('171px') // 移除按钮仍避让系统胶囊。
+    await wrapper.setProps({ fixed: false, rightText: '设置' })
+    await flush()
+    expect((wrapper.find('.wd-navbar__right').element as HTMLElement).style.right).toBe('0px')
+    expect(title.maxWidth).toBe('')
+  })
+
+  it('旋转后重测并以较宽的左侧区域限制标题，不挪动右侧按钮', async () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    const wrapper = mount(WdNavbar, { props: { title: '标题', fixed: true, rightText: '设置' }, slots: { left: () => h('text', '左侧自定义内容') } })
+    await flush()
+    state.windowInfo.windowWidth = 400
+    state.leftWidth = 168
+    state.capsule = { width: 87, height: 32, left: 306, right: 393, top: 24, bottom: 56 }
+    state.resizeHandler?.()
+    await flush()
+    expect((wrapper.find('.wd-navbar__title').element as HTMLElement).style.maxWidth).toBe('64px')
+    expect((wrapper.find('.wd-navbar__right').element as HTMLElement).style.right).toBe('102px')
   })
 
   it('主题覆盖 n-44 / text-main 后高度与标题色同步，深色主题换背景色', () => {

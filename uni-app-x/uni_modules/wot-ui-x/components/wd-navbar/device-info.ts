@@ -174,6 +174,12 @@ export function resolveNavbarRightInset(windowInfo: NavbarWindowInfo | null, cap
   return Number.isFinite(inset) && inset > 0 ? inset : 0
 }
 
+/** 标题保持整栏居中，因此两边都要留出较宽一侧所需的距离。 */
+export function resolveNavbarCenteredTitleWidth(barWidth: number, leftWidth: number, rightWidth: number, capsuleInset: number): number {
+  const side = Math.max(leftWidth, rightWidth + capsuleInset)
+  return Math.max(0, barWidth - 2 * side)
+}
+
 /**
  * 订阅公开的窗口尺寸变化事件；不可用时返回空清理函数。
  * 组件卸载必须调用返回值，避免页面切换后仍触发重测。

@@ -29,7 +29,7 @@ export function isValidNavbarRect(rect: NavbarRect | null | undefined): rect is 
 export type NavbarRectReader = (done: (rect: NavbarRect | null) => void) => void
 
 export interface NavbarMeasureController {
-  /** 发起一次测量；新请求取消旧请求。有效结果返回实际高度，否则返回 null。 */
+  /** 发起一次测量；新请求取消旧请求。有效结果返回请求的尺寸，否则返回 null。 */
   measure: () => Promise<number | null>
   /** 取消在途请求，之后到达的回调不再提交。 */
   cancel: () => void
@@ -88,7 +88,7 @@ export function readNavbarRect(scope: unknown, id: string, done: (rect: NavbarRe
  * 请求 generation 控制器：新请求、cancel 与 dispose 都会让旧回调失效；
  * 超时按失败结束，避免布局未就绪时永远等待。
  */
-export function createNavbarMeasure(read: NavbarRectReader, timeout = 500): NavbarMeasureController {
+export function createNavbarMeasure(read: NavbarRectReader, timeout = 500, dimension: 'width' | 'height' = 'height'): NavbarMeasureController {
   let cancelRequest: (() => void) | undefined
   let disposed = false
   let generation = 0
@@ -114,7 +114,7 @@ export function createNavbarMeasure(read: NavbarRectReader, timeout = 500): Navb
         finished = true
         clearTimeout(timer)
         cancelRequest = undefined
-        resolve(isValidNavbarRect(rect) ? rect.height : null)
+        resolve(isValidNavbarRect(rect) ? rect[dimension] : null)
       }
       try {
         read(finish)
