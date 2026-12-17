@@ -477,6 +477,32 @@ describe('DPR、测量与动态 props', () => {
     expect(context().clears.length).toBeGreaterThan(0)
   })
 
+  it('首次获取上下文未完成时收到 @ready，随后失败会重试一次并绘制', async () => {
+    runtime.acquireMode = 'hang'
+    const wrapper = await mountWatermark({ content: 'x' })
+    await wrapper.find('canvas').trigger('ready')
+    await wrapper.find('canvas').trigger('ready')
+    expect(runtime.acquireCalls).toHaveLength(1)
+
+    runtime.acquireMode = 'success'
+    runtime.completeAcquire(false)
+    await flush()
+
+    expect(runtime.acquireCalls).toHaveLength(2)
+    expect(context().fills.length).toBeGreaterThan(0)
+  })
+
+  it('首次获取成功时不会因获取期间的 @ready 重复初始化', async () => {
+    runtime.acquireMode = 'hang'
+    const wrapper = await mountWatermark({ content: 'x' })
+    await wrapper.find('canvas').trigger('ready')
+    runtime.completeAcquire(true)
+    await flush()
+
+    expect(runtime.acquireCalls).toHaveLength(1)
+    expect(context().fills.length).toBeGreaterThan(0)
+  })
+
   it('上下文获取超时后结束等待，迟到 success 不落笔', async () => {
     runtime.acquireMode = 'hang'
     await mountWatermark({ content: 'x' })
