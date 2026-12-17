@@ -8,7 +8,7 @@
         class="wd-rich-text__caption"
         :style="caption.style"
       >
-        <wd-rich-text-node v-for="child in caption.children" :key="child.id" :node="child" />
+        <wot-rich-text-node v-for="child in caption.children" :key="child.id" :node="child" />
       </view>
       <view v-for="row in rows" :id="rowDomId(row.index)" :key="row.key" class="wd-rich-text__table-row">
         <template v-for="slot in row.slots" :key="slot.key">
@@ -20,11 +20,11 @@
             :style="placeholderStyle(slot)"
           >
             <template v-if="!spanRects[slot.cell!.id]">
-              <wd-rich-text-node v-for="child in slot.cell!.children" :key="child.id" :node="child" />
+              <wot-rich-text-node v-for="child in slot.cell!.children" :key="child.id" :node="child" />
             </template>
           </view>
           <view v-else :id="slotDomId(slot.cell!.id)" class="wd-rich-text__table-cell" :style="slot.style">
-            <wd-rich-text-node v-for="child in slot.cell!.children" :key="child.id" :node="child" />
+            <wot-rich-text-node v-for="child in slot.cell!.children" :key="child.id" :node="child" />
           </view>
         </template>
       </view>
@@ -34,7 +34,7 @@
         class="wd-rich-text__table-cell wd-rich-text__table-cell--span"
         :style="span.style"
       >
-        <wd-rich-text-node v-for="child in span.cell.children" :key="child.id" :node="child" />
+        <wot-rich-text-node v-for="child in span.cell.children" :key="child.id" :node="child" />
       </view>
     </view>
   </scroll-view>
@@ -42,7 +42,7 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, inject, nextTick, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
-import WdRichTextNode from './wd-rich-text-node.vue'
+import WotRichTextNode from './wot-rich-text-node.vue'
 import { measureAnchorRect } from '../anchor'
 import { buildTableRows, type RichTextTableSlot } from '../table-view'
 import { createRichTextDomId } from '../ids'
