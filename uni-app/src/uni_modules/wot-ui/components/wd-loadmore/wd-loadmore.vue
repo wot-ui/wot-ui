@@ -1,5 +1,10 @@
 <template>
-  <view :class="['wd-loadmore', customClass]" :style="customStyle" @click="reload">
+  <view
+    ref="rootElement"
+    :class="['wd-loadmore', isClickable ? 'wd-loadmore--clickable' : '', customClass]"
+    :style="customStyle"
+    @click="handleClick"
+  >
     <slot v-if="state === 'finished'" name="finished">
       <wd-divider custom-class="wd-loadmore__divider">{{ finishedText || translate('finished') }}</wd-divider>
     </slot>
@@ -11,6 +16,11 @@
     <slot v-else-if="state === 'loading'" name="loading">
       <wd-loading v-bind="customLoadingProps" />
       <text class="wd-loadmore__text">{{ loadingText || translate('loading') }}</text>
+    </slot>
+    <slot v-else-if="state === 'more'" name="more">
+      <text :class="['wd-loadmore__text', isMoreAction ? 'wd-loadmore__text--action' : '']">
+        {{ displayMoreText }}
+      </text>
     </slot>
   </view>
 </template>
@@ -33,8 +43,11 @@ import wdDivider from '../wd-divider/wd-divider.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import { computed, ref } from 'vue'
+// #ifdef H5
+import { watchPostEffect } from 'vue'
+// #endif
 import { useTranslate } from '../../composables/useTranslate'
-import { loadmoreProps, type LoadMoreState } from './types'
+import { loadmoreProps } from './types'
 import type { LoadingProps } from '../wd-loading/types'
 import { isDef, isUndefined, omitBy } from '../../common/util'
 
@@ -46,21 +59,72 @@ const customLoadingProps = computed(() => {
 })
 
 const props = defineProps(loadmoreProps)
-const emit = defineEmits(['reload'])
+const emit = defineEmits(['reload', 'load'])
 
 const { translate } = useTranslate('loadmore')
 
-/** 当前加载状态 */
-const currentState = ref<LoadMoreState | null>(null)
+/** 根节点引用，H5 端用于同步键盘无障碍属性与事件 */
+const rootElement = ref<HTMLElement | { $el: HTMLElement } | null>(null)
+
+/** 是否处于可点击触发 load 的 more 交互模式（仅根据 state 与 moreMode 判定，不根据文案猜交互） */
+const isMoreAction = computed(() => props.state === 'more' && props.moreMode !== 'hint')
+
+/** 当前组件区域是否允许点击交互 */
+const isClickable = computed(() => props.state === 'error' || isMoreAction.value)
+
+/** more 状态展示文案：优先使用非空 moreText，否则按模式回退对应国际化文案 */
+const displayMoreText = computed(() => {
+  if (props.moreText) return props.moreText
+  return props.moreMode === 'hint' ? translate('moreHint') : translate('more')
+})
 
 /**
- * 处理重新加载操作 - 当加载失败时，点击可触发 reload 事件
+ * 处理组件区域点击：
+ * - error 状态触发 reload 事件
+ * - more 状态且非 hint 模式触发一次 load 事件
+ * - 其他状态不响应点击；组件内部不切换状态，由父级控制后续请求与状态回写
  */
-function reload() {
-  if (props.state !== 'error') return
-  currentState.value = 'loading'
-  emit('reload')
+function handleClick() {
+  if (props.state === 'error') {
+    emit('reload')
+    return
+  }
+  if (isMoreAction.value) {
+    emit('load')
+  }
 }
+
+// #ifdef H5
+/**
+ * H5 端键盘激活处理：仅当焦点位于组件根节点自身时响应 Enter / Space，
+ * 避免自定义插槽内原生交互元素冒泡后与浏览器合成 click 重复触发 load。
+ */
+function handleRootKeydown(event: KeyboardEvent) {
+  if (!isMoreAction.value || event.repeat) return
+  if (event.target !== event.currentTarget) return
+  if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+    event.preventDefault()
+    emit('load')
+  }
+}
+
+watchPostEffect((onCleanup) => {
+  const node = rootElement.value
+  const element = node && '$el' in node ? node.$el : node
+  if (!element) return
+  if (isMoreAction.value) {
+    element.setAttribute('role', 'button')
+    element.setAttribute('tabindex', '0')
+    element.addEventListener('keydown', handleRootKeydown)
+    onCleanup(() => {
+      element.removeEventListener('keydown', handleRootKeydown)
+    })
+  } else {
+    element.removeAttribute('role')
+    element.removeAttribute('tabindex')
+  }
+})
+// #endif
 </script>
 
 <style lang="scss">

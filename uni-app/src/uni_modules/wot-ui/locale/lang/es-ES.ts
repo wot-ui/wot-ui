@@ -62,7 +62,9 @@ export default {
     loading: 'Cargando...',
     finished: 'Carga Completa',
     error: 'Error al Cargar',
-    retry: 'Reintentar'
+    retry: 'Reintentar',
+    more: 'Cargar más',
+    moreHint: 'Desliza hacia arriba para cargar más'
   },
   dialog: {
     inputPlaceholder: 'Por favor ingrese información',

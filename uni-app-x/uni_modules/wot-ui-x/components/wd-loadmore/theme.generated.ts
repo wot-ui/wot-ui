@@ -32,6 +32,12 @@ export const loadmoreTheme = {
     property: 'margin-right',
     selector: '.wd-loadmore__loading-wrap'
   },
+  'more-action-color': {
+    token: 'loadmore-refresh-color',
+    consumer: 'loadmore.more-action',
+    property: 'color',
+    selector: '.wd-loadmore__text--action'
+  },
   padding: { token: 'loadmore-padding', consumer: 'loadmore.root', property: 'padding', selector: '.wd-loadmore' },
   'refresh-color': { token: 'loadmore-refresh-color', consumer: 'loadmore.refresh', property: 'color', selector: '.wd-loadmore__refresh-text' },
   'refresh-font-size': {

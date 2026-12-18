@@ -64,7 +64,107 @@ describe('WdLoadmore', () => {
 
     // 使用类型安全的方式访问 emitted
     const emitted = wrapper.emitted() as Record<string, any[]>
-    expect(emitted['reload']).toBeTruthy()
+    expect(emitted['reload']).toHaveLength(1)
+    expect(emitted['load']).toBeUndefined()
+  })
+
+  test('state="more" 默认可点击模式：展示“加载更多”，点击与键盘激活各只触发一次 load，不触发 reload', async () => {
+    const wrapper = mount(WdLoadmore, {
+      props: {
+        state: 'more'
+      }
+    })
+    expect(wrapper.classes()).toContain('wd-loadmore--clickable')
+    expect(wrapper.find('.wd-loadmore__text').text()).toBe('加载更多')
+    expect(wrapper.find('.wd-loadmore__text').classes()).toContain('wd-loadmore__text--action')
+    expect(wrapper.attributes('role')).toBe('button')
+    expect(wrapper.attributes('tabindex')).toBe('0')
+
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('load')).toHaveLength(1)
+    expect(wrapper.emitted('reload')).toBeUndefined()
+
+    // H5 根节点聚焦键盘激活（Enter 与 Space）各触发一次 load，长按 repeat 不重复触发
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('load')).toHaveLength(2)
+
+    await wrapper.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('load')).toHaveLength(3)
+
+    await wrapper.trigger('keydown', { key: 'Enter', repeat: true })
+    expect(wrapper.emitted('load')).toHaveLength(3)
+  })
+
+  test('state="more" 且 more-mode="hint"：展示“上拉加载更多”，不响应点击与键盘，不触发 load', async () => {
+    const wrapper = mount(WdLoadmore, {
+      props: {
+        state: 'more',
+        moreMode: 'hint'
+      }
+    })
+    expect(wrapper.classes()).not.toContain('wd-loadmore--clickable')
+    expect(wrapper.find('.wd-loadmore__text').text()).toBe('上拉加载更多')
+    expect(wrapper.find('.wd-loadmore__text').classes()).not.toContain('wd-loadmore__text--action')
+    expect(wrapper.attributes('role')).toBeUndefined()
+    expect(wrapper.attributes('tabindex')).toBeUndefined()
+
+    await wrapper.trigger('click')
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    await wrapper.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('load')).toBeUndefined()
+    expect(wrapper.emitted('reload')).toBeUndefined()
+  })
+
+  test('两种 more 模式均支持 more-text 改文案，且不根据文案猜测交互行为', async () => {
+    // 即使 action 模式文案改成“上拉加载更多”，依然保持可点击触发 load
+    const actionWrapper = mount(WdLoadmore, {
+      props: {
+        state: 'more',
+        moreText: '上拉加载更多'
+      }
+    })
+    expect(actionWrapper.find('.wd-loadmore__text').text()).toBe('上拉加载更多')
+    await actionWrapper.trigger('click')
+    expect(actionWrapper.emitted('load')).toHaveLength(1)
+
+    // 即使 hint 模式文案改成“点击加载更多”，依然不响应点击、不触发 load
+    const hintWrapper = mount(WdLoadmore, {
+      props: {
+        state: 'more',
+        moreMode: 'hint',
+        moreText: '点击加载更多'
+      }
+    })
+    expect(hintWrapper.find('.wd-loadmore__text').text()).toBe('点击加载更多')
+    await hintWrapper.trigger('click')
+    expect(hintWrapper.emitted('load')).toBeUndefined()
+  })
+
+  test('#more 插槽自定义内容渲染且继承当前模式交互策略', async () => {
+    const actionSlotWrapper = mount(WdLoadmore, {
+      props: { state: 'more' },
+      slots: { more: '<span class="custom-more">点我加载下一页</span>' }
+    })
+    expect(actionSlotWrapper.find('.custom-more').text()).toBe('点我加载下一页')
+    await actionSlotWrapper.trigger('click')
+    expect(actionSlotWrapper.emitted('load')).toHaveLength(1)
+
+    const hintSlotWrapper = mount(WdLoadmore, {
+      props: { state: 'more', moreMode: 'hint' },
+      slots: { more: '<span class="custom-hint">继续上滑浏览</span>' }
+    })
+    expect(hintSlotWrapper.find('.custom-hint').text()).toBe('继续上滑浏览')
+    await hintSlotWrapper.trigger('click')
+    expect(hintSlotWrapper.emitted('load')).toBeUndefined()
+  })
+
+  test('未传 state、loading、finished 点击均不触发 load 或 reload', async () => {
+    for (const state of [undefined, 'loading', 'finished'] as const) {
+      const wrapper = mount(WdLoadmore, { props: { state } })
+      await wrapper.trigger('click')
+      expect(wrapper.emitted('load')).toBeUndefined()
+      expect(wrapper.emitted('reload')).toBeUndefined()
+    }
   })
 
   test('自定义loading属性', () => {

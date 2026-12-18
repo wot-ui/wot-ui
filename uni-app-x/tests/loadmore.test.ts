@@ -158,17 +158,102 @@ describe('Loadmore 契约（jsdom 仅验证逻辑与结构，不代表 Vapor/原
     expect(wrapper.get('.wd-loadmore__text').text()).toBe('正在努力加载中...')
   })
 
-  it('error 点击根节点只发一次无载荷 reload，不内部切换状态且可重复触发', async () => {
+  it('error 点击根节点只发一次无载荷 reload，不发 load，不内部切换状态且可重复触发', async () => {
     const wrapper = mount(WdLoadmore, { props: { state: 'error' } })
     await wrapper.trigger('click')
     expect(wrapper.emitted('reload')).toHaveLength(1)
     expect(wrapper.emitted('reload')?.[0]).toEqual([])
+    expect(wrapper.emitted('load')).toBeUndefined()
     // 父级未回写时仍显示错误态，第二次点击继续 emit。
     expect(wrapper.findComponent(WdLoading).exists()).toBe(false)
     expect(wrapper.get('.wd-loadmore__text').text()).toBe('加载失败')
     await wrapper.trigger('click')
     expect(wrapper.emitted('reload')).toHaveLength(2)
     expect(wrapper.emitted('reload')?.[1]).toEqual([])
+    expect(wrapper.emitted('load')).toBeUndefined()
+  })
+
+  it('state="more" 默认可点击模式显示“加载更多”，主色高亮且点击只触发一次无载荷 load', async () => {
+    const wrapper = mount(WdLoadmore, { props: { state: 'more' } })
+    expect(wrapper.classes()).toContain('wd-loadmore--clickable')
+    const text = wrapper.get('.wd-loadmore__text')
+    expect(text.text()).toBe('加载更多')
+    expect(text.classes()).toContain('wd-loadmore__text--action')
+    expect(css(text.element, 'color')).toBe(normalize('color', lightTokens['primary-6']))
+    expect(css(text.element, 'font-size')).toBe('14px')
+    expect(css(text.element, 'line-height')).toBe('20px')
+
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('load')).toHaveLength(1)
+    expect(wrapper.emitted('load')?.[0]).toEqual([])
+    expect(wrapper.emitted('reload')).toBeUndefined()
+  })
+
+  it('state="more" 且 more-mode="hint" 显示“上拉加载更多”，次要文本色且点击不触发 load', async () => {
+    const wrapper = mount(WdLoadmore, { props: { state: 'more', moreMode: 'hint' } })
+    expect(wrapper.classes()).not.toContain('wd-loadmore--clickable')
+    const text = wrapper.get('.wd-loadmore__text')
+    expect(text.text()).toBe('上拉加载更多')
+    expect(text.classes()).not.toContain('wd-loadmore__text--action')
+    expect(css(text.element, 'color')).toBe(normalize('color', lightTokens['text-secondary']))
+
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('load')).toBeUndefined()
+    expect(wrapper.emitted('reload')).toBeUndefined()
+  })
+
+  it('两种 more 模式均可用 more-text 改文案（空字符串回退默认），且不根据文案猜交互', async () => {
+    const action = mount(WdLoadmore, { props: { state: 'more', moreText: '' } })
+    expect(action.get('.wd-loadmore__text').text()).toBe('加载更多')
+    await action.setProps({ moreText: '上拉加载更多' })
+    expect(action.get('.wd-loadmore__text').text()).toBe('上拉加载更多')
+    await action.trigger('click')
+    expect(action.emitted('load')).toHaveLength(1)
+
+    const hint = mount(WdLoadmore, { props: { state: 'more', moreMode: 'hint', moreText: '' } })
+    expect(hint.get('.wd-loadmore__text').text()).toBe('上拉加载更多')
+    await hint.setProps({ moreText: '点击加载更多' })
+    expect(hint.get('.wd-loadmore__text').text()).toBe('点击加载更多')
+    await hint.trigger('click')
+    expect(hint.emitted('load')).toBeUndefined()
+  })
+
+  it('#more 具名插槽替换待加载更多区域，并沿用对应模式的点击策略', async () => {
+    const slots = {
+      more: () => h('text', { class: 'slot-more' }, '自定义加载更多')
+    }
+    const action = mount(WdLoadmore, { props: { state: 'more' }, slots })
+    expect(action.get('.slot-more').text()).toBe('自定义加载更多')
+    expect(action.find('.wd-loadmore__text').exists()).toBe(false)
+    await action.get('.slot-more').trigger('click')
+    expect(action.emitted('load')).toHaveLength(1)
+
+    const hint = mount(WdLoadmore, { props: { state: 'more', moreMode: 'hint' }, slots })
+    expect(hint.get('.slot-more').text()).toBe('自定义加载更多')
+    await hint.get('.slot-more').trigger('click')
+    expect(hint.emitted('load')).toBeUndefined()
+  })
+
+  it.runIf(process.env.WOT_X_TEST_PLATFORM === 'h5')('Web 端 state="more" 支持 Enter 与 Space 键盘激活且只触发一次 load', async () => {
+    const wrapper = mount(WdLoadmore, { props: { state: 'more' } })
+    expect(wrapper.attributes('role')).toBe('button')
+    expect(wrapper.attributes('tabindex')).toBe('0')
+
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('load')).toHaveLength(1)
+
+    await wrapper.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('load')).toHaveLength(2)
+
+    await wrapper.trigger('keydown', { key: 'Enter', repeat: true })
+    expect(wrapper.emitted('load')).toHaveLength(2)
+
+    // 切换为 hint 模式后移除键盘聚焦属性且不再响应键盘事件
+    await wrapper.setProps({ moreMode: 'hint' })
+    expect(wrapper.attributes('role')).toBeUndefined()
+    expect(wrapper.attributes('tabindex')).toBeUndefined()
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('load')).toHaveLength(2)
   })
 
   it('点击刷新图标向根冒泡一次，不产生双发', async () => {

@@ -34,6 +34,13 @@ $loadmore-retry-spacing: var(--wot-loadmore-retry-spacing, 0 $spacing-extra-tigh
   padding: $loadmore-padding;
   color: $loadmore-color;
 
+  /* #ifdef H5 */
+  // 可交互状态（error 重试、more 点击加载）在 H5 端展示手型光标
+  @include m(clickable) {
+    cursor: pointer;
+  }
+  /* #endif */
+
   @include edeep(divider) {
     width: 100%;
     margin: $spacing-zero;
@@ -47,6 +54,13 @@ $loadmore-retry-spacing: var(--wot-loadmore-retry-spacing, 0 $spacing-extra-tigh
   @include e(text,refresh-text) {
     font-size: $loadmore-font-size;
     line-height: $loadmore-line-height;
+  }
+
+  // more 状态 action 模式使用主色突出可点击语义
+  @include e(text) {
+    @include m(action) {
+      color: $loadmore-refresh-color;
+    }
   }
 
   @include e(refresh-text) {

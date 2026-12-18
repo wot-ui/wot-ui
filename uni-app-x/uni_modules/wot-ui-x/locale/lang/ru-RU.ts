@@ -62,7 +62,9 @@ export default {
     loading: 'Загрузка...',
     finished: 'Загрузка завершена',
     error: 'Ошибка загрузки',
-    retry: 'Повторить'
+    retry: 'Повторить',
+    more: 'Загрузить ещё',
+    moreHint: 'Потяните вверх, чтобы загрузить ещё'
   },
   dialog: {
     inputPlaceholder: 'Введите, пожалуйста',
