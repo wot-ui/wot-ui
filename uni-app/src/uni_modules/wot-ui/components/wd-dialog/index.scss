@@ -133,6 +133,31 @@ $dialog-action-text-border: var(--wot-dialog-action-text-border, $stroke-light) 
     line-height: $dialog-title-line-height;
     font-weight: $dialog-title-font-weight;
 
+    // 图标位于 Popup 内，用实际带 Dialog 作用域的标题节点作为穿透锚点。
+    @include edeep(icon) {
+      font-size: $dialog-icon-size;
+      line-height: 1;
+      margin: 0 auto;
+      margin-bottom: $dialog-icon-margin-bottom;
+      color: $dialog-primary-color;
+
+      @include when(success) {
+        color: $dialog-success-color;
+      }
+
+      @include when(info) {
+        color: $dialog-primary-color;
+      }
+
+      @include when(warning) {
+        color: $dialog-warning-color;
+      }
+
+      @include when(danger) {
+        color: $dialog-error-color;
+      }
+    }
+
     &+.wd-dialog__content {
       margin-top: $dialog-body-element-spacing;
     }
@@ -246,30 +271,6 @@ $dialog-action-text-border: var(--wot-dialog-action-text-border, $stroke-light) 
 
   @include e(block) {
     display: block;
-  }
-
-  @include edeep(icon) {
-    font-size: $dialog-icon-size;
-    line-height: 1;
-    margin: 0 auto;
-    margin-bottom: $dialog-icon-margin-bottom;
-    color: $dialog-primary-color;
-
-    @include when(success) {
-      color: $dialog-success-color;
-    }
-
-    @include when(info) {
-      color: $dialog-primary-color;
-    }
-
-    @include when(warning) {
-      color: $dialog-warning-color;
-    }
-
-    @include when(danger) {
-      color: $dialog-error-color;
-    }
   }
 
   @include edeep(close) {
