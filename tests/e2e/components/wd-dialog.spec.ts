@@ -17,6 +17,14 @@ test('Alert 展示消息，确认后关闭', async ({ page }) => {
   await expect(dialog).toHaveCount(0)
 })
 
+test('Alert 的成功图标使用 Dialog 默认 48px 尺寸', async ({ page }) => {
+  await page.locator('.page-dialog .wd-button').getByText('成功图标', { exact: true }).click()
+  const dialog = page.locator('.wd-dialog:visible')
+  await expect(dialog.locator('.wd-dialog__icon.is-success')).toHaveCSS('font-size', '48px')
+  await dialog.locator('.wd-button').getByText('确定', { exact: true }).click()
+  await expect(dialog).toHaveCount(0)
+})
+
 for (const action of ['确定', '取消']) {
   test(`Confirm ${action}后显示对应结果`, async ({ page }) => {
     await demoItem(page, t('ji-chu-yong-fa-0'))
