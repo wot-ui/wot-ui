@@ -1,7 +1,7 @@
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import WdNavbar from '../uni_modules/wot-ui-x/components/wd-navbar/wd-navbar.vue'
 import WdNavbarCapsule from '../uni_modules/wot-ui-x/components/wd-navbar-capsule/wd-navbar-capsule.vue'
 import WdIcon from '../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
@@ -179,6 +179,33 @@ describe('Navbar 渲染、插槽优先级与事件', () => {
     expect(left.text()).not.toContain('插槽标题标题')
     expect(left.find('.wd-navbar__right').text()).toBe('插槽右侧')
     expect(left.text()).not.toContain('按钮')
+  })
+
+  it('固定带胶囊的标题插槽参与弹性布局；移除插槽或退出固定后回到原样式', async () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    const show = ref(true)
+    const fixed = ref(true)
+    const Host = defineComponent({
+      setup: () => () =>
+        h(WdNavbar, { fixed: fixed.value, title: '普通标题', rightText: '设置' }, show.value ? { title: () => h('input', { 'aria-label': '搜索' }) } : undefined)
+    })
+    const wrapper = mount(Host)
+    const style = (cls: string) => (wrapper.find('.wd-navbar__' + cls).element as HTMLElement).style
+    await flush()
+    expect(style('content').paddingRight).toBe('102px')
+    expect(style('title').flexGrow).toBe('1')
+    expect(style('right').position).toBe('')
+    fixed.value = false
+    await flush()
+    expect(style('content').paddingRight).toBe('')
+    expect(style('title').width).toBe('60%')
+    fixed.value = true
+    await flush()
+    show.value = false
+    await flush()
+    expect(style('content').paddingRight).toBe('')
+    expect(style('right').right).toBe('102px')
+    expect(wrapper.find('.wd-navbar__title-text').text()).toBe('普通标题')
   })
 
   it('leftDisabled 不屏蔽 capsule 自己的 back 事件', async () => {
