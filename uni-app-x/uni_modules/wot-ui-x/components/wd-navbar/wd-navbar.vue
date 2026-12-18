@@ -38,7 +38,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
 import { onHide, onShow } from '@dcloudio/uni-app'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { navbarProps } from './types'
@@ -66,6 +66,13 @@ const emit = defineEmits<{
   'click-right': []
 }>()
 const slots = useSlots()
+// 插槽可由父级条件切换；同步存在状态，避免 computed 继续使用上一次布局。
+const hasTitleSlot = ref(!!slots.title)
+const hasLeftSlot = ref(!!slots.left)
+onBeforeUpdate(() => {
+  hasTitleSlot.value = !!slots.title
+  hasLeftSlot.value = !!slots.left
+})
 const instance = getCurrentInstance()
 const { tokens } = useGlobalConfig()
 const theme = useComponentTheme(navbarTheme)
@@ -99,6 +106,7 @@ const heights = computed(() => resolveNavbarHeights(metrics.value, props.safeAre
 const rightInset = computed(() => resolveNavbarRightInset(windowInfo.value, capsule.value))
 // 只有固定到页面顶部的条形才可能和微信系统胶囊重叠；滚动内容里的普通 Navbar 不避让。
 const capsuleInset = computed(() => (props.fixed ? rightInset.value : 0))
+const useTitleSlotFlow = computed(() => capsuleInset.value > 0 && hasTitleSlot.value)
 const zIndex = computed(() => (props.zIndex !== undefined && Number.isFinite(props.zIndex) ? props.zIndex : Number(tokens.value['navbar-z-index'])))
 
 /**
@@ -146,6 +154,9 @@ const contentStyle = computed(() => {
     width: '100%',
     flex: '1'
   }
+  if (useTitleSlotFlow.value) {
+    style['padding-right'] = addUnit(capsuleInset.value)
+  }
   return styleToString(style)
 })
 
@@ -153,22 +164,34 @@ const sidePaddingStyle = computed(() =>
   styleToString({ ...componentBoxSides(componentStyleToken(tokens.value, 'navbar-left-padding', 'navbar.side'), 'padding') })
 )
 
-const sideBaseStyle = computed(() =>
-  styleToString({
-    position: 'absolute',
-    top: '0px',
-    bottom: '0px',
+const sideBaseStyle = computed(() => {
+  const style: Record<string, string> = {
     display: 'flex',
     'flex-direction': 'row',
     'align-items': 'center'
-  })
-)
+  }
+  if (useTitleSlotFlow.value) {
+    style.height = '100%'
+    style['flex-shrink'] = '0'
+  } else {
+    style.position = 'absolute'
+    style.top = '0px'
+    style.bottom = '0px'
+  }
+  return styleToString(style)
+})
 
 const leftDisabledStyle = computed(() => styleToString({ opacity: componentStyleToken(tokens.value, 'navbar-opacity-disabled', 'navbar.side') }))
-const leftStyle = computed(() => sideBaseStyle.value + 'left:0px;' + sidePaddingStyle.value + (props.leftDisabled ? leftDisabledStyle.value : ''))
-const capsuleStyle = computed(() => sideBaseStyle.value + 'left:0px;' + sidePaddingStyle.value)
+const leftPosition = computed(() => (useTitleSlotFlow.value ? '' : 'left:0px;'))
+const leftPadding = computed(() => (useTitleSlotFlow.value && !hasLeftSlot.value && !props.leftArrow && !props.leftText ? '' : sidePaddingStyle.value))
+const leftStyle = computed(() => sideBaseStyle.value + leftPosition.value + leftPadding.value + (props.leftDisabled ? leftDisabledStyle.value : ''))
+const capsuleStyle = computed(() => sideBaseStyle.value + leftPosition.value + sidePaddingStyle.value)
 const rightStyle = computed(
-  () => sideBaseStyle.value + `right:${addUnit(capsuleInset.value)};` + sidePaddingStyle.value + (props.rightDisabled ? leftDisabledStyle.value : '')
+  () =>
+    sideBaseStyle.value +
+    (useTitleSlotFlow.value ? '' : `right:${addUnit(capsuleInset.value)};`) +
+    sidePaddingStyle.value +
+    (props.rightDisabled ? leftDisabledStyle.value : '')
 )
 
 const titleStyle = computed(() => {
@@ -180,7 +203,14 @@ const titleStyle = computed(() => {
     width: '60%',
     height: '100%'
   }
-  if (capsuleInset.value > 0) {
+  if (useTitleSlotFlow.value) {
+    // 自定义标题（例如搜索框）使用两侧之间的可用宽度，随子插槽宽度变化自动重新布局。
+    style.width = '0px'
+    style['flex-grow'] = '1'
+    style['flex-shrink'] = '1'
+    style['min-width'] = '0px'
+    style.overflow = 'hidden'
+  } else if (capsuleInset.value > 0) {
     const { bar, left, right } = titleGeometry.value
     const width = bar || windowInfo.value?.windowWidth || 0
     style['max-width'] = addUnit(resolveNavbarCenteredTitleWidth(width, left, right, capsuleInset.value))
@@ -244,11 +274,11 @@ function cancelTitleMeasure() {
 }
 
 function scheduleTitleMeasure() {
-  if (disposed || !mounted || !pageVisible || capsuleInset.value === 0 || titleMeasureScheduled) return
+  if (disposed || !mounted || !pageVisible || capsuleInset.value === 0 || useTitleSlotFlow.value || titleMeasureScheduled) return
   titleMeasureScheduled = true
   nextTick(async () => {
     titleMeasureScheduled = false
-    if (disposed || !pageVisible || capsuleInset.value === 0) return
+    if (disposed || !pageVisible || capsuleInset.value === 0 || useTitleSlotFlow.value) return
     const version = ++titleMeasureVersion
     const hasLeft = !!(slots.capsule || slots.left || props.leftArrow || props.leftText)
     const hasRight = !!(slots.right || props.rightText)
@@ -257,7 +287,7 @@ function scheduleTitleMeasure() {
       hasLeft ? leftWidthMeasure.measure() : 0,
       hasRight ? rightWidthMeasure.measure() : 0
     ])
-    if (disposed || !pageVisible || capsuleInset.value === 0 || version !== titleMeasureVersion) return
+    if (disposed || !pageVisible || capsuleInset.value === 0 || useTitleSlotFlow.value || version !== titleMeasureVersion) return
     const old = titleGeometry.value
     const next = { bar: bar ?? old.bar, left: left ?? old.left, right: right ?? old.right }
     if (next.bar !== old.bar || next.left !== old.left || next.right !== old.right) titleGeometry.value = next
