@@ -309,6 +309,11 @@ describe('顺序读取器', () => {
     expect(readElementOrder(tree)).toEqual(['root', 'a', 'b'])
   })
 
+  it('readElementOrder 跳过缺失的子节点并保留其余节点顺序', () => {
+    const children = { 0: { id: 'a', children: [] }, 2: { id: 'b', children: [] }, length: 3 }
+    expect(readElementOrder({ id: 'root', children })).toEqual(['root', 'a', 'b'])
+  })
+
   it('readVNodeOrder 穿过包装组件并只读取已渲染子树', () => {
     const leaf = (id: string) => ({ __v_isVNode: true, props: { id }, children: [] })
     const wrapper = (children: unknown[]) => ({ __v_isVNode: true, props: {}, component: { subTree: { __v_isVNode: true, props: {}, children } } })
