@@ -13,7 +13,7 @@
       <view class="wd-table__horizontal-content" :style="horizontalContentStyle">
         <!-- 固定表头只在纵向滚动区外，横向随同一容器自然滚动。 -->
         <view v-if="props.showHeader && props.fixedHeader" class="wd-table__header-scroll" :style="headerScrollStyle">
-          <wd-table-header
+          <wot-table-header
             :columns="columns"
             :index-prop="indexProp"
             :content-width="contentWidth"
@@ -36,7 +36,7 @@
             :style="vscrollStyle"
             @scroll="handleVerticalScroll"
           >
-            <wd-table-header
+            <wot-table-header
               v-if="props.showHeader && !props.fixedHeader"
               :columns="columns"
               :index-prop="indexProp"
@@ -67,7 +67,7 @@
             </view>
           </scroll-view>
           <template v-else>
-            <wd-table-header
+            <wot-table-header
               v-if="props.showHeader && !props.fixedHeader"
               :columns="columns"
               :index-prop="indexProp"
@@ -107,7 +107,7 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { onShow, onResize } from '@dcloudio/uni-app'
 import WdTableColumn from '../wd-table-column/wd-table-column.vue'
-import WdTableHeader from './header.vue'
+import WotTableHeader from './header.vue'
 import { tableProps, type SortDirection, type TableColumnData, type TableIndexConfig, type TableSortColumn } from './types'
 import {
   cumulativeOffsets,

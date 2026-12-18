@@ -47,7 +47,7 @@
 
       <view v-if="props.mode !== 'car'" :class="['wd-keyboard__body', bodyClass]" :style="bodyStyle">
         <view class="wd-keyboard__keys" :style="keysStyle">
-          <wd-key
+          <wot-keyboard-key
             class="wd-keyboard__key-output"
             v-for="key in keys"
             :key="key.id"
@@ -59,7 +59,7 @@
           />
         </view>
         <view v-if="props.mode === 'custom'" class="wd-keyboard__sidebar" :style="sidebarStyle">
-          <wd-key
+          <wot-keyboard-key
             class="wd-keyboard__key-output"
             v-if="props.showDeleteKey"
             large
@@ -68,7 +68,7 @@
             :color="keyTextColor"
             @press="handlePress"
           />
-          <wd-key
+          <wot-keyboard-key
             class="wd-keyboard__key-output"
             large
             :text="props.closeText"
@@ -82,7 +82,7 @@
 
       <view v-else :class="['wd-keyboard__body', bodyClass]" :style="bodyStyle">
         <view class="wd-keyboard__car-keys" :style="carKeysStyle">
-          <wd-key
+          <wot-keyboard-key
             class="wd-keyboard__key-output"
             v-for="key in keys"
             :key="key.id"
@@ -102,7 +102,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
 import WdPopup from '../wd-popup/wd-popup.vue'
-import WdKey from './key/wd-key.vue'
+import WotKeyboardKey from './key/wd-key.vue'
 import { keyboardProps, type CarKeyboardLang, type KeyboardKey, type KeyboardKeyType } from './types'
 import { CAR_KEYBOARD_AREAS, CAR_KEYBOARD_KEYS } from './constants'
 import { readKeyboardBottomInset, subscribeKeyboardResize } from './safe-area'
