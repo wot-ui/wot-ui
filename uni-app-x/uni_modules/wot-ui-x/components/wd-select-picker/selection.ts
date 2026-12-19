@@ -41,9 +41,9 @@ export function getSelectRows(columns: SelectPickerOption[], query: string, valu
 
 /** 旧组件用 Map，重复值最后一项生效；缺失值保留 value 与空 label。 */
 export function getSelectItems(value: SelectPickerValue, columns: SelectPickerOption[], valueKey: string, labelKey: string) {
-  const items = new Map<SelectPickerOptionValue, SelectPickerOption>()
+  const items = new Map<SelectPickerOptionValue | undefined, SelectPickerOption>()
   columns.forEach((option) => items.set(option[valueKey], option))
-  const get = (key: SelectPickerOptionValue) => ({ ...(items.get(key) ?? { [valueKey]: key, [labelKey]: '' }) })
+  const get = (key: SelectPickerOptionValue | undefined) => ({ ...(items.get(key) ?? { [valueKey]: key, [labelKey]: '' }) })
   return Array.isArray(value) ? value.map(get) : get(value)
 }
 

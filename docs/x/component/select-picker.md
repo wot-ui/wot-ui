@@ -80,6 +80,16 @@ onUnload(dispose)
 </script>
 ```
 
+### 未设置初始值
+
+`modelValue` 可省略、显式传入 `undefined`，或绑定尚未赋值的 `ref`，默认值为 `undefined`。`0`、`false` 和空字符串仍是独立的合法选项值，不会在未赋值时自动选中。
+
+```html
+<wd-select-picker type="radio" v-model:visible="visible" :columns="columns" />
+```
+
+未选择就确认时，单选的 `before-confirm` 收到 `undefined`，确认事件包含 `value: undefined` 和 `selectedItems: { value: undefined, label: '' }`，字段名跟随 `value-key` 和 `label-key`。多选的空值归为 `[]`，拦截器收到 `[]`，确认事件的 `value` 和 `selectedItems` 均为 `[]`。取消不更新 `v-model` 或派发 `confirm`，重新打开从外部值恢复。
+
 ## 组件状态
 
 ### 禁用选项
@@ -141,12 +151,12 @@ const columns = [
 ### 确定前校验
 
 ```ts
-const beforeConfirm = (value: string | number | boolean | (string | number | boolean)[]) => {
-  return !Array.isArray(value) || !value.includes('103')
+const beforeConfirm = (value: string | number | boolean | (string | number | boolean)[] | undefined) => {
+  return value !== undefined && (!Array.isArray(value) || !value.includes('103'))
 }
 ```
 
-返回 `false`、Promise reject 或抛错时不会提交，弹层保持打开。
+函数只接收当前值一个参数；未选择的单选为 `undefined`，空多选为 `[]`。示例拦截未选择的单选与包含 `'103'` 的多选。返回 `false`、Promise reject 或抛错时不会提交，弹层保持打开。
 
 ### 单选自动完成
 
@@ -166,7 +176,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
-| model-value / v-model | 多选为数组，单选为字符串、数字或布尔值 | `SelectPickerValue` | 必填 |
+| model-value / v-model | 可省略；多选为数组，单选为字符串、数字、布尔值或未选择时的 `undefined` | `SelectPickerValue` | `undefined` |
 | visible / v-model:visible | 弹层显示状态 | `boolean` | `false` |
 | title | 弹层标题；为空时使用当前 locale | `string` | 当前 locale（zh-CN 为“请选择”） |
 | checked-color | 单选框或复选框选中颜色 | `string` | - |
@@ -180,7 +190,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 | value-key | 选项值字段名 | `string` | `'value'` |
 | label-key | 选项文本字段名 | `string` | `'label'` |
 | confirm-button-text | 确认按钮文案；为空时使用当前 locale 的 `selectPicker.confirm` | `string` | 当前 locale（zh-CN 为“确认”） |
-| before-confirm | 确认前校验 | `SelectPickerBeforeConfirm` | - |
+| before-confirm | 确认前校验，未选择的单选参数为 `undefined` | `SelectPickerBeforeConfirm` | - |
 | z-index | 弹层层级 | `number` | `15` |
 | safe-area-inset-bottom | 是否保留底部安全区 | `boolean` | `true` |
 | filterable | 是否支持本地搜索 | `boolean` | `false` |
@@ -214,7 +224,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 | update:modelValue | 确认后更新选中值 | `SelectPickerValue` |
 | update:visible | 组件请求更新弹层显隐时触发 | `boolean` |
 | change | 弹层内部选择变化时触发 | `{ value }` |
-| confirm | 确认选择后触发 | `{ value, selectedItems }` |
+| confirm | 确认选择后触发；未选择的单选 `value` 为 `undefined`，多选为 `[]` | `{ value, selectedItems }` |
 | cancel | 调用 `close()` 或通过遮罩等取消操作关闭时触发 | - |
 | open | 调用 `open()` 成功打开时触发 | - |
 | close | 组件通过确认或取消关闭时触发 | - |

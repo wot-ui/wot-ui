@@ -3,7 +3,7 @@ import { baseProps } from '../../common/props'
 
 export type SelectPickerType = 'checkbox' | 'radio'
 export type SelectPickerOptionValue = string | number | boolean
-export type SelectPickerValue = SelectPickerOptionValue | SelectPickerOptionValue[]
+export type SelectPickerValue = SelectPickerOptionValue | SelectPickerOptionValue[] | undefined
 export type SelectPickerOption = Record<string, any>
 export type SelectPickerBeforeConfirm = (value: SelectPickerValue) => boolean | Promise<boolean>
 export interface SelectPickerConfirmPayload {
@@ -27,8 +27,8 @@ export const selectPickerProps = {
   loadingColor: { type: String, default: '#4D80F0' },
   /** 点击遮罩关闭，默认 true。 */
   closeOnClickModal: { type: Boolean, default: true },
-  /** 多选为数组，单选为 string/number/boolean；严格区分 0、false 和空字符串。 */
-  modelValue: { type: [String, Number, Boolean, Array] as PropType<SelectPickerValue>, required: true as const },
+  /** 可省略或传 undefined，默认 undefined；多选为数组，单选为 string/number/boolean，严格区分 0、false 和空字符串。 */
+  modelValue: { type: [String, Number, Boolean, Array] as PropType<SelectPickerValue>, default: undefined },
   /** 一维选项数组；disabled=true 的项不可选择。 */
   columns: { type: Array as PropType<SelectPickerOption[]>, default: () => [] },
   /** 选择类型，默认 checkbox。 */

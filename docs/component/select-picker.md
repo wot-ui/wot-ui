@@ -36,6 +36,16 @@ function handleConfirm({ value }: { value: string[] }) {
 <wd-select-picker type="radio" v-model="value" v-model:visible="show" :columns="columns" />
 ```
 
+### 未设置初始值
+
+`modelValue` 可以省略或传入 `undefined`，也可以绑定尚未赋值的 `ref`。省略时默认值为 `undefined`，不会自动选中值为 `false`、`0` 或空字符串的选项。
+
+```html
+<wd-select-picker type="radio" v-model:visible="show" :columns="columns" />
+```
+
+未选择就确认时，`radio` 的 `before-confirm` 收到 `undefined`，确认事件中的 `value` 为 `undefined`，`selectedItems` 为 `{ value: undefined, label: '' }`（字段名跟随 `value-key` 和 `label-key`）。`checkbox` 的空值会归为 `[]`，拦截器和确认事件的 `value`、`selectedItems` 均为空数组。取消不会更新 `v-model` 或触发 `confirm`；重新打开时从外部值恢复。
+
 ## 组件状态
 
 ### 禁用选项
@@ -99,16 +109,17 @@ function handleChange({ value }: { value: string[] }) {
 
 ### 确定前校验
 
-设置 `before-confirm`，可在点击确认按钮前执行同步或异步校验。返回 `false` 或 `Promise<false>` 时不会关闭弹层。
+设置 `before-confirm`，可在点击确认按钮前执行同步或异步校验。函数接收一个当前值参数；未选择的单选值为 `undefined`，多选值为空数组。返回 `false` 或 `Promise<false>` 时不会提交，也不会关闭弹层。
 
 ```html
 <wd-select-picker v-model="value" v-model:visible="show" :columns="columns" :before-confirm="beforeConfirm" />
 ```
 
 ```ts
-const beforeConfirm = (value: string[]) => {
+const beforeConfirm = (value: string | number | boolean | (string | number | boolean)[] | undefined) => {
+  if (value === undefined) return false
   return new Promise<boolean>((resolve) => {
-    if (value.length > 0) {
+    if (Array.isArray(value) && value.length > 0) {
       resolve(false)
     } else {
       resolve(true)
@@ -129,7 +140,7 @@ const beforeConfirm = (value: string[]) => {
 
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
-| v-model | 选中项，`checkbox` 时为数组，`radio` 时为 `string`、`number` 或 `boolean` | `string \| number \| boolean \| (string \| number \| boolean)[]` | - |
+| v-model | 可省略；`checkbox` 时为空数组或选中值数组，`radio` 未选择时为 `undefined` | `string \| number \| boolean \| (string \| number \| boolean)[] \| undefined` | `undefined` |
 | visible / v-model:visible | 控制弹层显示状态 | `boolean` | `false` |
 | title | 弹出层标题 | `string` | `'选择器'` |
 | checked-color | 单选框或复选框选中颜色 | `string` | - |
@@ -144,7 +155,7 @@ const beforeConfirm = (value: string[]) => {
 | value-key | 选项对象中值字段的 key | `string` | `'value'` |
 | label-key | 选项对象中展示文本字段的 key | `string` | `'label'` |
 | confirm-button-text | 确认按钮文案 | `string` | `'确认'` |
-| before-confirm | 确认前校验函数，接收当前选中值，返回 `boolean` 或 `Promise<boolean>` | `function` | - |
+| before-confirm | 确认前校验函数，接收当前选中值（未选择的单选为 `undefined`），返回 `boolean` 或 `Promise<boolean>` | `function` | - |
 | z-index | 弹层层级 | `number` | `15` |
 | safe-area-inset-bottom | 是否适配底部安全区 | `boolean` | `true` |
 | filterable | 是否支持本地搜索 | `boolean` | `false` |
@@ -170,7 +181,7 @@ const beforeConfirm = (value: string[]) => {
 | --- | --- | --- |
 | change | 选择器内部选项变化时触发 | `{ value }` |
 | cancel | 点击关闭按钮或遮罩关闭时触发 | - |
-| confirm | 点击确认时触发 | `{ value, selectedItems }` |
+| confirm | 确认后触发；未选择的单选 `value` 为 `undefined`，多选为 `[]` | `{ value, selectedItems }` |
 | open | 弹层打开时触发 | - |
 | close | 弹层关闭时触发 | - |
 
