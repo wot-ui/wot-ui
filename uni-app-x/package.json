@@ -5,7 +5,7 @@
   "scripts": {
     "build:docs-demo": "cd .. && node scripts/build-docs-x-demo.mjs",
     "lint": "cd .. && eslint uni-app-x scripts/wot-ui-x --ext .ts,.vue,.uvue --ignore-pattern '**/unpackage/**'",
-    "type-check": "vue-tsc --noEmit -p tsconfig.json",
+    "type-check": "vue-tsc --noEmit -p tsconfig.json && tsc -p tsconfig.strict-index.json",
     "type-check:demo": "vue-tsc --noEmit -p tsconfig.demo.json",
     "type-check:tests": "vue-tsc --noEmit -p tsconfig.tests.json",
     "check:support": "esno ../scripts/wot-ui-x/quality/support-matrix.ts",

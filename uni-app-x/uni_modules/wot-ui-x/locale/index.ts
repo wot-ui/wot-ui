@@ -19,6 +19,7 @@ function mergeMessages(target: LocaleMessages, source: LocaleMessages) {
   for (const key of Object.keys(source)) {
     if (key === '__proto__' || key === 'prototype' || key === 'constructor') continue
     const value = source[key]
+    if (value === undefined) continue
     if (isMessageTree(value)) {
       const current = target[key]
       const branch = isMessageTree(current) ? current : {}

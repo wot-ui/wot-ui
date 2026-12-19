@@ -2,10 +2,28 @@ import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive, watch } from 'vue'
 import { provideGlobalConfig, useGlobalConfig, type GlobalConfigInput } from '../uni_modules/wot-ui-x/composables/use-global-config'
-import { resolveTheme, themeToStyle } from '../uni_modules/wot-ui-x/styles/theme'
+import { componentBoxSides, resolveTheme, themeToStyle } from '../uni_modules/wot-ui-x/styles/theme'
 import { mergeConfig } from '../uni_modules/wot-ui-x/composables/use-global-config'
 import * as themeModule from '../uni_modules/wot-ui-x/styles/theme'
 import type { ConfigProviderContext } from '../uni_modules/wot-ui-x/composables/use-global-config'
+
+describe('主题盒模型简写', () => {
+  it('空白值保留空字符串，四向值与 CSS 变量按原有方式处理', () => {
+    expect(componentBoxSides('  ', 'padding')).toEqual({
+      'padding-top': '',
+      'padding-bottom': '',
+      'padding-left': '',
+      'padding-right': ''
+    })
+    expect(componentBoxSides('1px 2px 3px', 'margin')).toEqual({
+      'margin-top': '1px',
+      'margin-bottom': '3px',
+      'margin-left': '2px',
+      'margin-right': '2px'
+    })
+    expect(componentBoxSides('var(--box, 1px 2px)', 'margin')).toEqual({ margin: 'var(--box, 1px 2px)' })
+  })
+})
 
 describe('主题依赖解析', () => {
   it('无覆盖的两种主题跨 Provider 共享，重复配置及组件默认项不重算', async () => {
