@@ -822,10 +822,96 @@ describe('CalendarView 默认值与九种类型共用契约', () => {
     expect(wrapper.find('.wd-month-panel__time').exists()).toBe(false)
   })
 
-  it('选中值超出可选区间时滚动到最近边界而不是越界', async () => {
-    const wrapper = mountView({ modelValue: at(2023, 1, 1) })
-    await settle()
-    expect(wrapper.findComponent(ScrollView).props('scrollTop')).toBe(0)
+  describe('日期面板越界滚动目标', () => {
+    const today = at(2024, 6, 15)
+    const before = at(2023, 1, 1)
+    const after = at(2025, 1, 1)
+
+    async function readScrollTop(options: Record<string, unknown> = {}) {
+      const wrapper = mountView(options)
+      await settle()
+      const top = wrapper.findComponent(ScrollView).props('scrollTop')
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      wrapper.unmount()
+      return top
+    }
+
+    it('越界、空值及非有限值回到今天，数组忽略无效项且不改变用户选择', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(today)
+      const target = await readScrollTop()
+      expect(target).toBeGreaterThan(0)
+      expect(target).not.toBe(await readScrollTop({ modelValue: MIN }))
+      expect(target).not.toBe(await readScrollTop({ modelValue: MAX }))
+
+      for (const modelValue of [undefined, null, NaN, Infinity, -Infinity, before, after, [], [after, before]]) {
+        expect(await readScrollTop({ modelValue, type: Array.isArray(modelValue) ? 'daterange' : 'date' })).toBe(target)
+      }
+
+      const selected = [at(2024, 9, 10), today]
+      expect(await readScrollTop({ modelValue: selected, type: 'dates' })).toBe(target)
+      expect(selected).toEqual([at(2024, 9, 10), today])
+      expect(await readScrollTop({ modelValue: [null, NaN, Infinity, today], type: 'dates' })).toBe(target)
+      expect(await readScrollTop({ modelValue: 0, minDate: 0, maxDate: at(1970, 3, 31) })).toBe(0)
+    })
+
+    it.each(['date', 'dates', 'datetime', 'week', 'daterange', 'datetimerange', 'weekrange'])('%s 不因滚动回写用户选择', async (type) => {
+      vi.spyOn(Date, 'now').mockReturnValue(today)
+      const isArrayType = type === 'dates' || type.includes('range')
+      const target = await readScrollTop({ type, modelValue: isArrayType ? [today, today] : today })
+      expect(await readScrollTop({ type, modelValue: isArrayType ? [before, after] : before })).toBe(target)
+    })
+
+    it.each([before, after])('今天在范围外时夹取今天，系统时间 %s', async (now) => {
+      vi.spyOn(Date, 'now').mockReturnValue(now)
+      const boundary = now < MIN ? MIN : MAX
+      const target = await readScrollTop({ modelValue: boundary })
+      for (const modelValue of [null, NaN, Infinity, before, after, [after, before]]) {
+        expect(await readScrollTop({ modelValue })).toBe(target)
+      }
+    })
+
+    it('范围缩小后通过公开方法按最新边界重定位，恢复范围后回到选中日期', async () => {
+      vi.spyOn(Date, 'now').mockReturnValue(today)
+      const wrapper = mountView()
+      await settle()
+      const scroll = wrapper.findComponent(ScrollView)
+      const original = scroll.props('scrollTop')
+      await wrapper.setProps({ minDate: at(2024, 9, 1), maxDate: at(2024, 10, 31) })
+      ;(wrapper.vm as unknown as CalendarViewExpose).scrollIntoView()
+      await settle()
+      expect(scroll.props('scrollTop')).toBe(0)
+      await wrapper.setProps({ minDate: MIN, maxDate: MAX })
+      ;(wrapper.vm as unknown as CalendarViewExpose).scrollIntoView()
+      await settle()
+      expect(scroll.props('scrollTop')).toBe(original)
+      expect(wrapper.props('modelValue')).toBe(today)
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
+
+    it.each(['month', 'year-month'])('固定模式 %s 使用同一回退月份', async (switchMode) => {
+      vi.spyOn(Date, 'now').mockReturnValue(today)
+      const wrapper = mountView({ modelValue: before, switchMode })
+      await settle()
+      expect(wrapper.find('.wd-month-panel__controls-title').text()).toBe('2024年6月')
+      expect(monthCards(wrapper)).toHaveLength(1)
+      expect(wrapper.findComponent(ScrollView).props('scrollTop')).toBe(128)
+    })
+
+    it.each([
+      { minDate: MAX, maxDate: MIN },
+      { minDate: NaN, maxDate: MAX },
+      { minDate: MIN, maxDate: Infinity },
+      { minDate: -Infinity, maxDate: MAX }
+    ])('非法范围 %j 不生成月份或触发值变更', async (range) => {
+      const wrapper = mountView(range)
+      await settle()
+      expect(monthCards(wrapper)).toHaveLength(0)
+      expect(wrapper.findComponent(ScrollView).props('scrollTop')).toBe(0)
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    })
   })
 
   it('rpx 主题在窗口变化后同步更新七列坐标和滚动定位，并清理监听', async () => {

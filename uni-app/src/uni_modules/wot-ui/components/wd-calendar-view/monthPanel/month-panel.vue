@@ -45,7 +45,7 @@
       :style="containerStyle"
       :scroll-y="true"
       :scroll-top="scrollTop"
-      @scroll="switchMode === 'none' ? monthScroll($event) : undefined"
+      @scroll="monthScroll"
     >
       <view v-for="(item, index) in displayMonths" :key="index" :id="`month${index}`">
         <month
@@ -107,6 +107,7 @@ import wdDatetimePickerView from '../../wd-datetime-picker-view/wd-datetime-pick
 import { computed, ref, watch, onMounted, type CSSProperties } from 'vue'
 import { debounce, isArray, isEqual, isNumber, pause, padZero, addUnit, objToStyle } from '../../../common/util'
 import { compareMonth, formatMonthTitle, getMonthEndDay, getMonths, getWeekLabel } from '../utils'
+import { isValidDateRange, resolveScrollDate } from '../scroll-date'
 import Month from '../month/month.vue'
 import { monthPanelProps, type MonthInfo, type MonthPanelTimeType, type MonthPanelExpose } from './types'
 import { useTranslate } from '../../../composables/useTranslate'
@@ -117,6 +118,7 @@ const emit = defineEmits(['change', 'pickstart', 'pickend'])
 const { translate } = useTranslate('calendar-view')
 
 const scrollTop = ref<number>(0) // 滚动位置
+let actualScrollTop = 0
 const scrollIndex = ref<number>(0) // 当前显示的月份索引
 const timeValue = ref<string>('') // 当前选中的时分秒 HH:mm:ss
 
@@ -154,7 +156,8 @@ const controlsTitle = computed(() => {
 
 // 标题（滚动模式下显示的年月）
 const title = computed(() => {
-  return formatMonthTitle(months.value[scrollIndex.value].date)
+  const month = months.value[Math.min(scrollIndex.value, months.value.length - 1)]
+  return month ? formatMonthTitle(month.date) : ''
 })
 
 /**
@@ -271,6 +274,7 @@ const containerStyle = computed(() => {
 
 // 月份日期和月份高度
 const months = computed<MonthInfo[]>(() => {
+  if (!isValidDateRange(props.minDate, props.maxDate)) return []
   return getMonths(props.minDate, props.maxDate).map((month, index) => {
     const offset = (7 + new Date(month).getDay() - props.firstDayOfWeek) % 7
     const totalDay = getMonthEndDay(new Date(month).getFullYear(), new Date(month).getMonth() + 1)
@@ -288,6 +292,7 @@ const months = computed<MonthInfo[]>(() => {
  * - switchMode = 'month' | 'year-month'：返回当前显示月份（固定模式）
  */
 const displayMonths = computed<MonthInfo[]>(() => {
+  if (!isValidDateRange(props.minDate, props.maxDate)) return []
   if (props.switchMode === 'none') {
     return months.value
   }
@@ -347,25 +352,8 @@ onMounted(() => {
  * 根据选中值或当前日期设置初始月份
  */
 function initCurrentDisplayMonth() {
-  let activeDate: number | null = null
-
-  if (isArray(props.value)) {
-    const sortedValue = [...props.value].sort((a, b) => (a || 0) - (b || 0))
-    activeDate = sortedValue[0]
-  } else if (isNumber(props.value)) {
-    activeDate = props.value
-  }
-
-  if (!activeDate) {
-    activeDate = Date.now()
-  }
-
-  // 确保日期在 minDate 和 maxDate 范围内
-  if (activeDate < props.minDate) {
-    activeDate = props.minDate
-  } else if (activeDate > props.maxDate) {
-    activeDate = props.maxDate
-  }
+  const activeDate = resolveScrollDate(props.value, props.minDate, props.maxDate)
+  if (activeDate === null) return
 
   const date = new Date(activeDate)
   currentDisplayMonth.value = {
@@ -380,23 +368,19 @@ function initCurrentDisplayMonth() {
 async function scrollIntoView() {
   // 等待渲染完毕
   await pause()
-  let activeDate: number | null = 0
-  if (isArray(props.value)) {
-    // 对数组按时间排序,取第一个值
-    const sortedValue = [...props.value].sort((a, b) => (a || 0) - (b || 0))
-    activeDate = sortedValue[0]
-  } else if (isNumber(props.value)) {
-    activeDate = props.value
+  const activeDate = resolveScrollDate(props.value, props.minDate, props.maxDate)
+  if (activeDate === null) {
+    scrollTop.value = 0
+    return
   }
 
-  if (!activeDate) {
-    activeDate = Date.now()
-  }
+  if (props.switchMode !== 'none') initCurrentDisplayMonth()
 
   let top: number = 0
   let activeMonthIndex = -1
-  for (let index = 0; index < months.value.length; index++) {
-    if (compareMonth(months.value[index].date, activeDate) === 0) {
+  const list = displayMonths.value
+  for (let index = 0; index < list.length; index++) {
+    if (compareMonth(list[index].date, activeDate) === 0) {
       activeMonthIndex = index
       // 找到选中月份后,计算选中日期在月份中的位置
       const date = new Date(activeDate)
@@ -408,14 +392,15 @@ async function scrollIntoView() {
       top += row * 60 + row * 4
       break
     }
-    top += months.value[index] ? Number(months.value[index].height) : 0
+    top += Number(list[index].height)
   }
-  scrollTop.value = 0
-  if (top > 0) {
+  const target = top + (activeMonthIndex > 0 ? 40 : 0)
+  if (scrollTop.value === target && actualScrollTop !== target) {
+    scrollTop.value = actualScrollTop
     await pause()
-    // 如果不是第一个月才加45
-    scrollTop.value = top + (activeMonthIndex > 0 ? 40 : 0)
   }
+  scrollIndex.value = Math.max(0, activeMonthIndex)
+  scrollTop.value = target
 }
 
 const internalTimeFormatter: CalendarTimeFormatter = (type, value) => {
@@ -510,11 +495,11 @@ function handlePickEnd() {
 }
 
 const monthScroll = (event: { detail: { scrollTop: number } }) => {
-  if (months.value.length <= 1) {
+  actualScrollTop = Math.max(0, event.detail.scrollTop)
+  if (props.switchMode !== 'none' || months.value.length <= 1) {
     return
   }
-  const scrollTop = Math.max(0, event.detail.scrollTop)
-  doSetSubtitle(scrollTop)
+  doSetSubtitle(actualScrollTop)
 }
 
 /**

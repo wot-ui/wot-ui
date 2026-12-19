@@ -16,6 +16,7 @@ import type { DatetimeNumeric, DatetimePickerViewColumnType } from '../../wd-dat
 import WdToast from '../../wd-toast/wd-toast.vue'
 import { useToast } from '../../wd-toast'
 import { compareMonth, formatMonthTitle, getMonthEndDay, getMonths, getWeekLabel, hasDateValue, isSameValue, padZero } from '../utils'
+import { isValidDateRange, resolveScrollDate } from '../scroll-date'
 import Month from '../month/month.vue'
 import { useSelectedDays } from '../calendar-data'
 import { monthPanelProps, type MonthInfo, type MonthPanelDateChange, type MonthPanelExpose, type MonthPanelTimeType } from './types'
@@ -94,7 +95,7 @@ const controlsTitle = computed(() => formatMonthTitle(currentMonthDate.value))
 /** 滚动模式标题：越界时回退第一个月，避免空数组取值。 */
 const title = computed(() => {
   const list = months.value
-  if (!list.length) return formatMonthTitle(props.minDate)
+  if (!list.length) return ''
   return formatMonthTitle(list[Math.min(scrollIndex.value, list.length - 1)].date)
 })
 
@@ -136,6 +137,7 @@ function monthOffset(month: number): number {
 
 /** 每个月的滚动高度：行高 + 行间距 + 非首月标题。 */
 const months = computed<MonthInfo[]>(() => {
+  if (!isValidDateRange(props.minDate, props.maxDate)) return []
   const { dayHeight, rowGap, titleHeight, bodyPadding } = metrics.value
   return getMonths(props.minDate, props.maxDate).map((month, index) => {
     const value = new Date(month)
@@ -150,7 +152,7 @@ const months = computed<MonthInfo[]>(() => {
 
 /** 渲染的月份：滚动模式全部，固定模式仅当前月。 */
 const allDisplayMonths = computed<MonthInfo[]>(() => {
-  if (props.minDate > props.maxDate) return []
+  if (!isValidDateRange(props.minDate, props.maxDate)) return []
   if (props.switchMode === 'none') return months.value
   const { dayHeight, rowGap } = metrics.value
   const totalDay = getMonthEndDay(currentDisplayMonth.value.year, currentDisplayMonth.value.month + 1)
@@ -369,35 +371,19 @@ onBeforeUnmount(() => {
   scrollVersion++
 })
 
-/** 限制在可选区间内。 */
-function clampToRange(date: number): number {
-  if (date < props.minDate) return props.minDate
-  if (date > props.maxDate) return props.maxDate
-  return date
-}
-
 /** 初始化固定模式下展示的月份：选中值 → 今天 → 限制到可选区间。 */
 function initCurrentDisplayMonth() {
-  const value = new Date(clampToRange(resolveActiveDate() ?? Date.now()))
+  const activeDate = resolveScrollDate(props.value, props.minDate, props.maxDate)
+  if (activeDate === null) return
+  const value = new Date(activeDate)
   currentDisplayMonth.value = { year: value.getFullYear(), month: value.getMonth() }
-}
-
-/** 取选中值中最早的合法时间戳；`null` 不算值，`0` 合法。 */
-function resolveActiveDate(): number | null {
-  const value = props.value
-  if (Array.isArray(value)) {
-    const valid = value.filter((item): item is number => hasDateValue(item))
-    return valid.length ? Math.min(...valid) : null
-  }
-  return hasDateValue(value as number) ? (value as number) : null
 }
 
 /** 按实际渲染的月份计算目标位置，固定模式不累计未渲染月份的高度。 */
 function resolveScrollPosition(): { top: number; index: number } {
   const { dayHeight, rowGap, titleHeight } = metrics.value
-  let activeDate = resolveActiveDate()
-  if (activeDate === null) activeDate = Date.now()
-  activeDate = clampToRange(activeDate)
+  const activeDate = resolveScrollDate(props.value, props.minDate, props.maxDate)
+  if (activeDate === null) return { top: 0, index: 0 }
   // 固定模式滚动前先对齐展示月份，重开弹层时回到选中值而不是上次浏览位置。
   if (props.switchMode !== 'none') {
     const value = new Date(activeDate)
