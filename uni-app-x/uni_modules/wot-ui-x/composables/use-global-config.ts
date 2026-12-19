@@ -33,6 +33,7 @@ export interface ConfigProviderContext {
   config: ComputedRef<GlobalConfig>
   tokens: ComputedRef<ResolvedTheme>
   componentDeclarations: ComputedRef<Readonly<ReturnType<typeof providerDeclarations>>>
+  customStyle: ComputedRef<string>
   /** 兼容已有公开返回字段，仅包含最终组件变量。 */
   themeStyle: ComputedRef<string>
 }
@@ -63,7 +64,7 @@ export function mergeConfig(parent: GlobalConfig, input: GlobalConfigInput): Glo
   }
 }
 
-function createContext(config: ComputedRef<GlobalConfig>): ConfigProviderContext {
+function createContext(config: ComputedRef<GlobalConfig>, customStyle: () => string = () => ''): ConfigProviderContext {
   let previousTheme: Theme | undefined
   let previousVars: ConfigProviderThemeVars = {}
   let previousTokens: ResolvedTheme | undefined
@@ -87,7 +88,13 @@ function createContext(config: ComputedRef<GlobalConfig>): ConfigProviderContext
     return next
   })
   const componentDeclarations = computed(() => Object.freeze(providerDeclarations(tokens.value)))
-  return { config, tokens, componentDeclarations, themeStyle: computed(() => scopeThemeToStyle(componentDeclarations.value)) }
+  return {
+    config,
+    tokens,
+    componentDeclarations,
+    customStyle: computed(customStyle),
+    themeStyle: computed(() => scopeThemeToStyle(componentDeclarations.value))
+  }
 }
 
 const fallbackContext = createContext(computed(() => defaultConfig))
@@ -105,9 +112,12 @@ export function provideAppGlobalConfig(app: App, input: () => GlobalConfigInput)
 }
 
 /** 提供响应式配置，仅使用公开 provide/inject，不参与子组件排序。 */
-export function provideGlobalConfig(input: () => GlobalConfigInput): ConfigProviderContext {
+export function provideGlobalConfig(input: () => GlobalConfigInput, customStyle: () => string = () => ''): ConfigProviderContext {
   const parent = useGlobalConfig()
-  const context = createContext(computed(() => mergeConfig(parent.config.value, input())))
+  const context = createContext(
+    computed(() => mergeConfig(parent.config.value, input())),
+    customStyle
+  )
   provide(configKey, context)
   return context
 }
