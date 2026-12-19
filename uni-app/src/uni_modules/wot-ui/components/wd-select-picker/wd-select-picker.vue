@@ -162,12 +162,15 @@ function getColumnsWatchKey(columns: Record<string, any>[]) {
 }
 
 watch(
-  () => `${props.type}:${getModelValueWatchKey(props.modelValue)}`,
-  () => {
-    const newValue = props.modelValue
-    confirmationVersion++
-    lastSelectList.value = valueFormat(newValue)
-    selectList.value = valueFormat(newValue)
+  [() => props.type, () => getModelValueWatchKey(props.modelValue)],
+  ([type], [previousType]) => {
+    const nextValue = valueFormat(props.modelValue)
+    // change 后父级可能回写正在校验的选项。仅模式或草稿实际改变时废弃本次确认。
+    if (type !== previousType || getModelValueWatchKey(nextValue) !== getModelValueWatchKey(selectList.value)) {
+      confirmationVersion++
+    }
+    lastSelectList.value = nextValue
+    selectList.value = nextValue
   },
   {
     immediate: true

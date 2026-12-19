@@ -227,6 +227,31 @@ describe('WdSelectPicker 可选 modelValue 契约', () => {
     expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
   })
 
+  test.each([
+    ['同值', '1', true],
+    ['类型不同', 1, false],
+    ['值不同', '2', false]
+  ] as const)('单选自动确认期间父级回写%s，只有当前选项能提交', async (_, external, confirmed) => {
+    let resolve!: (allowed: boolean) => void
+    const beforeConfirm = vi.fn(
+      () =>
+        new Promise<boolean>((done) => {
+          resolve = done
+        })
+    )
+    const wrapper = mountOptionalPicker({ type: 'radio', showConfirm: false, beforeConfirm })
+    ;(wrapper.vm as any).handleChange({ value: '1' })
+    expect(wrapper.emitted('change')).toEqual([[{ value: '1' }]])
+    expect(beforeConfirm).toHaveBeenCalledWith('1')
+    await wrapper.setProps({ modelValue: external })
+    resolve(true)
+    await flushPromises()
+    expect(wrapper.emitted('confirm') ?? []).toHaveLength(confirmed ? 1 : 0)
+    expect(wrapper.emitted('update:modelValue') ?? []).toEqual(confirmed ? [['1']] : [])
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(!confirmed)
+    expect(draftOf(wrapper)).toBe(external)
+  })
+
   test('单选待确认时变更草稿，旧校验通过也不提交新草稿', async () => {
     let resolve!: (allowed: boolean) => void
     const beforeConfirm = vi.fn(
