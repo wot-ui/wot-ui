@@ -70,7 +70,7 @@ Set both `fixed` and `placeholder` to fix the navbar at the top while preserving
 />
 ```
 
-When `fixed` is `true`, the component reserves space for right-side content in environments where system capsule information is available.
+When `fixed` is `true`, the component reserves space for right-side content in environments where system capsule information is available. Plain title text stays centered across the full bar and narrows to avoid side actions. Custom `title` slot content, such as a search field, fills the available space between the actions as their widths change.
 
 ## Content Form
 
