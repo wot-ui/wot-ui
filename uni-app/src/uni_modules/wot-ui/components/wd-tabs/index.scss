@@ -186,6 +186,8 @@ $tabs-map-body-bg: var(--wot-tabs-map-body-bg, $filled-oppo) !default;
     @include when(animated) {
       display: flex;
       transition-property: left;
+      // 隔离并排面板累加的固有宽度，避免 sticky 外层按内容反复扩宽。
+      contain: inline-size;
     }
   }
 
