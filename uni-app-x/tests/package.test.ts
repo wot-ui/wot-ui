@@ -22,6 +22,19 @@ describe('独立 uni_modules 制品', () => {
     const directory = copyModule()
     expect(checkPackage(directory)).toBe(checkPackage(source))
   })
+  it('模板中的 wd-* 标签都能被 npm 快速上手的 easycom 规则解析', () => {
+    const components = path.join(source, 'components')
+    const unresolved: string[] = []
+    for (const file of fs.readdirSync(components, { recursive: true }).filter((file) => /\.u?vue$/.test(file))) {
+      const content = fs.readFileSync(path.join(components, file), 'utf8')
+      // 公开前缀保留给能按默认规则找到同名目录和入口的组件。
+      const markup = content.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, '')
+      for (const [, tag] of markup.matchAll(/<(wd-[a-z0-9-]+)(?=[\s/>])/g)) {
+        if (!fs.existsSync(path.join(components, tag, tag + '.vue'))) unresolved.push(file + ': ' + tag)
+      }
+    }
+    expect([...new Set(unresolved)]).toEqual([])
+  })
   it('阻止引用外层仓库文件', () => {
     const directory = copyModule()
     const externalModule = '../../../uni-app/src/uni_modules/wot-ui/index'
