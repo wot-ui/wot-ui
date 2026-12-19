@@ -8,6 +8,14 @@ const globalComponents = {
   WdOverlay
 }
 
+/** 弹出层自身的 transition。遮罩内部也有 wd-transition，不能取第一个。 */
+function getPopupCustomStyle(wrapper: ReturnType<typeof mount>) {
+  const popupTransition = wrapper
+    .findAllComponents({ name: 'wd-transition' })
+    .find((item) => String(item.props('customClass') || '').includes('wd-popup'))
+  return String(popupTransition?.props('customStyle') || '')
+}
+
 describe('WdPopup', () => {
   // 测试基本渲染
   test('基本渲染', () => {
@@ -173,6 +181,47 @@ describe('WdPopup', () => {
 
     // 检查遮罩层样式
     expect(wrapper.findComponent({ name: 'wd-overlay' }).props('customStyle')).toBe(modalStyle)
+  })
+
+  test('动态开关底部安全区，仅 H5 的底部弹层额外避让 TabBar', async () => {
+    const wrapper = mount(WdPopup, {
+      props: { modelValue: true, position: 'bottom', safeAreaInsetBottom: false, customStyle: 'height: 200px;' },
+      global: { components: globalComponents }
+    })
+    expect(getPopupCustomStyle(wrapper)).toContain('padding-bottom: 0px')
+    await wrapper.setProps({ safeAreaInsetBottom: true })
+    const style = getPopupCustomStyle(wrapper)
+    expect(style).toContain('padding-bottom: 20px')
+    expect(style.endsWith('height: 200px;')).toBe(true)
+    if (process.env.UNI_PLATFORM === 'h5') {
+      expect(style).toContain('max(var(--window-bottom, 0px), env(safe-area-inset-bottom, 0px))')
+    } else {
+      expect(style).not.toContain('--window-bottom')
+    }
+    await wrapper.setProps({ position: 'center' })
+    expect(getPopupCustomStyle(wrapper)).not.toContain('--window-bottom')
+    await wrapper.setProps({ position: 'bottom', safeAreaInsetBottom: false })
+    expect(getPopupCustomStyle(wrapper)).toContain('padding-bottom: 0px')
+    expect(getPopupCustomStyle(wrapper)).not.toContain('--window-bottom')
+    await wrapper.setProps({ safeAreaInsetBottom: true, customStyle: 'padding-bottom: 7px;' })
+    expect(getPopupCustomStyle(wrapper).endsWith('padding-bottom: 7px;')).toBe(true)
+  })
+
+  test('非底部弹层仍使用系统安全区数值', () => {
+    const wrapper = mount(WdPopup, {
+      props: {
+        modelValue: true,
+        position: 'center',
+        safeAreaInsetBottom: true
+      },
+      global: {
+        components: globalComponents
+      }
+    })
+
+    const customStyle = getPopupCustomStyle(wrapper)
+    expect(customStyle).toContain('padding-bottom: 20px')
+    expect(customStyle).not.toContain('--window-bottom')
   })
 
   // 测试锁定滚动

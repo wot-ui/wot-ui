@@ -70,6 +70,8 @@
 
 通过设置 `:safe-area-inset-bottom="true"`，可以确保底部弹层在刘海屏机型上不会被安全区域遮挡。
 
+H5 底部弹层会取页面底部占位 `--window-bottom` 和系统安全区的较大值，避免被 TabBar 遮挡。小程序和 App 仍使用系统安全区。
+
 ```html
 <wd-popup v-model="show" position="bottom" :safe-area-inset-bottom="true" custom-style="height: 200px;" @close="handleClose"></wd-popup>
 ```
