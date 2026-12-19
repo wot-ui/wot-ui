@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import WdCard from '@/uni_modules/wot-ui/components/wd-card/wd-card.vue'
-import { describe, expect, test, beforeEach } from 'vitest'
-import { nextTick } from 'vue'
+import { describe, expect, test, beforeEach, vi } from 'vitest'
+import { nextTick, withModifiers } from 'vue'
 import type { CardType } from '@/uni_modules/wot-ui/components/wd-card/types'
 
 describe('WdCard', () => {
@@ -240,5 +240,41 @@ describe('WdCard', () => {
     expect(wrapper.findAll('.card-item p')[1].text()).toBe('项目2的详细描述')
     expect(wrapper.find('.action-btn').exists()).toBe(true)
     expect(wrapper.find('.action-btn').text()).toBe('操作按钮')
+  })
+})
+
+describe('WdCard 事件', () => {
+  test('透传原始事件，支持 click.stop 且不会向外层重复冒泡', async () => {
+    const received: Event[] = []
+    const parent = document.createElement('div')
+    const outerClick = vi.fn()
+    parent.addEventListener('click', outerClick)
+    const wrapper = mount(WdCard, {
+      attachTo: parent,
+      props: { title: '标题', onClick: withModifiers((event: Event) => received.push(event), ['stop']) },
+      slots: { default: '内容', footer: '页脚' }
+    })
+    for (const part of ['title', 'content', 'footer']) {
+      const event = new MouseEvent('click', { bubbles: true })
+      wrapper.get('.wd-card__' + part).element.dispatchEvent(event)
+      expect(received[received.length - 1]).toBe(event)
+    }
+    expect(received).toHaveLength(3)
+    expect(outerClick).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  test('点击根节点触发 click 事件', async () => {
+    const wrapper = mount(WdCard, {
+      props: {
+        title: '点击事件'
+      }
+    })
+
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('click')).toHaveLength(1)
+
+    await wrapper.find('.wd-card__content').trigger('click')
+    expect(wrapper.emitted('click')).toHaveLength(2)
   })
 })
