@@ -7,6 +7,10 @@ Used to display loading status at the bottom of lists.
 Simply introduce this component at the bottom of the list that needs loading. When scrolling to the bottom of the list, display different text by setting `state`.
 
 ```html
+<wd-loadmore custom-class="loadmore" state="more" />
+
+<wd-loadmore custom-class="loadmore" state="more" more-mode="hint" />
+
 <wd-loadmore custom-class="loadmore" state="loading" />
 
 <wd-loadmore custom-class="loadmore" state="finished" />
@@ -21,11 +25,30 @@ Simply introduce this component at the bottom of the list that needs loading. Wh
 }
 ```
 
-## Custom Text
+## More State Modes ^($LOWEST_VERSION$)
 
-Display text for different states by setting `loading-text`, `finished-text`, `error-text` in combination with `state`.
+Explicitly passing `state="more"` indicates that the list is idle with more data available. Two modes are supported:
+
+- Interactive mode (`more-mode="action"`, default): displays clickable "Load more" and emits `load` once on click (also supports `Enter` / `Space` keyboard activation on H5).
+- Hint mode (`more-mode="hint"`): displays "Pull up to load more" without responding to clicks or keyboard activation and without emitting `load`. Reach-bottom detection, pagination requests, and deduplication are handled by the page.
 
 ```html
+<!-- Default clickable mode, emits load on click or keyboard activation -->
+<wd-loadmore custom-class="loadmore" state="more" @load="handleLoad" />
+
+<!-- Static hint mode, display-only without emitting load -->
+<wd-loadmore custom-class="loadmore" state="more" more-mode="hint" />
+```
+
+## Custom Text
+
+Display text for different states by setting `more-text`, `loading-text`, `finished-text`, and `error-text` in combination with `state`. Both modes of `state="more"` can customize text via `more-text` without altering interaction behavior.
+
+```html
+<wd-loadmore custom-class="loadmore" state="more" more-text="Click to load next page" @load="handleLoad" />
+
+<wd-loadmore custom-class="loadmore" state="more" more-mode="hint" more-text="Pull up for more items" />
+
 <wd-loadmore custom-class="loadmore" state="loading" loading-text="Custom loading text" />
 
 <wd-loadmore custom-class="loadmore" state="finished" finished-text="Custom finished text" />
@@ -35,10 +58,12 @@ Display text for different states by setting `loading-text`, `finished-text`, `e
 
 ## Click to Continue Loading
 
-When `state` is `error`, clicking the component area triggers the `reload` event.
+When `state` is `more` (and `more-mode` is not `hint`), clicking the component area triggers the `load` event. When `state` is `error`, clicking the component area only triggers the `reload` event.
 
 ```html
-<wd-loadmore custom-class="loadmore" state="error" @reload="loadmore" />
+<wd-loadmore custom-class="loadmore" state="more" @load="loadNextPage" />
+
+<wd-loadmore custom-class="loadmore" state="error" @reload="retryCurrentPage" />
 ```
 
 ## Application Implementation
@@ -123,7 +148,9 @@ image {
 
 | Parameter | Description | Type | Default Value |
 | --- | --- | --- | --- |
-| state | Loading state, optional values are `loading`, `finished`, `error` | `LoadMoreState` | - |
+| state | Loading state, optional values are `loading`, `finished`, `error`, `more` ^($LOWEST_VERSION$) | `LoadMoreState` | - |
+| more-mode ^($LOWEST_VERSION$) | Display and interaction mode when `state="more"`, optional values are `action` (clickable / keyboard-activatable, emits `load`) and `hint` (display-only, does not emit `load`) | `LoadMoreMode` | `'action'` |
+| more-text ^($LOWEST_VERSION$) | Prompt text when `state="more"` | `string` | Internationalized text "Load more" in `action` mode, "Pull up to load more" in `hint` mode |
 | loading-text | Loading state text | `string` | Internationalized text "Loading..." |
 | finished-text | Loading finished text | `string` | Internationalized text "Loaded" |
 | error-text | Loading failed text; "Click to retry" is an independent prompt text within the component, not included in this property's default value | `string` | Internationalized text "Loading failed" |
@@ -142,11 +169,13 @@ See [LoadingProps](/component/loading.html#attributes). The passed `customClass`
 | loading | Custom loading content |
 | finished | Custom loaded content |
 | error | Custom error content |
+| more ^($LOWEST_VERSION$) | Custom idle more content |
 
 ## Events
 
 | Event Name | Description | Parameters |
 | --- | --- | --- |
+| load ^($LOWEST_VERSION$) | Triggered when clicking the component (or keyboard activation on H5) while `state` is `more` and `more-mode` is not `hint` | - |
 | reload | Triggered when clicking component when `state` is `error` | - |
 
 ## External Style Classes

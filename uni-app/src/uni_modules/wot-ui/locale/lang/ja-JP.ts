@@ -62,7 +62,9 @@ export default {
     loading: '読み込み中...',
     finished: '読み込み完了',
     error: '読み込みエラー',
-    retry: '再試行'
+    retry: '再試行',
+    more: 'もっと見る',
+    moreHint: '上にスワイプしてさらに読み込む'
   },
   dialog: {
     inputPlaceholder: '入力してください',
