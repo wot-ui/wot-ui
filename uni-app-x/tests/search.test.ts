@@ -4,11 +4,14 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import path from 'node:path'
 import { compile } from 'sass'
 import { provideGlobalConfig } from '../uni_modules/wot-ui-x/composables/use-global-config'
+import * as themeStyle from '../uni_modules/wot-ui-x/styles/theme-style'
 import { isThemeStyleEnabled } from '../uni_modules/wot-ui-x/styles/theme-style'
 import { searchTheme } from '../uni_modules/wot-ui-x/components/wd-search/theme.generated'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import WdSearch from '../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
 
+const marginRole = searchTheme['block-margin-right']
+const cssMargin = isThemeStyleEnabled(marginRole.token, marginRole.consumer, marginRole.property, marginRole.selector)
 enableAutoUnmount(afterEach)
 afterEach(() => {
   vi.clearAllTimers()
@@ -265,7 +268,7 @@ describe('Search 基础渲染、受控值与事件契约（jsdom 契约测试，
     const block = host.get('.wd-search__block')
     const styledRoot = source === 'provider' ? host.getComponent(WdConfigProvider) : host.getComponent(WdSearch)
     expect((styledRoot.element as HTMLElement).style.getPropertyValue('--wot-search-block-margin-right')).toBe('13px')
-    expect((block.element as HTMLElement).style.marginRight).toBe('13px')
+    expect((block.element as HTMLElement).style.marginRight).toBe(cssMargin ? '' : '13px')
     expect(block.classes()).toContain('wd-search__block--margin-right')
     expect(block.classes()).not.toContain('wd-search__block--without-cancel')
     customStyle.value = 'margin-top:13px;'
@@ -281,17 +284,53 @@ describe('Search 基础渲染、受控值与事件契约（jsdom 契约测试，
     expect((block.element as HTMLElement).style.marginRight).toBe('')
     customStyle.value = '--wot-search-block-margin-right:13px;--WOT-search-block-margin-right:17px;'
     await nextTick()
-    expect((block.element as HTMLElement).style.marginRight).toBe('13px')
+    expect((block.element as HTMLElement).style.marginRight).toBe(cssMargin ? '' : '13px')
     expect(block.classes()).toContain('wd-search__block--margin-right')
     customStyle.value = '--wot-search-block-margin-right:17px;'
     await nextTick()
     expect((styledRoot.element as HTMLElement).style.getPropertyValue('--wot-search-block-margin-right')).toBe('17px')
-    expect((block.element as HTMLElement).style.marginRight).toBe('17px')
+    expect((block.element as HTMLElement).style.marginRight).toBe(cssMargin ? '' : '17px')
     expect(block.classes()).toContain('wd-search__block--margin-right')
     expect(block.classes()).not.toContain('wd-search__block--without-cancel')
     customStyle.value = ''
     await nextTick()
     expect(block.classes()).toContain('wd-search__block--without-cancel')
+  })
+
+  it('组件重复声明优先保留 important，已启用 CSS 的平台由原节点解析', () => {
+    const wrapper = mount(WdSearch, {
+      props: { hideCancel: true, customStyle: '--wot-search-block-margin-right:13px !important;--wot-search-block-margin-right:14px;' }
+    })
+    const block = wrapper.get<HTMLElement>('.wd-search__block')
+    expect(block.classes()).toContain('wd-search__block--margin-right')
+    expect(block.element.style.marginRight).toBe(cssMargin ? '' : '13px')
+  })
+
+  it('Provider 上的 var 表达式不应移到子节点重新解析', () => {
+    const host = mount(WdConfigProvider, {
+      props: { customStyle: '--gap:13px;--wot-search-block-margin-right:var(--gap);' },
+      slots: { default: () => h(WdSearch, { customStyle: '--gap:17px;' }) }
+    })
+    const block = host.get<HTMLElement>('.wd-search__block')
+    expect(block.element.style.marginRight).toBe(cssMargin ? '' : '6px')
+  })
+
+  it.runIf(process.env.WOT_X_TEST_PLATFORM === 'h5')('Web 中间容器改变继承间距时恢复 CSS 消费，撤销后再次清零', async () => {
+    // 测试预处理未指定 VUE3_VAPOR，显式模拟已准入的 Web VDOM 间距路径。
+    const enabled = vi.spyOn(themeStyle, 'isThemeStyleEnabled').mockImplementation((token) => token === 'search-block-margin-right')
+    const resolver = defineComponent({ name: 'MarginResolver', emits: ['resolved'], render: () => h('view') })
+    try {
+      const wrapper = mount(WdSearch, { props: { hideCancel: true }, global: { stubs: { WotStyleResolver: resolver } } })
+      const block = wrapper.get<HTMLElement>('.wd-search__block')
+      const probe = wrapper.getComponent(resolver)
+      for (const margin of ['13px', '19px', '6px', '']) {
+        probe.vm.$emit('resolved', { '--wot-search-block-margin-right': margin })
+        await nextTick()
+        expect(block.classes().includes('wd-search__block--without-cancel')).toBe(margin === '6px' || !margin)
+      }
+    } finally {
+      enabled.mockRestore()
+    }
   })
 
   it('嵌套 Provider 重新发布默认主题时不继承外层 customStyle 的显式覆盖标记', () => {
