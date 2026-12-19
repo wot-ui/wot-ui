@@ -16,6 +16,19 @@ test('多行输入保留换行，清空按钮重置数值与计数', async ({ pa
   await expect(item.locator('.wd-textarea__count')).toHaveText('0/120')
 })
 
+test('清空多行长文本后保持焦点，后续输入不被延迟清空', async ({ page }) => {
+  const item = demoItem(page, t('qing-kong-an-niu-he-zi-shu-xian-zhi'))
+  const field = item.locator('textarea')
+  await fillUniField(page, field, '长文本\n'.repeat(25))
+  await expect(field).toBeFocused()
+  await item.locator('.wd-textarea__clear').click()
+  await expect(field).toHaveValue('')
+  await expect(field).toBeFocused()
+  await fillUniField(page, field, '继续输入')
+  await expect(field).toHaveValue('继续输入')
+  await expect(item.locator('.wd-textarea__count')).toHaveText('4/120')
+})
+
 test('输入超过 maxlength 时截断到一百二十字', async ({ page }) => {
   const item = demoItem(page, t('qing-kong-an-niu-he-zi-shu-xian-zhi'))
   await fillUniField(page, item.locator('textarea'), '测'.repeat(125))
