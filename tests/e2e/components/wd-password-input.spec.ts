@@ -48,11 +48,12 @@ test('原生输入保留前导零，粘贴过滤并限制位数，随后可退�
   await expect(field).toHaveAttribute('autocomplete', 'one-time-code')
   await field.fill('01')
   await expect(item.locator('.wd-password-input__security')).toHaveText('01')
-  await field.evaluate((node) => {
+  const prevented = await field.evaluate((node) => {
     const event = new Event('paste', { bubbles: true, cancelable: true })
     Object.defineProperty(event, 'clipboardData', { value: { getData: () => '验证码２-3４567' } })
-    node.dispatchEvent(event)
+    return !node.dispatchEvent(event)
   })
+  expect(prevented).toBe(true)
   await expect(field).toHaveValue('012345')
   await expect(item.locator('.wd-password-input__security')).toHaveText('012345')
   await field.press('End')

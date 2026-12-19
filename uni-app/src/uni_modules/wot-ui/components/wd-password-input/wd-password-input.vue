@@ -23,7 +23,7 @@
         :text-content-type="nativeTextContentType"
         :value="nativeValue"
         @input="handleNativeInput"
-        @paste="handleNativePaste"
+        ref="nativeField"
         @focus="handleNativeFocus"
         @blur="handleNativeBlur"
       />
@@ -52,30 +52,50 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addUnit } from '../../common/util'
 import { passwordInputProps } from './types'
 
-interface NativeFieldTarget {
-  value?: string | number
+interface NativeFieldEvent {
+  target?: object | null
+  currentTarget?: object | null
 }
 
-interface NativeInputEvent {
+interface NativeInputEvent extends NativeFieldEvent {
   detail?: {
     value?: string | number
   }
-  target?: NativeFieldTarget
-  currentTarget?: NativeFieldTarget
 }
 
-interface NativePasteEvent {
+interface NativePasteEvent extends NativeFieldEvent {
   clipboardData?: {
     getData?: (type: string) => string
   }
   preventDefault?: () => void
-  target?: NativeFieldTarget
-  currentTarget?: NativeFieldTarget
 }
 
 const props = defineProps(passwordInputProps)
 
 const emit = defineEmits(['focus', 'update:modelValue'])
+
+// #ifdef H5
+// uni-input 的组件事件不保证携带 clipboardData，直接监听当前实例内冒泡的原生 paste。
+const nativeField = ref<HTMLElement | { $el: HTMLElement } | null>(null)
+watch(
+  nativeField,
+  (field, _, onCleanup) => {
+    if (!field) return
+    const root = '$el' in field ? field.$el : field
+    const onPaste = (event: ClipboardEvent) => {
+      if (!(event.target instanceof HTMLInputElement)) return
+      handleNativePaste({
+        target: event.target,
+        clipboardData: event.clipboardData ?? undefined,
+        preventDefault: () => event.preventDefault()
+      })
+    }
+    root.addEventListener('paste', onPaste, true)
+    onCleanup(() => root.removeEventListener('paste', onPaste, true))
+  },
+  { flush: 'post' }
+)
+// #endif
 
 const nativeFocused = ref(false)
 const nativeValue = ref(props.modelValue)
@@ -92,7 +112,7 @@ function resetPaste() {
 onBeforeUnmount(resetPaste)
 
 // 小程序用 digit 调出数字键盘；H5 的 digit 会被映射成 number，会丢掉前导 0，因此 H5 用 text + inputmode。
-let nativeKeyboardType = 'digit'
+let nativeKeyboardType: 'digit' | 'text' = 'digit'
 // #ifdef H5
 nativeKeyboardType = 'text'
 // #endif
@@ -100,7 +120,7 @@ nativeKeyboardType = 'text'
 // H5 认 autocomplete="one-time-code"。uni-app H5 还会把 text-content-type 转成原生 autocomplete，所以同时带上 oneTimeCode。
 // text-content-type 仅 App-nvue-iOS 支持。Vue 文件里的 APP-IOS 条件编译不可靠，因此不在 App-vue 上设置。
 let nativeAutocomplete: string | undefined
-let nativeTextContentType: string | undefined
+let nativeTextContentType: 'oneTimeCode' | undefined
 // #ifdef H5
 nativeAutocomplete = 'one-time-code'
 nativeTextContentType = 'oneTimeCode'
@@ -145,8 +165,9 @@ function sanitizePassword(value: unknown) {
 function readNativeValue(event: NativeInputEvent) {
   const detailValue = event.detail?.value
   if (detailValue != null) return String(detailValue)
-  const targetValue = event.target?.value ?? event.currentTarget?.value
-  if (targetValue != null) return String(targetValue)
+  for (const target of [event.target, event.currentTarget]) {
+    if (target && 'value' in target && target.value != null) return String(target.value)
+  }
   return ''
 }
 
@@ -158,9 +179,9 @@ function commitNativeValue(raw: string) {
   }
 }
 
-function writeNativeField(event: NativeInputEvent | NativePasteEvent, value: string) {
+function writeNativeField(event: NativeFieldEvent, value: string) {
   const target = event.target ?? event.currentTarget
-  if (target) target.value = value
+  if (target && 'value' in target) target.value = value
 }
 
 /**
@@ -201,7 +222,7 @@ function handleNativePaste(event: NativePasteEvent) {
   writeNativeField(event, nativeValue.value)
 }
 
-function handleNativeFocus(event: Event) {
+function handleNativeFocus(event: { detail: unknown }) {
   nativeFocused.value = true
   emit('focus', event)
 }

@@ -338,6 +338,27 @@ describe('WdPasswordInput', () => {
     expect((wrapper.emitted('update:modelValue') as string[][])[0][0]).toBe('1234')
   })
 
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('原生粘贴监听随输入框切换和卸载清理', async () => {
+    const wrapper = mount(WdPasswordInput, { props: { nativeInput: true, modelValue: '0' } })
+    const paste = (field: Element) => {
+      const event = new Event('paste', { bubbles: true, cancelable: true })
+      Object.defineProperty(event, 'clipboardData', { value: { getData: () => '１2' } })
+      field.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    await wrapper.vm.$nextTick()
+    const first = wrapper.get('input').element
+    expect(paste(first)).toBe(true)
+    expect(wrapper.emitted('update:modelValue')).toEqual([['012']])
+    await wrapper.setProps({ nativeInput: false })
+    expect(paste(first)).toBe(false)
+    await wrapper.setProps({ nativeInput: true })
+    const second = wrapper.get('input').element
+    expect(paste(second)).toBe(true)
+    wrapper.unmount()
+    expect(paste(second)).toBe(false)
+  })
+
   test('父级尚未回写时粘贴后立即清空，连续相同输入只派发一次', () => {
     const wrapper = mount(WdPasswordInput, { props: { nativeInput: true } })
     const vm = wrapper.vm as any
