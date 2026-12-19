@@ -2,7 +2,7 @@
 
 带网格的密码输入组件，适用于支付密码、短信验证码等场景，通常与 [Keyboard 键盘](./keyboard.md) 组件配合使用。
 
-`wd-password-input` 仅负责展示输入值、光标和提示信息，不直接处理录入逻辑。通常将 `focused` 与键盘显隐状态绑定，并在 `focus` 事件中打开键盘。
+默认由 `wd-keyboard` 录入，`wd-password-input` 展示输入值、光标和提示。需要系统键盘或粘贴验证码时，请开启 `native-input`。
 
 ## 组件类型
 
@@ -97,6 +97,22 @@ watch(value, (newVal) => {
 <wd-keyboard v-model="value" v-model:visible="showKeyboard" :maxlength="6" random-key-order />
 ```
 
+### 原生输入
+
+开启 `native-input` 后，格子上方的透明输入框会接收系统键盘输入。组件只保留数字，将全角数字转为半角，并按 `length` 截断。平台提供粘贴事件和剪贴板文本时，粘贴的数字会追加到当前值末尾。其他情况按系统输入框返回的值处理。
+
+H5 设置 `autocomplete="one-time-code"` 提示浏览器自动填充验证码，实际支持情况取决于设备和浏览器。`mask` 只控制格子中的显示。光标跟随原生输入框的焦点，此时请勿同时绑定 `wd-keyboard`。
+
+```html
+<wd-password-input v-model="value" native-input :mask="false" :length="6" />
+```
+
+```typescript
+import { ref } from 'vue'
+
+const value = ref('')
+```
+
 ## Attributes
 
 | 参数 | 说明 | 类型 | 默认值 |
@@ -107,7 +123,8 @@ watch(value, (newVal) => {
 | error-info | 输入框下方错误提示 | `string` | `''` |
 | gutter | 输入框格子之间的间距，默认单位为 `px` | `number \| string` | `0` |
 | length | 密码长度 | `number` | `6` |
-| focused | 是否处于聚焦状态；聚焦时显示光标，通常与键盘显隐状态联动 | `boolean` | `true` |
+| focused | 是否处于聚焦状态；聚焦时显示光标，通常与键盘显隐状态联动。`native-input` 开启时，光标改为跟随原生输入框聚焦 | `boolean` | `true` |
+| native-input ^($LOWEST_VERSION$) | 启用系统键盘和粘贴输入，默认使用自定义键盘 | `boolean` | `false` |
 | custom-class | 根节点自定义类名 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |
 
@@ -115,7 +132,8 @@ watch(value, (newVal) => {
 
 | 事件名称 | 说明 | 参数 |
 | --- | --- | --- |
-| focus | 点击密码输入框时触发 | `event: Event` |
+| focus | 点击密码输入框时触发；开启 `native-input` 后，在原生输入框聚焦时触发 | `event: Event` |
+| update:modelValue ^($LOWEST_VERSION$) | 原生输入值变化时触发 | `value: string` |
 
 ## 外部样式类
 
