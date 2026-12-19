@@ -10,13 +10,19 @@
       <view v-if="heights.topInset > 0" class="wd-navbar__status" :style="statusStyle" />
       <view class="wd-navbar__content" :style="contentStyle">
         <!-- capsule 插槽优先于 left；胶囊内部事件不受 leftDisabled 影响（旧模板事实）。 -->
-        <view v-if="slots.capsule" :id="leftId" class="wd-navbar__capsule" :style="capsuleStyle">
+        <view v-if="slots.capsule" :id="leftId" ref="leftRef" class="wd-navbar__capsule" :style="capsuleStyle">
           <slot name="capsule" />
+          <!-- #ifdef MP-WEIXIN || MP-ALIPAY -->
+          <NavbarSideSensor v-if="measureTitle && titleGeometry" :width="titleGeometry.left" @resize="scheduleTitleMeasure" />
+          <!-- #endif -->
         </view>
-        <view v-else-if="slots.left" :id="leftId" class="wd-navbar__left" :style="leftStyle" @click="handleClickLeft">
+        <view v-else-if="slots.left" :id="leftId" ref="leftRef" class="wd-navbar__left" :style="leftStyle" @click="handleClickLeft">
           <slot name="left" />
+          <!-- #ifdef MP-WEIXIN || MP-ALIPAY -->
+          <NavbarSideSensor v-if="measureTitle && titleGeometry" :width="titleGeometry.left" @resize="scheduleTitleMeasure" />
+          <!-- #endif -->
         </view>
-        <view v-else :id="leftId" class="wd-navbar__left" :style="leftStyle" @click="handleClickLeft">
+        <view v-else :id="leftId" ref="leftRef" class="wd-navbar__left" :style="leftStyle" @click="handleClickLeft">
           <wd-icon v-if="props.leftArrow" :name="arrowIconName" :size="arrowSize" :color="arrowColor" />
           <text v-if="props.leftText" class="wd-navbar__text" :style="textStyle">{{ props.leftText }}</text>
         </view>
@@ -26,8 +32,18 @@
           <text v-if="!slots.title && props.title" class="wd-navbar__title-text" :style="titleTextStyle">{{ props.title }}</text>
         </view>
 
-        <view v-if="slots.right || props.rightText" :id="rightId" class="wd-navbar__right" :style="rightStyle" @click="handleClickRight">
+        <view
+          v-if="slots.right || props.rightText"
+          :id="rightId"
+          ref="rightRef"
+          class="wd-navbar__right"
+          :style="rightStyle"
+          @click="handleClickRight"
+        >
           <slot name="right" />
+          <!-- #ifdef MP-WEIXIN || MP-ALIPAY -->
+          <NavbarSideSensor v-if="slots.right && measureTitle && titleGeometry" :width="titleGeometry.right" @resize="scheduleTitleMeasure" />
+          <!-- #endif -->
           <text v-if="!slots.right && props.rightText" class="wd-navbar__text" :style="rightTextStyle">{{ props.rightText }}</text>
         </view>
       </view>
@@ -40,6 +56,10 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
 import { onHide, onShow } from '@dcloudio/uni-app'
+import { createPublicResizeObserver } from '../wd-resize/observer'
+// #ifdef MP-WEIXIN || MP-ALIPAY
+import NavbarSideSensor from './side-sensor.vue'
+// #endif
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { navbarProps } from './types'
 import { addUnit, styleToString } from '../../common/props'
@@ -85,7 +105,9 @@ const arrowIconName = 'left'
 const windowInfo = ref(readNavbarWindowInfo())
 const capsule = ref(readNavbarCapsule(windowInfo.value))
 const placeholderHeight = ref<number | null>(null)
-const titleGeometry = ref({ bar: 0, left: 0, right: 0 })
+const leftRef = ref<unknown>(null)
+const rightRef = ref<unknown>(null)
+const titleGeometry = ref<{ bar: number; left: number; right: number } | null>(null)
 
 let disposed = false
 let mounted = false
@@ -106,7 +128,9 @@ const heights = computed(() => resolveNavbarHeights(metrics.value, props.safeAre
 const rightInset = computed(() => resolveNavbarRightInset(windowInfo.value, capsule.value))
 // 只有固定到页面顶部的条形才可能和微信系统胶囊重叠；滚动内容里的普通 Navbar 不避让。
 const capsuleInset = computed(() => (props.fixed ? rightInset.value : 0))
-const useTitleSlotFlow = computed(() => capsuleInset.value > 0 && hasTitleSlot.value)
+const measureTitle = computed(() => capsuleInset.value > 0 && !hasTitleSlot.value)
+// 读到完整尺寸之前（包括查询失败时），让两侧先占位，标题只使用剩余空间。
+const useTitleFlow = computed(() => capsuleInset.value > 0 && (hasTitleSlot.value || !titleGeometry.value))
 const zIndex = computed(() => (props.zIndex !== undefined && Number.isFinite(props.zIndex) ? props.zIndex : Number(tokens.value['navbar-z-index'])))
 
 /**
@@ -154,7 +178,7 @@ const contentStyle = computed(() => {
     width: '100%',
     flex: '1'
   }
-  if (useTitleSlotFlow.value) {
+  if (useTitleFlow.value) {
     style['padding-right'] = addUnit(capsuleInset.value)
   }
   return styleToString(style)
@@ -170,7 +194,7 @@ const sideBaseStyle = computed(() => {
     'flex-direction': 'row',
     'align-items': 'center'
   }
-  if (useTitleSlotFlow.value) {
+  if (useTitleFlow.value) {
     style.height = '100%'
     style['flex-shrink'] = '0'
   } else {
@@ -182,14 +206,14 @@ const sideBaseStyle = computed(() => {
 })
 
 const leftDisabledStyle = computed(() => styleToString({ opacity: componentStyleToken(tokens.value, 'navbar-opacity-disabled', 'navbar.side') }))
-const leftPosition = computed(() => (useTitleSlotFlow.value ? '' : 'left:0px;'))
-const leftPadding = computed(() => (useTitleSlotFlow.value && !hasLeftSlot.value && !props.leftArrow && !props.leftText ? '' : sidePaddingStyle.value))
+const leftPosition = computed(() => (useTitleFlow.value ? '' : 'left:0px;'))
+const leftPadding = computed(() => (useTitleFlow.value && !hasLeftSlot.value && !props.leftArrow && !props.leftText ? '' : sidePaddingStyle.value))
 const leftStyle = computed(() => sideBaseStyle.value + leftPosition.value + leftPadding.value + (props.leftDisabled ? leftDisabledStyle.value : ''))
 const capsuleStyle = computed(() => sideBaseStyle.value + leftPosition.value + sidePaddingStyle.value)
 const rightStyle = computed(
   () =>
     sideBaseStyle.value +
-    (useTitleSlotFlow.value ? '' : `right:${addUnit(capsuleInset.value)};`) +
+    (useTitleFlow.value ? '' : `right:${addUnit(capsuleInset.value)};`) +
     sidePaddingStyle.value +
     (props.rightDisabled ? leftDisabledStyle.value : '')
 )
@@ -203,16 +227,15 @@ const titleStyle = computed(() => {
     width: '60%',
     height: '100%'
   }
-  if (useTitleSlotFlow.value) {
+  if (useTitleFlow.value) {
     // 自定义标题（例如搜索框）使用两侧之间的可用宽度，随子插槽宽度变化自动重新布局。
     style.width = '0px'
     style['flex-grow'] = '1'
     style['flex-shrink'] = '1'
     style['min-width'] = '0px'
     style.overflow = 'hidden'
-  } else if (capsuleInset.value > 0) {
-    const { bar, left, right } = titleGeometry.value
-    const width = bar || windowInfo.value?.windowWidth || 0
+  } else if (measureTitle.value && titleGeometry.value) {
+    const { bar: width, left, right } = titleGeometry.value
     style['max-width'] = addUnit(resolveNavbarCenteredTitleWidth(width, left, right, capsuleInset.value))
     style.overflow = 'hidden'
   }
@@ -261,7 +284,7 @@ const measure = createNavbarMeasure((done) => {
 })
 
 // 按实际按钮宽度收紧标题的两侧，不移动导航栏或按钮。
-const measureWidth = (id: string) => createNavbarMeasure((done) => readNavbarRect(instance?.proxy, id, done), 500, 'width')
+const measureWidth = (id: string) => createNavbarMeasure((done) => readNavbarRect(instance?.proxy, id, done), 500, id === barId ? 'width' : 'side')
 const barWidthMeasure = measureWidth(barId)
 const leftWidthMeasure = measureWidth(leftId)
 const rightWidthMeasure = measureWidth(rightId)
@@ -274,11 +297,11 @@ function cancelTitleMeasure() {
 }
 
 function scheduleTitleMeasure() {
-  if (disposed || !mounted || !pageVisible || capsuleInset.value === 0 || useTitleSlotFlow.value || titleMeasureScheduled) return
+  if (disposed || !mounted || !pageVisible || !measureTitle.value || titleMeasureScheduled) return
   titleMeasureScheduled = true
   nextTick(async () => {
     titleMeasureScheduled = false
-    if (disposed || !pageVisible || capsuleInset.value === 0 || useTitleSlotFlow.value) return
+    if (disposed || !pageVisible || !measureTitle.value) return
     const version = ++titleMeasureVersion
     const hasLeft = !!(slots.capsule || slots.left || props.leftArrow || props.leftText)
     const hasRight = !!(slots.right || props.rightText)
@@ -287,18 +310,21 @@ function scheduleTitleMeasure() {
       hasLeft ? leftWidthMeasure.measure() : 0,
       hasRight ? rightWidthMeasure.measure() : 0
     ])
-    if (disposed || !pageVisible || capsuleInset.value === 0 || useTitleSlotFlow.value || version !== titleMeasureVersion) return
+    if (disposed || !pageVisible || !measureTitle.value || version !== titleMeasureVersion) return
+    if (bar === null || left === null || right === null) {
+      titleGeometry.value = null
+      return
+    }
     const old = titleGeometry.value
-    const next = { bar: bar ?? old.bar, left: left ?? old.left, right: right ?? old.right }
-    if (next.bar !== old.bar || next.left !== old.left || next.right !== old.right) titleGeometry.value = next
+    if (!old || bar !== old.bar || left !== old.left || right !== old.right) titleGeometry.value = { bar, left, right }
   })
 }
 
 function updateDeviceInfo() {
   const oldWindowWidth = windowInfo.value?.windowWidth
   windowInfo.value = readNavbarWindowInfo()
-  if (oldWindowWidth !== windowInfo.value?.windowWidth && titleGeometry.value.bar !== 0) {
-    titleGeometry.value = { ...titleGeometry.value, bar: 0 }
+  if (oldWindowWidth !== windowInfo.value?.windowWidth) {
+    titleGeometry.value = null
   }
   capsule.value = readNavbarCapsule(windowInfo.value)
 }
@@ -322,13 +348,26 @@ async function runMeasure() {
   placeholderHeight.value = height
 }
 
-watch(capsuleInset, (inset) => {
-  if (inset > 0) scheduleTitleMeasure()
-  else {
-    cancelTitleMeasure()
-    titleGeometry.value = { bar: 0, left: 0, right: 0 }
-  }
+watch([capsuleInset, hasTitleSlot], () => {
+  cancelTitleMeasure()
+  titleGeometry.value = null
+  scheduleTitleMeasure()
 })
+
+// 侧栏内部的图片加载或子组件自行更新不一定会触发 Navbar 的 onUpdated。
+watch(
+  [measureTitle, leftRef, rightRef],
+  ([enabled, left, right], _, onCleanup) => {
+    if (!enabled) return
+    const leftObserver = left ? createPublicResizeObserver(left, scheduleTitleMeasure, leftId) : null
+    const rightObserver = right ? createPublicResizeObserver(right, scheduleTitleMeasure, rightId) : null
+    onCleanup(() => {
+      leftObserver?.disconnect()
+      rightObserver?.disconnect()
+    })
+  },
+  { flush: 'post' }
+)
 
 watch([() => props.fixed, () => props.placeholder], ([fixed, placeholder]) => {
   placeholderHeight.value = null

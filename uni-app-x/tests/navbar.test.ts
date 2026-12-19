@@ -187,7 +187,11 @@ describe('Navbar 渲染、插槽优先级与事件', () => {
     const fixed = ref(true)
     const Host = defineComponent({
       setup: () => () =>
-        h(WdNavbar, { fixed: fixed.value, title: '普通标题', rightText: '设置' }, show.value ? { title: () => h('input', { 'aria-label': '搜索' }) } : undefined)
+        h(
+          WdNavbar,
+          { fixed: fixed.value, title: '普通标题', rightText: '设置' },
+          show.value ? { title: () => h('input', { 'aria-label': '搜索' }) } : undefined
+        )
     })
     const wrapper = mount(Host)
     const style = (cls: string) => (wrapper.find('.wd-navbar__' + cls).element as HTMLElement).style
@@ -296,9 +300,107 @@ describe('Navbar 安全区、固定占位与重测', () => {
     expect(title.maxWidth).toBe('')
   })
 
+  it('首次测量未完成或失败时，标题在两侧按钮之间伸缩，重测成功后按整栏居中', async () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.mode = 'fail'
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '长标题', rightText: '设置' } })
+    const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+    const right = wrapper.get<HTMLElement>('.wd-navbar__right').element.style
+    expect(title.flexGrow).toBe('1')
+    await flush()
+    expect(right.position).toBe('')
+    expect(title.minWidth).toBe('0px')
+    state.mode = 'sync'
+    state.resizeHandler?.()
+    await flush()
+    expect(title.maxWidth).toBe('67px')
+    expect(right.right).toBe('102px')
+  })
+
+  const sensorGlobal = { stubs: { 'scroll-view': true } }
+
+  it('侧栏收起到零宽后清除旧宽度，零高度仍视为查询失败', async () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.leftWidth = 200
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '标题' }, slots: { left: () => h('view') }, global: sensorGlobal })
+    const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+    await flush()
+    expect(title.maxWidth).toBe('0px')
+    state.leftWidth = 0
+    state.resizeHandler?.()
+    await flush()
+    expect(title.maxWidth).toBe('171px')
+    state.defaultHeight = 0
+    state.resizeHandler?.()
+    await flush()
+    expect(title.flexGrow).toBe('1')
+  })
+
+  it.runIf(['mp-weixin', 'mp-alipay'].includes(process.env.WOT_X_TEST_PLATFORM || ''))('小程序侧栏宽度变化后重测并忽略传感器复位事件', async () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    const wrapper = mount(WdNavbar, {
+      props: { fixed: true, title: '标题' },
+      slots: { right: () => h('view') },
+      global: sensorGlobal
+    })
+    await flush()
+    const sensors = wrapper.findAll('.wd-navbar-side-sensor__track')
+    expect(sensors).toHaveLength(2)
+    const scroll = async (index: number, scrollLeft: number) => {
+      sensors[index].element.dispatchEvent(new CustomEvent('scroll', { detail: { scrollLeft } }))
+      await flush()
+    }
+    const count = state.queryCount
+    await scroll(0, 100000 - 52)
+    expect(state.queryCount).toBe(count)
+    state.rightWidth = 80
+    await scroll(0, 100000 - 80)
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('11px')
+    state.rightWidth = 52
+    await scroll(1, 52 * 1.5)
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('67px')
+  })
+
+  it('右侧插槽独立变宽和收窄时重新测量，卸载后停止观察', async () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    const callbacks = new Map<Element, () => void>()
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(private notify: () => void) {}
+        observe(element: Element) {
+          callbacks.set(element, this.notify)
+        }
+        disconnect() {
+          for (const [element, notify] of callbacks) if (notify === this.notify) callbacks.delete(element)
+        }
+      }
+    )
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '标题' }, slots: { right: () => h('view') }, global: sensorGlobal })
+    const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+    await flush()
+    const notify = callbacks.get(wrapper.get('.wd-navbar__right').element)
+    expect(notify).toBeDefined()
+    for (const [width, limit] of [
+      [80, '11px'],
+      [52, '67px']
+    ] as const) {
+      state.rightWidth = width
+      notify!()
+      await flush()
+      expect(title.maxWidth).toBe(limit)
+    }
+    wrapper.unmount()
+    expect(callbacks.size).toBe(0)
+  })
+
   it('旋转后重测并以较宽的左侧区域限制标题，不挪动右侧按钮', async () => {
     state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
-    const wrapper = mount(WdNavbar, { props: { title: '标题', fixed: true, rightText: '设置' }, slots: { left: () => h('text', '左侧自定义内容') } })
+    const wrapper = mount(WdNavbar, {
+      props: { title: '标题', fixed: true, rightText: '设置' },
+      slots: { left: () => h('text', '左侧自定义内容') },
+      global: sensorGlobal
+    })
     await flush()
     state.windowInfo.windowWidth = 400
     state.leftWidth = 168

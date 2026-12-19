@@ -14,14 +14,14 @@ export interface NavbarRect {
 }
 
 /** 隐藏或未布局的零尺寸结果视为无效，不写入 0 高占位。 */
-export function isValidNavbarRect(rect: NavbarRect | null | undefined): rect is NavbarRect {
+export function isValidNavbarRect(rect: NavbarRect | null | undefined, allowZeroWidth = false): rect is NavbarRect {
   return (
     !!rect &&
     Number.isFinite(rect.left) &&
     Number.isFinite(rect.top) &&
     Number.isFinite(rect.width) &&
     Number.isFinite(rect.height) &&
-    rect.width > 0 &&
+    (allowZeroWidth ? rect.width >= 0 : rect.width > 0) &&
     rect.height > 0
   )
 }
@@ -56,7 +56,7 @@ function toRect(value: unknown): NavbarRect | null {
   return {
     left: Number(source.left),
     top: Number(source.top),
-    width: Number(source.width),
+    width: source.width == null ? Number.NaN : Number(source.width),
     height: Number(source.height)
   }
 }
@@ -77,7 +77,8 @@ export function readNavbarRect(scope: unknown, id: string, done: (rect: NavbarRe
       // 单节点查询在小程序返回数组，在部分适配层可能直接返回对象，两种都接受。
       const value = Array.isArray(result) ? result[0] : result
       const rect = toRect(value)
-      done(isValidNavbarRect(rect) ? rect : null)
+      // 空插槽可有高度但宽度为零，是否允许零宽由测量用途决定。
+      done(isValidNavbarRect(rect, true) ? rect : null)
     })
   } catch {
     done(null)
@@ -88,7 +89,11 @@ export function readNavbarRect(scope: unknown, id: string, done: (rect: NavbarRe
  * 请求 generation 控制器：新请求、cancel 与 dispose 都会让旧回调失效；
  * 超时按失败结束，避免布局未就绪时永远等待。
  */
-export function createNavbarMeasure(read: NavbarRectReader, timeout = 500, dimension: 'width' | 'height' = 'height'): NavbarMeasureController {
+export function createNavbarMeasure(
+  read: NavbarRectReader,
+  timeout = 500,
+  dimension: 'side' | 'width' | 'height' = 'height'
+): NavbarMeasureController {
   let cancelRequest: (() => void) | undefined
   let disposed = false
   let generation = 0
@@ -114,7 +119,7 @@ export function createNavbarMeasure(read: NavbarRectReader, timeout = 500, dimen
         finished = true
         clearTimeout(timer)
         cancelRequest = undefined
-        resolve(isValidNavbarRect(rect) ? rect[dimension] : null)
+        resolve(isValidNavbarRect(rect, dimension === 'side') ? rect[dimension === 'height' ? 'height' : 'width'] : null)
       }
       try {
         read(finish)
