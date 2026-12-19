@@ -152,13 +152,7 @@ function getModelValueWatchKey(value: string | number | boolean | (string | numb
 
 function getColumnsWatchKey(columns: Record<string, any>[]) {
   const { valueKey, labelKey } = props
-  return columns
-    .map((item) => {
-      const value = isDef(item[valueKey]) ? String(item[valueKey]) : ''
-      const label = isDef(item[labelKey]) ? String(item[labelKey]) : ''
-      return `${value}|${label}|${item.disabled ? '1' : '0'}`
-    })
-    .join('||')
+  return JSON.stringify(columns.map((item) => [getModelValueWatchKey(item[valueKey]), String(item[labelKey] ?? ''), !!item.disabled]))
 }
 
 watch(
@@ -267,7 +261,7 @@ function getSelectedItem(value: string | number | boolean | undefined) {
 }
 
 function valueFormat(value: string | number | boolean | (string | number | boolean)[] | undefined) {
-  return props.type === 'checkbox' ? (isArray(value) ? value : []) : value
+  return props.type === 'checkbox' ? (isArray(value) ? [...value] : []) : value
 }
 
 function handleChange({ value }: { value: string | number | boolean | (string | number | boolean)[] }) {

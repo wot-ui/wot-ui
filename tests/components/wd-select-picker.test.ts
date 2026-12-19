@@ -1,7 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import WdSelectPicker from '@/uni_modules/wot-ui/components/wd-select-picker/wd-select-picker.vue'
 import { afterEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, reactive } from 'vue'
 import WdSearch from '@/uni_modules/wot-ui/components/wd-search/wd-search.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 import WdActionSheet from '@/uni_modules/wot-ui/components/wd-action-sheet/wd-action-sheet.vue'
@@ -250,6 +250,39 @@ describe('WdSelectPicker 可选 modelValue 契约', () => {
     expect(wrapper.emitted('update:modelValue') ?? []).toEqual(confirmed ? [['1']] : [])
     expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(!confirmed)
     expect(draftOf(wrapper)).toBe(external)
+  })
+
+  test('多选异步校验期间原地更新外部数组，旧校验不能提交新值', async () => {
+    let resolve!: (allowed: boolean) => void
+    const modelValue = reactive(['1'])
+    const beforeConfirm = vi.fn(
+      () =>
+        new Promise<boolean>((done) => {
+          resolve = done
+        })
+    )
+    const wrapper = mountOptionalPicker({ type: 'checkbox', modelValue, beforeConfirm })
+    await submit(wrapper)
+    modelValue.push('2')
+    await nextTick()
+    resolve(true)
+    await flushPromises()
+    expect(beforeConfirm).toHaveBeenCalledWith(['1'])
+    expect(draftOf(wrapper)).toEqual(['1', '2'])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+  })
+
+  test('选项从数字替换成同形字符串后，列表与确认结果使用新类型', async () => {
+    const wrapper = mountOptionalPicker({ type: 'radio', modelValue: '1', columns: [{ value: 1, label: '选项1' }] })
+    const option = { value: '1', label: '选项1' }
+    await wrapper.setProps({ columns: [option] })
+    const [displayed] = (wrapper.vm as any).filterColumns
+    expect(displayed).toEqual(option)
+    ;(wrapper.vm as any).handleChange({ value: displayed.value })
+    await submit(wrapper)
+    expect(wrapper.emitted('confirm')).toEqual([[{ value: '1', selectedItems: option }]])
   })
 
   test('单选待确认时变更草稿，旧校验通过也不提交新草稿', async () => {
