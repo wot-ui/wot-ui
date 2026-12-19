@@ -165,6 +165,17 @@
       </demo-group>
 
       <demo-group :title="$t('te-shu-yang-shi')" transparent>
+        <demo-group-item :title="$t('dian-ji-shi-jian')" no-padding>
+          <!-- #ifdef H5 -->
+          <view role="button" tabindex="0" @keydown="handleCardKeydown">
+            <!-- #endif -->
+            <wd-card :title="$t('jing-cai-shun-jian')" @click="handleCardClick">
+              <view class="page-card__content-text">{{ $t('dian-ji-ka-pian-chu-fa-click-shi-jian') }}</view>
+            </wd-card>
+            <!-- #ifdef H5 -->
+          </view>
+          <!-- #endif -->
+        </demo-group-item>
         <demo-group-item :title="$t('qu-chu-footer-0')" no-padding>
           <wd-card :title="$t('jing-cai-shun-jian')" type="rectangle">
             <view class="moment-card">
@@ -219,6 +230,24 @@
 
 <script lang="ts" setup>
 import blackMao from '../static/images/black-mao.png'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
+// #ifdef H5
+function handleCardKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Enter' && event.key !== ' ') return
+  event.preventDefault()
+  if (!event.repeat) handleCardClick()
+}
+// #endif
+
+/**
+ * 点击卡片展示轻提示
+ */
+function handleCardClick() {
+  uni.showToast({ title: t('dian-ji-le-ka-pian') })
+}
 </script>
 
 <style lang="scss" scoped>
