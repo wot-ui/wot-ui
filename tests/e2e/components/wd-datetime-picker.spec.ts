@@ -53,3 +53,14 @@ test('一年范围限制可选年月日，不出现边界外选项', async ({ pa
   await popup.locator('.wd-datetime-picker__action').getByText('完成', { exact: true }).click()
   await expect(cell.locator('.wd-cell__value')).toContainText('2027-09-15')
 })
+
+test('底部占位仅应用在弹层，选择器内容不重复留白', async ({ page }) => {
+  await page
+    .locator('.page-datetime-picker .wd-cell')
+    .filter({ has: page.getByText(t('shi-fen'), { exact: true }) })
+    .click()
+  const popup = page.locator('.wd-datetime-picker__popup:visible')
+  await popup.evaluate((node) => node.style.setProperty('--window-bottom', '57px'))
+  await expect(popup).toHaveCSS('padding-bottom', '57px')
+  await expect(popup.locator('.wd-datetime-picker__wraper')).toHaveCSS('padding-bottom', '0px')
+})

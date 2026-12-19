@@ -70,6 +70,8 @@ By setting `:modal="false"`, you can close the mask layer, allowing underlying c
 
 By setting `:safe-area-inset-bottom="true"`, you can ensure that the bottom popup is not blocked by the safe area on notch screen devices.
 
+On H5, a bottom popup uses the larger of the page inset (`--window-bottom`) and the system safe area to clear the tab bar. Mini programs and apps still use the system safe area.
+
 ```html
 <wd-popup v-model="show" position="bottom" :safe-area-inset-bottom="true" custom-style="height: 200px;" @close="handleClose"></wd-popup>
 ```
