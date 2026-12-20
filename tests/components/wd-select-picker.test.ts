@@ -433,6 +433,38 @@ describe('WdSelectPicker', () => {
     vi.useRealTimers()
   })
 
+  test('滚动定位等待期间列表被搜索过滤掉选中项时不再查询并忽略缺失节点', async () => {
+    vi.useFakeTimers()
+    try {
+      const wrapper = mount(WdSelectPicker, {
+        props: {
+          modelValue: ['103'],
+          columns: [
+            { value: '101', label: '男装' },
+            { value: '102', label: '奢侈品' },
+            { value: '103', label: '女装' }
+          ],
+          visible: true,
+          filterable: true,
+          scrollIntoView: false
+        },
+        global: {
+          components: globalComponents
+        }
+      })
+
+      const createSelectorQuery = vi.mocked(uni.createSelectorQuery)
+      createSelectorQuery.mockClear()
+      const scrollPromise = (wrapper.vm as any).setScrollIntoView()
+      ;(wrapper.vm as any).handleFilterChange({ value: '男装' })
+      await vi.advanceTimersByTimeAsync(100)
+      await expect(scrollPromise).resolves.toBeUndefined()
+      expect(createSelectorQuery).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   test('自定义标题', async () => {
     const title = '请选择'
     const wrapper = mount(WdSelectPicker, {
