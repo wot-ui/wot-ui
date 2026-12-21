@@ -225,21 +225,35 @@ function handleRootKeydown(event: KeyboardEvent) {
   }
 }
 
+/**
+ * 恢复退出 action 模式前的根节点属性：调用方未传时移除属性，原本有值时原样写回
+ */
+function restoreRootAttribute(element: HTMLElement, name: string, previousValue: string | null) {
+  if (previousValue === null) {
+    element.removeAttribute(name)
+  } else {
+    element.setAttribute(name, previousValue)
+  }
+}
+
 watchPostEffect((onCleanup) => {
   const node = rootElement.value
   const element = node && '$el' in node ? node.$el : node
-  if (!element) return
-  if (isMoreAction.value) {
-    element.setAttribute('role', 'button')
-    element.setAttribute('tabindex', '0')
-    element.addEventListener('keydown', handleRootKeydown)
-    onCleanup(() => {
-      element.removeEventListener('keydown', handleRootKeydown)
-    })
-  } else {
-    element.removeAttribute('role')
-    element.removeAttribute('tabindex')
-  }
+  if (!element || !isMoreAction.value) return
+
+  // 仅在进入 more/action 模式时接管 role 与 tabindex，退出时恢复调用方原始属性
+  const previousRole = element.getAttribute('role')
+  const previousTabindex = element.getAttribute('tabindex')
+
+  element.setAttribute('role', 'button')
+  element.setAttribute('tabindex', '0')
+  element.addEventListener('keydown', handleRootKeydown)
+
+  onCleanup(() => {
+    element.removeEventListener('keydown', handleRootKeydown)
+    restoreRootAttribute(element, 'role', previousRole)
+    restoreRootAttribute(element, 'tabindex', previousTabindex)
+  })
 })
 // #endif
 </script>

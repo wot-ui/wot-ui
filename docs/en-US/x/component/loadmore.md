@@ -59,11 +59,11 @@ For page scrolling, start paginated requests in `onReachBottom`. For a vertical 
   <view v-for="index in itemCount" :key="index">
     <text>List item {{ index }}</text>
   </view>
-  <wd-loadmore :state="state" @reload="retry" />
+  <wd-loadmore :state="state" @load="loadNextPage" @reload="retry" />
 </scroll-view>
 ```
 
-Give the scroll container a height or let it fill the available space in its parent layout. When more pages remain, set `state` to `more` (with `more-mode="hint"` for a pull-up prompt, or the default clickable mode) or clear `state` to wait silently for the next lower-edge event. After every page has loaded, set `state` to `finished`.
+Give the scroll container a height or let it fill the available space in its parent layout. When more pages remain, set `state` to `more` (bind `@load="loadNextPage"` for clickable loading in the default `action` mode, or pass `more-mode="hint"` for a pull-up prompt when only lower-edge loading is desired) or clear `state` to wait silently for the next lower-edge event. After every page has loaded, set `state` to `finished`.
 
 ## Attributes
 

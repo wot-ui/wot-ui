@@ -256,6 +256,35 @@ describe('Loadmore 契约（jsdom 仅验证逻辑与结构，不代表 Vapor/原
     expect(wrapper.emitted('load')).toHaveLength(2)
   })
 
+  it.runIf(process.env.WOT_X_TEST_PLATFORM === 'h5')('Web 端直接以 loading 挂载时保留调用方传入的 role 与 tabindex', () => {
+    const wrapper = mount(WdLoadmore, {
+      props: { state: 'loading' },
+      attrs: { role: 'status', tabindex: '-1' }
+    })
+    expect(wrapper.attributes('role')).toBe('status')
+    expect(wrapper.attributes('tabindex')).toBe('-1')
+  })
+
+  it.runIf(process.env.WOT_X_TEST_PLATFORM === 'h5')(
+    'Web 端从 more/action 切回 loading 时恢复调用方的 role 与 tabindex，且键盘不再触发 load',
+    async () => {
+      const wrapper = mount(WdLoadmore, {
+        props: { state: 'more' },
+        attrs: { role: 'status', tabindex: '-1' }
+      })
+      expect(wrapper.attributes('role')).toBe('button')
+      expect(wrapper.attributes('tabindex')).toBe('0')
+
+      await wrapper.setProps({ state: 'loading' })
+      expect(wrapper.attributes('role')).toBe('status')
+      expect(wrapper.attributes('tabindex')).toBe('-1')
+
+      await wrapper.trigger('keydown', { key: 'Enter' })
+      await wrapper.trigger('keydown', { key: ' ' })
+      expect(wrapper.emitted('load')).toBeUndefined()
+    }
+  )
+
   it('点击刷新图标向根冒泡一次，不产生双发', async () => {
     const wrapper = mount(WdLoadmore, { props: { state: 'error' } })
     await wrapper.findComponent(WdIcon).trigger('click')

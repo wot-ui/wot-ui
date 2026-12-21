@@ -59,11 +59,11 @@ demoUrl: /x/demo/index.html#/pages/loadmore/index
   <view v-for="index in itemCount" :key="index">
     <text>列表项目 {{ index }}</text>
   </view>
-  <wd-loadmore :state="state" @reload="retry" />
+  <wd-loadmore :state="state" @load="loadNextPage" @reload="retry" />
 </scroll-view>
 ```
 
-为滚动容器设置高度或让它填满父布局的可用空间。请求有后续页时，可将 `state` 设为 `more`（配合 `more-mode="hint"` 展示上拉提示，或默认支持点击加载），也可清空 `state` 静默等待下次触底。全部加载完成后，将 `state` 设置为 `finished`。
+为滚动容器设置高度或让它填满父布局的可用空间。请求有后续页时，可将 `state` 设为 `more`（默认 `action` 模式需绑定 `@load="loadNextPage"` 支持点击加载；如果只希望触底加载，可设置 `more-mode="hint"` 展示上拉提示），也可清空 `state` 静默等待下次触底。全部加载完成后，将 `state` 设置为 `finished`。
 
 ## Attributes
 

@@ -2,6 +2,9 @@ import { mount } from '@vue/test-utils'
 import WdLoadmore from '@/uni_modules/wot-ui/components/wd-loadmore/wd-loadmore.vue'
 import { describe, expect, test } from 'vitest'
 
+// 当前单测目标平台（默认 h5）
+const isH5 = (process.env.UNI_PLATFORM || 'h5') === 'h5'
+
 describe('WdLoadmore', () => {
   test('基本渲染', () => {
     const wrapper = mount(WdLoadmore)
@@ -68,7 +71,7 @@ describe('WdLoadmore', () => {
     expect(emitted['load']).toBeUndefined()
   })
 
-  test('state="more" 默认可点击模式：展示“加载更多”，点击与键盘激活各只触发一次 load，不触发 reload', async () => {
+  test('state="more" 默认可点击模式：展示“加载更多”，点击只触发一次 load，不触发 reload', async () => {
     const wrapper = mount(WdLoadmore, {
       props: {
         state: 'more'
@@ -77,25 +80,13 @@ describe('WdLoadmore', () => {
     expect(wrapper.classes()).toContain('wd-loadmore--clickable')
     expect(wrapper.find('.wd-loadmore__text').text()).toBe('加载更多')
     expect(wrapper.find('.wd-loadmore__text').classes()).toContain('wd-loadmore__text--action')
-    expect(wrapper.attributes('role')).toBe('button')
-    expect(wrapper.attributes('tabindex')).toBe('0')
 
     await wrapper.trigger('click')
     expect(wrapper.emitted('load')).toHaveLength(1)
     expect(wrapper.emitted('reload')).toBeUndefined()
-
-    // H5 根节点聚焦键盘激活（Enter 与 Space）各触发一次 load，长按 repeat 不重复触发
-    await wrapper.trigger('keydown', { key: 'Enter' })
-    expect(wrapper.emitted('load')).toHaveLength(2)
-
-    await wrapper.trigger('keydown', { key: ' ' })
-    expect(wrapper.emitted('load')).toHaveLength(3)
-
-    await wrapper.trigger('keydown', { key: 'Enter', repeat: true })
-    expect(wrapper.emitted('load')).toHaveLength(3)
   })
 
-  test('state="more" 且 more-mode="hint"：展示“上拉加载更多”，不响应点击与键盘，不触发 load', async () => {
+  test('state="more" 且 more-mode="hint"：展示“上拉加载更多”，点击不触发 load 或 reload', async () => {
     const wrapper = mount(WdLoadmore, {
       props: {
         state: 'more',
@@ -105,14 +96,74 @@ describe('WdLoadmore', () => {
     expect(wrapper.classes()).not.toContain('wd-loadmore--clickable')
     expect(wrapper.find('.wd-loadmore__text').text()).toBe('上拉加载更多')
     expect(wrapper.find('.wd-loadmore__text').classes()).not.toContain('wd-loadmore__text--action')
-    expect(wrapper.attributes('role')).toBeUndefined()
-    expect(wrapper.attributes('tabindex')).toBeUndefined()
 
     await wrapper.trigger('click')
+    expect(wrapper.emitted('load')).toBeUndefined()
+    expect(wrapper.emitted('reload')).toBeUndefined()
+  })
+
+  test.runIf(isH5)('H5 端 state="more" 默认可点击模式管理无障碍焦点属性，支持 Enter 与 Space 键盘激活且切到 hint 后移除', async () => {
+    const wrapper = mount(WdLoadmore, {
+      props: {
+        state: 'more'
+      }
+    })
+    expect(wrapper.attributes('role')).toBe('button')
+    expect(wrapper.attributes('tabindex')).toBe('0')
+
+    // H5 根节点聚焦键盘激活（Enter 与 Space）各触发一次 load，长按 repeat 不重复触发
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('load')).toHaveLength(1)
+
+    await wrapper.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('load')).toHaveLength(2)
+
+    await wrapper.trigger('keydown', { key: 'Enter', repeat: true })
+    expect(wrapper.emitted('load')).toHaveLength(2)
+
+    // 切换为 hint 模式后移除组件自身添加的属性且不再响应键盘事件
+    await wrapper.setProps({ moreMode: 'hint' })
+    expect(wrapper.attributes('role')).toBeUndefined()
+    expect(wrapper.attributes('tabindex')).toBeUndefined()
+    await wrapper.trigger('keydown', { key: 'Enter' })
+    await wrapper.trigger('keydown', { key: ' ' })
+    expect(wrapper.emitted('load')).toHaveLength(2)
+  })
+
+  test.runIf(isH5)('H5 端直接以 loading 挂载时保留调用方传入的 role 与 tabindex', () => {
+    const wrapper = mount(WdLoadmore, {
+      props: {
+        state: 'loading'
+      },
+      attrs: {
+        role: 'status',
+        tabindex: '-1'
+      }
+    })
+    expect(wrapper.attributes('role')).toBe('status')
+    expect(wrapper.attributes('tabindex')).toBe('-1')
+  })
+
+  test.runIf(isH5)('H5 端从 more/action 切回 loading 时恢复调用方的 role 与 tabindex，且键盘不再触发 load', async () => {
+    const wrapper = mount(WdLoadmore, {
+      props: {
+        state: 'more'
+      },
+      attrs: {
+        role: 'status',
+        tabindex: '-1'
+      }
+    })
+    expect(wrapper.attributes('role')).toBe('button')
+    expect(wrapper.attributes('tabindex')).toBe('0')
+
+    await wrapper.setProps({ state: 'loading' })
+    expect(wrapper.attributes('role')).toBe('status')
+    expect(wrapper.attributes('tabindex')).toBe('-1')
+
     await wrapper.trigger('keydown', { key: 'Enter' })
     await wrapper.trigger('keydown', { key: ' ' })
     expect(wrapper.emitted('load')).toBeUndefined()
-    expect(wrapper.emitted('reload')).toBeUndefined()
   })
 
   test('两种 more 模式均支持 more-text 改文案，且不根据文案猜测交互行为', async () => {
