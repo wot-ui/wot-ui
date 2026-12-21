@@ -69,6 +69,8 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   let disposed = false
   let delayTimer: ReturnType<typeof setTimeout> | null = null
   let pendingWaitResolver: ((canContinue: boolean) => void) | null = null
+  let renderTickTimer: ReturnType<typeof setTimeout> | null = null
+  let pendingRenderTickResolver: ((canContinue: boolean) => void) | null = null
   const instanceSeq = waterfallInstanceSeq++
   let loadSeq = 0
   const pendingLoadTokens = new Set<string>()
@@ -109,6 +111,44 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     const resume = pendingWaitResolver
     pendingWaitResolver = null
     resume(true)
+  }
+
+  function clearRenderTickTimer() {
+    if (renderTickTimer !== null) {
+      clearTimeout(renderTickTimer)
+      renderTickTimer = null
+    }
+    if (pendingRenderTickResolver !== null) {
+      const resolve = pendingRenderTickResolver
+      pendingRenderTickResolver = null
+      resolve(false)
+    }
+  }
+
+  function waitForRenderTick(ticket: number): Promise<boolean> {
+    if (disposed || ticket !== generation) {
+      return Promise.resolve(false)
+    }
+    return new Promise((resolve) => {
+      clearRenderTickTimer()
+      let settled = false
+      const finish = (canContinue: boolean) => {
+        if (settled) return
+        settled = true
+        if (renderTickTimer !== null) {
+          clearTimeout(renderTickTimer)
+          renderTickTimer = null
+        }
+        if (pendingRenderTickResolver === finish) {
+          pendingRenderTickResolver = null
+        }
+        resolve(canContinue && !disposed && ticket === generation)
+      }
+      pendingRenderTickResolver = finish
+      // 兜底防止部分小程序端在 setup 阶段首次 nextTick 挂起导致测量队列停滞
+      renderTickTimer = setTimeout(() => finish(true), 32)
+      void nextTick(() => finish(true))
+    })
   }
 
   function clearDelayTimer() {
@@ -168,6 +208,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
   function cancelPendingWork() {
     generation++
+    clearRenderTickTimer()
     clearDelayTimer()
     measureController.cancel()
     pendingQueue = []
@@ -352,13 +393,11 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
           }
         }
 
-        await nextTick()
-        if (disposed || ticket !== generation) return
+        if (!(await waitForRenderTick(ticket))) return
 
         const canContinue = await waitForStep(stepWaitMs, ticket)
         if (!canContinue) return
-        await nextTick()
-        if (disposed || ticket !== generation) return
+        if (!(await waitForRenderTick(ticket))) return
         if (pendingQueue.length === 0 || pendingQueue[0]?.isSpan) continue
 
         const measured = await measureController.measureColumns(colCount)
