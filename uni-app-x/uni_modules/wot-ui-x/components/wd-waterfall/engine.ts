@@ -106,7 +106,8 @@ export function buildEntries(list: WaterfallItem[], idKey: string, spanKey = '')
       key,
       item,
       index,
-      isSpan
+      isSpan,
+      loadToken: ''
     }
   })
 }

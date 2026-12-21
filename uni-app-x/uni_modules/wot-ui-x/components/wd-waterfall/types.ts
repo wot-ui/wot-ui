@@ -33,6 +33,8 @@ export type WaterfallEstimateHeight = (item: WaterfallItem, index: number) => nu
  * 内部渲染条目结构。
  */
 export interface WaterfallEntry {
+  /** 当前渲染项等待加载时使用的令牌；无需通知时为空。 */
+  loadToken: string
   /** 内部唯一键 */
   key: string
   /** 原始数据项 */
@@ -196,7 +198,7 @@ export const waterfallProps = {
     default: 40
   },
   /**
-   * 真实列高测量模式下，是否等待外部调用 notifyLoad() 通知异步内容就绪后再测量下一项。
+   * 真实列高测量模式下，是否等待外部调用 notifyLoad(loadToken) 通知异步内容就绪后再测量下一项。
    * 类型: boolean
    * 默认值: false
    */
@@ -242,8 +244,8 @@ export type WaterfallExpose = {
   clear: () => void
   /** 根据 idKey 移除指定数据项 */
   remove: (id: string | number) => boolean
-  /** 通知当前图片/异步内容已加载完成，触发等待中的测量继续并刷新列高缓存 */
-  notifyLoad: () => void
+  /** 通知此令牌对应的数据项内容已就绪 */
+  notifyLoad: (loadToken: string) => void
   /** 获取当前活跃分段的各列高度快照 */
   getColumnHeights: () => number[]
 }

@@ -42,14 +42,14 @@
               :column-gap="10"
               :row-gap="10"
             >
-              <template #default="{ item }">
+              <template #default="{ item, loadToken }">
                 <view class="page-waterfall__card">
                   <image
                     :src="item.image"
                     mode="widthFix"
                     class="page-waterfall__image-auto"
-                    @load="handleMeasureImageSettled"
-                    @error="handleMeasureImageSettled"
+                    @load="handleMeasureImageSettled(loadToken)"
+                    @error="handleMeasureImageSettled(loadToken)"
                   />
                   <view class="page-waterfall__body">
                     <text class="page-waterfall__title">{{ item.title }}</text>
@@ -370,8 +370,8 @@ function createDynamicBatch(count: number): DemoCardItem[] {
 
 const dynamicList = ref<DemoCardItem[]>(createDynamicBatch(4))
 
-function handleMeasureImageSettled() {
-  measureWaterfallRef.value?.notifyLoad()
+function handleMeasureImageSettled(loadToken: string) {
+  measureWaterfallRef.value?.notifyLoad(loadToken)
 }
 
 function handleAppend() {

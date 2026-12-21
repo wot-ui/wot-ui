@@ -6,7 +6,7 @@
 
 ### 基本用法
 
-传入数据源 `list`，在默认插槽中通过 `{ item, index, columnIndex, itemIndex }` 自定义每张卡片的内容。若接口返回了图片宽高，通过 `width-key` 和 `height-key` 可在 `auto` 模式下零闪烁同步分栏。
+传入数据源 `list`，在默认插槽中通过 `{ item, index, columnIndex, itemIndex, loadToken }` 自定义每张卡片的内容。若接口返回了图片宽高，通过 `width-key` 和 `height-key` 可在 `auto` 模式下零闪烁同步分栏。
 
 ```html
 <wd-waterfall :list="list" width-key="width" height-key="height" :column="2" :column-gap="10" :row-gap="10" @item-click="handleItemClick">
@@ -21,18 +21,20 @@
 
 ### 真实列高测量与图片加载联动
 
-当数据项无尺寸信息、图片需按 `mode="widthFix"` 自适应渲染时，可使用 `mode="height"`（或默认 `mode="auto"`）。开启 `wait-load` 后，可在图片 `@load` / `@error` 中调用 `waterfallRef.notifyLoad()` 立即推进下一项列高测量，超时由 `max-wait` 自动兜底。
+当数据项无尺寸信息、图片需按 `mode="widthFix"` 自适应渲染时，可使用 `mode="height"`（或默认 `mode="auto"`）。开启 `wait-load` 后，可在图片 `@load` / `@error` 中调用 `waterfallRef.notifyLoad(loadToken)` 立即推进下一项列高测量，超时由 `max-wait` 自动兜底。
 
 ```html
 <wd-waterfall ref="waterfallRef" :list="list" mode="height" wait-load :max-wait="800">
-  <template #default="{ item }">
+  <template #default="{ item, loadToken }">
     <view class="waterfall-card">
-      <image :src="item.image" mode="widthFix" @load="handleImageSettled" @error="handleImageSettled" />
+      <image :src="item.image" mode="widthFix" @load="handleImageSettled(loadToken)" @error="handleImageSettled(loadToken)" />
       <view class="waterfall-card__title">{{ item.title }}</view>
     </view>
   </template>
 </wd-waterfall>
 ```
+
+每项内容就绪后通知一次。使用按列插槽时，`loadTokens` 与 `list` 按下标一一对应。超时后的迟到通知和重复通知会被忽略。
 
 ```ts
 import { ref } from 'vue'
@@ -40,8 +42,8 @@ import type { WaterfallExpose } from '@/uni_modules/wot-ui/components/wd-waterfa
 
 const waterfallRef = ref<WaterfallExpose>()
 
-function handleImageSettled() {
-  waterfallRef.value?.notifyLoad()
+function handleImageSettled(loadToken: string) {
+  waterfallRef.value?.notifyLoad(loadToken)
 }
 ```
 
@@ -127,7 +129,7 @@ function handleImageSettled() {
 | span-key | 通栏跨列标识字段名，值为真时通过 `#span` 插槽横跨全宽渲染 | string | `''` |
 | use-column-slot | 是否启用按列具名插槽（2 列 `#left` / `#right`，其余 `#column`） | boolean | `false` |
 | add-time | 真实列高测量模式下，每项插入后等待布局稳定再测量的时间间隔（毫秒） | number | `40` |
-| wait-load | 真实列高测量模式下，是否等待外部调用 `notifyLoad()` 再测量下一项 | boolean | `false` |
+| wait-load | 真实列高测量模式下，是否等待外部调用 `notifyLoad(loadToken)` 再测量下一项 | boolean | `false` |
 | max-wait | 开启 `wait-load` 时的单步最大等待超时时间（毫秒） | number | `1500` |
 | custom-column-class | 列容器自定义样式类 | string | `''` |
 | custom-item-class | 子项容器自定义样式类 | string | `''` |
@@ -147,11 +149,11 @@ function handleImageSettled() {
 
 | name | 说明 | 参数 |
 | --- | --- | --- |
-| default | 默认单项内容插槽（未开启 `use-column-slot` 时生效） | `{ item, index, columnIndex, itemIndex }` |
+| default | 默认单项内容插槽（未开启 `use-column-slot` 时生效） | `{ item, index, columnIndex, itemIndex, loadToken }` |
 | span | 通栏跨列项内容插槽（配合 `span-key` 使用） | `{ item, index }` |
-| left | 2 列模式下左列内容插槽（需开启 `use-column-slot`） | `{ list }` |
-| right | 2 列模式下右列内容插槽（需开启 `use-column-slot`） | `{ list }` |
-| column | 多列模式下各列内容插槽（需开启 `use-column-slot` 且列数非 2） | `{ list, columnIndex }` |
+| left | 2 列模式下左列内容插槽（需开启 `use-column-slot`） | `{ list, loadTokens }` |
+| right | 2 列模式下右列内容插槽（需开启 `use-column-slot`） | `{ list, loadTokens }` |
+| column | 多列模式下各列内容插槽（需开启 `use-column-slot` 且列数非 2） | `{ list, columnIndex, loadTokens }` |
 
 ## Methods
 
@@ -162,5 +164,5 @@ function handleImageSettled() {
 | relayout | 保留当前数据，强制重新分栏排版 | - | `void` |
 | clear | 清空内部列数据与待处理队列 | - | `void` |
 | remove | 按 `id-key` 从当前列或待处理队列中移除指定数据项 | `id: string \| number` | `boolean` |
-| notifyLoad | 通知异步图片/内容加载完成，推进等待队列并刷新列高缓存 | - | `void` |
+| notifyLoad | 通知此令牌对应的数据项内容已就绪 | `loadToken: string` | `void` |
 | getColumnHeights | 获取当前活跃分段的各列高度快照 | - | `number[]` |

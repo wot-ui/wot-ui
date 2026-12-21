@@ -27,6 +27,7 @@ import type {
 } from './types'
 
 const RESIZE_DEBOUNCE_MS = 100
+let waterfallInstanceSeq = 0
 
 export interface WaterfallEmit {
   (event: 'load-start'): void
@@ -52,15 +53,18 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   const sectionsData = ref<WaterfallSection[]>([createMasonrySection(columnCount.value, sectionSeq++)])
   let columnHeights: number[] = new Array(columnCount.value).fill(0)
   let trackedKeys: string[] = []
+  const trackedSpanKeys = new Set<string>()
   const suppressedKeys = new Set<string>()
   let pendingQueue: WaterfallEntry[] = []
   let generation = 0
   let isProcessing = false
+  let usedMeasuredHeights = false
   let disposed = false
   let delayTimer: ReturnType<typeof setTimeout> | null = null
   let pendingWaitResolver: ((canContinue: boolean) => void) | null = null
-  let pendingLoadCount = 0
-  let notifyMeasureTimer: ReturnType<typeof setTimeout> | null = null
+  const instanceSeq = waterfallInstanceSeq++
+  let loadSeq = 0
+  const pendingLoadTokens = new Set<string>()
   let resizeTimer: ReturnType<typeof setTimeout> | null = null
   let removeResizeListener: (() => void) | null = null
 
@@ -78,6 +82,28 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     sectionsData.value.map((section) => (section.type === 'masonry' ? section.columns.map((col) => col.map((entry) => entry.item)) : []))
   )
 
+  const sectionColumnLoadTokens = computed<string[][][]>(() =>
+    sectionsData.value.map((section) => (section.type === 'masonry' ? section.columns.map((col) => col.map((entry) => entry.loadToken)) : []))
+  )
+
+  function getSectionColumnLoadTokens(sectionIndex: number, colIndex: number): string[] {
+    return sectionColumnLoadTokens.value[sectionIndex]?.[colIndex] ?? []
+  }
+
+  function prepareMeasuredEntry(entry: WaterfallEntry): WaterfallEntry {
+    if (!props.waitLoad) return entry
+    const loadToken = `${instanceSeq}:${loadSeq++}`
+    pendingLoadTokens.add(loadToken)
+    return { ...entry, loadToken }
+  }
+
+  function resumeAfterLoads() {
+    if (pendingLoadTokens.size !== 0 || pendingWaitResolver === null) return
+    const resume = pendingWaitResolver
+    pendingWaitResolver = null
+    resume(true)
+  }
+
   function clearDelayTimer() {
     if (delayTimer !== null) {
       clearTimeout(delayTimer)
@@ -87,13 +113,6 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       const resolve = pendingWaitResolver
       pendingWaitResolver = null
       resolve(false)
-    }
-  }
-
-  function clearNotifyMeasureTimer() {
-    if (notifyMeasureTimer !== null) {
-      clearTimeout(notifyMeasureTimer)
-      notifyMeasureTimer = null
     }
   }
 
@@ -143,10 +162,9 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   function cancelPendingWork() {
     generation++
     clearDelayTimer()
-    clearNotifyMeasureTimer()
     measureController.cancel()
     pendingQueue = []
-    pendingLoadCount = 0
+    pendingLoadTokens.clear()
     isProcessing = false
   }
 
@@ -154,6 +172,8 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     sectionsData.value = [createMasonrySection(colCount, sectionSeq++)]
     columnHeights = new Array(colCount).fill(0)
     trackedKeys = []
+    trackedSpanKeys.clear()
+    usedMeasuredHeights = false
   }
 
   function ensureTailMasonrySection(sections: WaterfallSection[], colCount: number): WaterfallSection {
@@ -168,11 +188,11 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   }
 
   function waitForStep(waitMs: number, ticket: number): Promise<boolean> {
-    if (props.waitLoad && pendingLoadCount <= 0) {
+    if (props.waitLoad && pendingLoadTokens.size === 0) {
       return Promise.resolve(!disposed && ticket === generation)
     }
     if (waitMs <= 0) {
-      pendingLoadCount = 0
+      pendingLoadTokens.clear()
       return Promise.resolve(!disposed && ticket === generation)
     }
     return new Promise((resolve) => {
@@ -186,7 +206,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       }
       delayTimer = setTimeout(() => {
         delayTimer = null
-        pendingLoadCount = 0
+        pendingLoadTokens.clear()
         const done = pendingWaitResolver
         pendingWaitResolver = null
         done?.(true)
@@ -263,6 +283,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     if (pendingQueue.length === 0) return
 
     isProcessing = true
+    usedMeasuredHeights = true
     emit('load-start')
 
     const colCount = columnCount.value
@@ -290,7 +311,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
             entry
           })
           columnHeights = new Array(colCount).fill(0)
-          pendingLoadCount = 0
+          pendingLoadTokens.clear()
           sectionsData.value = nextSections
           emitChange()
           continue
@@ -305,14 +326,11 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
           let placed = 0
           while (placed < colCount && pendingQueue.length > 0 && !pendingQueue[0].isSpan) {
             const entry = pendingQueue.shift()!
-            masonry.columns[placed].push(entry)
+            masonry.columns[placed].push(prepareMeasuredEntry(entry))
             columnHeights[placed] = (columnHeights[placed] ?? 0) + 1
             placed++
           }
           if (placed > 0) {
-            if (props.waitLoad) {
-              pendingLoadCount = placed
-            }
             sectionsData.value = nextSections
             emitChange()
             continue
@@ -324,6 +342,9 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
         const canContinue = await waitForStep(stepWaitMs, ticket)
         if (!canContinue) return
+        await nextTick()
+        if (disposed || ticket !== generation) return
+        if (pendingQueue.length === 0 || pendingQueue[0]?.isSpan) continue
 
         const measured = await measureController.measureColumns(colCount)
         if (disposed || ticket !== generation) return
@@ -332,16 +353,14 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
           columnHeights = measured
         }
 
+        if (pendingQueue[0]?.isSpan) continue
         const entry = pendingQueue.shift()
         if (!entry) break
 
         const targetCol = findShortestColumnIndex(columnHeights)
         const nextSections = cloneSections(sectionsData.value)
         const masonry = ensureTailMasonrySection(nextSections, colCount)
-        masonry.columns[targetCol].push(entry)
-        if (props.waitLoad) {
-          pendingLoadCount = 1
-        }
+        masonry.columns[targetCol].push(prepareMeasuredEntry(entry))
         sectionsData.value = nextSections
 
         if (!measured) {
@@ -370,7 +389,11 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       spanKey: props.spanKey
     })
 
-    if (strategy === 'estimate' || strategy === 'order') {
+    // 尚未排完的测量队列必须先消费，避免新增预估数据越过已有通栏。
+    if (!isProcessing && pendingQueue.length === 0 && (strategy === 'estimate' || strategy === 'order')) {
+      pendingLoadTokens.clear()
+      if (strategy === 'estimate' && usedMeasuredHeights) recalculateEstimatedColumnHeights()
+      usedMeasuredHeights = false
       distributeSynchronously(entries, strategy)
       return
     }
@@ -443,6 +466,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
         for (let i = 0; i < col.length; i++) {
           const current = col[i]
           if (removedKeys && removedKeys.has(current.key)) {
+            pendingLoadTokens.delete(current.loadToken)
             mutated = true
             continue
           }
@@ -451,7 +475,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
             if (nextEntry.item !== current.item || nextEntry.index !== current.index) {
               mutated = true
             }
-            updatedCol.push(nextEntry)
+            updatedCol.push({ ...nextEntry, loadToken: current.loadToken })
           } else {
             updatedCol.push(current)
           }
@@ -480,6 +504,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       const normalized = normalizeSections(nextSections, colCount)
       sectionsData.value = normalized.length > 0 ? normalized : [createMasonrySection(colCount, sectionSeq++)]
       recalculateEstimatedColumnHeights()
+      resumeAfterLoads()
       if (removedKeys && removedKeys.size > 0) {
         emitChange()
       }
@@ -488,14 +513,25 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
   function syncList(list: WaterfallItem[], forceReset = false) {
     const source = Array.isArray(list) ? list : []
-    const rawEntries = buildEntries(source, props.idKey, props.spanKey)
+    syncEntries(buildEntries(source, props.idKey, props.spanKey), forceReset)
+  }
+
+  function trackEntries(entries: WaterfallEntry[]) {
+    trackedSpanKeys.clear()
+    trackedKeys = entries.map((entry) => {
+      if (entry.isSpan) trackedSpanKeys.add(entry.key)
+      return entry.key
+    })
+  }
+
+  function syncEntries(rawEntries: WaterfallEntry[], forceReset = false) {
     const colCount = columnCount.value
 
     if (forceReset) {
       suppressedKeys.clear()
       cancelPendingWork()
       resetInternalState(colCount)
-      trackedKeys = rawEntries.map((entry) => entry.key)
+      trackEntries(rawEntries)
       if (rawEntries.length === 0) {
         emitChange()
         emitLoadEnd()
@@ -531,23 +567,34 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       return
     }
 
-    if (plan.type === 'append') {
-      trackedKeys = nextEntries.map((entry) => entry.key)
+    // 即使 key 未变，普通卡片与通栏之间切换也需要重新分段。
+    let spanChanged = false
+    if (plan.type === 'append' || plan.type === 'subset') {
+      for (const entry of plan.existingUpdates.values()) {
+        if (trackedSpanKeys.has(entry.key) !== entry.isSpan) {
+          spanChanged = true
+          break
+        }
+      }
+    }
+
+    if (!spanChanged && plan.type === 'append') {
+      trackEntries(nextEntries)
       updateRenderedEntries(plan.existingUpdates)
       enqueueEntries(plan.appended)
       return
     }
 
-    if (plan.type === 'subset') {
-      trackedKeys = nextEntries.map((entry) => entry.key)
+    if (!spanChanged && plan.type === 'subset') {
+      trackEntries(nextEntries)
       updateRenderedEntries(plan.existingUpdates, plan.removedKeys)
       return
     }
 
     cancelPendingWork()
     resetInternalState(colCount)
-    trackedKeys = plan.entries.map((entry) => entry.key)
-    enqueueEntries(plan.entries)
+    trackEntries(nextEntries)
+    enqueueEntries(nextEntries)
   }
 
   function handleItemClick(entry: WaterfallEntry, columnIndex: number, itemIndex: number) {
@@ -661,6 +708,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       return false
     }
     trackedKeys.splice(keyIndex, 1)
+    trackedSpanKeys.delete(targetKey)
     suppressedKeys.add(targetKey)
     updateRenderedEntries(new Map(), new Set([targetKey]))
     return true
@@ -669,60 +717,24 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   /**
    * 通知外部图片或异步内容加载完成，推进等待队列并刷新列高缓存
    */
-  function notifyLoad() {
-    if (disposed) return
-
-    if (pendingLoadCount > 0) {
-      pendingLoadCount--
-      if (pendingLoadCount <= 0 && pendingWaitResolver !== null) {
-        const done = pendingWaitResolver
-        pendingWaitResolver = null
-        done(true)
-      }
-      return
-    }
-
-    if (pendingWaitResolver !== null) {
-      const done = pendingWaitResolver
-      pendingWaitResolver = null
-      done(true)
-      return
-    }
-
-    clearNotifyMeasureTimer()
-    const ticket = generation
-    const colCount = columnCount.value
-    notifyMeasureTimer = setTimeout(async () => {
-      notifyMeasureTimer = null
-      if (disposed || ticket !== generation) return
-      const measured = await measureController.measureColumns(colCount)
-      if (!disposed && ticket === generation && measured) {
-        columnHeights = measured
-      }
-    }, 16)
+  function notifyLoad(loadToken: string) {
+    if (disposed || !pendingLoadTokens.delete(loadToken)) return
+    resumeAfterLoads()
   }
 
-  /**
-   * 获取当前活跃分段的各列高度快照
-   */
   function getColumnHeights(): number[] {
     return columnHeights.slice()
   }
 
   watch(
-    () => (Array.isArray(props.list) ? [...props.list] : []),
-    (newList) => {
-      syncList(newList, false)
-    },
+    () => buildEntries(Array.isArray(props.list) ? props.list : [], props.idKey, props.spanKey),
+    (entries) => syncEntries(entries),
     { immediate: true }
   )
 
-  watch(
-    [columnCount, () => props.mode, () => props.idKey, () => props.heightKey, () => props.widthKey, () => props.spanKey, () => props.estimateHeight],
-    () => {
-      syncList(props.list, true)
-    }
-  )
+  watch([columnCount, () => props.mode, () => props.heightKey, () => props.widthKey, () => props.estimateHeight], () => {
+    syncList(props.list, true)
+  })
 
   watch(
     () => props.column,
@@ -762,6 +774,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     getColumnStyle,
     getItemStyle,
     getSectionColumnItems,
+    getSectionColumnLoadTokens,
     handleItemClick,
     handleSpanClick,
     expose

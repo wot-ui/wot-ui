@@ -17,7 +17,7 @@
           :style="getColumnStyle(0)"
         >
           <template v-for="colIdx in [0]" :key="colIdx">
-            <slot name="left" :list="getSectionColumnItems(sectionIndex, colIdx)" />
+            <slot name="left" :list="getSectionColumnItems(sectionIndex, colIdx)" :load-tokens="getSectionColumnLoadTokens(sectionIndex, colIdx)" />
           </template>
         </view>
         <view
@@ -25,7 +25,7 @@
           :style="getColumnStyle(1)"
         >
           <template v-for="colIdx in [1]" :key="colIdx">
-            <slot name="right" :list="getSectionColumnItems(sectionIndex, colIdx)" />
+            <slot name="right" :list="getSectionColumnItems(sectionIndex, colIdx)" :load-tokens="getSectionColumnLoadTokens(sectionIndex, colIdx)" />
           </template>
         </view>
       </view>
@@ -37,7 +37,12 @@
           :class="['wd-waterfall__column', sectionIndex === activeMasonryIndex ? 'wd-waterfall__column--active' : '', props.customColumnClass]"
           :style="getColumnStyle(colIndex)"
         >
-          <slot name="column" :list="getSectionColumnItems(sectionIndex, colIndex)" :column-index="colIndex" />
+          <slot
+            name="column"
+            :list="getSectionColumnItems(sectionIndex, colIndex)"
+            :load-tokens="getSectionColumnLoadTokens(sectionIndex, colIndex)"
+            :column-index="colIndex"
+          />
         </view>
       </view>
 
@@ -55,7 +60,7 @@
             :style="getItemStyle(itemIndex)"
             @click="handleItemClick(entry, colIndex, itemIndex)"
           >
-            <slot :item="entry.item" :index="entry.index" :column-index="colIndex" :item-index="itemIndex" />
+            <slot :item="entry.item" :index="entry.index" :column-index="colIndex" :item-index="itemIndex" :load-token="entry.loadToken" />
           </view>
         </view>
       </view>
@@ -90,6 +95,7 @@ const {
   getColumnStyle,
   getItemStyle,
   getSectionColumnItems,
+  getSectionColumnLoadTokens,
   handleItemClick,
   handleSpanClick,
   expose

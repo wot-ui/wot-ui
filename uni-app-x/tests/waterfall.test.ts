@@ -18,7 +18,19 @@ enableAutoUnmount(afterEach)
 
 function createSlot() {
   return {
-    default: ({ item, index, columnIndex, itemIndex }: { item: WaterfallItem; index: number; columnIndex: number; itemIndex: number }) =>
+    default: ({
+      item,
+      index,
+      columnIndex,
+      itemIndex,
+      loadToken
+    }: {
+      item: WaterfallItem
+      index: number
+      columnIndex: number
+      itemIndex: number
+      loadToken: string
+    }) =>
       h(
         'div',
         {
@@ -26,7 +38,8 @@ function createSlot() {
           'data-id': String(item.id ?? index),
           'data-index': String(index),
           'data-col': String(columnIndex),
-          'data-item-index': String(itemIndex)
+          'data-item-index': String(itemIndex),
+          'data-load-token': loadToken
         },
         String(item.title ?? '')
       )
@@ -35,6 +48,12 @@ function createSlot() {
 
 function getColumnCardIds(wrapper: VueWrapper): string[][] {
   return wrapper.findAll('.wd-waterfall__column').map((col) => col.findAll('.x-card').map((card) => card.attributes('data-id') ?? ''))
+}
+
+function tokenFor(wrapper: ReturnType<typeof mount>, id: string): string {
+  const token = wrapper.get(`[data-id="${id}"]`).attributes('data-load-token')
+  if (!token) throw new Error(`Missing loadToken for item ${id}`)
+  return token
 }
 
 describe('WdWaterfall (Wot UI X Vapor)', () => {
@@ -297,15 +316,21 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
 
     const vm = wrapper.vm as unknown as WaterfallExpose
     // 首批 2 项需 2 次 notifyLoad 才推进
-    vm.notifyLoad()
+    const firstToken = tokenFor(wrapper, '1')
+    vm.notifyLoad(firstToken)
+    vm.notifyLoad(firstToken)
     await Promise.resolve()
     await nextTick()
     expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2']])
 
-    vm.notifyLoad()
-    await Promise.resolve()
-    await nextTick()
-    await nextTick()
+    const secondToken = tokenFor(wrapper, '2')
+    vm.notifyLoad(secondToken)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2', '3']])
+
+    // 首批迟到或重复通知不能放行正在等待的第 3 项。
+    vm.notifyLoad(secondToken)
+    await vi.advanceTimersByTimeAsync(0)
     expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2', '3']])
 
     await vi.advanceTimersByTimeAsync(1100)
@@ -314,6 +339,73 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
       ['1', '4'],
       ['2', '3']
     ])
+  })
+
+  it('首批超时后的迟到通知不能为下一张卡片放行', async () => {
+    vi.useFakeTimers()
+    const uniHost = globalThis as typeof globalThis & { uni: unknown }
+    uniHost.uni = {
+      ...(typeof uniHost.uni === 'object' && uniHost.uni !== null ? uniHost.uni : {}),
+      createSelectorQuery: () => {
+        const query = {
+          in: () => query,
+          selectAll: () => ({ boundingClientRect: () => query }),
+          exec: (callback: (result: unknown) => void) => callback([[{ height: 20 }, { height: 100 }]])
+        }
+        return query
+      }
+    }
+    const wrapper = mount(WdWaterfall, {
+      props: { list: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }], mode: 'height', waitLoad: true, maxWait: 100 },
+      slots: createSlot()
+    })
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    const slowToken = tokenFor(wrapper, '1')
+    vm.notifyLoad(tokenFor(wrapper, '2'))
+    await vi.advanceTimersByTimeAsync(100)
+    const thirdToken = tokenFor(wrapper, '3')
+    vm.notifyLoad(slowToken)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.find('[data-id="4"]').exists()).toBe(false)
+    vm.notifyLoad(thirdToken)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.find('[data-id="4"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('auto 模式下带预估高度的新条目不能插到待排通栏之前', async () => {
+    vi.useFakeTimers()
+    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'banner', wide: true }]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, spanKey: 'wide', heightKey: 'height', waitLoad: true, maxWait: 100 },
+      slots: { ...createSlot(), span: () => h('div', { 'data-id': 'banner' }) }
+    })
+    await wrapper.setProps({ list: [...list, { id: 'd', height: 70 }] })
+    expect(wrapper.find('[data-id="d"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    const sections = wrapper.findAll('.wd-waterfall__section')
+    expect(sections).toHaveLength(3)
+    expect(sections[1]?.find('[data-id="banner"]').exists()).toBe(true)
+    expect(sections[2]?.find('[data-id="d"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('相同 ID 切换通栏标识时双向更新分段和插槽', async () => {
+    const list = [{ id: 'a' }, { id: 'b', wide: false }, { id: 'c' }]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, mode: 'order', spanKey: 'wide' },
+      slots: { ...createSlot(), span: () => h('div', { class: 'test-banner' }) }
+    })
+    expect(wrapper.find('.test-banner').exists()).toBe(false)
+    await wrapper.setProps({ list: [{ id: 'a' }, { id: 'b', wide: true }, { id: 'c' }] })
+    expect(wrapper.findAll('.wd-waterfall__section')).toHaveLength(3)
+    expect(wrapper.find('.test-banner').exists()).toBe(true)
+    expect(wrapper.find('[data-id="b"]').exists()).toBe(false)
+    await wrapper.setProps({ list: [{ id: 'a' }, { id: 'b', wide: false }, { id: 'c' }] })
+    expect(wrapper.findAll('.wd-waterfall__section')).toHaveLength(1)
+    expect(wrapper.find('.test-banner').exists()).toBe(false)
+    expect(wrapper.find('[data-id="b"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   it('引擎辅助函数满足边界条件', () => {

@@ -14,9 +14,28 @@ import {
 } from '@/uni_modules/wot-ui/components/wd-waterfall/engine'
 import type { WaterfallExpose, WaterfallItem } from '@/uni_modules/wot-ui/components/wd-waterfall/types'
 
+interface MockWaterfallQuery {
+  in: () => MockWaterfallQuery
+  select: () => { boundingClientRect: () => MockWaterfallQuery }
+  selectAll: () => { boundingClientRect: () => MockWaterfallQuery }
+  exec: (callback: (result: unknown) => void) => void
+}
+
 function createSlot() {
   return {
-    default: ({ item, index, columnIndex, itemIndex }: { item: WaterfallItem; index: number; columnIndex: number; itemIndex: number }) =>
+    default: ({
+      item,
+      index,
+      columnIndex,
+      itemIndex,
+      loadToken
+    }: {
+      item: WaterfallItem
+      index: number
+      columnIndex: number
+      itemIndex: number
+      loadToken: string
+    }) =>
       h(
         'div',
         {
@@ -24,7 +43,8 @@ function createSlot() {
           'data-id': String(item.id ?? index),
           'data-index': String(index),
           'data-col': String(columnIndex),
-          'data-item-index': String(itemIndex)
+          'data-item-index': String(itemIndex),
+          'data-load-token': loadToken
         },
         String(item.title ?? '')
       )
@@ -33,6 +53,12 @@ function createSlot() {
 
 function getColumnCardIds(wrapper: ReturnType<typeof mount>): string[][] {
   return wrapper.findAll('.wd-waterfall__column').map((col) => col.findAll('.test-card').map((card) => card.attributes('data-id') ?? ''))
+}
+
+function tokenFor(wrapper: ReturnType<typeof mount>, id: string): string {
+  const token = wrapper.get(`[data-id="${id}"]`).attributes('data-load-token')
+  if (!token) throw new Error(`Missing loadToken for item ${id}`)
+  return token
 }
 
 describe('WdWaterfall', () => {
@@ -272,12 +298,12 @@ describe('WdWaterfall', () => {
   test('支持响应式断点列数与窗口尺寸变化防抖自动重排', async () => {
     vi.useFakeTimers()
     let currentWidth = 375
-    let resizeHandler: (() => void) | null = null
+    const resizeHandlers: (() => void)[] = []
     let queryCount = 0
 
     ;(globalThis as any).uni.createSelectorQuery = vi.fn(() => {
       queryCount++
-      const query = {
+      const query: MockWaterfallQuery = {
         in: vi.fn(() => query),
         select: vi.fn(() => ({
           boundingClientRect: vi.fn(() => query)
@@ -292,7 +318,7 @@ describe('WdWaterfall', () => {
       return query
     })
     ;(globalThis as any).uni.onWindowResize = vi.fn((fn: () => void) => {
-      resizeHandler = fn
+      resizeHandlers.push(fn)
     })
     ;(globalThis as any).uni.offWindowResize = vi.fn()
 
@@ -318,9 +344,9 @@ describe('WdWaterfall', () => {
 
     // 连续高频触发 resize 应防抖合并为单次容器宽度测量
     currentWidth = 720
-    resizeHandler?.()
-    resizeHandler?.()
-    resizeHandler?.()
+    resizeHandlers.at(-1)?.()
+    resizeHandlers.at(-1)?.()
+    resizeHandlers.at(-1)?.()
     expect(queryCount).toBe(initialQueries)
 
     await vi.advanceTimersByTimeAsync(120)
@@ -394,7 +420,7 @@ describe('WdWaterfall', () => {
     ]
 
     ;(globalThis as any).uni.createSelectorQuery = vi.fn(() => {
-      const query = {
+      const query: MockWaterfallQuery = {
         in: vi.fn(() => query),
         select: vi.fn(() => ({
           boundingClientRect: vi.fn(() => query)
@@ -428,19 +454,25 @@ describe('WdWaterfall', () => {
 
     const vm = wrapper.vm as unknown as WaterfallExpose
     // 仅通知 1 次时不应提前推进（需等待首批 2 项均就绪）
-    vm.notifyLoad()
+    const firstToken = tokenFor(wrapper, '1')
+    vm.notifyLoad(firstToken)
+    vm.notifyLoad(firstToken)
     await Promise.resolve()
     await nextTick()
     expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2']])
 
     // 第 2 次 notifyLoad 到达后立刻推进第 3 项，不必等待 1000ms
-    vm.notifyLoad()
-    await Promise.resolve()
-    await nextTick()
-    await nextTick()
+    const secondToken = tokenFor(wrapper, '2')
+    vm.notifyLoad(secondToken)
+    await vi.advanceTimersByTimeAsync(0)
     expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2', '3']])
 
     // 第 4 项验证 maxWait 超时兜底不中断排版
+    // 首批迟到或重复通知不能放行正在等待的第 3 项。
+    vm.notifyLoad(secondToken)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2', '3']])
+
     await vi.advanceTimersByTimeAsync(1100)
     await nextTick()
     expect(getColumnCardIds(wrapper)).toEqual([
@@ -467,11 +499,9 @@ describe('WdWaterfall', () => {
     })
     const earlyVm = earlyWrapper.vm as unknown as WaterfallExpose
     // 在 nextTick 进入 waitForStep 之前就同步触发 2 次 notifyLoad
-    earlyVm.notifyLoad()
-    earlyVm.notifyLoad()
-    await nextTick()
-    await Promise.resolve()
-    await nextTick()
+    earlyVm.notifyLoad(tokenFor(earlyWrapper, '1'))
+    earlyVm.notifyLoad(tokenFor(earlyWrapper, '2'))
+    await vi.advanceTimersByTimeAsync(0)
     expect(getColumnCardIds(earlyWrapper)).toEqual([['1'], ['2', '3']])
   })
 
@@ -539,6 +569,73 @@ describe('WdWaterfall', () => {
     expect(cols[1].attributes('style') ?? '').toBe('')
     const col0Items = cols[0].findAll('.wd-waterfall__item')
     expect(col0Items[1].attributes('style') ?? '').toBe('')
+  })
+
+  test('首批超时后的迟到通知不能为下一张卡片放行', async () => {
+    vi.useFakeTimers()
+    const uniHost = globalThis as typeof globalThis & { uni: unknown }
+    uniHost.uni = {
+      ...(typeof uniHost.uni === 'object' && uniHost.uni !== null ? uniHost.uni : {}),
+      createSelectorQuery: () => {
+        const query = {
+          in: () => query,
+          selectAll: () => ({ boundingClientRect: () => query }),
+          exec: (callback: (result: unknown) => void) => callback([[{ height: 20 }, { height: 100 }]])
+        }
+        return query
+      }
+    }
+    const wrapper = mount(WdWaterfall, {
+      props: { list: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }], mode: 'height', waitLoad: true, maxWait: 100 },
+      slots: createSlot()
+    })
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    const slowToken = tokenFor(wrapper, '1')
+    vm.notifyLoad(tokenFor(wrapper, '2'))
+    await vi.advanceTimersByTimeAsync(100)
+    const thirdToken = tokenFor(wrapper, '3')
+    vm.notifyLoad(slowToken)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.find('[data-id="4"]').exists()).toBe(false)
+    vm.notifyLoad(thirdToken)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.find('[data-id="4"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('auto 模式下带预估高度的新条目不能插到待排通栏之前', async () => {
+    vi.useFakeTimers()
+    const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'banner', wide: true }]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, spanKey: 'wide', heightKey: 'height', waitLoad: true, maxWait: 100 },
+      slots: { ...createSlot(), span: () => h('div', { 'data-id': 'banner' }) }
+    })
+    await wrapper.setProps({ list: [...list, { id: 'd', height: 70 }] })
+    expect(wrapper.find('[data-id="d"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(2000)
+    const sections = wrapper.findAll('.wd-waterfall__section')
+    expect(sections).toHaveLength(3)
+    expect(sections[1]?.find('[data-id="banner"]').exists()).toBe(true)
+    expect(sections[2]?.find('[data-id="d"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('相同 ID 切换通栏标识时双向更新分段和插槽', async () => {
+    const list = [{ id: 'a' }, { id: 'b', wide: false }, { id: 'c' }]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, mode: 'order', spanKey: 'wide' },
+      slots: { ...createSlot(), span: () => h('div', { class: 'test-banner' }) }
+    })
+    expect(wrapper.find('.test-banner').exists()).toBe(false)
+    await wrapper.setProps({ list: [{ id: 'a' }, { id: 'b', wide: true }, { id: 'c' }] })
+    expect(wrapper.findAll('.wd-waterfall__section')).toHaveLength(3)
+    expect(wrapper.find('.test-banner').exists()).toBe(true)
+    expect(wrapper.find('[data-id="b"]').exists()).toBe(false)
+    await wrapper.setProps({ list: [{ id: 'a' }, { id: 'b', wide: false }, { id: 'c' }] })
+    expect(wrapper.findAll('.wd-waterfall__section')).toHaveLength(1)
+    expect(wrapper.find('.test-banner').exists()).toBe(false)
+    expect(wrapper.find('[data-id="b"]').exists()).toBe(true)
+    wrapper.unmount()
   })
 
   test('引擎辅助函数覆盖边界输入', () => {

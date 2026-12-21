@@ -10,7 +10,7 @@ A multi-column masonry layout component designed for uni-app x Vapor mode. Built
 
 ### Basic Usage
 
-Pass `list` as the data source and render each card via the default scoped slot `{ item, index, columnIndex, itemIndex }`. In uni-app x, render text inside explicit `<text>` elements.
+Pass `list` as the data source and render each card via the default scoped slot `{ item, index, columnIndex, itemIndex, loadToken }`. In uni-app x, render text inside explicit `<text>` elements.
 
 ```html
 <wd-waterfall :list="list" width-key="width" height-key="height" :column="2" :column-gap="10" :row-gap="10" @item-click="handleItemClick">
@@ -25,18 +25,20 @@ Pass `list` as the data source and render each card via the default scoped slot 
 
 ### Real Column Measurement & Image Sync
 
-In `mode="height"`, public `uni.createSelectorQuery()` calls measure active column wrappers. Enable `wait-load` and call `notifyLoad()` on image `@load` / `@error` events to advance measurement immediately, with `max-wait` acting as a non-blocking timeout fallback.
+In `mode="height"`, public `uni.createSelectorQuery()` calls measure active column wrappers. Enable `wait-load` and call `notifyLoad(loadToken)` on image `@load` / `@error` events to advance measurement immediately, with `max-wait` acting as a non-blocking timeout fallback.
 
 ```html
 <wd-waterfall ref="waterfallRef" :list="list" mode="height" wait-load :max-wait="800">
-  <template #default="{ item }">
+  <template #default="{ item, loadToken }">
     <view class="waterfall-card">
-      <image :src="String(item.image ?? '')" mode="widthFix" @load="handleImageSettled" @error="handleImageSettled" />
+      <image :src="String(item.image ?? '')" mode="widthFix" @load="waterfallRef?.notifyLoad(loadToken)" @error="waterfallRef?.notifyLoad(loadToken)" />
       <text class="waterfall-card__title">{{ item.title }}</text>
     </view>
   </template>
 </wd-waterfall>
 ```
+
+Call once per item after its content settles. With column slots, use the matching token in `loadTokens` for each item in `list`. Late or duplicate notifications are ignored.
 
 ### Sequential Order Mode
 
@@ -128,7 +130,7 @@ Items are tracked via `id-key` (default `'id'`) for incremental appends, in-plac
 | span-key | Property name marking full-width spanning items rendered via `#span` | string | `''` |
 | use-column-slot | Enable column-level named slots (`#left`/`#right` or `#column`) | boolean | `false` |
 | add-time | Settle delay in milliseconds between column measurements in `height` mode | number | `40` |
-| wait-load | Wait for `notifyLoad()` before measuring the next item in `height` mode | boolean | `false` |
+| wait-load | Wait for `notifyLoad(loadToken)` before measuring the next item in `height` mode | boolean | `false` |
 | max-wait | Timeout fallback in milliseconds per step when `wait-load` is enabled | number | `1500` |
 | custom-column-class | Custom class for each column container | string | `''` |
 | custom-item-class | Custom class for each item wrapper | string | `''` |
@@ -148,11 +150,11 @@ Items are tracked via `id-key` (default `'id'`) for incremental appends, in-plac
 
 | Name | Description | Scope |
 | --- | --- | --- |
-| default | Default item content slot (when `use-column-slot` is `false`) | `{ item, index, columnIndex, itemIndex }` |
+| default | Default item content slot (when `use-column-slot` is `false`) | `{ item, index, columnIndex, itemIndex, loadToken }` |
 | span | Full-width spanning item slot (used with `span-key`) | `{ item, index }` |
-| left | Left column slot when `use-column-slot` is `true` and `column === 2` | `{ list }` |
-| right | Right column slot when `use-column-slot` is `true` and `column === 2` | `{ list }` |
-| column | Column slot when `use-column-slot` is `true` and `column !== 2` | `{ list, columnIndex }` |
+| left | Left column slot when `use-column-slot` is `true` and `column === 2` | `{ list, loadTokens }` |
+| right | Right column slot when `use-column-slot` is `true` and `column === 2` | `{ list, loadTokens }` |
+| column | Column slot when `use-column-slot` is `true` and `column !== 2` | `{ list, columnIndex, loadTokens }` |
 
 ## Methods
 
@@ -163,5 +165,5 @@ Access via template `ref`.
 | relayout | Re-distribute the current `list` from scratch | - | `void` |
 | clear | Clear internal columns and pending queue | - | `void` |
 | remove | Remove a single item by `id-key` | `id: string \| number` | `boolean` |
-| notifyLoad | Notify that async media settled, advancing queued measurement and refreshing column heights | - | `void` |
+| notifyLoad | Notify that the item for this token has settled | `loadToken: string` | `void` |
 | getColumnHeights | Return a snapshot of active section column heights | - | `number[]` |
