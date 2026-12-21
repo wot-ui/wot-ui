@@ -25,11 +25,8 @@
       @resolved="onIndicatorResolved"
     />
     <view class="wd-button__content">
-      <view
-        v-if="props.loading || props.icon"
-        :class="['wd-button__icon', hasText ? themedClass(`button-spacing-${effectiveSize}`, 'margin-right', 'button.icon', 'wd-button__icon') : '']"
-        :style="iconSpacingStyle"
-      >
+      <!-- 前置图标/加载器：保持默认插槽在模板中唯一，兼容小程序与原生端单插槽编译约束 -->
+      <view v-if="hasIndicator && !isIconEnd" :class="['wd-button__icon', iconSpacingClass]" :style="iconSpacingStyle">
         <wd-loading
           v-if="props.loading && props.loadingProps"
           class="wd-button__loading"
@@ -59,6 +56,26 @@
       >
         <slot>{{ props.text }}</slot>
       </text>
+      <!-- 后置图标/加载器：iconPlacement 为 end 时图标与加载态均置于文本之后 -->
+      <view v-if="hasIndicator && isIconEnd" :class="['wd-button__icon', iconSpacingClass]" :style="iconSpacingStyle">
+        <wd-loading
+          v-if="props.loading && props.loadingProps"
+          class="wd-button__loading"
+          v-bind="customLoadingProps"
+          :size="customLoadingProps.size"
+          :color="customLoadingProps.color"
+        />
+        <loading
+          v-else-if="props.loading"
+          :class="[
+            'wd-button__loading-native',
+            themedClass('button-loading-size', 'width', 'button.loading', 'wd-button__loading-native'),
+            loadingHeightClass
+          ]"
+          :style="loadingStyle"
+        />
+        <wd-icon v-else class="wd-button__glyph" :name="props.icon" :size="iconSize" :color="indicatorColor" />
+      </view>
     </view>
     <!-- 两层必须为直接兄弟：App 的 z-index 只在同层生效。原生层仅包含直接文本。 -->
     <!-- #ifdef MP-WEIXIN -->
@@ -235,6 +252,10 @@ const effectiveSize = computed(() => props.size || config.value.button.size || '
 const effectiveVariant = computed(() => props.variant || config.value.button.variant || 'base')
 const effectiveRound = computed(() => props.round ?? config.value.button.round ?? false)
 const hasText = computed(() => !!slots.default || !!props.text)
+/** 是否渲染图标或加载指示器 */
+const hasIndicator = computed(() => !!(props.loading || props.icon))
+/** 图标及加载器是否后置显示 */
+const isIconEnd = computed(() => props.iconPlacement === 'end')
 const transparentBorder = computed(() => tokens.value['base-transparent'])
 function getTextColorToken(active: boolean): ComponentCssToken {
   return effectiveVariant.value === 'base'
@@ -312,11 +333,20 @@ function getTextStyle(active: boolean) {
     ...fallback(`button-font-size-${effectiveSize.value}`, 'font-size', 'button.text', 'wd-button__text')
   })
 }
-const iconSpacingStyle = computed(() =>
-  styleToString(
-    hasText.value ? fallback(`button-spacing-${effectiveSize.value}`, 'margin-right', 'button.icon', 'wd-button__icon') : { 'margin-right': '0px' }
-  )
+/** 前置图标沿用已准入的 spacing-${size} 修饰类；后置图标走具体主题值驱动左外边距，不挂载右间距类 */
+const iconSpacingClass = computed(() =>
+  hasText.value && !isIconEnd.value ? themedClass(`button-spacing-${effectiveSize.value}`, 'margin-right', 'button.icon', 'wd-button__icon') : ''
 )
+const iconSpacingStyle = computed(() => {
+  if (!hasText.value) {
+    return styleToString(isIconEnd.value ? { 'margin-left': '0px' } : { 'margin-right': '0px' })
+  }
+  if (isIconEnd.value) {
+    const spacing = tokens.value[`button-spacing-${effectiveSize.value}`]
+    return spacing ? styleToString({ 'margin-left': spacing }) : ''
+  }
+  return styleToString(fallback(`button-spacing-${effectiveSize.value}`, 'margin-right', 'button.icon', 'wd-button__icon'))
+})
 const loadingHeightSelector = '.wd-button__loading-native--loading-height'
 const loadingHeightClass = computed(() => roleClass('button-loading-size', 'button.loading', 'height', loadingHeightSelector))
 const loadingStyle = computed(() =>
