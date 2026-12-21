@@ -174,7 +174,9 @@ git merge upstream/master
 
 ### 同步发布 npm 包
 
-提交待发布的 Changeset 后，在干净工作区运行 `pnpm release-tag`。选择 `latest`、`alpha`、`beta` 或 `rc`，核对目标版本和中文日志后确认。由此入口统一执行 Changesets 升版、根版本同步、主题构建、lint 和基于本地证据的 X 发行检查。请勿提前运行 `changeset version` 或 `changeset publish`。
+提交待发布的 Changeset 后，在干净工作区运行 `pnpm release-tag`。选择 `latest`、`alpha`、`beta` 或 `rc`，核对目标版本和中文日志后确认。由此入口统一执行 Changesets 升版、根版本同步、主题构建、lint 和基于仓库内容的 X 发行检查。请勿提前运行 `changeset version` 或 `changeset publish`。
+
+在干净检出中运行 `pnpm check:release:x` 即可预检 X 制品，无需复制 `uni-app-x/verification/` 或 `uni-app-x/tasks/`。标签中的 `Wot-X-SHA256` 绑定发行目录的实际内容。平台验收单独记录，新增或扩大 CSS 准入时按[主题检查说明](../scripts/wot-ui-x/release/check-css-rollout.md)复核证据。
 
 预览版保留变更说明和 `.changeset/pre.json`。同一预览渠道再次发版需要新的 Changeset。将同一批变更从 `alpha` 晋级到 `beta` 或从 `beta` 晋级到 `rc` 时，可以直接选择目标渠道。选择 `latest` 转正并汇总预览期间的说明。正式版会替换文档的 `$LOWEST_VERSION$` 占位符。
 
@@ -187,7 +189,7 @@ git merge upstream/master
 - **提交前中断**。脚本将发布文件上的改动存入 Git stash 并输出标识。用 `git stash show -p --include-untracked <标识>` 检查需保留的编辑，确认工作区干净后重新运行 `pnpm release-tag`。
 - **提交后中断**。若 HEAD 已变化，恢复命令只解除锁。此时先核对发布提交和标签。正式版提交已经消费 Changeset，直接补建缺失的标签即可。
 
-以下以 `2.6.0` 为例，请替换为实际版本。在发布提交上运行这些检查，确认 HEAD、版本和验收摘要，并检查本地和远端是否已有标签。
+以下以 `2.6.0` 为例，请替换为实际版本。在发布提交上运行这些检查，确认 HEAD、版本和制品摘要，并检查本地和远端是否已有标签。
 
 ```sh
 git log -1 --format=full
@@ -202,9 +204,9 @@ pnpm release-tag --recover-tag v2.6.0
 git cat-file -p refs/tags/v2.6.0
 ```
 
-确认标签指向原发布提交，标题为 `chore(release): 2.6.0`，正文的 `Wot-X-SHA256` 与验收摘要一致后，按正常流程推送。
+确认标签指向原发布提交，标题为 `chore(release): 2.6.0`，正文的 `Wot-X-SHA256` 与制品摘要一致后，按正常流程推送。
 
-**旧版发布提交缺少摘要时**，在该提交的干净工作树中重新执行 X 发行检查。核对验收证据后，用检查通过的模块生成摘要并手动补建附注标签。检查失败时先解决验收问题。
+**旧版发布提交缺少摘要时**，在该提交的干净工作树中重新执行 X 发行检查。用检查通过的模块生成摘要并手动补建附注标签。检查失败时先解决验收问题。
 
 ```sh
 version=2.6.0

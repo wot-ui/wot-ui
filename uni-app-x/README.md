@@ -28,9 +28,11 @@
 | `pnpm test:x` | 运行组件逻辑测试，默认使用微信条件编译分支 |
 | `pnpm check:docs:x` | 核对中英文组件文档及官网 Demo 入口 |
 | `pnpm build:docs:x-demo` | 构建官网 X 版 H5 Demo |
-| `pnpm check:release:x` | 校验主题准入并构建独立 uni_modules 制品 |
+| `pnpm check:release:x` | 核对主题准入清单、实际样式消费和独立 uni_modules 制品 |
+| `pnpm check:x-support` | 校验支持矩阵的声明、路径与元数据 |
+| `pnpm check:x-evidence` | 单独核对本地主题报告、源码摘要和支持矩阵引用的文件 |
 
-独立制品输出到 `unpackage/release/uni_modules/wot-ui-x`。主题发布检查在维护者本地读取验收资料。[发布检查说明](../scripts/wot-ui-x/release/check-css-rollout.md)
+独立制品输出到 `unpackage/release/uni_modules/wot-ui-x`。发行检查使用仓库内容，可在干净检出中执行。平台实测结果另行记录。[发布检查说明](../scripts/wot-ui-x/release/check-css-rollout.md)
 
 ## 目录
 
