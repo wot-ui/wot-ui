@@ -433,6 +433,263 @@ describe('WdSelectPicker', () => {
     vi.useRealTimers()
   })
 
+  test('setScrollIntoView 在 pause 期间筛选变更时跳过查询且不报错', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        modelValue: ['112'],
+        filterable: true,
+        columns: [
+          { value: '101', label: '男装' },
+          { value: '112', label: '电脑办公' }
+        ],
+        visible: true,
+        scrollIntoView: false
+      },
+      global: {
+        components: globalComponents
+      }
+    })
+
+    const createSelectorQuery = vi.mocked(uni.createSelectorQuery)
+    createSelectorQuery.mockClear()
+
+    const scrollPromise = (wrapper.vm as any).setScrollIntoView()
+    ;(wrapper.vm as any).handleFilterChange({ value: '男装' })
+    await vi.advanceTimersByTimeAsync(100)
+    await scrollPromise
+
+    expect(createSelectorQuery).not.toHaveBeenCalled()
+    expect((wrapper.vm as any).scrollTop).toBe(0)
+    vi.useRealTimers()
+  })
+
+  test('setScrollIntoView 查询节点缺失时静默忽略而不产生未捕获拒绝', async () => {
+    vi.useFakeTimers()
+    const createSelectorQuery = vi.mocked(uni.createSelectorQuery)
+    const originalImpl = createSelectorQuery.getMockImplementation()
+    createSelectorQuery.mockImplementation(
+      () =>
+        ({
+          in() {
+            return this
+          },
+          select() {
+            return this
+          },
+          boundingClientRect(cb: (rect: any) => void) {
+            ;(this as any)._cb = cb
+            return this
+          },
+          exec() {
+            ;(this as any)._cb?.(null)
+          }
+        } as any)
+    )
+
+    try {
+      const wrapper = mount(WdSelectPicker, {
+        props: {
+          modelValue: ['112'],
+          columns: [{ value: '112', label: '电脑办公' }],
+          visible: true,
+          scrollIntoView: false
+        },
+        global: {
+          components: globalComponents
+        }
+      })
+
+      const scrollPromise = (wrapper.vm as any).setScrollIntoView()
+      await vi.advanceTimersByTimeAsync(100)
+      await expect(scrollPromise).resolves.toBeUndefined()
+      expect((wrapper.vm as any).scrollTop).toBe(0)
+    } finally {
+      if (originalImpl) createSelectorQuery.mockImplementation(originalImpl)
+      vi.useRealTimers()
+    }
+  })
+
+  test.each([
+    {
+      name: '筛选条件变更（即使选中项仍在结果内）',
+      mutate: async (wrapper: ReturnType<typeof mount>) => {
+        ;(wrapper.vm as any).handleFilterChange({ value: '选项' })
+      }
+    },
+    {
+      name: '关闭后重新打开',
+      mutate: async (wrapper: ReturnType<typeof mount>) => {
+        ;(wrapper.vm as any).close()
+        ;(wrapper.vm as any).open()
+      }
+    },
+    {
+      name: '用户变更选中项',
+      mutate: async (wrapper: ReturnType<typeof mount>) => {
+        ;(wrapper.vm as any).handleChange({ value: ['101'] })
+      }
+    },
+    {
+      name: '外部更新 columns',
+      mutate: async (wrapper: ReturnType<typeof mount>) => {
+        await wrapper.setProps({
+          columns: [
+            { value: '101', label: '新选项1' },
+            { value: '112', label: '新选项2' }
+          ]
+        })
+      }
+    },
+    {
+      name: '外部切换 loading=true',
+      mutate: async (wrapper: ReturnType<typeof mount>) => {
+        await wrapper.setProps({ loading: true })
+      }
+    },
+    {
+      name: '用户手动滚动列表',
+      mutate: async (wrapper: ReturnType<typeof mount>) => {
+        const scrollView = wrapper.find('.wd-select-picker__wrapper')
+        expect(scrollView.exists()).toBe(true)
+        await scrollView.trigger('scroll', { detail: { scrollTop: 32 } })
+      }
+    },
+    {
+      name: '组件卸载',
+      mutate: async (wrapper: ReturnType<typeof mount>) => {
+        wrapper.unmount()
+      }
+    }
+  ])('getRect 异步回调在$name后返回时，不会把旧滚动位置写回 scrollTop', async ({ mutate }) => {
+    vi.useFakeTimers()
+    const pending: Array<{ selector: string; cb: (rect: any) => void }> = []
+    const createSelectorQuery = vi.mocked(uni.createSelectorQuery)
+    const originalImpl = createSelectorQuery.getMockImplementation()
+    createSelectorQuery.mockImplementation(() => {
+      let selector = ''
+      let cb: (rect: any) => void = () => {}
+      const query: any = {
+        in: () => query,
+        select: (sel: string) => {
+          selector = sel
+          return query
+        },
+        boundingClientRect: (callback: (rect: any) => void) => {
+          cb = callback
+          return query
+        },
+        exec: () => {
+          pending.push({ selector, cb })
+        }
+      }
+      return query
+    })
+
+    try {
+      const wrapper = mount(WdSelectPicker, {
+        props: {
+          modelValue: ['112'],
+          filterable: true,
+          columns: [
+            { value: '101', label: '选项1' },
+            { value: '112', label: '选项2' }
+          ],
+          visible: true,
+          scrollIntoView: false
+        },
+        global: {
+          components: globalComponents
+        }
+      })
+
+      const scrollPromise = (wrapper.vm as any).setScrollIntoView()
+      await vi.advanceTimersByTimeAsync(100)
+      expect(pending).toHaveLength(3)
+
+      await mutate(wrapper)
+
+      for (const item of pending) {
+        if (item.selector === '.wd-select-picker__wrapper') {
+          item.cb({ top: 0, bottom: 200, height: 200 })
+        } else if (item.selector === '#wd-checkbox-group') {
+          item.cb({ top: 0, bottom: 600, height: 600 })
+        } else {
+          item.cb({ top: 500, bottom: 548, height: 48 })
+        }
+      }
+
+      await scrollPromise
+      await nextTick()
+      expect((wrapper.vm as any).scrollTop).toBe(0)
+    } finally {
+      if (originalImpl) createSelectorQuery.mockImplementation(originalImpl)
+      vi.useRealTimers()
+    }
+  })
+
+  test('选中项在可视区外时正常滚动定位，重复打开同位置可再次触发滚动', async () => {
+    vi.useFakeTimers()
+    const createSelectorQuery = vi.mocked(uni.createSelectorQuery)
+    const originalImpl = createSelectorQuery.getMockImplementation()
+    createSelectorQuery.mockImplementation(() => {
+      let selector = ''
+      let cb: (rect: any) => void = () => {}
+      const query: any = {
+        in: () => query,
+        select: (sel: string) => {
+          selector = sel
+          return query
+        },
+        boundingClientRect: (callback: (rect: any) => void) => {
+          cb = callback
+          return query
+        },
+        exec: () => {
+          if (selector === '.wd-select-picker__wrapper') {
+            cb({ top: 0, bottom: 200, height: 200 })
+          } else if (selector === '#wd-checkbox-group') {
+            cb({ top: 0, bottom: 600, height: 600 })
+          } else {
+            cb({ top: 500, bottom: 548, height: 48 })
+          }
+        }
+      }
+      return query
+    })
+
+    try {
+      const wrapper = mount(WdSelectPicker, {
+        props: {
+          modelValue: ['112'],
+          columns: [
+            { value: '101', label: '选项1' },
+            { value: '112', label: '选项2' }
+          ],
+          visible: true,
+          scrollIntoView: false
+        },
+        global: {
+          components: globalComponents
+        }
+      })
+
+      const firstScroll = (wrapper.vm as any).setScrollIntoView()
+      await vi.advanceTimersByTimeAsync(100)
+      await firstScroll
+      expect((wrapper.vm as any).scrollTop).toBe(400)
+
+      // 再次触发同一目标位置时（scrollTop 已是 400），经 -1 -> nextTick -> 400 重新生效
+      const secondScroll = (wrapper.vm as any).setScrollIntoView()
+      await vi.advanceTimersByTimeAsync(100)
+      await secondScroll
+      expect((wrapper.vm as any).scrollTop).toBe(400)
+    } finally {
+      if (originalImpl) createSelectorQuery.mockImplementation(originalImpl)
+      vi.useRealTimers()
+    }
+  })
+
   test('自定义标题', async () => {
     const title = '请选择'
     const wrapper = mount(WdSelectPicker, {
