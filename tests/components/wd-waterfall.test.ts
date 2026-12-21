@@ -638,6 +638,39 @@ describe('WdWaterfall', () => {
     wrapper.unmount()
   })
 
+  test('原地更新数据项时触发 change 事件，且同步模式不生成 waitLoad 令牌', async () => {
+    const tokens: string[] = []
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        column: 2,
+        mode: 'order',
+        waitLoad: true,
+        list: [
+          { id: 1, title: 'A' },
+          { id: 2, title: 'B' }
+        ]
+      },
+      slots: {
+        default: ({ item, loadToken }: { item: WaterfallItem; loadToken: string }) => {
+          tokens.push(loadToken)
+          return h('div', { class: 'test-card', 'data-id': String(item.id) }, String(item.title))
+        }
+      }
+    })
+    expect(tokens.every((t) => t === '')).toBe(true)
+
+    const changeBefore = wrapper.emitted('change')?.length ?? 0
+    await wrapper.setProps({
+      list: [
+        { id: 1, title: 'A-Next' },
+        { id: 2, title: 'B' }
+      ]
+    })
+    expect(wrapper.find('[data-id="1"]').text()).toBe('A-Next')
+    expect(wrapper.emitted('change')?.length).toBe(changeBefore + 1)
+    wrapper.unmount()
+  })
+
   test('引擎辅助函数覆盖边界输入', () => {
     expect(normalizeColumnCount(2.9)).toBe(2)
     expect(normalizeColumnCount(-3)).toBe(1)

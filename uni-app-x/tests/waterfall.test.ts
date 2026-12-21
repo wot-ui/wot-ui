@@ -408,6 +408,39 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
     wrapper.unmount()
   })
 
+  it('同步分栏模式下开启 waitLoad 不生成孤儿令牌，且原地更新触发 change', async () => {
+    const tokens: string[] = []
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        column: 2,
+        mode: 'order',
+        waitLoad: true,
+        list: [
+          { id: 1, title: 'A' },
+          { id: 2, title: 'B' }
+        ]
+      },
+      slots: {
+        default: ({ item, loadToken }: { item: WaterfallItem; loadToken: string }) => {
+          tokens.push(loadToken)
+          return h('div', { class: 'x-card', 'data-id': String(item.id) }, String(item.title))
+        }
+      }
+    })
+    expect(tokens.every((t) => t === '')).toBe(true)
+
+    const changeBefore = wrapper.emitted('change')?.length ?? 0
+    await wrapper.setProps({
+      list: [
+        { id: 1, title: 'A-Next' },
+        { id: 2, title: 'B' }
+      ]
+    })
+    expect(wrapper.find('[data-id="1"]').text()).toBe('A-Next')
+    expect(wrapper.emitted('change')?.length).toBe(changeBefore + 1)
+    wrapper.unmount()
+  })
+
   it('引擎辅助函数满足边界条件', () => {
     expect(normalizeColumnCount(0)).toBe(1)
     expect(normalizeColumnCount(Number.NaN)).toBe(2)

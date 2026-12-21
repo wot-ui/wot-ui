@@ -1364,6 +1364,23 @@
       ]
     },
     {
+      "name": "wd-waterfall",
+      "demo": "uni-app/src/subPages/waterfall/Index.vue",
+      "routes": [
+        "subPages/waterfall/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "6334306cfcfa",
+        "a4b41c94795b",
+        "f11f04891036",
+        "32e846a75984",
+        "94ca71d4dbad",
+        "7db510fe36bc",
+        "27148de764c0"
+      ]
+    },
+    {
       "name": "wd-watermark",
       "demo": "uni-app/src/subPages/watermark/Index.vue",
       "routes": [
@@ -14318,6 +14335,54 @@
       "id": "81ab21c04e3b",
       "file": "tests/e2e/smoke/routes.spec.ts",
       "title": "页面冒烟：subPages/richText/Index",
+      "results": {}
+    },
+    {
+      "id": "6334306cfcfa",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "基本两列瀑布流几何对齐且点击卡片触发事件",
+      "results": {}
+    },
+    {
+      "id": "a4b41c94795b",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "真实列高测量模式（wait-load）完成全部异步图文落位",
+      "results": {}
+    },
+    {
+      "id": "f11f04891036",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "响应式断点列数随容器宽度自动切换",
+      "results": {}
+    },
+    {
+      "id": "32e846a75984",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "自定义列数可动态切换 2 列与 3 列",
+      "results": {}
+    },
+    {
+      "id": "94ca71d4dbad",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "通栏跨列广告位横跨全宽且支持点击事件",
+      "results": {}
+    },
+    {
+      "id": "7db510fe36bc",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "按列具名插槽渲染左右两列内容",
+      "results": {}
+    },
+    {
+      "id": "27148de764c0",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "动态追加、移除首项、重置与重新排版交互正常",
+      "results": {}
+    },
+    {
+      "id": "eadf9fd150e7",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/waterfall/Index",
       "results": {}
     }
   ]

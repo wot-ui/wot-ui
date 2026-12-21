@@ -272,7 +272,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
     const targetList = masonry.columns[targetCol]
     if (targetList) {
-      targetList.push(prepareMeasuredEntry(entry))
+      targetList.push(entry)
     }
   }
 
@@ -457,7 +457,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     columnHeights = nextHeights
   }
 
-  function updateRenderedEntries(existingUpdates: Map<string, WaterfallEntry>, removedKeys?: Set<string>) {
+  function updateRenderedEntries(existingUpdates: Map<string, WaterfallEntry>, removedKeys?: Set<string>, emitOnMutate = true) {
     let mutated = false
     const nextSections: WaterfallSection[] = []
 
@@ -527,7 +527,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       sectionsData.value = normalized.length > 0 ? normalized : [createMasonrySection(colCount, sectionSeq++)]
       recalculateEstimatedColumnHeights()
       resumeAfterLoads()
-      if (removedKeys && removedKeys.size > 0) {
+      if (emitOnMutate || (removedKeys && removedKeys.size > 0)) {
         emitChange()
       }
     }
@@ -601,7 +601,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
     if (!spanChanged && plan.type === 'append') {
       trackEntries(nextEntries)
-      updateRenderedEntries(plan.existingUpdates)
+      updateRenderedEntries(plan.existingUpdates, undefined, plan.appended.length === 0)
       enqueueEntries(plan.appended)
       return
     }

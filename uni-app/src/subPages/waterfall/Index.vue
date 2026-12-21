@@ -352,7 +352,7 @@ const slotList = ref<DemoCardItem[]>([
 let seedId = 200
 const demoImages = [blackMao, blackMaoSquare, blackMaoWide]
 const heights = [104, 144, 118, 156, 98, 134]
-const loadMoreState = ref<'loading' | 'finished' | 'error'>('finished')
+const loadMoreState = ref<'loading' | 'finished' | 'error' | undefined>(undefined)
 
 function createDynamicBatch(count: number): DemoCardItem[] {
   return Array.from({ length: count }, () => {
@@ -375,9 +375,8 @@ function handleMeasureImageSettled(loadToken: string) {
 }
 
 function handleAppend() {
-  loadMoreState.value = 'loading'
   dynamicList.value = [...dynamicList.value, ...createDynamicBatch(2)]
-  loadMoreState.value = dynamicList.value.length >= 12 ? 'finished' : 'loading'
+  loadMoreState.value = dynamicList.value.length >= 12 ? 'finished' : undefined
 }
 
 function handleRemoveFirst() {
@@ -390,7 +389,7 @@ function handleRemoveFirst() {
 
 function handleReset() {
   dynamicList.value = createDynamicBatch(4)
-  loadMoreState.value = 'finished'
+  loadMoreState.value = undefined
 }
 
 function handleRelayout() {
