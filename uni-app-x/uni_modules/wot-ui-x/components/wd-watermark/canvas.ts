@@ -120,10 +120,10 @@ export function createWatermarkCanvasSurface(options: AcquireWatermarkCanvasOpti
   const { id, component } = options
   const timeout = options.timeout ?? DEFAULT_TIMEOUT
   const isCancelled = options.isCancelled ?? (() => false)
-  const api = uni as unknown as WatermarkCanvasUniApi
-
+  // H5 摇树只识别静态的 uni.xxx 引用，检查和调用都不能通过 uni 的对象别名；
+  // 保留内联类型断言以兼容 @dcloudio/types 中尚未补齐 createCanvasContextAsync 声明的版本。
   return new Promise<WatermarkCanvasSurface>((resolve, reject) => {
-    if (typeof api.createCanvasContextAsync !== 'function') {
+    if (typeof (uni as unknown as WatermarkCanvasUniApi).createCanvasContextAsync !== 'function') {
       reject(new WatermarkCanvasError('canvas-unavailable', '当前平台没有 uni.createCanvasContextAsync'))
       return
     }
@@ -150,7 +150,7 @@ export function createWatermarkCanvasSurface(options: AcquireWatermarkCanvasOpti
     }, timeout)
 
     try {
-      api.createCanvasContextAsync({
+      ;(uni as unknown as WatermarkCanvasUniApi).createCanvasContextAsync?.({
         id,
         component,
         success: (context) => {
