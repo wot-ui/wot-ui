@@ -25,7 +25,7 @@ describe('独立 uni_modules 制品', () => {
   it('模板中的 wd-* 标签都能被 npm 快速上手的 easycom 规则解析', () => {
     const components = path.join(source, 'components')
     const unresolved: string[] = []
-    for (const file of fs.readdirSync(components, { encoding: 'utf8', recursive: true }).filter((file) => /\.u?vue$/.test(file))) {
+    for (const file of fs.readdirSync(components, { recursive: true }).filter((file) => /\.u?vue$/.test(file))) {
       const content = fs.readFileSync(path.join(components, file), 'utf8')
       // 公开前缀保留给能按默认规则找到同名目录和入口的组件。
       const markup = content.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, '')

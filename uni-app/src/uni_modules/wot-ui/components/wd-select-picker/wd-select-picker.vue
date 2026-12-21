@@ -213,17 +213,13 @@ onBeforeMount(() => {
   filterColumns.value = props.columns
 })
 
-let scrollVersion = 0
-
 onBeforeUnmount(() => {
   confirmationVersion++
-  scrollVersion++
 })
 
 const { proxy } = getCurrentInstance() as any
 
 async function setScrollIntoView() {
-  const version = ++scrollVersion
   let wraperSelector: string = ''
   let targetSelectorPrefix: string = ''
   let selectedValue: string | number | boolean | undefined
@@ -240,29 +236,20 @@ async function setScrollIntoView() {
   if (wraperSelector && targetSelectorPrefix && targetIndex >= 0) {
     const targetSelector = `${targetSelectorPrefix}${targetIndex}`
     await pause(2000 / 30)
-    if (version !== scrollVersion || !pickerShow.value) return
-    const currentIndex = filterColumns.value.findIndex((item) => item[props.valueKey] === selectedValue)
-    if (currentIndex !== targetIndex) return
-    try {
-      const [scrollView, wraper, target] = await Promise.all([
-        getRect('.wd-select-picker__wrapper', false, proxy),
-        getRect(wraperSelector, false, proxy),
-        getRect(targetSelector, false, proxy)
-      ])
-      if (version !== scrollVersion || !pickerShow.value) return
+    const [scrollView, wraper, target] = await Promise.all([
+      getRect('.wd-select-picker__wrapper', false, proxy),
+      getRect(wraperSelector, false, proxy),
+      getRect(targetSelector, false, proxy)
+    ])
 
-      if (isDef(wraper) && isDef(scrollView) && isDef(target)) {
-        const isVisible = target.bottom! > scrollView.top! && target.top! < scrollView.bottom!
-        if (!isVisible) {
-          scrollTop.value = -1
-          nextTick(() => {
-            if (version !== scrollVersion || !pickerShow.value) return
-            scrollTop.value = Math.max(0, target.top! - wraper.top! - scrollView.height! / 2)
-          })
-        }
+    if (isDef(wraper) && isDef(scrollView) && isDef(target)) {
+      const isVisible = target.bottom! > scrollView.top! && target.top! < scrollView.bottom!
+      if (!isVisible) {
+        scrollTop.value = -1
+        nextTick(() => {
+          scrollTop.value = Math.max(0, target.top! - wraper.top! - scrollView.height! / 2)
+        })
       }
-    } catch {
-      // 弹层关闭、卸载或搜索筛选导致节点移除时忽略本次自动滚动
     }
   }
 }
