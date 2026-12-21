@@ -124,7 +124,7 @@ const value = ref('')
 | gutter | 输入框格子之间的间距，默认单位为 `px` | `number \| string` | `0` |
 | length | 密码长度 | `number` | `6` |
 | focused | 是否处于聚焦状态；聚焦时显示光标，通常与键盘显隐状态联动。`native-input` 开启时，光标改为跟随原生输入框聚焦 | `boolean` | `true` |
-| native-input ^($LOWEST_VERSION$) | 启用系统键盘和粘贴输入，默认使用自定义键盘 | `boolean` | `false` |
+| native-input ^(2.6.0) | 启用系统键盘和粘贴输入，默认使用自定义键盘 | `boolean` | `false` |
 | custom-class | 根节点自定义类名 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |
 
@@ -133,7 +133,7 @@ const value = ref('')
 | 事件名称 | 说明 | 参数 |
 | --- | --- | --- |
 | focus | 点击密码输入框时触发；开启 `native-input` 后，在原生输入框聚焦时触发 | `event: Event` |
-| update:modelValue ^($LOWEST_VERSION$) | 原生输入值变化时触发 | `value: string` |
+| update:modelValue ^(2.6.0) | 原生输入值变化时触发 | `value: string` |
 
 ## 外部样式类
 
