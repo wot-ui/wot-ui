@@ -55,7 +55,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 // #ifdef WEB
-import { watchPostEffect } from 'vue'
+import { useAttrs, watchPostEffect } from 'vue'
 // #endif
 import WdDivider from '../wd-divider/wd-divider.vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
@@ -225,35 +225,57 @@ function handleRootKeydown(event: KeyboardEvent) {
   }
 }
 
+const attrs = useAttrs()
+/** 标记当前实例是否已由 action 模式接管根属性，避免从未进入 action 的实例额外改写 DOM */
+let hasTakenOverAttrs = false
+
 /**
- * 恢复退出 action 模式前的根节点属性：调用方未传时移除属性，原本有值时原样写回
+ * 读取调用方当前透传到根节点的实时属性值：
+ * undefined / null / false 按 Vue DOM 属性语义视为未设置，其余转为字符串
  */
-function restoreRootAttribute(element: HTMLElement, name: string, previousValue: string | null) {
-  if (previousValue === null) {
+function resolveCallerAttribute(source: Record<string, unknown>, name: 'role' | 'tabindex'): string | null {
+  const rawValue = name === 'tabindex' ? source.tabindex ?? source.tabIndex : source.role
+  if (rawValue === undefined || rawValue === null || rawValue === false) {
+    return null
+  }
+  return String(rawValue)
+}
+
+/**
+ * 将根节点属性同步为目标值：null 时移除属性，否则写入对应字符串
+ */
+function syncRootAttribute(element: HTMLElement, name: string, value: string | null) {
+  if (value === null) {
     element.removeAttribute(name)
   } else {
-    element.setAttribute(name, previousValue)
+    element.setAttribute(name, value)
   }
 }
 
 watchPostEffect((onCleanup) => {
   const node = rootElement.value
   const element = node && '$el' in node ? node.$el : node
-  if (!element || !isMoreAction.value) return
+  // 始终读取调用方当前实时透传值，使 action 期间属性变更也能重新触发接管并在退出时同步最新值
+  const callerRole = resolveCallerAttribute(attrs, 'role')
+  const callerTabindex = resolveCallerAttribute(attrs, 'tabindex')
+  if (!element) return
 
-  // 仅在进入 more/action 模式时接管 role 与 tabindex，退出时恢复调用方原始属性
-  const previousRole = element.getAttribute('role')
-  const previousTabindex = element.getAttribute('tabindex')
+  if (isMoreAction.value) {
+    hasTakenOverAttrs = true
+    element.setAttribute('role', 'button')
+    element.setAttribute('tabindex', '0')
+    element.addEventListener('keydown', handleRootKeydown)
+    onCleanup(() => {
+      element.removeEventListener('keydown', handleRootKeydown)
+    })
+    return
+  }
 
-  element.setAttribute('role', 'button')
-  element.setAttribute('tabindex', '0')
-  element.addEventListener('keydown', handleRootKeydown)
-
-  onCleanup(() => {
-    element.removeEventListener('keydown', handleRootKeydown)
-    restoreRootAttribute(element, 'role', previousRole)
-    restoreRootAttribute(element, 'tabindex', previousTabindex)
-  })
+  if (hasTakenOverAttrs) {
+    hasTakenOverAttrs = false
+    syncRootAttribute(element, 'role', callerRole)
+    syncRootAttribute(element, 'tabindex', callerTabindex)
+  }
 })
 // #endif
 </script>

@@ -1,6 +1,8 @@
 import { mount } from '@vue/test-utils'
 import WdLoadmore from '@/uni_modules/wot-ui/components/wd-loadmore/wd-loadmore.vue'
+import type { LoadMoreState } from '@/uni_modules/wot-ui/components/wd-loadmore/types'
 import { describe, expect, test } from 'vitest'
+import { defineComponent, nextTick, ref } from 'vue'
 
 // 当前单测目标平台（默认 h5）
 const isH5 = (process.env.UNI_PLATFORM || 'h5') === 'h5'
@@ -164,6 +166,58 @@ describe('WdLoadmore', () => {
     await wrapper.trigger('keydown', { key: 'Enter' })
     await wrapper.trigger('keydown', { key: ' ' })
     expect(wrapper.emitted('load')).toBeUndefined()
+  })
+
+  test.runIf(isH5)('H5 端 action 期间动态更新、退出时同步修改或撤销 role 与 tabindex 均跟随调用方最新值', async () => {
+    const state = ref<LoadMoreState>('more')
+    const role = ref<string | undefined>('status')
+    const tabindex = ref<string | undefined>('-1')
+    const Parent = defineComponent({
+      components: { WdLoadmore },
+      setup() {
+        return { state, role, tabindex }
+      },
+      template: '<wd-loadmore :state="state" :role="role" :tabindex="tabindex" />'
+    })
+    const wrapper = mount(Parent)
+    const loadmore = wrapper.findComponent(WdLoadmore)
+    expect(loadmore.attributes('role')).toBe('button')
+    expect(loadmore.attributes('tabindex')).toBe('0')
+
+    // 1. 保持 more/action 期间更新透传属性，按钮角色与焦点入口不被覆盖
+    role.value = 'region'
+    tabindex.value = '-2'
+    await nextTick()
+    expect(loadmore.attributes('role')).toBe('button')
+    expect(loadmore.attributes('tabindex')).toBe('0')
+
+    // 随后退出 action，恢复为期间更新后的最新属性而非初始快照
+    state.value = 'loading'
+    await nextTick()
+    expect(loadmore.attributes('role')).toBe('region')
+    expect(loadmore.attributes('tabindex')).toBe('-2')
+
+    // 2. 再次进入 action 后，在退出同次更新中同步修改属性
+    state.value = 'more'
+    await nextTick()
+    expect(loadmore.attributes('role')).toBe('button')
+    state.value = 'loading'
+    role.value = 'alert'
+    tabindex.value = '-1'
+    await nextTick()
+    expect(loadmore.attributes('role')).toBe('alert')
+    expect(loadmore.attributes('tabindex')).toBe('-1')
+
+    // 3. 再次进入 action 后，在退出同次更新中撤销属性
+    state.value = 'more'
+    await nextTick()
+    expect(loadmore.attributes('role')).toBe('button')
+    state.value = 'finished'
+    role.value = undefined
+    tabindex.value = undefined
+    await nextTick()
+    expect(loadmore.attributes('role')).toBeUndefined()
+    expect(loadmore.attributes('tabindex')).toBeUndefined()
   })
 
   test('两种 more 模式均支持 more-text 改文案，且不根据文案猜测交互行为', async () => {
