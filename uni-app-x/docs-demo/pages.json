@@ -87,6 +87,7 @@
     { "path": "pages/divider/index", "style": { "navigationBarTitleText": "Divider 分割线" } },
     { "path": "pages/gap/index", "style": { "navigationBarTitleText": "Gap 间隔槽" } },
     { "path": "pages/grid/index", "style": { "navigationBarTitleText": "Grid 宫格" } },
+    { "path": "pages/waterfall/index", "style": { "navigationBarTitleText": "Waterfall 瀑布流" } },
     { "path": "pages/collapse/index", "style": { "navigationBarTitleText": "Collapse 折叠面板" } },
     { "path": "pages/steps/index", "style": { "navigationBarTitleText": "Steps 步骤条" } },
     { "path": "pages/sticky/index", "style": { "navigationBarTitleText": "Sticky 粘性布局" } },

@@ -401,6 +401,10 @@ const categories = [
         path: '/pages/table/index'
       },
       {
+        name: 'Waterfall 瀑布流',
+        path: '/pages/waterfall/index'
+      },
+      {
         name: 'Watermark 水印',
         path: '/pages/watermark/index'
       },

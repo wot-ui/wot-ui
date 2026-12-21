@@ -115,6 +115,7 @@ declare module 'vue' {
     WdSidebarItem: typeof import('./components/wd-sidebar-item/wd-sidebar-item.vue')['default']
     WdPagination: typeof import('./components/wd-pagination/wd-pagination.vue')['default']
     WdSkeleton: typeof import('./components/wd-skeleton/wd-skeleton.vue')['default']
+    WdWaterfall: typeof import('./components/wd-waterfall/wd-waterfall.vue')['default']
   }
 }
 export {}

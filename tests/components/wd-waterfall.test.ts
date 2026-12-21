@@ -1,0 +1,589 @@
+import { mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { h, nextTick } from 'vue'
+import WdWaterfall from '@/uni_modules/wot-ui/components/wd-waterfall/wd-waterfall.vue'
+import {
+  buildEntries,
+  computeDiffPlan,
+  findShortestColumnIndex,
+  isZeroGapValue,
+  normalizeAddTime,
+  normalizeColumnCount,
+  normalizeSections,
+  resolveNumericGap
+} from '@/uni_modules/wot-ui/components/wd-waterfall/engine'
+import type { WaterfallExpose, WaterfallItem } from '@/uni_modules/wot-ui/components/wd-waterfall/types'
+
+function createSlot() {
+  return {
+    default: ({ item, index, columnIndex, itemIndex }: { item: WaterfallItem; index: number; columnIndex: number; itemIndex: number }) =>
+      h(
+        'div',
+        {
+          class: 'test-card',
+          'data-id': String(item.id ?? index),
+          'data-index': String(index),
+          'data-col': String(columnIndex),
+          'data-item-index': String(itemIndex)
+        },
+        String(item.title ?? '')
+      )
+  }
+}
+
+function getColumnCardIds(wrapper: ReturnType<typeof mount>): string[][] {
+  return wrapper.findAll('.wd-waterfall__column').map((col) => col.findAll('.test-card').map((card) => card.attributes('data-id') ?? ''))
+}
+
+describe('WdWaterfall', () => {
+  const originalCreateSelectorQuery = (globalThis as any).uni?.createSelectorQuery
+  const originalOnWindowResize = (globalThis as any).uni?.onWindowResize
+  const originalOffWindowResize = (globalThis as any).uni?.offWindowResize
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    if ((globalThis as any).uni) {
+      ;(globalThis as any).uni.createSelectorQuery = originalCreateSelectorQuery
+      ;(globalThis as any).uni.onWindowResize = originalOnWindowResize
+      ;(globalThis as any).uni.offWindowResize = originalOffWindowResize
+    }
+  })
+
+  test('基本渲染与默认两列结构', () => {
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        customClass: 'my-waterfall',
+        customStyle: 'padding: 10px;',
+        customColumnClass: 'my-col',
+        customItemClass: 'my-item'
+      },
+      slots: createSlot()
+    })
+
+    expect(wrapper.classes()).toContain('wd-waterfall')
+    expect(wrapper.classes()).toContain('my-waterfall')
+    expect(wrapper.attributes('style')).toContain('padding: 10px')
+    const cols = wrapper.findAll('.wd-waterfall__column')
+    expect(cols).toHaveLength(2)
+    expect(cols[0].classes()).toContain('my-col')
+    expect(cols[0].attributes('style') ?? '').toBe('')
+    expect(cols[1].attributes('style')).toContain('margin-left: 8px')
+  })
+
+  test('支持自定义列数、间距单位以及非法列数归一化', async () => {
+    const list = [
+      { id: 1, title: 'A', height: 100 },
+      { id: 2, title: 'B', height: 100 },
+      { id: 3, title: 'C', height: 100 },
+      { id: 4, title: 'D', height: 100 }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        list,
+        column: 3,
+        columnGap: '1.5rem',
+        rowGap: 16,
+        heightKey: 'height'
+      },
+      slots: createSlot()
+    })
+
+    const cols = wrapper.findAll('.wd-waterfall__column')
+    expect(cols).toHaveLength(3)
+    expect(cols[1].attributes('style')).toContain('margin-left: 1.5rem')
+    const itemsInCol0 = cols[0].findAll('.wd-waterfall__item')
+    expect(itemsInCol0).toHaveLength(2)
+    expect(itemsInCol0[0].attributes('style') ?? '').toBe('')
+    expect(itemsInCol0[1].attributes('style')).toContain('margin-top: 16px')
+
+    await wrapper.setProps({ column: 0 })
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(1)
+
+    await wrapper.setProps({ column: Number.NaN })
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(2)
+  })
+
+  test('mode="order" 按索引轮询同步分栏', () => {
+    const list = [
+      { id: 1, title: '1' },
+      { id: 2, title: '2' },
+      { id: 3, title: '3' },
+      { id: 4, title: '4' },
+      { id: 5, title: '5' }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, column: 2, mode: 'order' },
+      slots: createSlot()
+    })
+
+    expect(getColumnCardIds(wrapper)).toEqual([
+      ['1', '3', '5'],
+      ['2', '4']
+    ])
+    expect(wrapper.emitted('load-start')).toHaveLength(1)
+    expect(wrapper.emitted('load-end')?.[0]?.[0]).toMatchObject({ total: 5, columnCount: 2 })
+  })
+
+  test('auto 模式下使用 heightKey、widthKey 与 estimateHeight 按最短列同步分栏', () => {
+    const list = [
+      { id: 1, title: 'Tall', height: 300 },
+      { id: 2, title: 'Short1', height: 100 },
+      { id: 3, title: 'Short2', height: 100 },
+      { id: 4, title: 'Short3', height: 100 }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, column: 2, rowGap: 10, heightKey: 'height' },
+      slots: createSlot()
+    })
+
+    expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2', '3', '4']])
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    expect(vm.getColumnHeights()).toEqual([300, 320])
+
+    const ratioWrapper = mount(WdWaterfall, {
+      props: {
+        list: [
+          { id: 1, title: 'Portrait', width: 200, height: 600 },
+          { id: 2, title: 'Landscape', width: 400, height: 200 },
+          { id: 3, title: 'Square', width: 300, height: 300 }
+        ],
+        column: 2,
+        widthKey: 'width',
+        heightKey: 'height'
+      },
+      slots: createSlot()
+    })
+    expect(getColumnCardIds(ratioWrapper)).toEqual([['1'], ['2', '3']])
+
+    const customWrapper = mount(WdWaterfall, {
+      props: {
+        list: [
+          { id: 1, title: 'A', weight: 500 },
+          { id: 2, title: 'B', weight: 100 },
+          { id: 3, title: 'C', weight: 100 }
+        ],
+        column: 2,
+        estimateHeight: (item: WaterfallItem) => Number(item.weight)
+      },
+      slots: createSlot()
+    })
+    expect(getColumnCardIds(customWrapper)).toEqual([['1'], ['2', '3']])
+  })
+
+  test('支持 spanKey 通栏跨列分段渲染、点击事件与删除', async () => {
+    const list = [
+      { id: 1, title: 'Top1', height: 120 },
+      { id: 2, title: 'Top2', height: 100 },
+      { id: 3, title: 'Banner', height: 80, fullWidth: true },
+      { id: 4, title: 'Bottom1', height: 110 },
+      { id: 5, title: 'Bottom2', height: 130 }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, column: 2, heightKey: 'height', spanKey: 'fullWidth' },
+      slots: {
+        ...createSlot(),
+        span: ({ item }: { item: WaterfallItem }) => h('div', { class: 'test-banner', 'data-id': String(item.id) }, String(item.title))
+      }
+    })
+
+    const sections = wrapper.findAll('.wd-waterfall__section')
+    expect(sections).toHaveLength(3)
+    expect(wrapper.find('.test-banner').text()).toBe('Banner')
+
+    await wrapper.find('.wd-waterfall__span').trigger('click')
+    expect(wrapper.emitted('item-click')?.[0]?.[0]).toEqual({
+      item: list[2],
+      index: 2,
+      columnIndex: 0,
+      itemIndex: 0,
+      isSpan: true
+    })
+
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    expect(vm.remove(3)).toBe(true)
+    await nextTick()
+    expect(wrapper.find('.test-banner').exists()).toBe(false)
+    // 删除通栏分段后，前后两个多列分段自动合并为连续的 1 个分段，避免出现横向断层
+    expect(wrapper.findAll('.wd-waterfall__section')).toHaveLength(1)
+    expect(getColumnCardIds(wrapper)).toEqual([
+      ['1', '4'],
+      ['2', '5']
+    ])
+
+    // 删除某个多列分段的全部项后，空分段被清理，后续通栏项变为首段且无多余顶部间距
+    const topEmptyWrapper = mount(WdWaterfall, {
+      props: {
+        list: [
+          { id: 1, title: 'Top1', height: 100 },
+          { id: 2, title: 'Banner', height: 80, fullWidth: true },
+          { id: 3, title: 'Bottom1', height: 100 }
+        ],
+        column: 2,
+        rowGap: 12,
+        heightKey: 'height',
+        spanKey: 'fullWidth'
+      },
+      slots: {
+        ...createSlot(),
+        span: ({ item }: { item: WaterfallItem }) => h('div', { class: 'test-banner' }, String(item.title))
+      }
+    })
+    expect(topEmptyWrapper.findAll('.wd-waterfall__section')).toHaveLength(3)
+    const topVm = topEmptyWrapper.vm as unknown as WaterfallExpose
+    expect(topVm.remove(1)).toBe(true)
+    await nextTick()
+    const remainingSections = topEmptyWrapper.findAll('.wd-waterfall__section')
+    expect(remainingSections).toHaveLength(2)
+    expect(remainingSections[0].attributes('style') ?? '').toBe('')
+  })
+
+  test('支持 useColumnSlot 的 #left / #right 与 3 列 #column 具名插槽', () => {
+    const list = [
+      { id: 1, title: 'A', height: 200 },
+      { id: 2, title: 'B', height: 100 },
+      { id: 3, title: 'C', height: 100 }
+    ]
+    const twoCol = mount(WdWaterfall, {
+      props: { list, column: 2, useColumnSlot: true, heightKey: 'height' },
+      slots: {
+        left: ({ list: col }: { list: WaterfallItem[] }) => h('div', { class: 'slot-left' }, col.map((i) => i.title).join(',')),
+        right: ({ list: col }: { list: WaterfallItem[] }) => h('div', { class: 'slot-right' }, col.map((i) => i.title).join(','))
+      }
+    })
+    expect(twoCol.find('.slot-left').text()).toBe('A')
+    expect(twoCol.find('.slot-right').text()).toBe('B,C')
+
+    const threeCol = mount(WdWaterfall, {
+      props: { list, column: 3, useColumnSlot: true, heightKey: 'height' },
+      slots: {
+        column: ({ list: col, columnIndex }: { list: WaterfallItem[]; columnIndex: number }) =>
+          h('div', { class: `slot-col-${columnIndex}` }, col.map((i) => i.title).join(','))
+      }
+    })
+    expect(threeCol.find('.slot-col-0').text()).toBe('A')
+    expect(threeCol.find('.slot-col-1').text()).toBe('B')
+    expect(threeCol.find('.slot-col-2').text()).toBe('C')
+  })
+
+  test('支持响应式断点列数与窗口尺寸变化防抖自动重排', async () => {
+    vi.useFakeTimers()
+    let currentWidth = 375
+    let resizeHandler: (() => void) | null = null
+    let queryCount = 0
+
+    ;(globalThis as any).uni.createSelectorQuery = vi.fn(() => {
+      queryCount++
+      const query = {
+        in: vi.fn(() => query),
+        select: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        selectAll: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        exec: vi.fn((cb: (res: unknown) => void) => {
+          cb([{ width: currentWidth }])
+        })
+      }
+      return query
+    })
+    ;(globalThis as any).uni.onWindowResize = vi.fn((fn: () => void) => {
+      resizeHandler = fn
+    })
+    ;(globalThis as any).uni.offWindowResize = vi.fn()
+
+    const list = [
+      { id: 1, title: '1', height: 100 },
+      { id: 2, title: '2', height: 100 },
+      { id: 3, title: '3', height: 100 },
+      { id: 4, title: '4', height: 100 }
+    ]
+
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        list,
+        column: { 0: 2, 600: 3, 900: 4 },
+        heightKey: 'height'
+      },
+      slots: createSlot()
+    })
+
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(2)
+    const initialQueries = queryCount
+
+    // 连续高频触发 resize 应防抖合并为单次容器宽度测量
+    currentWidth = 720
+    resizeHandler?.()
+    resizeHandler?.()
+    resizeHandler?.()
+    expect(queryCount).toBe(initialQueries)
+
+    await vi.advanceTimersByTimeAsync(120)
+    await nextTick()
+    await nextTick()
+    expect(queryCount).toBe(initialQueries + 1)
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(3)
+
+    wrapper.unmount()
+    expect((globalThis as any).uni.offWindowResize).toHaveBeenCalled()
+  })
+
+  test('增量追加、局部删除、原地更新与整体替换均能正确处理', async () => {
+    const initial = [
+      { id: 1, title: 'A', height: 200 },
+      { id: 2, title: 'B', height: 100 },
+      { id: 3, title: 'C', height: 100 }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: { list: initial, column: 2, heightKey: 'height' },
+      slots: createSlot()
+    })
+
+    expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2', '3']])
+
+    await wrapper.setProps({
+      list: [...initial, { id: 4, title: 'D', height: 80 }]
+    })
+    expect(getColumnCardIds(wrapper)).toEqual([
+      ['1', '4'],
+      ['2', '3']
+    ])
+
+    await wrapper.setProps({
+      list: [
+        { id: 1, title: 'A-Updated', height: 200 },
+        { id: 2, title: 'B', height: 100 },
+        { id: 3, title: 'C', height: 100 },
+        { id: 4, title: 'D', height: 80 }
+      ]
+    })
+    expect(wrapper.find('[data-id="1"]').text()).toBe('A-Updated')
+
+    await wrapper.setProps({
+      list: [
+        { id: 1, title: 'A-Updated', height: 200 },
+        { id: 3, title: 'C', height: 100 },
+        { id: 4, title: 'D', height: 80 }
+      ]
+    })
+    expect(getColumnCardIds(wrapper)).toEqual([['1', '4'], ['3']])
+
+    await wrapper.setProps({
+      list: [
+        { id: 10, title: 'New1', height: 100 },
+        { id: 11, title: 'New2', height: 200 }
+      ]
+    })
+    expect(getColumnCardIds(wrapper)).toEqual([['10'], ['11']])
+
+    await wrapper.setProps({ list: [] })
+    expect(getColumnCardIds(wrapper)).toEqual([[], []])
+  })
+
+  test('mode="height" + waitLoad 需收齐首批 notifyLoad 才推进，支持早到通知与超时兜底', async () => {
+    vi.useFakeTimers()
+    let callCount = 0
+    const mockHeightsSequence = [
+      [{ height: 320 }, { height: 120 }],
+      [{ height: 320 }, { height: 380 }]
+    ]
+
+    ;(globalThis as any).uni.createSelectorQuery = vi.fn(() => {
+      const query = {
+        in: vi.fn(() => query),
+        select: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        selectAll: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        exec: vi.fn((cb: (res: unknown) => void) => {
+          const heights = mockHeightsSequence[callCount] ?? [{ height: 320 }, { height: 380 }]
+          callCount++
+          cb([heights])
+        })
+      }
+      return query
+    })
+
+    const list = [
+      { id: 1, title: '1' },
+      { id: 2, title: '2' },
+      { id: 3, title: '3' },
+      { id: 4, title: '4' }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, column: 2, mode: 'height', waitLoad: true, maxWait: 1000 },
+      slots: createSlot()
+    })
+
+    // 首批 2 项直接落位
+    expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2']])
+    await nextTick()
+
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    // 仅通知 1 次时不应提前推进（需等待首批 2 项均就绪）
+    vm.notifyLoad()
+    await Promise.resolve()
+    await nextTick()
+    expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2']])
+
+    // 第 2 次 notifyLoad 到达后立刻推进第 3 项，不必等待 1000ms
+    vm.notifyLoad()
+    await Promise.resolve()
+    await nextTick()
+    await nextTick()
+    expect(getColumnCardIds(wrapper)).toEqual([['1'], ['2', '3']])
+
+    // 第 4 项验证 maxWait 超时兜底不中断排版
+    await vi.advanceTimersByTimeAsync(1100)
+    await nextTick()
+    expect(getColumnCardIds(wrapper)).toEqual([
+      ['1', '4'],
+      ['2', '3']
+    ])
+    expect(wrapper.emitted('load-end')?.at(-1)?.[0]).toMatchObject({ total: 4 })
+
+    // 验证同步早到 notifyLoad（在 waitForStep 挂起前触发）不会被丢弃
+    callCount = 0
+    const earlyWrapper = mount(WdWaterfall, {
+      props: {
+        list: [
+          { id: 1, title: '1' },
+          { id: 2, title: '2' },
+          { id: 3, title: '3' }
+        ],
+        column: 2,
+        mode: 'height',
+        waitLoad: true,
+        maxWait: 5000
+      },
+      slots: createSlot()
+    })
+    const earlyVm = earlyWrapper.vm as unknown as WaterfallExpose
+    // 在 nextTick 进入 waitForStep 之前就同步触发 2 次 notifyLoad
+    earlyVm.notifyLoad()
+    earlyVm.notifyLoad()
+    await nextTick()
+    await Promise.resolve()
+    await nextTick()
+    expect(getColumnCardIds(earlyWrapper)).toEqual([['1'], ['2', '3']])
+  })
+
+  test('点击子项事件与实例方法 remove / clear / relayout 行为正确', async () => {
+    const list = [
+      { id: 'a', title: 'Alpha', height: 120 },
+      { id: 'b', title: 'Beta', height: 100 },
+      { id: 'c', title: 'Gamma', height: 80 }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: { list, column: 2, heightKey: 'height' },
+      slots: createSlot()
+    })
+
+    const col1Items = wrapper.findAll('.wd-waterfall__column')[1].findAll('.wd-waterfall__item')
+    await col1Items[1].trigger('click')
+    expect(wrapper.emitted('item-click')?.[0]?.[0]).toEqual({
+      item: list[2],
+      index: 2,
+      columnIndex: 1,
+      itemIndex: 1,
+      isSpan: false
+    })
+
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    expect(vm.remove('missing')).toBe(false)
+    expect(vm.remove('b')).toBe(true)
+    await nextTick()
+    expect(getColumnCardIds(wrapper)).toEqual([['a'], ['c']])
+
+    // remove() 后即使外部未同步删减 list，继续追加新项也不会导致已删项复活
+    await wrapper.setProps({
+      list: [...list, { id: 'd', title: 'Delta', height: 90 }]
+    })
+    expect(getColumnCardIds(wrapper)).toEqual([['a'], ['c', 'd']])
+
+    vm.clear()
+    await nextTick()
+    expect(getColumnCardIds(wrapper)).toEqual([[], []])
+
+    vm.relayout()
+    await nextTick()
+    expect(getColumnCardIds(wrapper)).toEqual([
+      ['a', 'd'],
+      ['b', 'c']
+    ])
+  })
+
+  test('间距为 0 时不输出冗余的 0px 内联 margin 样式', () => {
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        list: [
+          { id: 1, title: 'A', height: 100 },
+          { id: 2, title: 'B', height: 100 },
+          { id: 3, title: 'C', height: 100 }
+        ],
+        column: 2,
+        columnGap: 0,
+        rowGap: '0px',
+        heightKey: 'height'
+      },
+      slots: createSlot()
+    })
+    const cols = wrapper.findAll('.wd-waterfall__column')
+    expect(cols[1].attributes('style') ?? '').toBe('')
+    const col0Items = cols[0].findAll('.wd-waterfall__item')
+    expect(col0Items[1].attributes('style') ?? '').toBe('')
+  })
+
+  test('引擎辅助函数覆盖边界输入', () => {
+    expect(normalizeColumnCount(2.9)).toBe(2)
+    expect(normalizeColumnCount(-3)).toBe(1)
+    expect(normalizeColumnCount(Infinity)).toBe(2)
+    expect(normalizeColumnCount({ 0: 2, 600: 3, 960: 4 }, 650)).toBe(3)
+    expect(normalizeColumnCount({}, 800)).toBe(2)
+
+    expect(normalizeAddTime(-10)).toBe(0)
+    expect(normalizeAddTime(Number.NaN)).toBe(0)
+    expect(normalizeAddTime(50)).toBe(50)
+
+    expect(resolveNumericGap('16rpx')).toBe(16)
+    expect(resolveNumericGap('invalid')).toBe(0)
+    expect(resolveNumericGap(-5)).toBe(0)
+
+    expect(isZeroGapValue('')).toBe(true)
+    expect(isZeroGapValue('0')).toBe(true)
+    expect(isZeroGapValue('0px')).toBe(true)
+    expect(isZeroGapValue('0.0rpx')).toBe(true)
+    expect(isZeroGapValue('8px')).toBe(false)
+    expect(isZeroGapValue('var(--gap)')).toBe(false)
+
+    expect(findShortestColumnIndex([])).toBe(0)
+    expect(findShortestColumnIndex([20, 10, 10])).toBe(1)
+
+    const entries = buildEntries([{ id: 1 }, { id: 1 }, { title: 'no-id', fullWidth: true }], 'id', 'fullWidth')
+    expect(entries.map((e) => e.key)).toEqual(['id:1', 'id:1#1', '__idx_2'])
+    expect(entries[2].isSpan).toBe(true)
+
+    expect(computeDiffPlan([], entries).type).toBe('reset')
+    expect(computeDiffPlan(['id:1', 'id:2'], []).type).toBe('empty')
+
+    const merged = normalizeSections(
+      [
+        { type: 'masonry', key: 'm0', columns: [[], []] },
+        { type: 'masonry', key: 'm1', columns: [[entries[0]], []] },
+        { type: 'masonry', key: 'm2', columns: [[], [entries[1]]] }
+      ],
+      2
+    )
+    expect(merged).toHaveLength(1)
+    expect(merged[0].key).toBe('m1')
+    expect(merged[0].columns[0].map((e) => e.key)).toEqual(['id:1'])
+    expect(merged[0].columns[1].map((e) => e.key)).toEqual(['id:1#1'])
+  })
+})

@@ -51,6 +51,21 @@
           }
         },
         {
+          "path": "waterfall/Index",
+          "name": "waterfall",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "Waterfall 瀑布流",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%waterfall-title%"
+            // #endif
+          }
+        },
+        {
           "path": "button/Index",
           "name": "button",
           "style": {

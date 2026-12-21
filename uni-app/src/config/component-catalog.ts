@@ -767,6 +767,14 @@ const categories: CatalogCategory[] = [
         }
       },
       {
+        id: 'waterfall',
+        titleKey: 'waterfall-pu-bu-liu',
+        docs: {
+          'zh-CN': { slug: 'waterfall', text: 'Waterfall 瀑布流' },
+          'en-US': { slug: 'waterfall', text: 'Waterfall' }
+        }
+      },
+      {
         id: 'watermark',
         titleKey: 'watermark-shui-yin',
         docs: {
