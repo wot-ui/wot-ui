@@ -59,7 +59,7 @@
 
 历史矩阵和编译消费使用[冻结证据重放](../scripts/wot-ui-x/release/check-css-rollout.md#冻结证据重放)。矩阵校验通过后生成隔离草稿，编译审计只向标准输出报告覆盖结果。两份旧入口已[归档](tasks/2026-11-10-all-component-css/checkpoints/legacy-matrix/README.md)。
 
-A 波和试点的旧准入生成命令已下线。生成器、退役台账审计与迁移交接工具见[本地脚本归档](tasks/2026-11-10-all-component-css/checkpoints/release-script-archive/README.md)。发布检查继续校验已有报告与测试夹具。
+A 波和试点的旧准入生成命令已下线。生成器、退役台账审计与迁移交接工具见[本地脚本归档](tasks/2026-11-10-all-component-css/checkpoints/release-script-archive/README.md)。发行检查仅依赖仓库内容。新增或扩大 CSS 准入仍需平台实测，用 `pnpm check:x-evidence` 单独复核本地原始报告、源码摘要和支持矩阵证据文件。
 
 维护命令在仓库根目录执行 `pnpm build:x-roles` / `pnpm build:x-roles:check`、`pnpm rebind:x-theme-sources` / `pnpm rebind:x-theme-sources --check`、`pnpm build:x-assets --check-theme-schema`、`pnpm type-check:x` / `pnpm type-check:x:demo` / `pnpm type-check:x:tests`、`pnpm lint:x`、`pnpm test:x-theme-roles` / `pnpm test:x`、`pnpm check:release:x`。rebind 用于已授权等价变更的源摘要机械更新，UI 验收另行记录。具体顺序与分平台条件测试见开发约定。各项检查及目标端的实测范围见上文的验证记录。
 

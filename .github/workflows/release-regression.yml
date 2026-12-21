@@ -10,6 +10,12 @@ on:
       - 'scripts/publish-packages.ts'
       - 'scripts/syncChangelog.ts'
       - 'scripts/wot-ui-x/release/**'
+      - 'scripts/wot-ui-x/theme/**'
+      - 'scripts/wot-ui-x/quality/support-matrix.ts'
+      - 'scripts/wot-ui-x/quality/component-inventory.ts'
+      - 'uni-app-x/support-matrix.json'
+      - 'uni-app-x/tests/support-matrix.test.ts'
+      - 'uni-app-x/uni_modules/wot-ui-x/**'
       - '**/package.json'
       - 'pnpm-workspace.yaml'
       - 'pnpm-lock.yaml'
@@ -20,7 +26,7 @@ permissions:
 jobs:
   regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
         with:
@@ -32,3 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec esno --test scripts/release.test.ts
+      - run: pnpm exec esno --test scripts/wot-ui-x/release/tests/check-css-rollout.test.ts scripts/wot-ui-x/theme/tests/theme-style-assets.test.ts
+      - run: pnpm check:x-support
+      - run: pnpm --dir uni-app-x exec vitest run tests/support-matrix.test.ts
+      - run: pnpm check:release:x

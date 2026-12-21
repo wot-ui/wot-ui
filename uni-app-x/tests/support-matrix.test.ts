@@ -36,13 +36,25 @@ describe('支持矩阵声明门禁', () => {
     expect(errors).toContain('不支持声明缺原因')
     expect(errors).toContain('证据平台或路径无效')
   })
-  it('证据须包含源码快照、环境、场景，不能越界或引用不存在文件', () => {
+  it('仓库检查只读声明，显式复核要求文件存在', () => {
+    const data = read()
+    const proof = { platform: 'h5', path: '', sourceSnapshot: 'snapshot', environment: 'Web', scenario: '点击' }
+    data.components[0].platforms.h5.evidence = [proof]
+    proof.path = 'uni-app-x/tasks/missing-support-proof.json'
+    expect(validateSupportMatrix(data, root)).toEqual([])
+    expect(validateSupportMatrix(data, root, 'local-evidence').join('\n')).toContain('证据文件不存在 ' + proof.path)
+    for (const invalid of ['', '/tmp/file.json', 'C:\\file.json', 'a/../file.json', '..\\file.json', 'a//file.json']) {
+      proof.path = invalid
+      expect(validateSupportMatrix(data, root).join('\n')).toContain('证据路径无效或越界')
+    }
+  })
+  it('证据须包含源码快照、环境、场景，不能越界', () => {
     const data = read()
     const result = data.components[0].platforms.ios
     result.status = 'partial'
     result.evidence = [{ platform: 'ios', path: '../outside.md' }]
     const errors = validateSupportMatrix(data, root).join('\n')
-    expect(errors).toContain('证据文件不存在或越界')
+    expect(errors).toContain('证据路径无效或越界')
     expect(errors).toContain('缺 sourceSnapshot')
     expect(errors).toContain('缺 environment')
     expect(errors).toContain('缺 scenario')

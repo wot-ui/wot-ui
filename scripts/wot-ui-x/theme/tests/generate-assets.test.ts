@@ -15,6 +15,7 @@ test('标准生成只读取 X 自有输入，保留大写图标名与原 51 个�
   fs.readFileSync = new Proxy(read, {
     apply(target, receiver, args) {
       const filename = String(args[0]).replaceAll('\\', '/')
+      assert.doesNotMatch(filename, /\/uni-app-x\/(verification|tasks)\//)
       assert.equal(filename.includes('/uni-app/src/uni_modules/wot-ui/'), false, '不能再读取旧库源码：' + filename)
       assert.doesNotMatch(filename, /\/components\/[^/]+\/css-tokens\.json$/)
       return Reflect.apply(target, receiver, args)

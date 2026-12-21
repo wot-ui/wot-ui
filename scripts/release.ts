@@ -165,14 +165,14 @@ async function prepare(directory: string, channel: string) {
   return { version, tag, changes, notes }
 }
 
-// 摘要随发布提交持久化，补建标签时即使本地制品已被清理也能使用原验收结果。
+// 摘要随发布提交持久化，补建标签时即使本地制品已被清理也能使用原制品摘要。
 function tagReleaseCommit(tag: string) {
   const commit = git('rev-parse', 'HEAD')
   const version = JSON.parse(git('show', commit + ':package.json')).version
   releaseChannel(tag, version)
   assert.equal(git('show', '-s', '--format=%s', commit), 'chore(repo): release ' + version, '请先检出对应的发布提交')
   const checksum = git('show', '-s', '--format=%(trailers:key=Wot-X-SHA256)', commit)
-  assert.match(checksum, /^Wot-X-SHA256: [a-f0-9]{64}$/, '发布提交必须包含唯一有效的 X 验收摘要，请查看贡献指南中的标签恢复步骤')
+  assert.match(checksum, /^Wot-X-SHA256: [a-f0-9]{64}$/, '发布提交必须包含唯一有效的 X 制品摘要，请查看贡献指南中的标签恢复步骤')
   assert(!git('tag', '--list', tag), '标签已存在：' + tag)
   git('tag', '-a', tag, commit, '-m', 'chore(release): ' + version, '-m', checksum)
   console.log('已创建 ' + tag + '，指向 ' + commit)

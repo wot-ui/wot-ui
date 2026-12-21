@@ -249,10 +249,10 @@ fi
     assert.throws(() => cli('--recover-tag', tag), /标签已存在/)
 
     git('commit', '--allow-empty', '-m', 'chore(repo): release 3.1.0')
-    assert.throws(() => cli('--recover-tag', tag), /唯一有效的 X 验收摘要/)
+    assert.throws(() => cli('--recover-tag', tag), /唯一有效的 X 制品摘要/)
     const duplicate = 'Wot-X-SHA256: ' + digest
     git('commit', '--allow-empty', '-m', 'chore(repo): release 3.1.0', '-m', duplicate + '\n' + duplicate)
-    assert.throws(() => cli('--recover-tag', tag), /唯一有效的 X 验收摘要/)
+    assert.throws(() => cli('--recover-tag', tag), /唯一有效的 X 制品摘要/)
     assert.equal(git('rev-parse', tag + '^{commit}'), releaseHead)
   } finally {
     process.chdir(cwd)

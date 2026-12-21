@@ -121,12 +121,41 @@ test('Table 方向等价兼容仍严格约束历史颜色、色标、其他键�
   )
 })
 
-const verification = path.resolve(__dirname, '../../../../uni-app-x/verification')
-const load = (file: string) => JSON.parse(fs.readFileSync(path.join(verification, file), 'utf8'))
+// 仅用于检查器的单元测试，不读取或写入实际平台验收目录。
+function evidenceFixture(names: string[]) {
+  const local = ['#ce5125', '#b73973', '#167c64', '#64a732']
+  const probe = {
+    source: { moduleDigest: 'a'.repeat(64), fixture: 'b'.repeat(64) },
+    colors: { local: ['', '#e5484d', '#ed8b00'], removed: ['', '#9622bd', '#9622bd'], pressed: ['', '#c9363b'], release: ['', '#e5484d'] },
+    gesture: { samples: ['#c9363b'], released: '#e5484d' },
+    held: { before: '#b73973', during: ['#7d2859'], after: '#b73973' },
+    click: { afterLongPress: 0, afterTap: 1 },
+    observed: [local, local, local, local.map(() => '#226655'), ['#3d527c', '#3d527c', '#742f61', '#e3c872']],
+    keys: Object.fromEntries(
+      names.map((name) => [
+        '--wot-' + name,
+        {
+          result: 'pass',
+          screenshotSHA256: Object.fromEntries(Array.from({ length: 8 }, (_, i) => [i, 'c'.repeat(64)])),
+          defaultDiffs: Object.fromEntries(['light', 'dark', 'configured', 'removed'].map((phase) => [phase, [null, null]])),
+          observed: Array(6).fill('#ffffff'),
+          gaps: []
+        }
+      ])
+    )
+  }
+  return JSON.parse(
+    JSON.stringify({
+      phases: ['local', 'themeChanged', 'restoreLocal', 'explicit', 'removed'],
+      surfaceOrder: ['local Card', 'clickable Cell', 'primary dark Tag', 'primary light Tag'],
+      platforms: { h5: probe, ios: probe, android: probe }
+    })
+  )
+}
 
 test('试点必须在三端观察到该键；不得借试点报告批准 Card 或跳过按压', () => {
   const pilot = '2026-11-09-component-css-tokens.md'
-  const raw = load('2026-11-09-component-css-tokens-evidence.json')
+  const raw = evidenceFixture([])
   verifyEvidence(pilot, ['badge-primary-bg', 'button-primary-bg', 'button-primary-bg-active'], raw)
   assert.throws(() => verifyEvidence(pilot, ['card-bg'], raw), /试点取样/)
   raw.platforms.android.gesture.samples = [[229, 72, 77]]
@@ -135,7 +164,7 @@ test('试点必须在三端观察到该键；不得借试点报告批准 Card �
 
 test('首批缺少 Tag 逐键记录或 Tag 在画面中仅是对照时不能授权；任一端数据不匹配即失败', () => {
   const first = '2026-11-09-css-rollout-first.md'
-  const raw = load('2026-11-09-css-rollout-first.json')
+  const raw = evidenceFixture(['card-bg', 'cell-bg', 'cell-bg-active', 'tag-primary-bg', 'tag-primary-light-bg'])
   verifyEvidence(first, ['card-bg', 'cell-bg', 'cell-bg-active', 'tag-primary-bg', 'tag-primary-light-bg'], raw)
   delete raw.platforms.android.keys['--wot-tag-primary-bg']
   assert.throws(() => verifyEvidence(first, ['tag-primary-bg'], raw), /android.*tag-primary-bg.*未记录/)
@@ -190,7 +219,9 @@ test('发布检查拒绝组件数量相同但目录被替换的模块', () => {
     fs.mkdirSync(components, { recursive: true })
     for (const name of expectedDirectories) fs.mkdirSync(path.join(components, name))
     fs.renameSync(path.join(components, 'wd-portal-host'), path.join(components, 'wd-unregistered'))
+    fs.mkdirSync(path.join(root, 'uni-app-x/unpackage/css-rollout/baseline'), { recursive: true })
     assert.throws(() => checkRollout(root, false), /组件目录与当前组件台账不一致/)
+    assert.throws(() => checkRollout(root, false, undefined, 'local-evidence'), /本地改造前快照不完整/)
   } finally {
     fs.rmSync(root, { recursive: true, force: true })
   }
@@ -231,7 +262,7 @@ test('常量表只计入消费的属性；不因 tabbarFallback 同表含 height
 })
 
 test('后续矩阵要在同一源码上逐端逐键通过，其他键或其他平台的通过不能代替', () => {
-  const first = load('2026-11-09-css-rollout-first.json')
+  const first = evidenceFixture([])
   const raw = {
     platforms: Object.fromEntries(
       ['h5', 'ios', 'android'].map((platform) => [
@@ -251,7 +282,7 @@ test('后续矩阵要在同一源码上逐端逐键通过，其他键或其他�
 
 test('普通组件的三端通过标记不能替代截图与双区域默认像素证据', () => {
   const report = '2026-11-09-css-rollout-batch03.md'
-  const raw = load(report.replace('.md', '.json'))
+  const raw = evidenceFixture(['cell-group-bg'])
   const key = raw.platforms.android.keys['--wot-cell-group-bg']
   verifyEvidence(report, ['cell-group-bg'], raw)
   key.defaultDiffs.dark[1] = [1, 1, 2, 2]
@@ -262,7 +293,8 @@ test('普通组件的三端通过标记不能替代截图与双区域默认像�
 })
 
 test('小范围 Portal 组合通过不能覆盖与正式名单组合后的原位显示失败', () => {
-  const raw = load('2026-11-09-css-rollout-portal-attribution.json')
+  const raw = evidenceFixture(['popup-bg'])
+  raw.productionPlusPortal = evidenceFixture(['popup-bg']).platforms
   raw.productionPlusPortal.android.keys['--wot-popup-bg'].result = 'fail'
   assert.throws(() => verifyEvidence('2026-11-09-css-rollout-portal-attribution.md', ['popup-bg'], raw), /正式名单组合复验未通过/)
 })
@@ -272,11 +304,15 @@ test('声明两种设置共用同一公开键时，第二份报告缺少一端�
   try {
     const primary = '2026-11-10-css-rollout-keyboard-mask'
     const extra = '2026-11-09-css-rollout-batch04'
-    for (const id of [primary, extra])
-      for (const ext of ['md', 'json']) fs.copyFileSync(path.join(verification, id + '.' + ext), path.join(dir, id + '.' + ext))
+    for (const id of [primary, extra]) {
+      const data = evidenceFixture(['keyboard-bg'])
+      if (id === primary) data.supportingReports = { 'keyboard-bg': [extra + '.md'] }
+      fs.writeFileSync(path.join(dir, id + '.md'), 'fixture')
+      fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(data))
+    }
     const accepted = { [primary + '.md']: ['keyboard-bg'] }
     checkAcceptanceEvidence(dir, accepted)
-    const raw = load(extra + '.json')
+    const raw = evidenceFixture(['keyboard-bg'])
     delete raw.platforms.android
     fs.writeFileSync(path.join(dir, extra + '.json'), JSON.stringify(raw))
     assert.throws(() => checkAcceptanceEvidence(dir, accepted), /缺少 android/)

@@ -211,7 +211,7 @@ export function readThemeStyleTable<T extends ThemeStyleAcceptance | ThemeStyleC
     if (
       !candidate &&
       (typeof record.report !== 'string' ||
-        !/^[\w/-]+\.json$/.test(record.report) ||
+        !/^(?:[\w-]+\/)*[\w-]+\.json$/.test(record.report) ||
         typeof record.sourceSHA256 !== 'string' ||
         !/^[a-f\d]{64}$/.test(record.sourceSHA256))
     )
