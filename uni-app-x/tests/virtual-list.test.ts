@@ -1,0 +1,209 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import WdVirtualList from '../uni_modules/wot-ui-x/components/wd-virtual-list/wd-virtual-list.vue'
+import {
+  buildCircularSlots,
+  buildVisibleItems,
+  computeScrollTargetForIndex,
+  computeVirtualWindow,
+  parseLengthPx,
+  resolveBuffer,
+  resolveItemHeight,
+  resolveItemKey,
+  resolveItemType
+} from '../uni_modules/wot-ui-x/components/wd-virtual-list/engine'
+
+vi.mock('@dcloudio/uni-app', () => ({
+  onResize: () => {}
+}))
+
+enableAutoUnmount(afterEach)
+
+const platform = process.env.WOT_X_TEST_PLATFORM || 'mp-weixin'
+const isApp = platform === 'app' || platform === 'app-harmony'
+
+const scrollViewStub = defineComponent({
+  name: 'scroll-view',
+  props: {
+    direction: { type: String, default: 'vertical' },
+    scrollTop: { type: Number, default: 0 },
+    scrollWithAnimation: { type: Boolean, default: false },
+    upperThreshold: { type: Number, default: 50 },
+    lowerThreshold: { type: Number, default: 50 },
+    showScrollbar: { type: Boolean, default: true },
+    bounces: { type: Boolean, default: true }
+  },
+  emits: ['scroll', 'scrolltoupper', 'scrolltolower'],
+  template: '<view class="wd-virtual-list__scroll" :data-scroll-top="scrollTop"><slot /></view>'
+})
+
+const listViewStub = defineComponent({
+  name: 'list-view',
+  props: {
+    scrollTop: { type: Number, default: 0 },
+    scrollWithAnimation: { type: Boolean, default: false },
+    upperThreshold: { type: Number, default: 50 },
+    lowerThreshold: { type: Number, default: 50 },
+    showScrollbar: { type: Boolean, default: true },
+    bounces: { type: Boolean, default: true }
+  },
+  emits: ['scroll', 'scrolltoupper', 'scrolltolower'],
+  template: '<view class="wd-virtual-list__scroll wd-virtual-list__native-list" :data-scroll-top="scrollTop"><slot /></view>'
+})
+
+const listItemStub = defineComponent({
+  name: 'list-item',
+  props: {
+    type: { type: [Number, String], default: 0 }
+  },
+  template: '<view class="wd-virtual-list__native-item" :data-type="String(type)"><slot /></view>'
+})
+
+const stubs = {
+  'scroll-view': scrollViewStub,
+  'list-view': listViewStub,
+  'list-item': listItemStub
+}
+
+const StatefulBadge = defineComponent({
+  name: 'StatefulBadge',
+  props: { itemId: { type: String, required: true } },
+  setup(props) {
+    const count = ref(0)
+    return () =>
+      h(
+        'button',
+        {
+          class: 'stateful-badge',
+          'data-item-id': props.itemId,
+          'data-count': String(count.value),
+          onClick: () => {
+            count.value += 1
+          }
+        },
+        `${props.itemId}:${count.value}`
+      )
+  }
+})
+
+describe('wd-virtual-list (uni-app x) 纯函数引擎', () => {
+  it('解析高度、缓冲区、稳定键与类型', () => {
+    expect(parseLengthPx('120rpx', 375)).toBe(60)
+    expect(resolveItemHeight('64px')).toBe(64)
+    expect(resolveItemHeight(-1)).toBe(44)
+    expect(resolveBuffer(0, 50)).toBe(0)
+    expect(resolveBuffer(2.8, 50)).toBe(2)
+    expect(resolveItemKey({ id: 0 }, 3, 'id')).toBe(0)
+    expect(resolveItemKey({ id: 'x-1' }, 3, 'id')).toBe('x-1')
+    expect(resolveItemType({ kind: 3 }, 0, (item) => item.kind)).toBe(3)
+  })
+
+  it('计算 10000 项窗口、定位与微信循环缓冲区无槽位冲突', () => {
+    const win = computeVirtualWindow({ total: 10000, scrollTop: 320000, viewportHeight: 320, itemHeight: 64, buffer: 5 })
+    expect(win.visibleStartIndex).toBe(5000)
+    expect(win.visibleEndIndex).toBe(5004)
+    expect(win.startIndex).toBe(4995)
+    expect(win.endIndex).toBe(5009)
+    expect(win.renderedCount).toBe(15)
+    expect(win.renderedCount).toBeLessThanOrEqual(win.slotCount)
+
+    const items = buildVisibleItems(
+      Array.from({ length: 10000 }, (_, i) => ({ id: `u-${i}` })),
+      win.startIndex,
+      win.endIndex,
+      64,
+      'id'
+    )
+    const slots = buildCircularSlots(items, win.slotCount)
+    expect(slots.filter((s) => s.active).length).toBe(15)
+
+    expect(computeScrollTargetForIndex({ index: 100, total: 1000, itemHeight: 50, viewportHeight: 200, align: 'center' })).toBe(4925)
+  })
+})
+
+describe(`WdVirtualList (uni-app x, platform=${platform})`, () => {
+  it('按平台选择原生 list-view 回收或可视区窗口计算，且空列表渲染 sibling empty', async () => {
+    const count = isApp ? 50 : 10000
+    const data = Array.from({ length: count }, (_, i) => ({ id: `k-${i}`, title: `Row ${i}`, kind: i % 2 }))
+    const wrapper = mount(WdVirtualList, {
+      props: {
+        data,
+        itemHeight: 64,
+        height: 320,
+        buffer: 5,
+        itemKey: 'id',
+        itemType: (item: { kind: number }) => item.kind
+      },
+      global: { stubs },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('text', { class: 'row-title' }, item.title),
+        empty: () => h('text', { class: 'empty-text' }, '暂无数据')
+      }
+    })
+    await nextTick()
+
+    if (isApp) {
+      expect(wrapper.findComponent(listViewStub).exists()).toBe(true)
+      expect(wrapper.findComponent(scrollViewStub).exists()).toBe(false)
+      const nativeItems = wrapper.findAllComponents(listItemStub)
+      expect(nativeItems.length).toBe(50)
+      expect(nativeItems[0]?.props('type')).toBe(0)
+      expect(nativeItems[1]?.props('type')).toBe(1)
+    } else {
+      expect(wrapper.findComponent(scrollViewStub).exists()).toBe(true)
+      expect(wrapper.findComponent(listViewStub).exists()).toBe(false)
+      const rendered = wrapper.findAll('.row-title')
+      expect(rendered.length).toBe(10)
+      expect(rendered.length).toBeLessThan(20)
+    }
+
+    await wrapper.setProps({ data: [] })
+    await nextTick()
+    expect(wrapper.find('.empty-text').exists()).toBe(true)
+    expect(wrapper.findComponent(listViewStub).exists()).toBe(false)
+    expect(wrapper.findComponent(scrollViewStub).exists()).toBe(false)
+  })
+
+  it('定位跳转、缩短夹紧、重排状态隔离与事件回调正确工作', async () => {
+    const data = Array.from({ length: 80 }, (_, i) => ({ id: `id-${i}`, title: `Item ${i}` }))
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 50, height: 200, buffer: 2, itemKey: 'id' },
+      global: { stubs },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h(StatefulBadge, { itemId: item.id })
+      }
+    })
+    await nextTick()
+    const vm = wrapper.vm as any
+
+    // 修改 id-0 局部状态后在头部插入新项，验证稳定 key 不串状态
+    await wrapper.get('[data-item-id="id-0"]').trigger('click')
+    expect(wrapper.get('[data-item-id="id-0"]').attributes('data-count')).toBe('1')
+
+    await wrapper.setProps({ data: [{ id: 'id-new', title: 'New' }, ...data] })
+    await nextTick()
+    expect(wrapper.get('[data-item-id="id-new"]').attributes('data-count')).toBe('0')
+    expect(wrapper.get('[data-item-id="id-0"]').attributes('data-count')).toBe('1')
+
+    // 跳转到深处再缩短列表，scrollTop 夹紧至 0
+    expect(vm.scrollToIndex(60)).toBe(3000)
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(3000)
+
+    await wrapper.setProps({ data: data.slice(0, 3) })
+    await nextTick()
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(0)
+    expect(vm.getVisibleRange().total).toBe(3)
+
+    // 点击事件
+    const clickable = isApp ? wrapper.find('.wd-virtual-list__native-item') : wrapper.find('.wd-virtual-list__item')
+    await clickable.trigger('click')
+    expect(wrapper.emitted('item-click')?.[0]?.[0]).toEqual({
+      item: data[0],
+      index: 0,
+      itemKey: 'id-0'
+    })
+  })
+})

@@ -544,3 +544,19 @@ export type {
   FormInstance
 } from './components/wd-form/types'
 export type { FormItemProps } from './components/wd-form-item/types'
+
+export { default as WdVirtualList } from './components/wd-virtual-list/wd-virtual-list.vue'
+export type {
+  VirtualListProps,
+  VirtualListExpose,
+  VirtualListInstance,
+  VirtualListKey,
+  VirtualListItemKey,
+  VirtualListItemType,
+  VirtualListScrollAlign,
+  VirtualListScrollOptions,
+  VirtualListScrollToIndexOptions,
+  VirtualListVisibleRange,
+  VirtualListScrollPayload,
+  VirtualListItemClickPayload
+} from './components/wd-virtual-list/types'

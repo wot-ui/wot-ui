@@ -113,6 +113,7 @@
     { "path": "pages/table/no-stripe", "style": { "navigationBarTitleText": "无斑马纹" } },
     { "path": "pages/table/no-header", "style": { "navigationBarTitleText": "不展示表头" } },
     { "path": "pages/table/pagination", "style": { "navigationBarTitleText": "不固定表头结合分页器" } },
+    { "path": "pages/virtual-list/index", "style": { "navigationBarTitleText": "VirtualList 虚拟列表" } },
     { "path": "pages/watermark/index", "style": { "navigationBarTitleText": "Watermark 水印" } },
     { "path": "pages/bar-code/index", "style": { "navigationBarTitleText": "BarCode 条形码" } },
     { "path": "pages/qr-code/index", "style": { "navigationBarTitleText": "QRCode 二维码" } },

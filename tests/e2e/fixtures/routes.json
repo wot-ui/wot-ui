@@ -382,5 +382,9 @@
   {
     "path": "subPages/barCode/Index",
     "ready": ".page-bar-code .wd-bar-code canvas"
+  },
+  {
+    "path": "subPages/virtualList/Index",
+    "ready": ".page-virtual-list .wd-virtual-list"
   }
 ]

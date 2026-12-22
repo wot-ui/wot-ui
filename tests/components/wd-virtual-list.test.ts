@@ -1,0 +1,304 @@
+import { describe, test, expect, vi, beforeEach } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import WdVirtualList from '@/uni_modules/wot-ui/components/wd-virtual-list/wd-virtual-list.vue'
+import {
+  buildCircularSlots,
+  buildVisibleItems,
+  clampScrollTop,
+  computeScrollTargetForIndex,
+  computeVirtualWindow,
+  DEFAULT_BUFFER,
+  DEFAULT_ITEM_HEIGHT,
+  parseLengthPx,
+  resolveBuffer,
+  resolveItemHeight,
+  resolveItemKey,
+  resolveItemType
+} from '@/uni_modules/wot-ui/components/wd-virtual-list/engine'
+
+const scrollViewStub = defineComponent({
+  name: 'scroll-view',
+  props: {
+    scrollTop: { type: Number, default: 0 },
+    scrollY: { type: Boolean, default: true },
+    scrollWithAnimation: { type: Boolean, default: false },
+    upperThreshold: { type: Number, default: 50 },
+    lowerThreshold: { type: Number, default: 50 },
+    showScrollbar: { type: Boolean, default: true },
+    bounces: { type: Boolean, default: true }
+  },
+  emits: ['scroll', 'scrolltoupper', 'scrolltolower'],
+  template: '<div class="wd-virtual-list__scroll" :data-scroll-top="scrollTop"><slot /></div>'
+})
+
+const StatefulBadge = defineComponent({
+  name: 'StatefulBadge',
+  props: {
+    itemId: { type: String, required: true }
+  },
+  setup(props) {
+    const localCount = ref(0)
+    return () =>
+      h(
+        'button',
+        {
+          class: 'stateful-badge',
+          'data-item-id': props.itemId,
+          'data-local-count': String(localCount.value),
+          onClick: () => {
+            localCount.value += 1
+          }
+        },
+        `${props.itemId}:${localCount.value}`
+      )
+  }
+})
+
+describe('wd-virtual-list pure engine', () => {
+  test('parseLengthPx & resolveItemHeight 支持 number / px / rpx 及非法值回退', () => {
+    expect(parseLengthPx(64)).toBe(64)
+    expect(parseLengthPx('80px')).toBe(80)
+    expect(parseLengthPx('100rpx', 375)).toBe(50)
+    expect(parseLengthPx('100rpx', 750)).toBe(100)
+    expect(parseLengthPx('100%')).toBeNull()
+    expect(parseLengthPx('60vh')).toBeNull()
+    expect(parseLengthPx(-10)).toBeNull()
+    expect(parseLengthPx(Number.NaN)).toBeNull()
+
+    expect(resolveItemHeight(60)).toBe(60)
+    expect(resolveItemHeight('72px')).toBe(72)
+    expect(resolveItemHeight(0)).toBe(DEFAULT_ITEM_HEIGHT)
+    expect(resolveItemHeight(-20)).toBe(DEFAULT_ITEM_HEIGHT)
+    expect(resolveItemHeight('auto')).toBe(DEFAULT_ITEM_HEIGHT)
+  })
+
+  test('resolveBuffer 支持 0、小数向下取整、负数归零与非有限回退', () => {
+    expect(resolveBuffer(0, 100)).toBe(0)
+    expect(resolveBuffer(3.9, 100)).toBe(3)
+    expect(resolveBuffer(-5, 100)).toBe(0)
+    expect(resolveBuffer('4', 100)).toBe(4)
+    expect(resolveBuffer(Number.NaN, 100)).toBe(DEFAULT_BUFFER)
+    expect(resolveBuffer(20, 8)).toBe(8)
+  })
+
+  test('resolveItemKey 与 resolveItemType 保留 0 与稳定键，空值回退索引', () => {
+    expect(resolveItemKey({ id: 0 }, 5, 'id')).toBe(0)
+    expect(resolveItemKey({ id: 'k-1' }, 2, 'id')).toBe('k-1')
+    expect(resolveItemKey({ id: '' }, 2, 'id')).toBe(2)
+    expect(resolveItemKey({ id: null }, 3, 'id')).toBe(3)
+    expect(resolveItemKey({ code: 'A9' }, 1, (item) => item.code)).toBe('A9')
+    expect(resolveItemKey('plain', 4)).toBe(4)
+
+    expect(resolveItemType({ kind: 2 }, 0, (item) => item.kind)).toBe(2)
+    expect(resolveItemType({}, 0, 'card')).toBe('card')
+    expect(resolveItemType({}, 0)).toBe(0)
+  })
+
+  test('computeVirtualWindow 对 10000 项在任意位置保持有界渲染与无槽位冲突', () => {
+    const total = 10000
+    const itemHeight = 60
+    const viewportHeight = 300
+    const buffer = 5
+    const maxScrollTop = total * itemHeight - viewportHeight
+
+    const positions = [0, 1, 59, 60, 125, 12345, 299999, maxScrollTop - 1, maxScrollTop, maxScrollTop + 5000]
+    for (const pos of positions) {
+      const win = computeVirtualWindow({ total, scrollTop: pos, viewportHeight, itemHeight, buffer })
+      expect(win.totalHeight).toBe(600000)
+      expect(win.renderedCount).toBeLessThanOrEqual(win.slotCount)
+      expect(win.renderedCount).toBeLessThanOrEqual(17)
+      expect(win.startIndex).toBeGreaterThanOrEqual(0)
+      expect(win.endIndex).toBeLessThan(total)
+      expect(win.clampedScrollTop).toBe(clampScrollTop(pos, 600000, viewportHeight))
+
+      const items = buildVisibleItems(
+        Array.from({ length: total }, (_, i) => ({ id: `k-${i}` })),
+        win.startIndex,
+        win.endIndex,
+        itemHeight,
+        'id'
+      )
+      const circular = buildCircularSlots(items, win.slotCount)
+      expect(circular.length).toBe(win.slotCount)
+      const activeCount = circular.filter((s) => s.active).length
+      expect(activeCount).toBe(items.length)
+    }
+  })
+
+  test('computeScrollTargetForIndex 精确支持 start / center / end / nearest', () => {
+    const base = { total: 100, itemHeight: 50, viewportHeight: 200 }
+    expect(computeScrollTargetForIndex({ ...base, index: 10, align: 'start' })).toBe(500)
+    expect(computeScrollTargetForIndex({ ...base, index: 10, align: 'center' })).toBe(425)
+    expect(computeScrollTargetForIndex({ ...base, index: 10, align: 'end' })).toBe(350)
+    // 目标项已在视口内（scrollTop=400 覆盖 400..600，index=10 位于 500..550）
+    expect(computeScrollTargetForIndex({ ...base, index: 10, currentScrollTop: 400, align: 'nearest' })).toBe(400)
+    // 目标项在视口上方
+    expect(computeScrollTargetForIndex({ ...base, index: 5, currentScrollTop: 400, align: 'nearest' })).toBe(250)
+    // 目标项在视口下方
+    expect(computeScrollTargetForIndex({ ...base, index: 20, currentScrollTop: 400, align: 'nearest' })).toBe(850)
+    // 越界索引自动夹紧到首尾
+    expect(computeScrollTargetForIndex({ ...base, index: -10, align: 'start' })).toBe(0)
+    expect(computeScrollTargetForIndex({ ...base, index: 9999, align: 'start' })).toBe(4800)
+  })
+})
+
+describe('WdVirtualList 组件契约', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  test('10000 项初始渲染节点有界且总占位高度精确', async () => {
+    const data = Array.from({ length: 10000 }, (_, i) => ({ id: `row-${i}`, title: `Row ${i}` }))
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 64, height: 320, buffer: 5, itemKey: 'id' },
+      global: { stubs: { 'scroll-view': scrollViewStub } },
+      slots: {
+        default: ({ item, index }: { item: { id: string; title: string }; index: number }) =>
+          h('div', { class: 'row-content', 'data-id': item.id }, `${index}:${item.title}`)
+      }
+    })
+    await nextTick()
+
+    const phantom = wrapper.get('.wd-virtual-list__phantom')
+    expect(phantom.attributes('style')).toContain('height: 640000px')
+
+    const rendered = wrapper.findAll('.row-content')
+    expect(rendered.length).toBe(10)
+    expect(rendered[0].text()).toBe('0:Row 0')
+    expect(rendered[rendered.length - 1].text()).toBe('9:Row 9')
+  })
+
+  test('反复快速滚动与 scrollToIndex / scrollToTop / scrollToBottom 精确定位', async () => {
+    const data = Array.from({ length: 10000 }, (_, i) => ({ id: `row-${i}`, title: `Row ${i}` }))
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 50, height: 250, buffer: 4, itemKey: 'id' },
+      global: { stubs: { 'scroll-view': scrollViewStub } },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('div', { class: 'row-content' }, item.title)
+      }
+    })
+    await nextTick()
+    const vm = wrapper.vm as any
+
+    const midOffset = vm.scrollToIndex(5000, { align: 'start' })
+    await nextTick()
+    expect(midOffset).toBe(250000)
+    expect(vm.getScrollOffset()).toBe(250000)
+    expect(wrapper.findAll('.row-content').length).toBeLessThanOrEqual(15)
+    expect(wrapper.findAll('.row-content').some((n) => n.text() === 'Row 5000')).toBe(true)
+
+    const bottomOffset = vm.scrollToBottom()
+    await nextTick()
+    expect(bottomOffset).toBe(10000 * 50 - 250)
+    expect(wrapper.findAll('.row-content').some((n) => n.text() === 'Row 9999')).toBe(true)
+
+    // 模拟用户手动滚动后再两次调用 scrollToTop，均能驱动 scrollTopTarget 复位到 0
+    wrapper.findComponent(scrollViewStub).vm.$emit('scroll', { detail: { scrollTop: 12000 } })
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(12000)
+    expect(vm.scrollToTop()).toBe(0)
+    await nextTick()
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(0)
+    expect(wrapper.findComponent(scrollViewStub).props('scrollTop')).toBe(0)
+    expect(wrapper.findAll('.row-content')[0].text()).toBe('Row 0')
+  })
+
+  test('数据缩短时自动夹紧 scrollTop 不产生空白视口，空列表渲染 empty 插槽', async () => {
+    const data = ref(Array.from({ length: 200 }, (_, i) => ({ id: `k-${i}`, title: `Item ${i}` })))
+    const wrapper = mount(WdVirtualList, {
+      props: { data: data.value, itemHeight: 50, height: 250, buffer: 2, itemKey: 'id' },
+      global: { stubs: { 'scroll-view': scrollViewStub } },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('div', { class: 'row-content' }, item.title),
+        empty: () => h('div', { class: 'custom-empty' }, 'Empty List')
+      }
+    })
+    await nextTick()
+    const vm = wrapper.vm as any
+
+    vm.scrollToIndex(150)
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(7500)
+
+    // 缩短到仅 4 项（总高 200 < 视口 250），scrollTop 必须夹紧至 0 且 4 项均可见
+    await wrapper.setProps({ data: data.value.slice(0, 4) })
+    await nextTick()
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(0)
+    expect(wrapper.findAll('.row-content').length).toBe(4)
+    expect(wrapper.findAll('.row-content')[0].text()).toBe('Item 0')
+
+    // 清空展示 empty 插槽
+    await wrapper.setProps({ data: [] })
+    await nextTick()
+    expect(wrapper.find('.custom-empty').exists()).toBe(true)
+    expect(wrapper.findAll('.row-content').length).toBe(0)
+  })
+
+  test('重排与滚出回滚时同一业务 key 不串状态，子组件交互与外部数据保持一致', async () => {
+    const list = ref(Array.from({ length: 60 }, (_, i) => ({ id: `biz-${i}`, qty: i })))
+    const wrapper = mount(WdVirtualList, {
+      props: { data: list.value, itemHeight: 50, height: 200, buffer: 2, itemKey: 'id' },
+      global: { stubs: { 'scroll-view': scrollViewStub } },
+      slots: {
+        default: ({ item }: { item: { id: string; qty: number } }) => h(StatefulBadge, { itemId: item.id })
+      }
+    })
+    await nextTick()
+
+    // 给 biz-0 点击 2 次本地状态
+    const biz0Before = wrapper.get('[data-item-id="biz-0"]')
+    await biz0Before.trigger('click')
+    await biz0Before.trigger('click')
+    expect(biz0Before.attributes('data-local-count')).toBe('2')
+
+    // 在头部插入新项 biz-new：biz-0 移动到下标 1，由于使用稳定 key，本地计数仍绑定在 biz-0，不会串到 biz-new！
+    const nextList = [{ id: 'biz-new', qty: 999 }, ...list.value]
+    await wrapper.setProps({ data: nextList })
+    await nextTick()
+    expect(wrapper.get('[data-item-id="biz-new"]').attributes('data-local-count')).toBe('0')
+    expect(wrapper.get('[data-item-id="biz-0"]').attributes('data-local-count')).toBe('2')
+
+    // 滚出视口再回滚，不崩溃且数据准确渲染
+    const vm = wrapper.vm as any
+    vm.scrollToIndex(50)
+    await nextTick()
+    expect(wrapper.find('[data-item-id="biz-0"]').exists()).toBe(false)
+    vm.scrollToTop()
+    await nextTick()
+    expect(wrapper.find('[data-item-id="biz-0"]').exists()).toBe(true)
+  })
+
+  test('容器高度变化触发 resize 并更新渲染窗口，事件回调完整触发', async () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({ id: `r-${i}`, title: `R${i}` }))
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 50, height: 150, buffer: 1, itemKey: 'id' },
+      global: { stubs: { 'scroll-view': scrollViewStub } },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('div', { class: 'row-content' }, item.title)
+      }
+    })
+    await nextTick()
+    expect(wrapper.findAll('.row-content').length).toBe(4) // 150/50 = 3 visible + 1 bottom buffer
+
+    await wrapper.setProps({ height: 350 })
+    await nextTick()
+    await (wrapper.vm as any).resize()
+    await nextTick()
+    expect(wrapper.findAll('.row-content').length).toBe(8) // 350/50 = 7 visible + 1 bottom buffer
+
+    await wrapper.find('.wd-virtual-list__item').trigger('click')
+    expect(wrapper.emitted('item-click')?.[0]?.[0]).toEqual({
+      item: data[0],
+      index: 0,
+      itemKey: 'r-0'
+    })
+
+    wrapper.findComponent(scrollViewStub).vm.$emit('scrolltoupper', { detail: {} })
+    wrapper.findComponent(scrollViewStub).vm.$emit('scrolltolower', { detail: {} })
+    expect(wrapper.emitted('scrolltoupper')?.length).toBe(1)
+    expect(wrapper.emitted('scrolltolower')?.length).toBe(1)
+  })
+})
