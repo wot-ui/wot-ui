@@ -64,13 +64,19 @@ describe('wd-sortable pure engine', () => {
     expect(resolveSortableContainerHeight(4, 50, 10)).toBe(230)
   })
 
-  test('resolves stable keys including function extractors, fallbacks, and deduplication', () => {
+  test('resolves stable keys including function extractors, fallbacks, and collision-free deduplication', () => {
     const entries = resolveSortableEntries(
-      [{ id: 'dup', title: 'First' }, { id: 'dup', title: 'Second' }, { id: 1, title: 'Numeric' }, { title: 'Missing' }],
+      [
+        { id: 'dup', title: 'First' },
+        { id: 'dup', title: 'Second' },
+        { id: 'dup__dup_1', title: 'Lookalike' },
+        { id: 1, title: 'Numeric' },
+        { title: 'Missing' }
+      ],
       'id'
     )
-    expect(entries.map((e) => e.rawKey)).toEqual(['dup', 'dup', 1, '__sortable_index_3'])
-    expect(new Set(entries.map((e) => e.renderKey)).size).toBe(4)
+    expect(entries.map((e) => e.rawKey)).toEqual(['dup', 'dup', 'dup__dup_1', 1, '__sortable_index_4'])
+    expect(new Set(entries.map((e) => e.renderKey)).size).toBe(5)
 
     const customEntries = resolveSortableEntries([{ code: 'x1' }, { code: 'x2' }], (item) => `k_${item.code}`)
     expect(customEntries.map((e) => e.rawKey)).toEqual(['k_x1', 'k_x2'])
@@ -463,5 +469,125 @@ describe('WdSortable component', () => {
     window.dispatchEvent(new MouseEvent('mouseup', { clientX: 20, clientY: 130 }))
     await nextTick()
     expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({ oldIndex: 0, newIndex: 2, key: 'a' })
+  })
+
+  test('does not emit drag-move if drag-start handler synchronously cancels drag', async () => {
+    const list = makeItems()
+    let instanceRef: any = null
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(WdSortable, {
+            ref: (el: any) => {
+              instanceRef = el
+            },
+            modelValue: list,
+            itemHeight: 60,
+            onDragStart: () => {
+              instanceRef?.cancel()
+            }
+          })
+      }
+    })
+
+    const wrapper = mount(Host)
+    const sortable = wrapper.findComponent(WdSortable)
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(135))
+    await item0.trigger('touchend')
+
+    expect(sortable.emitted('drag-start')).toHaveLength(1)
+    expect(sortable.emitted('drag-move')).toBeUndefined()
+    expect(sortable.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'manual', index: 0, key: 'a' })
+    expect(sortable.emitted('change')).toBeUndefined()
+  })
+
+  test('handle mode: multitouch on body cancels active handle drag, and body click works immediately after handle drag', async () => {
+    const list = makeItems()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemHeight: 60,
+        handle: true
+      }
+    })
+
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+    const handle0 = wrapper.findAll('.wd-sortable__handle')[0]
+
+    // Second finger touches item body while finger 1 drags handle -> must cancel
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(130))
+    await item0.trigger('touchstart', touchPayload(40, 30, 2))
+    await handle0.trigger('touchend')
+    expect(wrapper.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'multitouch', index: 0, key: 'a' })
+    expect(wrapper.emitted('change')).toBeUndefined()
+
+    // Complete handle drag, then click item body -> must NOT be swallowed by stale ignoreClick
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(130))
+    await handle0.trigger('touchend')
+    await handle0.trigger('click')
+    expect(wrapper.emitted('change')).toHaveLength(1)
+
+    await item0.trigger('touchstart', touchPayload(20))
+    await item0.trigger('click')
+    expect(wrapper.emitted('item-click')).toHaveLength(1)
+  })
+
+  test('disabled removes scroll-blocking draggable classes and exposes ARIA + keyboard reordering when enabled', async () => {
+    const list = makeItems()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemHeight: 60,
+        disabled: true
+      }
+    })
+
+    expect(wrapper.attributes('role')).toBe('list')
+    expect(wrapper.attributes('aria-disabled')).toBe('true')
+    const disabledItem0 = wrapper.findAll('.wd-sortable__item')[0]
+    expect(disabledItem0.attributes('role')).toBe('listitem')
+    expect(disabledItem0.classes()).not.toContain('is-draggable')
+
+    // Keyboard ArrowDown ignored when disabled
+    await disabledItem0.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.emitted('change')).toBeUndefined()
+
+    // Enable -> gains is-draggable & supports ArrowDown reorder
+    await wrapper.setProps({ disabled: false })
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+    expect(item0.classes()).toContain('is-draggable')
+    await item0.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({ oldIndex: 0, newIndex: 1, key: 'a' })
+
+    // Handle disabled class when handle=true & disabled=true
+    await wrapper.setProps({ handle: true, disabled: true })
+    expect(wrapper.findAll('.wd-sortable__handle')[0].classes()).toContain('is-disabled')
+  })
+
+  test('shallow copy of modelValue with identical items preserves drag while external reorder cancels it', async () => {
+    const list = makeItems()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemHeight: 60
+      }
+    })
+
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(130))
+
+    // Shallow array copy with identical references and order -> drag continues
+    await wrapper.setProps({ modelValue: list.slice() })
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+
+    // External reorder of same references -> cancels drag
+    await wrapper.setProps({ modelValue: [list[1], list[0], list[2], list[3]] })
+    expect(wrapper.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'external-update', index: 0, key: 'a' })
   })
 })

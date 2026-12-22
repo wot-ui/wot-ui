@@ -10,7 +10,7 @@
         'wd-sortable__item',
         activeIndex === entry.index ? 'wd-sortable__item--dragging' : '',
         props.disabled ? 'wd-sortable__item--disabled' : '',
-        !props.handle && !props.longpress ? 'wd-sortable__item--draggable' : ''
+        !props.disabled && !props.handle && !props.longpress ? 'wd-sortable__item--draggable' : ''
       ]"
       :style="getItemStyle(entry.index)"
       :data-sortable-key="String(entry.rawKey)"
@@ -36,7 +36,7 @@
       </view>
 
       <view
-        v-if="props.handle"
+        v-if="props.handle && !props.disabled"
         :class="['wd-sortable__handle', activeIndex === entry.index ? 'wd-sortable__handle--dragging' : '']"
         :style="handleStyle"
         @touchstart.stop="(e: any) => handleHandleTouchStart(entry.index, e)"
@@ -44,7 +44,7 @@
         @touchend.stop="handleHandleTouchEnd"
         @touchcancel.stop="handleHandleTouchCancel"
         @mousedown.stop="(e: any) => handleHandleMouseDown(entry.index, e)"
-        @click.stop="noop"
+        @click.stop="handleHandleClick"
       >
         <slot
           name="handle"
@@ -58,6 +58,23 @@
             <view class="wd-sortable__handle-bar" :style="getHandleBarStyle(activeIndex === entry.index)" />
             <view class="wd-sortable__handle-bar" :style="getHandleBarStyle(activeIndex === entry.index)" />
             <view class="wd-sortable__handle-bar" :style="getHandleBarStyle(activeIndex === entry.index)" />
+          </view>
+        </slot>
+      </view>
+
+      <view v-else-if="props.handle" class="wd-sortable__handle wd-sortable__handle--disabled" :style="handleStyle">
+        <slot
+          name="handle"
+          :item="entry.item"
+          :index="entry.index"
+          :visual-index="getVisualIndex(entry.index)"
+          :dragging="false"
+          :disabled="props.disabled"
+        >
+          <view class="wd-sortable__handle-grip">
+            <view class="wd-sortable__handle-bar" :style="getHandleBarStyle(false)" />
+            <view class="wd-sortable__handle-bar" :style="getHandleBarStyle(false)" />
+            <view class="wd-sortable__handle-bar" :style="getHandleBarStyle(false)" />
           </view>
         </slot>
       </view>
@@ -123,6 +140,7 @@ const {
   handleHandleTouchEnd,
   handleHandleTouchCancel,
   handleHandleMouseDown,
+  handleHandleClick,
   handleItemClick
 } = useSortable(props, {
   updateModelValue: (value) => emit('update:modelValue', value),
@@ -190,8 +208,6 @@ function getItemStyle(index: number) {
   }
   return styleToString(style)
 }
-
-function noop() {}
 
 defineExpose<SortableExpose>({
   cancel

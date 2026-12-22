@@ -57,6 +57,8 @@ export interface SortableEmitHandlers {
 type PointerKind = 'none' | 'touch' | 'mouse'
 type GesturePhase = 'idle' | 'pending' | 'dragging'
 
+const SYNTHETIC_CLICK_GUARD_MS = 400
+
 const isWebRuntime = (() => {
   let web = false
   // #ifdef WEB
@@ -88,8 +90,10 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
   let startX = 0
   let startY = 0
   let dragSnapshot: SortableSnapshot | null = null
+  let dragSessionId = 0
   let longpressTimer: ReturnType<typeof setTimeout> | undefined
   let ignoreClick = false
+  let ignoreClickTimer: ReturnType<typeof setTimeout> | undefined
   let lastTouchTime = 0
   let committingReorder = false
   let removeMouseListeners: (() => void) | null = null
@@ -101,6 +105,24 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     }
   }
 
+  function clearIgnoreClick() {
+    ignoreClick = false
+    if (ignoreClickTimer !== undefined) {
+      clearTimeout(ignoreClickTimer)
+      ignoreClickTimer = undefined
+    }
+  }
+
+  function scheduleIgnoreClickReset() {
+    if (ignoreClickTimer !== undefined) {
+      clearTimeout(ignoreClickTimer)
+    }
+    ignoreClickTimer = setTimeout(() => {
+      ignoreClickTimer = undefined
+      ignoreClick = false
+    }, SYNTHETIC_CLICK_GUARD_MS)
+  }
+
   function detachMouseListeners() {
     if (removeMouseListeners) {
       removeMouseListeners()
@@ -109,6 +131,7 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
   }
 
   function resetInternalState() {
+    dragSessionId += 1
     clearLongpressTimer()
     detachMouseListeners()
     phase = 'idle'
@@ -132,7 +155,9 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
       return
     }
     const entry = entries.value[index]
+    const sessionId = ++dragSessionId
     phase = 'dragging'
+    clearIgnoreClick()
     ignoreClick = true
     activeIndex.value = index
     dragY.value = clampSortableDragY(index, deltaY, entries.value.length, itemHeight.value, gap.value)
@@ -148,7 +173,8 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
       key: entry.rawKey
     })
 
-    if (deltaY !== 0) {
+    // 若 drag-start 回调同步取消了拖拽或触发外部中断，不再发出过期/无效的初始 drag-move
+    if (deltaY !== 0 && phase === 'dragging' && dragSessionId === sessionId && activeIndex.value === index) {
       handlers.dragMove({
         oldIndex: index,
         newIndex: targetIndex.value,
@@ -173,6 +199,9 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
         : dragSnapshot?.rawKeys[canceledIndex] ?? `__sortable_index_${canceledIndex}`
 
     resetInternalState()
+    if (wasDragging) {
+      scheduleIgnoreClickReset()
+    }
 
     if (wasDragging && canceledIndex >= 0 && fallbackItem !== undefined) {
       handlers.cancel({
@@ -205,6 +234,7 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     const entry = getActiveEntry()
 
     resetInternalState()
+    scheduleIgnoreClickReset()
 
     if (!entry || oldIndex < 0 || oldIndex >= currentList.length) return
 
@@ -287,11 +317,13 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     const point = readSortablePoint(event)
     if (!point) return
 
-    if (phase !== 'idle') {
+    if (phase === 'dragging') {
+      cancelDrag('manual')
+    } else if (phase !== 'idle') {
       resetInternalState()
     }
 
-    ignoreClick = false
+    clearIgnoreClick()
     phase = 'pending'
     pointerKind = kind
     pendingIndex = index
@@ -317,9 +349,12 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
   function movePointer(event: SortableGestureEvent, kind: 'touch' | 'mouse') {
     if (props.disabled || phase === 'idle' || pointerKind !== kind) return
 
-    if (kind === 'touch' && countSortableTouches(event) > 1) {
-      cancelDrag('multitouch')
-      return
+    if (kind === 'touch') {
+      lastTouchTime = Date.now()
+      if (countSortableTouches(event) > 1) {
+        cancelDrag('multitouch')
+        return
+      }
     }
 
     const point = readSortablePoint(event)
@@ -389,12 +424,25 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     cancelDrag(reason)
   }
 
+  function checkMultitouchDuringHandleDrag(event: SortableGestureEvent): boolean {
+    if (phase !== 'idle' && pointerKind === 'touch' && countSortableTouches(event) > 1) {
+      cancelDrag('multitouch')
+      return true
+    }
+    return false
+  }
+
   function handleItemTouchStart(index: number, event: SortableGestureEvent) {
-    if (props.handle) return
+    if (checkMultitouchDuringHandleDrag(event)) return
+    if (props.handle) {
+      if (phase === 'idle') clearIgnoreClick()
+      return
+    }
     startPointer(index, event, 'touch')
   }
 
   function handleItemTouchMove(event: SortableGestureEvent) {
+    if (checkMultitouchDuringHandleDrag(event)) return
     if (props.handle) return
     movePointer(event, 'touch')
   }
@@ -410,7 +458,10 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
   }
 
   function handleItemMouseDown(index: number, event: SortableGestureEvent) {
-    if (props.handle) return
+    if (props.handle) {
+      if (phase === 'idle') clearIgnoreClick()
+      return
+    }
     startPointer(index, event, 'mouse')
   }
 
@@ -439,9 +490,14 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     startPointer(index, event, 'mouse')
   }
 
+  function handleHandleClick() {
+    // 消费手柄自身拖动结束后可能触发的合成 click，避免遗留状态误吞后续内容区点击
+    clearIgnoreClick()
+  }
+
   function handleItemClick(entry: SortableEntry) {
     if (ignoreClick) {
-      ignoreClick = false
+      clearIgnoreClick()
       return
     }
     handlers.itemClick({
@@ -481,7 +537,7 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
   )
 
   watch(
-    () => props.handle,
+    () => [props.handle, props.longpress] as const,
     () => {
       if (phase !== 'idle') {
         cancelDrag('manual')
@@ -496,6 +552,7 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
   })
 
   onBeforeUnmount(() => {
+    clearIgnoreClick()
     if (phase !== 'idle') {
       cancelDrag('unmount')
     } else {
@@ -527,6 +584,7 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     handleHandleTouchEnd,
     handleHandleTouchCancel,
     handleHandleMouseDown,
+    handleHandleClick,
     handleItemClick
   }
 }

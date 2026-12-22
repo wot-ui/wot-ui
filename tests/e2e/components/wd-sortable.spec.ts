@@ -48,6 +48,10 @@ test('手柄模式仅允许按住手柄拖动，内容区保持点击与滚动�
   // 按住手柄向下拖动 2 槽（step = 60 + 8 = 68px，拖动 +140px）
   await dragBy(page, firstHandle, 0, 140)
   await expect(handleOrder).toContainText('h-2 → h-3 → h-1 → h-4')
+
+  // 手柄拖动完成后，紧接着点击内容区仍应正常触发 item-click（不被旧抑制状态吞掉）
+  await handleList.locator('.wd-sortable__content').first().click()
+  await expect(handleClick).toContainText('内容区点击次数：2')
 })
 
 test('长按模式在快速滑动时不触发拖拽，长按达标后正常排序', async ({ page }) => {
@@ -82,16 +86,30 @@ test('禁用态禁止拖动，解除禁用后支持排序且外部插入可安�
 
   await expect(controlOrder).toContainText('c-1 → c-2 → c-3')
 
-  // 初始禁用态，拖动无效
+  // 初始禁用态不带阻止滚动的 is-draggable 类，且拖动无效
+  await expect(firstItem).not.toHaveClass(/is-draggable/)
   await dragBy(page, firstItem, 0, 125)
   await expect(controlOrder).toContainText('c-1 → c-2 → c-3')
 
   // 关闭禁用开关后可正常排序
   await page.locator('.page-sortable__switch-row .wd-switch').click()
+  await expect(firstItem).toHaveClass(/is-draggable/)
   await dragBy(page, firstItem, 0, 125)
   await expect(controlOrder).toContainText('c-2 → c-3 → c-1')
 
   // 点击外部插入按钮安全更新列表
   await page.getByText('外部插入项').click()
   await expect(controlOrder).toContainText('c-4 → c-2 → c-3 → c-1')
+})
+
+test('基础列表支持无障碍角色与键盘方向键排序', async ({ page }) => {
+  const basicOrder = page.locator('[data-testid="basic-order"]')
+  const basicList = page.locator('.page-sortable__basic')
+  const firstItem = basicList.locator('.wd-sortable__item').first()
+
+  await expect(basicList).toHaveAttribute('role', 'list')
+  await expect(firstItem).toHaveAttribute('role', 'listitem')
+  await firstItem.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(basicOrder).toContainText('task-2 → task-1 → task-3 → task-4')
 })

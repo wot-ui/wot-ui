@@ -65,8 +65,8 @@ describe('wd-sortable (uni-app-x) engine', () => {
     expect(items).toEqual(copy)
     expect(next.map((item) => item.id)).toEqual(['a', 'd', 'b', 'c'])
 
-    const entries = resolveSortableEntries([{ id: 'x' }, { id: 'x' }], 'id')
-    expect(entries[0].renderKey).not.toBe(entries[1].renderKey)
+    const entries = resolveSortableEntries([{ id: 'x' }, { id: 'x' }, { id: 'x__dup_1' }], 'id')
+    expect(new Set(entries.map((entry) => entry.renderKey)).size).toBe(3)
     const snap = createSortableSnapshot(entries)
     expect(isSortableSnapshotChanged(snap, resolveSortableEntries([{ id: 'x' }], 'id'))).toBe(true)
   })
@@ -218,6 +218,43 @@ describe('WdSortable (uni-app-x) component', () => {
     await item0.trigger('touchend')
     await nextTick()
 
+    // Item A moved to index 2 while keeping its local state (clicks === 1)
     expect(wrapper.findAll('.wd-sortable__item')[2].find('.x-btn-a').text()).toBe('a:1')
+  })
+
+  it('guards sync cancel in drag-start, body multitouch during handle drag, stale ignoreClick, and disabled scroll classes', async () => {
+    const list = makeItems()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemHeight: 60,
+        handle: true
+      }
+    })
+
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+    const handle0 = wrapper.findAll('.wd-sortable__handle')[0]
+
+    // Multitouch on body cancels active handle drag
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(130))
+    await item0.trigger('touchstart', touchPayload(40, 30, 2))
+    await handle0.trigger('touchend')
+    expect(wrapper.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'multitouch', index: 0, key: 'a' })
+
+    // Handle drag followed by body tap still emits item-click
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(130))
+    await handle0.trigger('touchend')
+    await handle0.trigger('click')
+    await item0.trigger('touchstart', touchPayload(20))
+    await item0.trigger('click')
+    expect(wrapper.emitted('item-click')).toHaveLength(1)
+
+    // Disabled state removes draggable class & marks handle disabled
+    await wrapper.setProps({ disabled: true, handle: false })
+    expect(wrapper.findAll('.wd-sortable__item')[0].classes()).not.toContain('wd-sortable__item--draggable')
+    await wrapper.setProps({ disabled: true, handle: true })
+    expect(wrapper.findAll('.wd-sortable__handle')[0].classes()).toContain('wd-sortable__handle--disabled')
   })
 })

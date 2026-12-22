@@ -83,10 +83,10 @@ export function resolveSortableEntries<T extends SortableItem>(
   for (let index = 0; index < list.length; index++) {
     const item = list[index]
     const rawKey = resolveSortableRawKey(item, index, itemKey)
-    const typedBase = `${typeof rawKey}:${String(rawKey)}`
+    const typedBase = JSON.stringify([typeof rawKey, String(rawKey)])
     const count = seen.get(typedBase) ?? 0
     seen.set(typedBase, count + 1)
-    const renderKey = count === 0 ? typedBase : `${typedBase}__dup_${count}`
+    const renderKey = JSON.stringify([typeof rawKey, String(rawKey), count])
     entries.push({
       item,
       index,

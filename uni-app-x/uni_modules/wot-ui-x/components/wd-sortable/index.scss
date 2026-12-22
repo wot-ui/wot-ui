@@ -118,6 +118,17 @@
       cursor: grabbing;
       /* #endif */
     }
+
+    @include m(disabled) {
+      /* #ifdef WEB */
+      cursor: not-allowed;
+      touch-action: auto;
+      /* #endif */
+      /* #ifdef H5 */
+      cursor: not-allowed;
+      touch-action: auto;
+      /* #endif */
+    }
   }
 
   @include e(handle-grip) {

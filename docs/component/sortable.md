@@ -43,7 +43,7 @@ function handleChange(payload: SortableChangePayload) {
 <wd-sortable v-model="list" item-key="id" :item-height="60" :gap="8" handle>
   <template #item="{ item, visualIndex, dragging }">
     <view class="row">
-      <text>{{ visualIndex + 1 }}. {{ item.title }}</text>
+      <text>{{ visualIndex + 1 }}. {{ item.label }}</text>
       <text v-if="dragging">拖拽中</text>
     </view>
   </template>
@@ -66,9 +66,9 @@ function handleChange(payload: SortableChangePayload) {
 
 ## 禁用与主动取消
 
-- 设置 `disabled` 可禁用拖拽；若拖拽过程中切换为 `disabled`，组件会立即恢复原位并触发 `cancel({ reason: 'disabled' })`。
-- 拖拽期间若外部更新了 `v-model` 列表（增删、重排或替换项），组件会自动中断当前拖拽并触发 `cancel({ reason: 'external-update' })`，不发出过期排序结果。
-- 可通过组件实例调用 `cancel()` 主动中止拖拽。
+- 设置 `disabled` 可禁用拖拽（禁用态不会阻塞页面纵向滚动）；若拖拽过程中切换为 `disabled`，组件会立即恢复原位并触发 `cancel({ reason: 'disabled' })`。
+- 拖拽期间若外部更新了 `v-model` 且列表长度、顺序、`item-key` 结果或项对象引用发生变化，组件会自动中断当前拖拽并触发 `cancel({ reason: 'external-update' })`，不发出过期排序结果；仅替换数组外壳但保留相同顺序与相同对象引用时，拖拽继续。
+- 可通过组件实例调用 `cancel()` 主动中止拖拽；在 H5 端，鼠标拖拽中按下 `Escape` 可取消拖拽，聚焦列表项或手柄时支持键盘 `ArrowUp` / `ArrowDown` 调整顺序。
 
 ```html
 <wd-sortable ref="sortableRef" v-model="list" :disabled="disabled" @cancel="handleCancel" />

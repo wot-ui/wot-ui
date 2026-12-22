@@ -102,6 +102,11 @@ $sortable-disabled-opacity: var(--wot-sortable-disabled-opacity, $opacity-disabl
     cursor: grab;
     user-select: none;
     touch-action: none;
+
+    @include when(disabled) {
+      cursor: not-allowed;
+      touch-action: auto;
+    }
   }
 
   @include e(handle-grip) {

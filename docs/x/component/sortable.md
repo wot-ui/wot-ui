@@ -47,7 +47,7 @@ function handleChange(payload: SortableChangePayload) {
 <wd-sortable v-model="list" item-key="id" :item-height="60" :gap="8" handle>
   <template #item="{ item, visualIndex }">
     <view class="row">
-      <text class="row-text">{{ visualIndex + 1 }}. {{ item.title }}</text>
+      <text class="row-text">{{ visualIndex + 1 }}. {{ item.label }}</text>
     </view>
   </template>
   <template #handle>
@@ -66,8 +66,9 @@ function handleChange(payload: SortableChangePayload) {
 
 ## 禁用、取消与外部更新中断
 
-- `disabled` 为 `true` 时禁止拖动；拖拽中切换为 `disabled`、页面隐藏（`onHide`）、多指触摸、系统 `touchcancel` 或外部修改 `v-model` 都会立即中断拖拽并恢复原位。
-- 可通过实例方法 `cancel()` 主动取消当前拖拽。
+- `disabled` 为 `true` 时禁止拖动（同时解除对页面滚动的阻止）；拖拽中切换为 `disabled`、页面隐藏（`onHide`）、多指触摸或系统 `touchcancel` 都会立即中断拖拽并恢复原位。
+- 拖拽中若外部更新 `v-model` 且列表长度、顺序、`item-key` 结果或项对象引用发生变化，同样会自动中断拖拽并触发 `cancel({ reason: 'external-update' })`；仅替换数组外壳但保留相同顺序与相同对象引用时，拖拽继续。
+- 可通过实例方法 `cancel()` 主动取消当前拖拽；Web/H5 端鼠标拖拽中按 `Escape` 可取消拖拽。
 
 ## Attributes
 

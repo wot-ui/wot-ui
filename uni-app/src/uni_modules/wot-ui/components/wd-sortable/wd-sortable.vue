@@ -1,11 +1,13 @@
 <template>
   <view
+    role="list"
+    :aria-disabled="props.disabled ? 'true' : undefined"
     :class="[
       'wd-sortable',
       props.disabled ? 'is-disabled' : '',
       isDragging ? 'is-dragging' : '',
       props.handle ? 'is-handle' : '',
-      !props.handle && !props.longpress ? 'is-immediate' : '',
+      !props.disabled && !props.handle && !props.longpress ? 'is-immediate' : '',
       props.customClass
     ]"
     :style="rootStyle"
@@ -13,11 +15,14 @@
     <view
       v-for="entry in entries"
       :key="entry.renderKey"
+      role="listitem"
+      :aria-disabled="props.disabled ? 'true' : undefined"
+      :tabindex="!props.disabled && !props.handle ? 0 : undefined"
       :class="[
         'wd-sortable__item',
         activeIndex === entry.index ? 'is-dragging' : '',
         props.disabled ? 'is-disabled' : '',
-        !props.handle && !props.longpress ? 'is-draggable' : ''
+        !props.disabled && !props.handle && !props.longpress ? 'is-draggable' : ''
       ]"
       :style="getItemStyle(entry.index)"
       :data-sortable-key="String(entry.rawKey)"
@@ -27,6 +32,7 @@
       @touchend="handleItemTouchEnd"
       @touchcancel="handleItemTouchCancel"
       @mousedown="(e: any) => handleItemMouseDown(entry.index, e)"
+      @keydown="(e: any) => handleItemKeyDown(entry.index, e)"
       @click="handleItemClick(entry)"
     >
       <view class="wd-sortable__content">
@@ -43,14 +49,18 @@
       </view>
 
       <view
-        v-if="props.handle"
+        v-if="props.handle && !props.disabled"
+        role="button"
+        aria-label="拖动排序"
+        tabindex="0"
         class="wd-sortable__handle"
         @touchstart.stop="(e: any) => handleHandleTouchStart(entry.index, e)"
         @touchmove.stop.prevent="handleHandleTouchMove"
         @touchend.stop="handleHandleTouchEnd"
         @touchcancel.stop="handleHandleTouchCancel"
         @mousedown.stop="(e: any) => handleHandleMouseDown(entry.index, e)"
-        @click.stop="noop"
+        @keydown.stop="(e: any) => handleHandleKeyDown(entry.index, e)"
+        @click.stop="handleHandleClick"
       >
         <slot
           name="handle"
@@ -58,6 +68,23 @@
           :index="entry.index"
           :visual-index="getVisualIndex(entry.index)"
           :dragging="activeIndex === entry.index"
+          :disabled="props.disabled"
+        >
+          <view class="wd-sortable__handle-grip">
+            <view class="wd-sortable__handle-bar"></view>
+            <view class="wd-sortable__handle-bar"></view>
+            <view class="wd-sortable__handle-bar"></view>
+          </view>
+        </slot>
+      </view>
+
+      <view v-else-if="props.handle" role="button" aria-label="拖动排序" aria-disabled="true" class="wd-sortable__handle is-disabled">
+        <slot
+          name="handle"
+          :item="entry.item"
+          :index="entry.index"
+          :visual-index="getVisualIndex(entry.index)"
+          :dragging="false"
           :disabled="props.disabled"
         >
           <view class="wd-sortable__handle-grip">
@@ -133,7 +160,10 @@ const {
   handleHandleTouchEnd,
   handleHandleTouchCancel,
   handleHandleMouseDown,
-  handleItemClick
+  handleHandleClick,
+  handleItemClick,
+  handleItemKeyDown,
+  handleHandleKeyDown
 } = useSortable(props, {
   updateModelValue: (value) => emit('update:modelValue', value),
   change: (payload) => emit('change', payload),
@@ -163,8 +193,6 @@ function getItemStyle(index: number) {
   }
   return objToStyle(style)
 }
-
-function noop() {}
 
 defineExpose<SortableExpose>({
   cancel

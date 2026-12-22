@@ -43,7 +43,7 @@ Enable `handle` so dragging only starts from the handle region while keeping ite
 <wd-sortable v-model="list" item-key="id" :item-height="60" :gap="8" handle>
   <template #item="{ item, visualIndex, dragging }">
     <view class="row">
-      <text>{{ visualIndex + 1 }}. {{ item.title }}</text>
+      <text>{{ visualIndex + 1 }}. {{ item.label }}</text>
       <text v-if="dragging">Dragging</text>
     </view>
   </template>
@@ -66,9 +66,9 @@ Enable `longpress` to require holding an item for `longpress-delay` (default `30
 
 ## Disabled State & Cancellation
 
-- Set `disabled` to disable dragging. Toggling `disabled` to `true` mid-drag immediately cancels the drag and emits `cancel({ reason: 'disabled' })`.
-- If `v-model` changes externally during an active drag, the component cancels the drag with `reason: 'external-update'` and never emits stale order data.
-- Call `cancel()` on the component instance to cancel an active drag programmatically.
+- Set `disabled` to disable dragging without blocking vertical page scrolling. Toggling `disabled` to `true` mid-drag immediately cancels the drag and emits `cancel({ reason: 'disabled' })`.
+- If `v-model` changes externally during an active drag such that list length, order, resolved `item-key`, or item object references change, the component cancels the drag with `reason: 'external-update'` and never emits stale order data. Replacing only the outer array wrapper while preserving the exact same item references and order keeps the drag active.
+- Call `cancel()` on the component instance to cancel an active drag programmatically. On H5/Web, pressing `Escape` cancels an active mouse drag, and focused items (or handles in `handle` mode) support `ArrowUp` / `ArrowDown` keyboard reordering.
 
 ## Attributes
 
