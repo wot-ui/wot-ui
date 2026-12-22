@@ -1,0 +1,202 @@
+import fs from 'node:fs'
+import path from 'node:path'
+import ts from 'typescript'
+import { describe, expect, it } from 'vitest'
+import { buttonProps } from '../uni_modules/wot-ui-x/components/wd-button/types'
+
+const buttonDir = path.resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-button')
+const buttonVuePath = path.join(buttonDir, 'wd-button.vue')
+const buttonTypesPath = path.join(buttonDir, 'types.ts')
+
+// 与 HBuilderV EasycomService.fetchVueComponentInfo 一致的解析格式。
+const PROPERTY_WITH_VALUES_RE = /^\s*\{([^}]+)\}\s+(\w+)\s*=\s*\[([^\]]+)\]\s+(\S.*)$/
+const PROPERTY_SIMPLE_RE = /^\s*\{([^}]+)\}\s+(\w+)\s+(\S.*)$/
+const EVENT_RE = /^\s*\{([^}]+)\}\s+(\w+)\s+(\S.*)$/
+
+interface ParsedVueDocProperty {
+  name: string
+  type: string
+  values?: string[]
+  description: string
+}
+
+interface ParsedVueDocEvent {
+  name: string
+  type: string
+  description: string
+}
+
+function readScriptSetup(vuePath: string): string {
+  const source = fs.readFileSync(vuePath, 'utf8')
+  const match = /<script\s+setup\b[^>]*>([\s\S]*?)<\/script>/.exec(source)
+  if (!match) throw new Error(`未找到 <script setup>：${vuePath}`)
+  return match[1]
+}
+
+function getTagCommentText(comment: ts.JSDocTag['comment']): string {
+  if (typeof comment === 'string') return comment
+  if (Array.isArray(comment)) return comment.map((part) => part.text).join('')
+  return ''
+}
+
+function extractLeadingVueDoc(scriptContent: string) {
+  const sourceFile = ts.createSourceFile('wd-button.vue.ts', scriptContent, ts.ScriptTarget.Latest, true)
+  const firstStatement = sourceFile.statements[0]
+  const jsDocs = firstStatement ? (ts.getJSDocCommentsAndTags(firstStatement).filter(ts.isJSDoc) as ts.JSDoc[]) : []
+  const vueDoc = jsDocs[0]
+  return { sourceFile, vueDoc }
+}
+
+function parseVueDocTags(vueDoc: ts.JSDoc) {
+  const properties: ParsedVueDocProperty[] = []
+  const events: ParsedVueDocEvent[] = []
+  const malformed: string[] = []
+
+  for (const tag of vueDoc.tags ?? []) {
+    const tagName = tag.tagName.getText()
+    const comment = getTagCommentText(tag.comment).trim()
+    if (tagName === 'property') {
+      const enumMatch = PROPERTY_WITH_VALUES_RE.exec(comment)
+      if (enumMatch) {
+        properties.push({
+          type: enumMatch[1].trim(),
+          name: enumMatch[2],
+          values: enumMatch[3].split('|').map((item) => item.trim()),
+          description: enumMatch[4].trim()
+        })
+        continue
+      }
+      const simpleMatch = PROPERTY_SIMPLE_RE.exec(comment)
+      if (simpleMatch) {
+        properties.push({
+          type: simpleMatch[1].trim(),
+          name: simpleMatch[2],
+          description: simpleMatch[3].trim()
+        })
+        continue
+      }
+      malformed.push(`@property ${comment}`)
+    } else if (tagName === 'event') {
+      const eventMatch = EVENT_RE.exec(comment)
+      if (eventMatch) {
+        events.push({
+          type: eventMatch[1].trim(),
+          name: eventMatch[2],
+          description: eventMatch[3].trim()
+        })
+      } else {
+        malformed.push(`@event ${comment}`)
+      }
+    }
+  }
+
+  return { properties, events, malformed }
+}
+
+function resolveRuntimePropType(definition: unknown): string {
+  const ctor =
+    typeof definition === 'function'
+      ? definition
+      : definition && typeof definition === 'object' && 'type' in definition
+      ? (definition as { type?: unknown }).type
+      : undefined
+  if (ctor === String) return 'String'
+  if (ctor === Boolean) return 'Boolean'
+  if (ctor === Number) return 'Number'
+  if (ctor === Object) return 'Object'
+  if (ctor === Array) return 'Array'
+  if (ctor === Function) return 'Function'
+  throw new Error(`无法识别的运行时 prop 类型：${String(ctor)}`)
+}
+
+function extractStringUnionTypes(typesPath: string): Map<string, string[]> {
+  const source = fs.readFileSync(typesPath, 'utf8')
+  const sourceFile = ts.createSourceFile(typesPath, source, ts.ScriptTarget.Latest, true)
+  const unions = new Map<string, string[]>()
+
+  for (const statement of sourceFile.statements) {
+    if (!ts.isTypeAliasDeclaration(statement)) continue
+    const node = statement.type
+    if (ts.isUnionTypeNode(node)) {
+      const literals: string[] = []
+      for (const member of node.types) {
+        if (ts.isLiteralTypeNode(member) && ts.isStringLiteral(member.literal)) {
+          literals.push(member.literal.text)
+        }
+      }
+      if (literals.length === node.types.length && literals.length > 0) {
+        unions.set(statement.name.text, literals)
+      }
+    }
+  }
+  return unions
+}
+
+function extractDefineEmits(sourceFile: ts.SourceFile): string[] {
+  const events: string[] = []
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'defineEmits') {
+      const arg = node.arguments[0]
+      if (arg && ts.isArrayLiteralExpression(arg)) {
+        for (const el of arg.elements) {
+          if (ts.isStringLiteral(el)) events.push(el.text)
+        }
+      }
+    }
+    ts.forEachChild(node, visit)
+  }
+  ts.forEachChild(sourceFile, visit)
+  return events
+}
+
+describe('Button VueDoc 与源码定义防漂移校验', () => {
+  const scriptContent = readScriptSetup(buttonVuePath)
+  const { sourceFile, vueDoc } = extractLeadingVueDoc(scriptContent)
+
+  it('顶部 VueDoc 挂载于 script setup 首条语句，且保留 defineProps(buttonProps) 运行时声明', () => {
+    expect(vueDoc).toBeDefined()
+    expect(scriptContent).toContain('defineProps(buttonProps)')
+  })
+
+  it('@property 与 buttonProps 键集合、运行时类型及联合值域保持 1:1 一致', () => {
+    expect(vueDoc).toBeDefined()
+    const { properties, malformed } = parseVueDocTags(vueDoc!)
+    expect(malformed).toEqual([])
+
+    const docNames = properties.map((item) => item.name)
+    expect(new Set(docNames).size).toBe(docNames.length)
+
+    const runtimeNames = Object.keys(buttonProps)
+    expect([...docNames].sort()).toEqual([...runtimeNames].sort())
+
+    const propMap = new Map(properties.map((item) => [item.name, item]))
+    for (const [name, definition] of Object.entries(buttonProps)) {
+      expect(propMap.get(name)?.type, `prop ${name} 类型不匹配`).toBe(resolveRuntimePropType(definition))
+    }
+
+    const unions = extractStringUnionTypes(buttonTypesPath)
+    const enumPropToType: Record<string, string> = {
+      type: 'ButtonType',
+      variant: 'ButtonVariant',
+      size: 'ButtonSize',
+      openType: 'ButtonOpenType',
+      formType: 'ButtonFormType',
+      lang: 'ButtonLang'
+    }
+    for (const [propName, typeAlias] of Object.entries(enumPropToType)) {
+      expect(propMap.get(propName)?.values, `prop ${propName} 可选值域与 ${typeAlias} 不一致`).toEqual(unions.get(typeAlias))
+    }
+  })
+
+  it('@event 与 defineEmits 声明保持 1:1 一致', () => {
+    expect(vueDoc).toBeDefined()
+    const { events, malformed } = parseVueDocTags(vueDoc!)
+    expect(malformed).toEqual([])
+
+    const docEvents = events.map((item) => item.name)
+    expect(new Set(docEvents).size).toBe(docEvents.length)
+
+    const runtimeEvents = extractDefineEmits(sourceFile)
+    expect([...docEvents].sort()).toEqual([...runtimeEvents].sort())
+  })
+})
