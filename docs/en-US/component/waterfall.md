@@ -38,7 +38,7 @@ Call once per item after its content settles. With column slots, use the matchin
 
 ### Sequential Order Mode
 
-Set `mode="order"` to distribute items synchronously by `index % column` without DOM queries.
+Set `mode="order"` to distribute items synchronously by round-robin within each masonry section (`sectionItemIndex % column`), restarting from column `0` after every full-width `span` item, without DOM queries.
 
 ```html
 <wd-waterfall :list="list" mode="order" :column="2" :column-gap="10" :row-gap="10">
@@ -79,15 +79,15 @@ Set `span-key="fullWidth"` so items with a truthy `fullWidth` field span across 
 
 ### Column Named Slots (`use-column-slot`)
 
-Enable `use-column-slot` to render each column through `#left` / `#right` (when `column === 2`) or `#column` (for other column counts), reducing nested scoped-slot overhead in complex mini-program cards.
+Enable `use-column-slot` to render each column through `#left` / `#right` (when `column === 2`) or `#column` (for other column counts), reducing nested scoped-slot overhead in complex mini-program cards. Because the component does not wrap individual items in column-slot mode, vertical spacing between items inside a column should be styled by your slot content (`row-gap` applies to default-slot items and section/span spacing).
 
 ```html
 <wd-waterfall :list="list" use-column-slot height-key="height" :column="2">
   <template #left="{ list: leftList }">
-    <view v-for="item in leftList" :key="item.id" class="waterfall-card">{{ item.title }}</view>
+    <view v-for="(item, idx) in leftList" :key="item.id" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">{{ item.title }}</view>
   </template>
   <template #right="{ list: rightList }">
-    <view v-for="item in rightList" :key="item.id" class="waterfall-card">{{ item.title }}</view>
+    <view v-for="(item, idx) in rightList" :key="item.id" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">{{ item.title }}</view>
   </template>
 </wd-waterfall>
 ```
@@ -96,7 +96,7 @@ Enable `use-column-slot` to render each column through `#left` / `#right` (when 
 
 ### Dynamic Mutation & Relayout
 
-Items are tracked by `id-key` (default `'id'`) for incremental appending, in-place updates, partial removal, and automatic resets, with imperative helpers `relayout`, `clear`, `remove`, `notifyLoad`, and `getColumnHeights`.
+Updates are determined by `id-key` (default `'id'`) diffing: tail appends, partial removals, and in-place updates keep existing column placement without full reflow (replacing the `list` array reference with the same ID order still updates in place even if heights changed). Call `relayout()` when you need a full re-distribution, alongside `clear`, `remove`, `notifyLoad`, and `getColumnHeights`.
 
 ## Attributes
 
@@ -105,7 +105,7 @@ Items are tracked by `id-key` (default `'id'`) for incremental appending, in-pla
 | list | Data source array | WaterfallItem[] | `[]` |
 | column | Column count (minimum `1`) or responsive width breakpoint map | number \| WaterfallColumnBreakpoints | `2` |
 | column-gap | Horizontal gap between columns (numbers default to `px`) | number \| string | `8` |
-| row-gap | Vertical gap between items and sections (numbers default to `px`) | number \| string | `8` |
+| row-gap | Vertical gap between default-slot items and sections (managed by slot content when `use-column-slot` is `true`; numbers default to `px`) | number \| string | `8` |
 | id-key | Unique item identifier key for incremental diffing | string | `'id'` |
 | mode | Distribution mode: `auto` / `height` / `order` | WaterfallMode | `'auto'` |
 | estimate-height | Custom height estimator `(item, index) => number` in `px` | WaterfallEstimateHeight | - |

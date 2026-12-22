@@ -106,11 +106,28 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     return { ...entry, loadToken }
   }
 
+  async function refreshMeasuredColumnHeights(ticket: number) {
+    if (disposed || ticket !== generation || isProcessing || pendingQueue.length > 0) return
+    const tailSection = sectionsData.value[sectionsData.value.length - 1]
+    if (!tailSection || tailSection.type !== 'masonry' || !tailSection.columns.some((col) => col.length > 0)) return
+    if (!(await waitForRenderTick(ticket))) return
+    if (disposed || ticket !== generation || isProcessing || pendingQueue.length > 0) return
+    const measured = await measureController.measureColumns(columnCount.value)
+    if (disposed || ticket !== generation || !measured) return
+    columnHeights = measured
+  }
+
   function resumeAfterLoads() {
-    if (pendingLoadTokens.size !== 0 || pendingWaitResolver === null) return
-    const resume = pendingWaitResolver
-    pendingWaitResolver = null
-    resume(true)
+    if (pendingLoadTokens.size !== 0) return
+    if (pendingWaitResolver !== null) {
+      const resume = pendingWaitResolver
+      pendingWaitResolver = null
+      resume(true)
+      return
+    }
+    if (usedMeasuredHeights && !isProcessing && pendingQueue.length === 0) {
+      void refreshMeasuredColumnHeights(generation)
+    }
   }
 
   function clearRenderTickTimer() {
@@ -389,6 +406,15 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
           if (placed > 0) {
             sectionsData.value = nextSections
             emitChange()
+            if (pendingQueue.length === 0) {
+              if (!(await waitForRenderTick(ticket))) return
+              if (pendingQueue.length > 0) continue
+              const finalMeasured = await measureController.measureColumns(colCount)
+              if (disposed || ticket !== generation) return
+              if (finalMeasured) {
+                columnHeights = finalMeasured
+              }
+            }
             continue
           }
         }
@@ -424,6 +450,16 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
           columnHeights[targetCol] = (columnHeights[targetCol] ?? 0) + 1
         }
         emitChange()
+
+        if (pendingQueue.length === 0) {
+          if (!(await waitForRenderTick(ticket))) return
+          if (pendingQueue.length > 0) continue
+          const finalMeasured = await measureController.measureColumns(colCount)
+          if (disposed || ticket !== generation) return
+          if (finalMeasured) {
+            columnHeights = finalMeasured
+          }
+        }
       }
 
       if (!disposed && ticket === generation) {

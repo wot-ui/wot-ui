@@ -49,7 +49,7 @@ function handleImageSettled(loadToken: string) {
 
 ### 顺序轮询模式
 
-设置 `mode="order"` 按 `index % column` 同步轮询分配至各列，无 DOM 测量开销。
+设置 `mode="order"` 在每个多列分段内按分段内序号 `sectionItemIndex % column` 同步轮询分配至各列（每个 `span` 通栏项之后的下一个多列分段均重新从列 `0` 开始轮询），无 DOM 测量开销。
 
 ```html
 <wd-waterfall :list="list" mode="order" :column="2" :column-gap="10" :row-gap="10">
@@ -90,15 +90,15 @@ function handleImageSettled(loadToken: string) {
 
 ### 按列具名插槽（use-column-slot）
 
-开启 `use-column-slot` 后，2 列模式下使用 `#left` / `#right` 插槽（3 列及以上使用 `#column` 插槽）直接接收各列数组渲染，可方便旧项目迁移并在重型小程序卡片场景下减少嵌套作用域插槽开销。
+开启 `use-column-slot` 后，2 列模式下使用 `#left` / `#right` 插槽（3 列及以上使用 `#column` 插槽）直接接收各列数组渲染，可方便旧项目迁移并在重型小程序卡片场景下减少嵌套作用域插槽开销。列插槽模式下组件不再包裹单项节点，同列相邻项的纵向间距需在插槽卡片样式中自行控制（`row-gap` 仅作用于默认单项模式与通栏分段间距）。
 
 ```html
 <wd-waterfall :list="list" use-column-slot height-key="height" :column="2">
   <template #left="{ list: leftList }">
-    <view v-for="item in leftList" :key="item.id" class="waterfall-card">{{ item.title }}</view>
+    <view v-for="(item, idx) in leftList" :key="item.id" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">{{ item.title }}</view>
   </template>
   <template #right="{ list: rightList }">
-    <view v-for="item in rightList" :key="item.id" class="waterfall-card">{{ item.title }}</view>
+    <view v-for="(item, idx) in rightList" :key="item.id" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">{{ item.title }}</view>
   </template>
 </wd-waterfall>
 ```
@@ -107,11 +107,11 @@ function handleImageSettled(loadToken: string) {
 
 ### 动态增删与重排
 
-组件通过 `id-key`（默认 `'id'`）自动识别列表变化：
+组件通过 `id-key`（默认 `'id'`）的 ID 差异决定更新方式：
 - 尾部追加新数据时仅增量入队，不抖动已有列；
 - 删除局部数据时原地移除对应项，不影响其他项位置；
-- 整体替换或重置 `list` 时自动清空旧列并取消在途测量队列，无需手动清理；
-- 可通过 `ref` 调用 `relayout`、`clear`、`remove`、`notifyLoad`、`getColumnHeights`。
+- 替换 `list` 数组引用但保留相同 ID 顺序时走原地更新路径（即使条目高度变化也不会清空旧列或重新分栏），仅当 ID 集合/顺序无法按增量路径匹配或 `span` 状态切换时才自动清空重排；
+- 需要强制重新分栏时调用 `relayout()`，也可通过 `ref` 调用 `clear`、`remove`、`notifyLoad`、`getColumnHeights`。
 
 ## Attributes
 
@@ -120,7 +120,7 @@ function handleImageSettled(loadToken: string) {
 | list | 瀑布流数据源 | WaterfallItem[] | `[]` |
 | column | 列数（最小为 `1`），支持数字或响应式宽度断点对象 | number \| WaterfallColumnBreakpoints | `2` |
 | column-gap | 列间距，数字默认单位为 `px` | number \| string | `8` |
-| row-gap | 行间距（同列相邻项及通栏项间距），数字默认单位为 `px` | number \| string | `8` |
+| row-gap | 行间距（默认单项模式下同列相邻项及通栏分段间距；`use-column-slot` 模式下同列项间距由插槽自行控制），数字默认单位为 `px` | number \| string | `8` |
 | id-key | 数据项唯一标识字段名，用于增量追加、原地更新和局部删除 | string | `'id'` |
 | mode | 分栏排版模式，可选值 `auto` / `height` / `order` | WaterfallMode | `'auto'` |
 | estimate-height | 自定义单项预估高度函数 `(item, index) => number`（单位 `px`） | WaterfallEstimateHeight | - |

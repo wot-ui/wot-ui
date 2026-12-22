@@ -671,6 +671,58 @@ describe('WdWaterfall', () => {
     wrapper.unmount()
   })
 
+  test('mode="height" 批次结束前会刷新最终列高，且 waitLoad 末批 notifyLoad 归零后再次刷新列高缓存', async () => {
+    vi.useFakeTimers()
+    let currentHeights = [{ height: 210 }, { height: 145 }]
+    ;(globalThis as any).uni.createSelectorQuery = vi.fn(() => {
+      const query: MockWaterfallQuery = {
+        in: vi.fn(() => query),
+        select: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        selectAll: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        exec: vi.fn((cb: (res: unknown) => void) => {
+          cb([currentHeights])
+        })
+      }
+      return query
+    })
+
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        column: 2,
+        mode: 'height',
+        waitLoad: true,
+        maxWait: 1000,
+        list: [
+          { id: 1, title: 'A' },
+          { id: 2, title: 'B' }
+        ]
+      },
+      slots: createSlot()
+    })
+
+    await nextTick()
+    await nextTick()
+
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    expect(wrapper.emitted('load-end')?.length).toBe(1)
+    expect(vm.getColumnHeights()).toEqual([210, 145])
+
+    // 模拟队列结束后，最后两张图片陆续加载完成并触发 notifyLoad
+    currentHeights = [{ height: 360 }, { height: 290 }]
+    vm.notifyLoad(tokenFor(wrapper, '1'))
+    await nextTick()
+    expect(vm.getColumnHeights()).toEqual([210, 145])
+
+    vm.notifyLoad(tokenFor(wrapper, '2'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(vm.getColumnHeights()).toEqual([360, 290])
+    wrapper.unmount()
+  })
+
   test('引擎辅助函数覆盖边界输入', () => {
     expect(normalizeColumnCount(2.9)).toBe(2)
     expect(normalizeColumnCount(-3)).toBe(1)

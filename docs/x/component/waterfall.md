@@ -42,7 +42,7 @@ demoUrl: /x/demo/index.html#/pages/waterfall/index
 
 ### 顺序轮询模式
 
-设置 `mode="order"` 按 `index % column` 同步分栏，零节点测量开销。
+设置 `mode="order"` 在每个多列分段内按分段内序号 `sectionItemIndex % column` 同步轮询分栏（每个 `span` 通栏项之后的新多列分段重新从列 `0` 开始轮询），零节点测量开销。
 
 ```html
 <wd-waterfall :list="list" mode="order" :column="2" :column-gap="10" :row-gap="10">
@@ -91,17 +91,17 @@ demoUrl: /x/demo/index.html#/pages/waterfall/index
 
 ### 按列具名插槽（use-column-slot）
 
-开启 `use-column-slot` 后，2 列模式下通过 `#left` / `#right` 插槽渲染，3 列及以上通过 `#column` 插槽渲染。
+开启 `use-column-slot` 后，2 列模式下通过 `#left` / `#right` 插槽渲染，3 列及以上通过 `#column` 插槽渲染。列插槽模式下组件不再包裹单项节点，同列相邻项的纵向间距需由插槽内卡片样式自行控制（`row-gap` 仅作用于默认单项模式与通栏分段间距）。
 
 ```html
 <wd-waterfall :list="list" use-column-slot height-key="height" :column="2">
   <template #left="{ list: leftList }">
-    <view v-for="item in leftList" :key="String(item.id)" class="waterfall-card">
+    <view v-for="(item, idx) in leftList" :key="String(item.id)" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">
       <text class="waterfall-card__title">{{ item.title }}</text>
     </view>
   </template>
   <template #right="{ list: rightList }">
-    <view v-for="item in rightList" :key="String(item.id)" class="waterfall-card">
+    <view v-for="(item, idx) in rightList" :key="String(item.id)" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">
       <text class="waterfall-card__title">{{ item.title }}</text>
     </view>
   </template>
@@ -112,7 +112,7 @@ demoUrl: /x/demo/index.html#/pages/waterfall/index
 
 ### 动态增删与重排
 
-组件按 `id-key`（默认 `'id'`）识别尾部追加、局部删除与整体替换，并暴露 `relayout`、`clear`、`remove`、`notifyLoad`、`getColumnHeights` 实例方法。
+组件按 `id-key`（默认 `'id'`）的 ID 差异决定更新方式：尾部追加、局部删除与相同 ID 顺序的原地更新均保留已有分栏（替换数组引用但 ID 顺序未变时不会自动重新分栏，需要强制重排请调用 `relayout()`），并暴露 `relayout`、`clear`、`remove`、`notifyLoad`、`getColumnHeights` 实例方法。
 
 ## Attributes
 
@@ -121,7 +121,7 @@ demoUrl: /x/demo/index.html#/pages/waterfall/index
 | list | 瀑布流数据源 | WaterfallItem[] | `[]` |
 | column | 列数（最小为 `1`），支持数字或响应式宽度断点对象 | number \| WaterfallColumnBreakpoints | `2` |
 | column-gap | 列间距，数字默认单位为 `px` | number \| string | `8` |
-| row-gap | 行间距（同列相邻项及通栏项间距），数字默认单位为 `px` | number \| string | `8` |
+| row-gap | 行间距（默认单项模式下同列相邻项及通栏分段间距；`use-column-slot` 模式下同列项间距由插槽自行控制），数字默认单位为 `px` | number \| string | `8` |
 | id-key | 数据项唯一标识字段名，用于增量追加、原地更新和局部删除 | string | `'id'` |
 | mode | 分栏排版模式，可选值 `auto` / `height` / `order` | WaterfallMode | `'auto'` |
 | estimate-height | 自定义单项预估高度函数 `(item, index) => number`（单位 `px`） | WaterfallEstimateHeight | - |
