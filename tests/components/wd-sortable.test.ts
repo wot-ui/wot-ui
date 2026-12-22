@@ -590,4 +590,26 @@ describe('WdSortable component', () => {
     await wrapper.setProps({ modelValue: [list[1], list[0], list[2], list[3]] })
     expect(wrapper.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'external-update', index: 0, key: 'a' })
   })
+
+  test('ignores ArrowUp/ArrowDown keyboard events originating from nested editable controls in item slot', async () => {
+    const list = makeItems()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemHeight: 60
+      },
+      slots: {
+        item: ({ item }: any) => h('textarea', { class: `editor-${item.id}`, value: item.label })
+      }
+    })
+
+    const textarea = wrapper.find('.editor-a')
+    await textarea.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    // Focusing the item itself still reorders cleanly
+    await wrapper.findAll('.wd-sortable__item')[0].trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({ oldIndex: 0, newIndex: 1, key: 'a' })
+  })
 })

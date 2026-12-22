@@ -503,9 +503,22 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     })
   }
 
-  function handleKeyboardReorder(index: number, event: { key?: string; preventDefault?: () => void }) {
+  function isEditableKeyboardTarget(target: unknown): boolean {
+    if (!target || typeof target !== 'object') return false
+    const el = target as { tagName?: unknown; isContentEditable?: unknown; closest?: (selector: string) => unknown }
+    if (el.isContentEditable === true) return true
+    const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : ''
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
+    if (typeof el.closest === 'function') {
+      return Boolean(el.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'))
+    }
+    return false
+  }
+
+  function handleKeyboardReorder(index: number, event: { key?: string; target?: unknown; preventDefault?: () => void }) {
     if (props.disabled || phase !== 'idle') return
     if (index < 0 || index >= entries.value.length) return
+    if (isEditableKeyboardTarget(event?.target)) return
     const key = event?.key
     if (key !== 'ArrowUp' && key !== 'ArrowDown') return
 
@@ -517,12 +530,12 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     commitReorder(index, nextIndex, entry)
   }
 
-  function handleItemKeyDown(index: number, event: { key?: string; preventDefault?: () => void }) {
+  function handleItemKeyDown(index: number, event: { key?: string; target?: unknown; preventDefault?: () => void }) {
     if (props.handle) return
     handleKeyboardReorder(index, event)
   }
 
-  function handleHandleKeyDown(index: number, event: { key?: string; preventDefault?: () => void }) {
+  function handleHandleKeyDown(index: number, event: { key?: string; target?: unknown; preventDefault?: () => void }) {
     if (!props.handle) return
     handleKeyboardReorder(index, event)
   }
