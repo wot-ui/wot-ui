@@ -18,6 +18,7 @@
   "wd-col": "layout",
   "wd-collapse": "collapse",
   "wd-collapse-item": "collapse",
+  "wd-color-picker": "colorPicker",
   "wd-config-provider": "configProvider",
   "wd-count-down": "countDown",
   "wd-count-to": "countTo",

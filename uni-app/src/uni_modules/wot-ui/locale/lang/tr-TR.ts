@@ -145,5 +145,16 @@ export default {
   slideVerify: {
     text: 'Doğrulamak için sağa kaydırın',
     successText: 'Doğrulama başarılı'
+  },
+  colorPicker: {
+    title: 'Renk Seç',
+    confirm: 'Onayla',
+    cancel: 'İptal',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

@@ -1,0 +1,379 @@
+@use '../../styles/bem' as *;
+
+/*
+ * uni-app x Vapor 仅使用平坦 BEM 类与显式 flex 方向，不输出嵌套 var()；
+ * 动态主题与明暗色由逻辑层读取 useGlobalConfig().tokens 输出具体内联样式。
+ */
+@include b(color-picker) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+
+  @include e(trigger) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  @include e(popup-wraper) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(toolbar) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: 48px;
+    padding-left: 16px;
+    padding-right: 16px;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    box-sizing: border-box;
+  }
+
+  @include e(action) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    height: 48px;
+    /* #ifdef WEB || H5 */
+    cursor: pointer;
+    /* #endif */
+  }
+
+  @include e(toolbar-title) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-width: 0;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  @include e(toolbar-title-text) {
+    lines: 1;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    text-align: center;
+  }
+
+  @include e(panel) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 16px;
+    box-sizing: border-box;
+  }
+
+  @include e(title) {
+    margin-bottom: 12px;
+  }
+
+  @include e(palette) {
+    position: relative;
+    width: 100%;
+    height: 180px;
+    overflow: hidden;
+    /* #ifdef WEB || H5 */
+    touch-action: none;
+    user-select: none;
+    cursor: crosshair;
+    /* #endif */
+  }
+
+  @include e(palette-white) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+    background-image: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+  }
+
+  @include e(palette-black) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+    background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000000);
+  }
+
+  @include e(palette-thumb) {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 9999px;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    /* #ifdef WEB || H5 */
+    pointer-events: none;
+    /* #endif */
+  }
+
+  @include e(slider-control) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: 16px;
+  }
+
+  @include e(preview) {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+    border-radius: 9999px;
+    border-width: 1px;
+    border-style: solid;
+    overflow: hidden;
+    flex-shrink: 0;
+    box-sizing: border-box;
+  }
+
+  @include e(checkerboard) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+    /* #ifdef WEB || H5 || MP */
+    background-image: linear-gradient(45deg, #e5e6eb 25%, transparent 25%),
+      linear-gradient(-45deg, #e5e6eb 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #e5e6eb 75%),
+      linear-gradient(-45deg, transparent 75%, #e5e6eb 75%);
+    background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+    background-size: 8px 8px;
+    /* #endif */
+  }
+
+  @include e(preview-color) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+  }
+
+  @include e(slider-list) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  @include e(track) {
+    position: relative;
+    width: 100%;
+    height: 14px;
+    border-radius: 9999px;
+    box-sizing: border-box;
+    overflow: visible;
+    /* #ifdef WEB || H5 */
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+    /* #endif */
+
+    @include m(alpha) {
+      margin-top: 12px;
+    }
+  }
+
+  @include e(track-fill) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+    border-radius: 9999px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+  }
+
+  @include e(hue-segment) {
+    flex: 1;
+    height: 14px;
+  }
+
+  @include e(alpha-gradient) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+    border-radius: 9999px;
+  }
+
+  @include e(track-thumb) {
+    position: absolute;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    border-width: 2px;
+    border-style: solid;
+    border-radius: 9999px;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    /* #ifdef WEB || H5 */
+    pointer-events: none;
+    /* #endif */
+  }
+
+  @include e(control) {
+    display: flex;
+    flex-direction: column;
+    margin-top: 16px;
+  }
+
+  @include e(input-wrap) {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+  }
+
+  @include e(input-list) {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    min-width: 0;
+  }
+
+  @include e(input-item) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    margin-right: 8px;
+  }
+
+  @include e(input-field) {
+    width: 100%;
+    height: 36px;
+    padding-left: 4px;
+    padding-right: 4px;
+    border-width: 1px;
+    border-style: solid;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  @include e(input-label) {
+    margin-top: 4px;
+    text-align: center;
+  }
+
+  @include e(copy) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-right: 8px;
+    border-width: 1px;
+    border-style: solid;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    /* #ifdef WEB || H5 */
+    cursor: pointer;
+    /* #endif */
+  }
+
+  @include e(format-switch) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: 64px;
+    height: 36px;
+    padding-left: 8px;
+    padding-right: 8px;
+    border-width: 1px;
+    border-style: solid;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    /* #ifdef WEB || H5 */
+    cursor: pointer;
+    /* #endif */
+  }
+
+  @include e(format-menu) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  @include e(format-option) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    border-width: 1px;
+    border-style: solid;
+    box-sizing: border-box;
+    /* #ifdef WEB || H5 */
+    cursor: pointer;
+    /* #endif */
+  }
+
+  @include e(preset-list) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 16px;
+  }
+
+  @include e(preset) {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    margin-right: 8px;
+    margin-bottom: 8px;
+    border-width: 1px;
+    border-style: solid;
+    overflow: hidden;
+    box-sizing: border-box;
+    /* #ifdef WEB || H5 */
+    cursor: pointer;
+    /* #endif */
+
+    @include m(circle) {
+      border-radius: 9999px;
+    }
+
+    @include m(square) {
+      border-radius: 4px;
+    }
+  }
+
+  @include e(preset-fill) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+  }
+}

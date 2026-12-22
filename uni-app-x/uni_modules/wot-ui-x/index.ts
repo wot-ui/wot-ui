@@ -544,3 +544,20 @@ export type {
   FormInstance
 } from './components/wd-form/types'
 export type { FormItemProps } from './components/wd-form-item/types'
+
+export { default as WdColorPicker } from './components/wd-color-picker/wd-color-picker.vue'
+export type {
+  ColorPickerProps,
+  ColorPickerEmits,
+  ColorPickerExpose,
+  ColorPickerInstance,
+  ColorPickerFormat,
+  ColorPickerMode,
+  ColorPickerShape,
+  ColorPickerPreset,
+  ColorPickerPresetInput,
+  ColorPickerHsv,
+  ColorPickerRgb,
+  ColorPickerHsl,
+  ColorPickerBeforeConfirm
+} from './components/wd-color-picker/types'

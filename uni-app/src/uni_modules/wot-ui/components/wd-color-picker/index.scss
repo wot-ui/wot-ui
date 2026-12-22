@@ -1,0 +1,441 @@
+@use '../../styles/mixin/mixin.scss' as *;
+@use '../../styles/variable.scss' as *;
+
+/* ================================ 组件SCSS变量 ================================ */
+
+/* 容器 (Container) */
+$color-picker-bg: var(--wot-color-picker-bg, $filled-oppo) !default; // 容器背景色
+$color-picker-radius: var(--wot-color-picker-radius, $radius-large) !default; // 容器圆角
+$color-picker-padding: var(--wot-color-picker-padding, $padding-loose) !default; // 面板内边距
+$color-picker-title-color: var(--wot-color-picker-title-color, $text-main) !default; // 标题颜色
+$color-picker-title-font-size: var(--wot-color-picker-title-font-size, $typography-title-size-main) !default; // 标题字号
+$color-picker-title-font-weight: var(--wot-color-picker-title-font-weight, $font-weight-medium) !default; // 标题字重
+$color-picker-title-line-height: var(--wot-color-picker-title-line-height, $typography-title-line-height-size-main) !default; // 标题行高
+$color-picker-title-margin-bottom: var(--wot-color-picker-title-margin-bottom, $spacing-main) !default; // 标题下边距
+
+/* 色板与滑轨 (Palette & Sliders) */
+$color-picker-palette-height: var(--wot-color-picker-palette-height, 180px) !default; // 取色色板高度
+$color-picker-palette-radius: var(--wot-color-picker-palette-radius, $radius-large) !default; // 取色色板圆角
+$color-picker-slider-height: var(--wot-color-picker-slider-height, $n-14) !default; // 滑轨高度
+$color-picker-slider-gap: var(--wot-color-picker-slider-gap, $spacing-main) !default; // 滑轨间距
+$color-picker-slider-control-margin-top: var(--wot-color-picker-slider-control-margin-top, $spacing-loose) !default; // 滑轨区域上边距
+$color-picker-slider-control-gap: var(--wot-color-picker-slider-control-gap, $spacing-main) !default; // 预览与滑轨间距
+$color-picker-thumb-size: var(--wot-color-picker-thumb-size, $n-20) !default; // 指示点尺寸
+$color-picker-thumb-border-color: var(--wot-color-picker-thumb-border-color, $base-white) !default; // 指示点边框色
+$color-picker-thumb-shadow: var(--wot-color-picker-thumb-shadow, 0 1px 6px 0 rgba(0, 0, 0, 0.24)) !default; // 指示点阴影
+
+/* 预览与输入控制 (Controls) */
+$color-picker-preview-size: var(--wot-color-picker-preview-size, $n-40) !default; // 当前色预览尺寸
+$color-picker-preview-border-color: var(--wot-color-picker-preview-border-color, $border-light) !default; // 预览边框色
+$color-picker-control-margin-top: var(--wot-color-picker-control-margin-top, $spacing-loose) !default; // 输入控制区上边距
+$color-picker-control-gap: var(--wot-color-picker-control-gap, $n-8) !default; // 控制项间距
+$color-picker-input-height: var(--wot-color-picker-input-height, $n-36) !default; // 输入框高度
+$color-picker-input-color: var(--wot-color-picker-input-color, $text-main) !default; // 输入框文字颜色
+$color-picker-input-font-size: var(--wot-color-picker-input-font-size, $typography-body-size-main) !default; // 输入框字号
+$color-picker-input-bg: var(--wot-color-picker-input-bg, $filled-content) !default; // 输入框背景色
+$color-picker-input-border-color: var(--wot-color-picker-input-border-color, $border-main) !default; // 输入框边框色
+$color-picker-input-radius: var(--wot-color-picker-input-radius, $radius-main) !default; // 输入框圆角
+$color-picker-input-label-color: var(--wot-color-picker-input-label-color, $text-placeholder) !default; // 通道标签颜色
+$color-picker-input-label-font-size: var(--wot-color-picker-input-label-font-size, $typography-label-size-main) !default; // 通道标签字号
+$color-picker-format-switch-min-width: var(--wot-color-picker-format-switch-min-width, $n-64) !default; // 格式切换按钮最小宽度
+$color-picker-format-switch-color: var(--wot-color-picker-format-switch-color, $text-secondary) !default; // 格式切换文字颜色
+$color-picker-format-option-active-color: var(--wot-color-picker-format-option-active-color, $primary-6) !default; // 格式选项激活文字色
+$color-picker-copy-size: var(--wot-color-picker-copy-size, $n-36) !default; // 复制按钮尺寸
+$color-picker-copy-color: var(--wot-color-picker-copy-color, $text-secondary) !default; // 复制图标颜色
+
+/* 预设色板 (Presets) */
+$color-picker-preset-list-margin-top: var(--wot-color-picker-preset-list-margin-top, $spacing-loose) !default; // 预设色板上边距
+$color-picker-preset-list-gap: var(--wot-color-picker-preset-list-gap, $n-8) !default; // 预设色块间距
+$color-picker-preset-size: var(--wot-color-picker-preset-size, $n-24) !default; // 预设色块尺寸
+$color-picker-preset-radius: var(--wot-color-picker-preset-radius, $radius-main) !default; // 方形预设圆角
+$color-picker-preset-border-color: var(--wot-color-picker-preset-border-color, $border-light) !default; // 预设色块边框色
+$color-picker-preset-active-border-color: var(--wot-color-picker-preset-active-border-color, $primary-6) !default; // 预设色块激活边框色
+
+/* 弹窗工具栏 (Popup Toolbar) */
+$color-picker-toolbar-height: var(--wot-color-picker-toolbar-height, $n-48) !default; // 弹窗工具栏高度
+$color-picker-toolbar-border-color: var(--wot-color-picker-toolbar-border-color, $border-light) !default; // 弹窗工具栏分割线颜色
+$color-picker-cancel-color: var(--wot-color-picker-cancel-color, $text-secondary) !default; // 弹窗取消按钮颜色
+$color-picker-confirm-color: var(--wot-color-picker-confirm-color, $primary-6) !default; // 弹窗确认按钮颜色
+
+/* 状态 (States) */
+$color-picker-opacity-disabled: var(--wot-color-picker-opacity-disabled, $opacity-disabled) !default; // 禁用态透明度
+
+@include b(color-picker) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+
+  @include when(disabled) {
+    opacity: $color-picker-opacity-disabled;
+  }
+
+  @include e(trigger) {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  @include e(popup-wraper) {
+    width: 100%;
+    background: $color-picker-bg;
+    box-sizing: border-box;
+  }
+
+  @include e(toolbar) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    height: $color-picker-toolbar-height;
+    padding: 0 $padding-loose;
+    border-bottom: $stroke-light solid $color-picker-toolbar-border-color;
+    box-sizing: border-box;
+  }
+
+  @include e(action) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: $n-44;
+    height: $color-picker-toolbar-height;
+    font-size: $typography-body-size-main;
+    line-height: $typography-body-line-height-size-main;
+    cursor: pointer;
+
+    @include m(cancel) {
+      color: $color-picker-cancel-color;
+    }
+
+    @include m(confirm) {
+      color: $color-picker-confirm-color;
+      font-weight: $font-weight-medium;
+    }
+  }
+
+  @include e(toolbar-title) {
+    flex: 1;
+    min-width: 0;
+    padding: 0 $spacing-tight;
+    text-align: center;
+    color: $color-picker-title-color;
+    font-size: $color-picker-title-font-size;
+    font-weight: $color-picker-title-font-weight;
+    line-height: $color-picker-title-line-height;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @include e(panel) {
+    width: 100%;
+    padding: $color-picker-padding;
+    background: $color-picker-bg;
+    border-radius: $color-picker-radius;
+    box-sizing: border-box;
+  }
+
+  @include e(title) {
+    color: $color-picker-title-color;
+    font-size: $color-picker-title-font-size;
+    font-weight: $color-picker-title-font-weight;
+    line-height: $color-picker-title-line-height;
+    margin-bottom: $color-picker-title-margin-bottom;
+  }
+
+  @include e(palette) {
+    position: relative;
+    width: 100%;
+    height: $color-picker-palette-height;
+    border-radius: $color-picker-palette-radius;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    cursor: crosshair;
+  }
+
+  @include e(palette-white) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: linear-gradient(to right, #ffffff, rgba(255, 255, 255, 0));
+  }
+
+  @include e(palette-black) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000000);
+  }
+
+  @include e(palette-thumb) {
+    position: absolute;
+    width: $color-picker-thumb-size;
+    height: $color-picker-thumb-size;
+    border: $stroke-bold solid $color-picker-thumb-border-color;
+    border-radius: $radius-full;
+    box-shadow: $color-picker-thumb-shadow;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  @include e(slider-control) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: $color-picker-slider-control-gap;
+    margin-top: $color-picker-slider-control-margin-top;
+  }
+
+  @include e(preview) {
+    position: relative;
+    width: $color-picker-preview-size;
+    height: $color-picker-preview-size;
+    border-radius: $radius-full;
+    border: $stroke-light solid $color-picker-preview-border-color;
+    overflow: hidden;
+    flex: 0 0 auto;
+    box-sizing: border-box;
+  }
+
+  @include e(checkerboard) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background-color: $base-white;
+    background-image: linear-gradient(45deg, $filled-strong 25%, transparent 25%),
+      linear-gradient(-45deg, $filled-strong 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, $filled-strong 75%),
+      linear-gradient(-45deg, transparent 75%, $filled-strong 75%);
+    background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+    background-size: 8px 8px;
+  }
+
+  @include e(preview-color) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+
+  @include e(slider-list) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: $color-picker-slider-gap;
+  }
+
+  @include e(track) {
+    position: relative;
+    width: 100%;
+    height: $color-picker-slider-height;
+    border-radius: $radius-full;
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+
+  @include e(track-fill) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: $radius-full;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+  }
+
+  @include e(hue-segment) {
+    flex: 1;
+    height: 100%;
+  }
+
+  @include e(alpha-gradient) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: $radius-full;
+  }
+
+  @include e(track-thumb) {
+    position: absolute;
+    top: 50%;
+    width: $color-picker-thumb-size;
+    height: $color-picker-thumb-size;
+    border: $stroke-bold solid $color-picker-thumb-border-color;
+    border-radius: $radius-full;
+    box-shadow: $color-picker-thumb-shadow;
+    box-sizing: border-box;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  @include e(control) {
+    margin-top: $color-picker-control-margin-top;
+  }
+
+  @include e(input-wrap) {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: $color-picker-control-gap;
+    min-width: 0;
+  }
+
+  @include e(input-list) {
+    display: flex;
+    flex-direction: row;
+    flex: 1;
+    min-width: 0;
+    gap: $color-picker-control-gap;
+  }
+
+  @include e(input-item) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  @include e(input-field) {
+    width: 100%;
+    height: $color-picker-input-height;
+    padding: 0 $padding-extra-tight;
+    color: $color-picker-input-color;
+    font-size: $color-picker-input-font-size;
+    text-align: center;
+    background: $color-picker-input-bg;
+    border: $stroke-light solid $color-picker-input-border-color;
+    border-radius: $color-picker-input-radius;
+    box-sizing: border-box;
+  }
+
+  @include e(input-label) {
+    margin-top: $spacing-super-tight;
+    color: $color-picker-input-label-color;
+    font-size: $color-picker-input-label-font-size;
+    line-height: $typography-label-line-height-size-main;
+    text-align: center;
+  }
+
+  @include e(copy) {
+    display: flex;
+    flex: 0 0 auto;
+    width: $color-picker-copy-size;
+    height: $color-picker-copy-size;
+    align-items: center;
+    justify-content: center;
+    color: $color-picker-copy-color;
+    background: $color-picker-input-bg;
+    border: $stroke-light solid $color-picker-input-border-color;
+    border-radius: $color-picker-input-radius;
+    box-sizing: border-box;
+    cursor: pointer;
+
+    @include when(disabled) {
+      opacity: $color-picker-opacity-disabled;
+    }
+  }
+
+  @include e(format-switch) {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: $color-picker-format-switch-min-width;
+    height: $color-picker-input-height;
+    padding: 0 $padding-tight;
+    align-items: center;
+    justify-content: center;
+    color: $color-picker-format-switch-color;
+    font-size: $color-picker-input-font-size;
+    background: $color-picker-input-bg;
+    border: $stroke-light solid $color-picker-input-border-color;
+    border-radius: $color-picker-input-radius;
+    box-sizing: border-box;
+    cursor: pointer;
+
+    @include when(disabled) {
+      opacity: $color-picker-opacity-disabled;
+    }
+  }
+
+  @include e(format-menu) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: $color-picker-control-gap;
+    margin-top: $spacing-tight;
+  }
+
+  @include e(format-option) {
+    padding: $padding-super-tight $padding-tight;
+    font-size: $typography-label-size-main;
+    line-height: $typography-label-line-height-size-main;
+    color: $color-picker-format-switch-color;
+    background: $color-picker-input-bg;
+    border: $stroke-light solid $color-picker-input-border-color;
+    border-radius: $color-picker-input-radius;
+    box-sizing: border-box;
+    cursor: pointer;
+
+    @include when(active) {
+      color: $color-picker-format-option-active-color;
+      border-color: $color-picker-format-option-active-color;
+    }
+  }
+
+  @include e(preset-list) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: $color-picker-preset-list-gap;
+    margin-top: $color-picker-preset-list-margin-top;
+  }
+
+  @include e(preset) {
+    position: relative;
+    width: $color-picker-preset-size;
+    height: $color-picker-preset-size;
+    border: $stroke-light solid $color-picker-preset-border-color;
+    overflow: hidden;
+    box-sizing: border-box;
+    cursor: pointer;
+
+    @include m(circle) {
+      border-radius: $radius-full;
+    }
+
+    @include m(square) {
+      border-radius: $color-picker-preset-radius;
+    }
+
+    @include when(active) {
+      border: $stroke-bold solid $color-picker-preset-active-border-color;
+      box-shadow: inset 0 0 0 $stroke-bold $base-white;
+    }
+
+    @include when(disabled) {
+      opacity: $color-picker-opacity-disabled;
+    }
+  }
+
+  @include e(preset-fill) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+  }
+}

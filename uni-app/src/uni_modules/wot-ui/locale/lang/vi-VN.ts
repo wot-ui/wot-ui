@@ -84,5 +84,16 @@ export default {
   slideVerify: {
     text: 'Vuốt sang phải để xác minh',
     successText: 'Xác minh thành công'
+  },
+  colorPicker: {
+    title: 'Chọn màu',
+    confirm: 'Xác nhận',
+    cancel: 'Hủy',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

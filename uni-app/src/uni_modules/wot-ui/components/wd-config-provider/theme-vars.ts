@@ -810,6 +810,54 @@ export type collapseThemeVars = {
   collapseTitleFontSize?: string // 折叠标题文字字号
 }
 
+export type colorPickerThemeVars = {
+  colorPickerBg?: string // 容器背景色
+  colorPickerCancelColor?: string // 弹窗取消按钮颜色
+  colorPickerConfirmColor?: string // 弹窗确认按钮颜色
+  colorPickerControlGap?: string // 控制项间距
+  colorPickerControlMarginTop?: string // 输入控制区上边距
+  colorPickerCopyColor?: string // 复制图标颜色
+  colorPickerCopySize?: string // 复制按钮尺寸
+  colorPickerFormatOptionActiveColor?: string // 格式选项激活文字色
+  colorPickerFormatSwitchColor?: string // 格式切换文字颜色
+  colorPickerFormatSwitchMinWidth?: string // 格式切换按钮最小宽度
+  colorPickerInputBg?: string // 输入框背景色
+  colorPickerInputBorderColor?: string // 输入框边框色
+  colorPickerInputColor?: string // 输入框文字颜色
+  colorPickerInputFontSize?: string // 输入框字号
+  colorPickerInputHeight?: string // 输入框高度
+  colorPickerInputLabelColor?: string // 通道标签颜色
+  colorPickerInputLabelFontSize?: string // 通道标签字号
+  colorPickerInputRadius?: string // 输入框圆角
+  colorPickerOpacityDisabled?: string // 禁用态透明度
+  colorPickerPadding?: string // 面板内边距
+  colorPickerPaletteHeight?: string // 取色色板高度
+  colorPickerPaletteRadius?: string // 取色色板圆角
+  colorPickerPresetActiveBorderColor?: string // 预设色块激活边框色
+  colorPickerPresetBorderColor?: string // 预设色块边框色
+  colorPickerPresetListGap?: string // 预设色块间距
+  colorPickerPresetListMarginTop?: string // 预设色板上边距
+  colorPickerPresetRadius?: string // 方形预设圆角
+  colorPickerPresetSize?: string // 预设色块尺寸
+  colorPickerPreviewBorderColor?: string // 预览边框色
+  colorPickerPreviewSize?: string // 当前色预览尺寸
+  colorPickerRadius?: string // 容器圆角
+  colorPickerSliderControlGap?: string // 预览与滑轨间距
+  colorPickerSliderControlMarginTop?: string // 滑轨区域上边距
+  colorPickerSliderGap?: string // 滑轨间距
+  colorPickerSliderHeight?: string // 滑轨高度
+  colorPickerThumbBorderColor?: string // 指示点边框色
+  colorPickerThumbShadow?: string // 指示点阴影
+  colorPickerThumbSize?: string // 指示点尺寸
+  colorPickerTitleColor?: string // 标题颜色
+  colorPickerTitleFontSize?: string // 标题字号
+  colorPickerTitleFontWeight?: string // 标题字重
+  colorPickerTitleLineHeight?: string // 标题行高
+  colorPickerTitleMarginBottom?: string // 标题下边距
+  colorPickerToolbarBorderColor?: string // 弹窗工具栏分割线颜色
+  colorPickerToolbarHeight?: string // 弹窗工具栏高度
+}
+
 export type countDownThemeVars = {
   countDownFontSize?: string // 倒计时文本字号
   countDownLineHeight?: string // 倒计时文本行高
@@ -2017,6 +2065,7 @@ export type ConfigProviderThemeVars = baseThemeVars &
   circleThemeVars &
   collapseItemThemeVars &
   collapseThemeVars &
+  colorPickerThemeVars &
   countDownThemeVars &
   countToThemeVars &
   curtainThemeVars &

@@ -2321,5 +2321,15 @@
   "zuo-xia": "lower left",
   "zuo-you-bu-ju": "Horizontal layout",
   "zuo-you-hua-dong": "Slide left and right",
-  "zuo-zhong": "Middle Left"
+  "zuo-zhong": "Middle Left",
+  "colorpicker-title": "ColorPicker",
+  "ji-chu-mo-shi": "Basic Mode",
+  "gao-ji-mo-shi": "Advanced Mode",
+  "dan-chuang-mo-shi": "Popup Mode",
+  "yu-she-se-ban": "Preset Swatches",
+  "zhi-du-zhuang-tai": "Readonly State",
+  "wu-tou-ming-du": "Without Alpha",
+  "se-kuai-xing-zhuang": "Circle Swatches",
+  "dang-qian-yan-se": "Current Color",
+  "xuan-ze-yan-se": "Select Color"
 }

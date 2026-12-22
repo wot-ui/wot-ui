@@ -39,6 +39,7 @@
     { "path": "pages/switch/index", "style": { "navigationBarTitleText": "Switch 开关" } },
     { "path": "pages/rate/index", "style": { "navigationBarTitleText": "Rate 评分" } },
     { "path": "pages/slider/index", "style": { "navigationBarTitleText": "Slider 滑块" } },
+    { "path": "pages/color-picker/index", "style": { "navigationBarTitleText": "ColorPicker 颜色选择器" } },
     { "path": "pages/picker/index", "style": { "navigationBarTitleText": "Picker 选择器" } },
     { "path": "pages/picker-view/index", "style": { "navigationBarTitleText": "PickerView 选择器视图" } },
     { "path": "pages/select-picker/index", "style": { "navigationBarTitleText": "SelectPicker 单复选选择器" } },

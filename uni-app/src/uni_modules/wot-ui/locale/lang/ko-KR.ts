@@ -140,5 +140,16 @@ export default {
   slideVerify: {
     text: '오른쪽으로 슬라이드하여 확인',
     successText: '확인 성공'
+  },
+  colorPicker: {
+    title: '색상 선택',
+    confirm: '확인',
+    cancel: '취소',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

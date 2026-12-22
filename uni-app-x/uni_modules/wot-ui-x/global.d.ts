@@ -45,6 +45,7 @@ declare module 'vue' {
     WdSwiperNav: typeof import('./components/wd-swiper-nav/wd-swiper-nav.vue')['default']
     WdSwiper: typeof import('./components/wd-swiper/wd-swiper.vue')['default']
     WdSlider: typeof import('./components/wd-slider/wd-slider.vue')['default']
+    WdColorPicker: typeof import('./components/wd-color-picker/wd-color-picker.vue')['default']
     WdPasswordInput: typeof import('./components/wd-password-input/wd-password-input.vue')['default']
     WdKeyboard: typeof import('./components/wd-keyboard/wd-keyboard.vue')['default']
     WdActionSheet: typeof import('./components/wd-action-sheet/wd-action-sheet.vue')['default']

@@ -144,5 +144,16 @@ export default {
   slideVerify: {
     text: 'دەلىللەش ئۈچۈن ئوڭغا سۈرۈڭ',
     successText: 'دەلىللەش مۇۋەپپەقىيەتلىك بولدى'
+  },
+  colorPicker: {
+    title: 'رەڭ تاللاش',
+    confirm: 'جەزملەش',
+    cancel: 'بىكار قىلىش',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

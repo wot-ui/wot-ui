@@ -140,5 +140,16 @@ export default {
   slideVerify: {
     text: 'Nach rechts schieben zur Verifizierung',
     successText: 'Verifizierung erfolgreich'
+  },
+  colorPicker: {
+    title: 'Farbe wählen',
+    confirm: 'Bestätigen',
+    cancel: 'Abbrechen',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

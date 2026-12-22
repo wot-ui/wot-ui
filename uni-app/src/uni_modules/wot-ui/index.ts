@@ -4,3 +4,18 @@ export type { FormSchema, FormSchemaIssue, FormValidateEvent, FormValidateTrigge
 export * as CommonUtil from './common/util'
 export * from './locale'
 export type { ConfigProviderThemeVars } from './components/wd-config-provider/theme-vars'
+export type {
+  ColorPickerProps,
+  ColorPickerEmits,
+  ColorPickerExpose,
+  ColorPickerInstance,
+  ColorPickerFormat,
+  ColorPickerMode,
+  ColorPickerShape,
+  ColorPickerPreset,
+  ColorPickerPresetInput,
+  ColorPickerHsv,
+  ColorPickerRgb,
+  ColorPickerHsl,
+  ColorPickerBeforeConfirm
+} from './components/wd-color-picker/types'
