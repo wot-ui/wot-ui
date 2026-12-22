@@ -122,7 +122,7 @@ import wdButton from '../wd-button/wd-button.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 import wdSearch from '../wd-search/wd-search.vue'
 
-import { getCurrentInstance, onBeforeMount, onBeforeUnmount, ref, watch, nextTick, computed } from 'vue'
+import { getCurrentInstance, onBeforeMount, onBeforeUnmount, onMounted, ref, watch, nextTick, computed } from 'vue'
 import { getRect, isArray, isDef, isFunction, pause } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
@@ -208,13 +208,13 @@ watch(
 watch(
   () => props.visible,
   (val) => {
-    invalidateScroll()
-    restoreExternalValue()
-    if (val) isConfirm.value = false
-    pickerShow.value = val
-  },
-  {
-    immediate: true
+    if (val) {
+      showPopup()
+    } else {
+      invalidateScroll()
+      restoreExternalValue()
+      pickerShow.value = false
+    }
   }
 )
 
@@ -235,6 +235,12 @@ watch(
 onBeforeMount(() => {
   selectList.value = valueFormat(props.modelValue)
   filterColumns.value = props.columns
+})
+
+onMounted(() => {
+  if (props.visible) {
+    showPopup()
+  }
 })
 
 onBeforeUnmount(() => {
@@ -376,13 +382,20 @@ function close() {
   emit('close')
 }
 
-function open() {
+function showPopup(emitVisible = false) {
+  if (pickerShow.value) return
   invalidateScroll()
   restoreExternalValue()
   pickerShow.value = true
-  emit('update:visible', true)
+  if (emitVisible) {
+    emit('update:visible', true)
+  }
   isConfirm.value = false
   emit('open')
+}
+
+function open() {
+  showPopup(true)
 }
 
 function restoreExternalValue() {
