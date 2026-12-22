@@ -6,8 +6,8 @@ A two-column hierarchical selector for mobile department, organization, and cate
 
 - **Two-column layout**: Top-level entries in `options` render as left-side categories; the active category's `children` render as right-side selectable options.
 - **Strict key equality**: Keys are compared with strict equality (`===`). Both `0` and `''` (empty string) are valid keys, and `0` is distinct from `'0'`. `null`, `undefined`, and `NaN` are ignored as invalid keys.
-- **Controlled selection & active category**: `v-model` is strictly controlled. `v-model:active-category` is controlled when provided (`!== undefined`), and managed internally when omitted (preferring the category of the first selected value, then the first enabled category).
-- **Single & cross-category multi-select**: Single-select (`multiple="false"`) stores a single key and keeps it selected if clicked again. Multi-select (`multiple="true"`) preserves selections across categories; when `max > 0`, exceeding the limit blocks addition and emits `limit`.
+- **Controlled selection & active category**: `v-model` is strictly controlled. `v-model:active-category` is strictly controlled when provided (`!== undefined`); when omitted, it is managed internally by keeping the user's manually selected category as long as it still exists in `options`, then falling back to the category of the first selected value, then the first enabled category, and finally the first category if all categories are disabled.
+- **Single & cross-category multi-select**: Single-select (omit `multiple` or pass `:multiple="false"`) stores a single key and keeps it selected if clicked again. Multi-select (`multiple` or `:multiple="true"`) preserves selections across categories; when `max > 0`, exceeding the limit blocks addition and emits `limit`.
 - **Duplicate keys & disabled propagation**: When duplicate `node-key` values appear, index lookup follows first-wins semantics while internal render keys remain unique. Component-level or category-level `disabled` blocks interaction on nested options.
 - **Deferred to future iterations**: Parent-child cascade selection, indeterminate (half-checked) state, 3+ level deep paths, async lazy loading, and built-in search/filtering are intentionally excluded from Phase 1.
 
@@ -68,6 +68,17 @@ Enable `multiple` to bind an array of keys across categories. Use `max` to cap t
 />
 ```
 
+```ts
+import { ref } from 'vue'
+import type { TreeSelectKey, TreeSelectLimitPayload } from '@/uni_modules/wot-ui'
+
+const selectedList = ref<TreeSelectKey[]>(['fe', 'ux'])
+
+function handleLimit(payload: TreeSelectLimitPayload) {
+  console.log(`Up to ${payload.max} items allowed`)
+}
+```
+
 ### Custom Field Keys
 
 Customize field names via `node-key`, `label-key`, `children-key`, and `disabled-key`. Numeric `0` and empty string `''` are fully supported as valid keys.
@@ -81,6 +92,21 @@ Customize field names via `node-key`, `label-key`, `children-key`, and `disabled
   children-key="teams"
   disabled-key="locked"
 />
+```
+
+```ts
+const selectedId = ref<string | number>(0)
+const orgList = [
+  {
+    id: 0,
+    name: 'East Region',
+    teams: [
+      { id: 0, name: 'Shanghai HQ' },
+      { id: 'hz', name: 'Hangzhou R&D' },
+      { id: 'nj', name: 'Nanjing Delivery', locked: true }
+    ]
+  }
+]
 ```
 
 ## Component States

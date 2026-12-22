@@ -173,8 +173,8 @@ type OptionViewItem = NormalizedTreeOption & {
 
 function resolveCategoryBadgeText(cat: NormalizedTreeCategory, selectedCount: number): string {
   if (cat.dot) return ''
-  if (cat.badge !== undefined && cat.badge !== null && cat.badge !== '' && cat.badge !== 0) {
-    return String(cat.badge)
+  if (cat.badge !== undefined && cat.badge !== null) {
+    return cat.badge !== '' && cat.badge !== 0 ? String(cat.badge) : ''
   }
   if (props.multiple && props.showSelectedCount && selectedCount > 0) {
     return selectedCount > 99 ? '99+' : String(selectedCount)
@@ -326,6 +326,12 @@ function resetScroll() {
     lastContentScrollTop = 0
   })
 }
+
+watch(tree, (nextTree) => {
+  if (props.activeCategory === undefined && internalActiveCategory.value !== undefined && !nextTree.categoryByKey.has(internalActiveCategory.value)) {
+    internalActiveCategory.value = undefined
+  }
+})
 
 watch(activeCategoryKey, (next, prev) => {
   if (next !== prev) {

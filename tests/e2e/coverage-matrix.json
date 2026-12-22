@@ -1339,6 +1339,20 @@
       ]
     },
     {
+      "name": "wd-tree-select",
+      "demo": "uni-app/src/subPages/treeSelect/Index.vue",
+      "routes": [
+        "subPages/treeSelect/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "0a3f60cf1b8b",
+        "cf77201e8e7d",
+        "261964fb406f",
+        "4b9054296d54"
+      ]
+    },
+    {
       "name": "wd-upload",
       "demo": "uni-app/src/subPages/upload/Index.vue",
       "routes": [
@@ -14318,6 +14332,36 @@
       "id": "81ab21c04e3b",
       "file": "tests/e2e/smoke/routes.spec.ts",
       "title": "页面冒烟：subPages/richText/Index",
+      "results": {}
+    },
+    {
+      "id": "0a3f60cf1b8b",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "基础单选支持切换分类并更新选中状态",
+      "results": {}
+    },
+    {
+      "id": "cf77201e8e7d",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "跨分类多选支持上限拦截与计数徽标更新",
+      "results": {}
+    },
+    {
+      "id": "261964fb406f",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "禁用分类/选项不可交互且空分类展示空态文案",
+      "results": {}
+    },
+    {
+      "id": "4b9054296d54",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "支持自定义选项插槽与嵌入弹层交互",
+      "results": {}
+    },
+    {
+      "id": "452b694242da",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/treeSelect/Index",
       "results": {}
     }
   ]

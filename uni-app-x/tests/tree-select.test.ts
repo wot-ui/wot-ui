@@ -84,6 +84,15 @@ describe('TreeSelect X 选择引擎', () => {
     expect(resolveActiveCategory(tree, undefined, undefined, ['ux'])?.key).toBe('design')
     expect(countSelectedInCategory(tree.categoryByKey.get('rd')!, new Set(['fe', 'be']))).toBe(2)
     expect(resolveSelectedOptions(tree, ['ux', 'fe']).map((o) => o.value)).toEqual(['ux', 'fe'])
+
+    const rd = tree.categoryByKey.get('rd')!
+    const fractionalAdd = selectOption(tree, [], true, 0.5, rd.children[0], rd)
+    expect(fractionalAdd.limitExceeded).toBe(true)
+    expect(fractionalAdd.changed).toBe(false)
+    const fractionalDeselect = selectOption(tree, ['fe'], true, 0.5, rd.children[0], rd)
+    expect(fractionalDeselect.limitExceeded).toBe(false)
+    expect(fractionalDeselect.changed).toBe(true)
+    expect(fractionalDeselect.nextValue).toEqual([])
   })
 })
 
@@ -232,8 +241,83 @@ describe('WdTreeSelect X 组件', () => {
 
     const vm = treeWrapper.vm as any
     expect(vm.getSelectedOptions().map((item: TreeSelectOption) => item.value)).toEqual(['fe'])
+
     vm.setActiveCategory('design')
     await nextTick()
     expect(treeWrapper.emitted('update:activeCategory')?.[0]).toEqual(['design'])
+  })
+
+  it('resetScroll 与切换分类均触发 scroll-top 从非零偏移复位到 0', async () => {
+    const scrollTopHistory: number[] = []
+    const ScrollViewStub = {
+      name: 'scroll-view',
+      props: {
+        scrollTop: { type: Number, default: 0 }
+      },
+      emits: ['scroll'],
+      watch: {
+        scrollTop(val: number) {
+          scrollTopHistory.push(val)
+        }
+      },
+      template: '<div class="wd-tree-select__scroll-stub"><slot /></div>'
+    }
+
+    const wrapper = mount(WdTreeSelect, {
+      props: {
+        options: baseOptions,
+        modelValue: 'fe'
+      },
+      global: {
+        stubs: {
+          'scroll-view': ScrollViewStub
+        }
+      }
+    })
+
+    const content = wrapper.findComponent('.wd-tree-select__content')
+    content.vm.$emit('scroll', { detail: { scrollTop: 150 } })
+    await nextTick()
+
+    scrollTopHistory.length = 0
+    ;(wrapper.vm as any).resetScroll()
+    await nextTick()
+    await nextTick()
+    expect(scrollTopHistory).toEqual([150, 0])
+
+    content.vm.$emit('scroll', { detail: { scrollTop: 88 } })
+    await nextTick()
+    scrollTopHistory.length = 0
+    ;(wrapper.vm as any).setActiveCategory('design')
+    await nextTick()
+    await nextTick()
+    await nextTick()
+    expect(scrollTopHistory).toEqual([88, 0])
+  })
+
+  it('显式 badge 为 0/空串跳过自动计数，异步数据替换清除失效活动分类', async () => {
+    const wrapper = mount(WdTreeSelect, {
+      props: {
+        options: [
+          { value: 'c1', label: '显式零', badge: 0, children: [{ value: 'a1', label: 'A1' }] },
+          { value: 'c2', label: '显式空串', badge: '', children: [{ value: 'a2', label: 'A2' }] },
+          { value: 'c3', label: '自动计数', children: [{ value: 'a3', label: 'A3' }] }
+        ],
+        multiple: true,
+        showSelectedCount: true,
+        modelValue: ['a1', 'a2', 'a3']
+      }
+    })
+
+    const navs = wrapper.findAll('.wd-tree-select__nav-item')
+    expect(navs[0].find('.wd-tree-select__nav-badge').exists()).toBe(false)
+    expect(navs[1].find('.wd-tree-select__nav-badge').exists()).toBe(false)
+    expect(navs[2].find('.wd-tree-select__nav-badge-text').text()).toBe('1')
+
+    await navs[2].trigger('click')
+    expect(wrapper.findAll('.wd-tree-select__nav-item')[2].classes()).toContain('wd-tree-select__nav-item--active')
+
+    await wrapper.setProps({ options: [{ value: 'new', label: '新分类', children: [{ value: 'n1', label: 'N1' }] }] })
+    expect(wrapper.findAll('.wd-tree-select__nav-item')[0].classes()).toContain('wd-tree-select__nav-item--active')
   })
 })

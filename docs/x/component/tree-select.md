@@ -10,7 +10,7 @@ demoUrl: /x/demo/index.html#/pages/tree-select/index
 
 - **两栏结构**：`options` 第一层节点渲染为左侧主分类，当前激活分类的 `children` 渲染为右侧可选项。
 - **严格 Key 匹配**：节点标识按严格相等（`===`）比较，数字 `0` 与空字符串 `''` 均为有效 key，且 `0` 与 `'0'` 互不相等；`null` / `undefined` / `NaN` 视为无效 key。
-- **受控与活动分类**：`v-model` 始终为受控选中值；`v-model:active-category` 传入时受控，不传（`undefined`）时由组件内部维护（优先定位到当前已选项所属分类，否则选中首个未禁用分类）。
+- **受控与活动分类**：`v-model` 始终为受控选中值；`v-model:active-category` 传入时由外部值严格控制，不传（`undefined`）时由组件内部维护：优先保留用户手动切换且在当前数据中仍存在的分类；若不存在，再依次回退到首个已选项所属分类、首个未禁用分类，若全部分类均禁用则回退到第一个分类。
 - **单选与跨分类多选**：单选模式重复点击当前已选项不取消选中；多选模式支持跨分类勾选与取消，设置 `max > 0` 时超出上限拦截新增并触发 `limit` 事件。
 - **Vapor 与主题约束**：组件遵循 uni-app x Vapor 扁平 BEM 样式与显式 `<text>` 渲染约定，不输出嵌套 `var()`，动态消费全局主题语义 token（`filled-oppo`、`filled-bottom`、`primary-6`、`text-main`、`text-disabled`、`text-auxiliary`、`border-light`、`danger-main` 等），自动响应明暗模式与 `wd-config-provider` 主题覆写。
 - **后续规划（本期暂不包含）**：父子级联联动选择、半选态、3 级以上深层路径、异步懒加载与内置搜索过滤。
@@ -72,6 +72,17 @@ function handleChange(payload: TreeSelectChangePayload) {
 />
 ```
 
+```ts
+import { ref } from 'vue'
+import type { TreeSelectKey, TreeSelectLimitPayload } from '@/uni_modules/wot-ui-x'
+
+const selectedList = ref<TreeSelectKey[]>(['fe', 'ux'])
+
+function handleLimit(payload: TreeSelectLimitPayload) {
+  console.log(`最多可选 ${payload.max} 项`)
+}
+```
+
 ### 自定义字段名
 
 通过 `node-key`、`label-key`、`children-key`、`disabled-key` 映射业务字段。
@@ -85,6 +96,21 @@ function handleChange(payload: TreeSelectChangePayload) {
   children-key="teams"
   disabled-key="locked"
 />
+```
+
+```ts
+const selectedId = ref<string | number>(0)
+const orgList = [
+  {
+    id: 0,
+    name: '华东大区',
+    teams: [
+      { id: 0, name: '上海总部' },
+      { id: 'hz', name: '杭州研发中心' },
+      { id: 'nj', name: '南京交付中心', locked: true }
+    ]
+  }
+]
 ```
 
 ## 组件状态

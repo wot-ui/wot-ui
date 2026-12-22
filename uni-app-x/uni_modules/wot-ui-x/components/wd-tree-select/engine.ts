@@ -346,8 +346,9 @@ export function selectOption(
     }
   }
 
-  const effectiveMax = typeof max === 'number' && Number.isFinite(max) && max > 0 ? Math.floor(max) : 0
-  if (effectiveMax > 0 && currentKeys.length >= effectiveMax) {
+  const hasMaxLimit = typeof max === 'number' && Number.isFinite(max) && max > 0
+  const effectiveMax = hasMaxLimit ? Math.floor(max) : 0
+  if (hasMaxLimit && currentKeys.length >= effectiveMax) {
     return {
       changed: false,
       clicked: true,

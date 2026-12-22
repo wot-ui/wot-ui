@@ -10,7 +10,7 @@ A two-column hierarchical selector for mobile department, organization, and cate
 
 - **Two-column layout**: Top-level entries in `options` render as left-side categories; the active category's `children` render as right-side selectable options.
 - **Strict key equality**: Keys are compared with strict equality (`===`). Both `0` and `''` (empty string) are valid keys, and `0` is distinct from `'0'`. `null`, `undefined`, and `NaN` are ignored as invalid keys.
-- **Controlled selection & active category**: `v-model` is strictly controlled. `v-model:active-category` is controlled when provided (`!== undefined`), and managed internally when omitted (preferring the category of the first selected value, then the first enabled category).
+- **Controlled selection & active category**: `v-model` is strictly controlled. `v-model:active-category` is strictly controlled when provided (`!== undefined`); when omitted, it is managed internally by keeping the user's manually selected category as long as it still exists in `options`, then falling back to the category of the first selected value, then the first enabled category, and finally the first category if all categories are disabled.
 - **Single & cross-category multi-select**: Single-select keeps an already selected option selected on repeat clicks. Multi-select preserves selections across categories; when `max > 0`, exceeding the limit blocks addition and emits `limit`.
 - **Vapor & Theme compliance**: Follows uni-app x Vapor flat BEM styling and explicit `<text>` rendering with no nested `var()`. Colors, borders, and typography dynamically resolve from existing global semantic theme tokens (`filled-oppo`, `filled-bottom`, `primary-6`, `text-main`, `text-disabled`, `text-auxiliary`, `border-light`, `danger-main`, etc.) so light/dark mode and `wd-config-provider` overrides take effect automatically.
 - **Deferred to future iterations**: Parent-child cascade selection, indeterminate (half-checked) state, 3+ level deep paths, async lazy loading, and built-in search/filtering.
@@ -72,6 +72,17 @@ Enable `multiple` to bind an array of keys across categories, use `max` to limit
 />
 ```
 
+```ts
+import { ref } from 'vue'
+import type { TreeSelectKey, TreeSelectLimitPayload } from '@/uni_modules/wot-ui-x'
+
+const selectedList = ref<TreeSelectKey[]>(['fe', 'ux'])
+
+function handleLimit(payload: TreeSelectLimitPayload) {
+  console.log(`Up to ${payload.max} items allowed`)
+}
+```
+
 ### Custom Field Keys
 
 Customize field names via `node-key`, `label-key`, `children-key`, and `disabled-key`.
@@ -85,6 +96,21 @@ Customize field names via `node-key`, `label-key`, `children-key`, and `disabled
   children-key="teams"
   disabled-key="locked"
 />
+```
+
+```ts
+const selectedId = ref<string | number>(0)
+const orgList = [
+  {
+    id: 0,
+    name: 'East Region',
+    teams: [
+      { id: 0, name: 'Shanghai HQ' },
+      { id: 'hz', name: 'Hangzhou R&D' },
+      { id: 'nj', name: 'Nanjing Delivery', locked: true }
+    ]
+  }
+]
 ```
 
 ## Component States

@@ -108,6 +108,27 @@ describe('wd-tree-select 纯选择引擎', () => {
     expect(resolveActiveCategory(normalizeTreeOptions([]), undefined, undefined, [])).toBeNull()
   })
 
+  test('正数小数上限（如 max=0.5）拦截新增且仍允许取消已选项', () => {
+    const tree = normalizeTreeOptions(baseOptions)
+    const rd = tree.categoryByKey.get('rd')!
+    const fe = rd.children[0]
+    const be = rd.children[1]
+
+    const addBlocked = selectOption(tree, [], true, 0.5, fe, rd)
+    expect(addBlocked.limitExceeded).toBe(true)
+    expect(addBlocked.changed).toBe(false)
+    expect(addBlocked.nextValue).toEqual([])
+
+    const deselectAllowed = selectOption(tree, ['fe'], true, 0.5, fe, rd)
+    expect(deselectAllowed.limitExceeded).toBe(false)
+    expect(deselectAllowed.changed).toBe(true)
+    expect(deselectAllowed.nextValue).toEqual([])
+
+    const addAtCap = selectOption(tree, ['fe'], true, 1.9, be, rd)
+    expect(addAtCap.limitExceeded).toBe(true)
+    expect(addAtCap.changed).toBe(false)
+  })
+
   test('多选统计与选中节点解析保持顺序且不重复计数', () => {
     const tree = normalizeTreeOptions(baseOptions)
     const set = new Set(['fe', 'be', 'ux', 'unknown'])
@@ -286,47 +307,135 @@ describe('WdTreeSelect 组件', () => {
     expect(wrapper.findAll('.wd-tree-select__item')[0].text()).toContain('新选项')
   })
 
+  test('显式配置 badge 为 0 或空串时跳过自动计数，未配置时正常显示自动计数', async () => {
+    const badgeOptions: TreeSelectOption[] = [
+      { value: 'c1', label: '显式零', badge: 0, children: [{ value: 'a1', label: 'A1' }] },
+      { value: 'c2', label: '显式空串', badge: '', children: [{ value: 'a2', label: 'A2' }] },
+      { value: 'c3', label: '未配置', children: [{ value: 'a3', label: 'A3' }] }
+    ]
+    const wrapper = mount(WdTreeSelect, {
+      props: {
+        options: badgeOptions,
+        multiple: true,
+        showSelectedCount: true,
+        modelValue: ['a1', 'a2', 'a3']
+      }
+    })
+
+    const navItems = wrapper.findAll('.wd-tree-select__nav-item')
+    expect(navItems[0].find('.wd-tree-select__nav-badge').exists()).toBe(false)
+    expect(navItems[1].find('.wd-tree-select__nav-badge').exists()).toBe(false)
+    expect(navItems[2].find('.wd-tree-select__nav-badge').text()).toBe('1')
+  })
+
+  test('异步替换数据清除已失效内部活动分类，且禁用已选项不可取消勾选', async () => {
+    const wrapper = mount(WdTreeSelect, {
+      props: {
+        options: baseOptions,
+        multiple: true,
+        modelValue: ['qa']
+      }
+    })
+
+    // 禁用但已选中的 qa 点击后仍保持锁定，不触发取消勾选
+    await wrapper.findAll('.wd-tree-select__item')[2].trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    // 手动切换到 design 后替换数据使 design 失效，再恢复原数据不应回弹到旧 ghost 分类
+    await wrapper.findAll('.wd-tree-select__nav-item')[1].trigger('click')
+    expect(wrapper.findAll('.wd-tree-select__nav-item')[1].classes()).toContain('is-active')
+
+    await wrapper.setProps({
+      options: [{ value: 'tmp', label: '临时分类', children: [{ value: 't1', label: 'T1' }] }]
+    })
+    expect(wrapper.findAll('.wd-tree-select__nav-item')[0].classes()).toContain('is-active')
+
+    await wrapper.setProps({ options: baseOptions, modelValue: ['fe'] })
+    expect(wrapper.findAll('.wd-tree-select__nav-item')[0].classes()).toContain('is-active')
+  })
+
   test('受控 activeCategory 外部更新与自定义插槽 #option / #category / #empty', async () => {
     const wrapper = mount(WdTreeSelect, {
       props: {
         options: baseOptions,
         activeCategory: 'rd',
-        modelValue: 'fe'
+        multiple: true,
+        modelValue: ['fe']
       },
       slots: {
-        category: ({ category, active }: any) => h('view', { class: 'slot-cat' }, `${category.label}${active ? '*' : ''}`),
+        category: ({ category, active, selectedCount }: any) =>
+          h('view', { class: 'slot-cat' }, `${category.label}${active ? '*' : ''}(${selectedCount})`),
         option: ({ option, selected }: any) => h('view', { class: 'slot-opt' }, `${option.label}:${selected ? 'Y' : 'N'}`),
         empty: ({ type }: any) => h('view', { class: 'slot-empty' }, `empty-${type}`)
       }
     })
 
-    expect(wrapper.findAll('.slot-cat')[0].text()).toBe('研发中心*')
+    expect(wrapper.findAll('.slot-cat')[0].text()).toBe('研发中心*(1)')
     expect(wrapper.findAll('.slot-opt')[0].text()).toBe('前端组:Y')
+
+    // 受控模式父组件未同步更新 activeCategory 时界面保持在 rd
+    await wrapper.findAll('.wd-tree-select__nav-item')[1].trigger('click')
+    expect(wrapper.emitted('update:activeCategory')?.[0]).toEqual(['design'])
+    expect(wrapper.findAll('.slot-cat')[0].text()).toBe('研发中心*(1)')
 
     // 外部更新 activeCategory 切换右侧列表
     await wrapper.setProps({ activeCategory: 'empty-cat' })
     expect(wrapper.find('.slot-empty').text()).toBe('empty-options')
   })
 
-  test('暴露方法 setActiveCategory、getSelectedOptions 与 resetScroll 正常工作', async () => {
+  test('暴露方法 setActiveCategory、getSelectedOptions 与 resetScroll 滚动复位效果', async () => {
+    const scrollTopHistory: number[] = []
+    const ScrollViewStub = {
+      name: 'scroll-view',
+      props: {
+        scrollTop: { type: Number, default: 0 }
+      },
+      emits: ['scroll'],
+      watch: {
+        scrollTop(val: number) {
+          scrollTopHistory.push(val)
+        }
+      },
+      template: '<div class="wd-tree-select__scroll-stub"><slot /></div>'
+    }
+
     const wrapper = mount(WdTreeSelect, {
       props: {
         options: baseOptions,
         multiple: true,
         modelValue: ['fe', 'ux']
+      },
+      global: {
+        stubs: {
+          'scroll-view': ScrollViewStub
+        }
       }
     })
 
     const vm = wrapper.vm as any
     expect(vm.getSelectedOptions().map((o: TreeSelectOption) => o.value)).toEqual(['fe', 'ux'])
 
+    const content = wrapper.findComponent('.wd-tree-select__content')
+    content.vm.$emit('scroll', { detail: { scrollTop: 180 } })
+    await nextTick()
+
+    scrollTopHistory.length = 0
+    vm.resetScroll()
+    await nextTick()
+    await nextTick()
+    expect(scrollTopHistory).toEqual([180, 0])
+
+    // 切换分类也会自动触发右侧滚动复位
+    content.vm.$emit('scroll', { detail: { scrollTop: 95 } })
+    await nextTick()
+    scrollTopHistory.length = 0
+
     vm.setActiveCategory('design')
+    await nextTick()
+    await nextTick()
     await nextTick()
     expect(wrapper.emitted('update:activeCategory')?.[0]).toEqual(['design'])
     expect(wrapper.findAll('.wd-tree-select__item')[0].text()).toContain('产品组')
-
-    vm.resetScroll()
-    await nextTick()
-    expect(wrapper.find('.wd-tree-select__content').exists()).toBe(true)
+    expect(scrollTopHistory).toEqual([95, 0])
   })
 })
