@@ -1446,6 +1446,21 @@
             "navigationBarTitleText": "%qrcode-title%"
             // #endif
           }
+        },
+        {
+          "path": "sortable/Index",
+          "name": "sortable",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "Sortable 拖拽排序",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%sortable-title%"
+            // #endif
+          }
         }
       ]
     }

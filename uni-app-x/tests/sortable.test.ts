@@ -1,0 +1,223 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import WdSortable from '../uni_modules/wot-ui-x/components/wd-sortable/wd-sortable.vue'
+import {
+  clampSortableDragY,
+  createSortableSnapshot,
+  isSortableSnapshotChanged,
+  normalizeSortableGap,
+  normalizeSortableItemHeight,
+  reorderSortableList,
+  resolveSortableContainerHeight,
+  resolveSortableEntries,
+  resolveSortableTargetIndex,
+  resolveSortableVisualIndex
+} from '../uni_modules/wot-ui-x/components/wd-sortable/engine'
+
+enableAutoUnmount(afterEach)
+
+const pageHooks = vi.hoisted(() => ({ hide: [] as (() => void)[] }))
+vi.mock('@dcloudio/uni-app', () => ({
+  onHide: (callback: () => void) => pageHooks.hide.push(callback)
+}))
+
+interface TestItem {
+  id: string
+  label: string
+}
+
+function makeItems(): TestItem[] {
+  return [
+    { id: 'a', label: 'Item A' },
+    { id: 'b', label: 'Item B' },
+    { id: 'c', label: 'Item C' },
+    { id: 'd', label: 'Item D' }
+  ]
+}
+
+function touchPayload(y: number, x = 20, count = 1) {
+  const touches = Array.from({ length: count }, (_, idx) => ({
+    clientX: x + idx * 10,
+    clientY: y + idx * 10
+  }))
+  return {
+    touches,
+    changedTouches: touches,
+    preventDefault: vi.fn(),
+    stopPropagation: vi.fn()
+  }
+}
+
+describe('wd-sortable (uni-app-x) engine', () => {
+  it('computes fixed heights, bounds, fast targets, and immutable reorders', () => {
+    expect(normalizeSortableItemHeight(-1)).toBe(56)
+    expect(normalizeSortableGap(-5)).toBe(0)
+    expect(resolveSortableContainerHeight(4, 50, 8)).toBe(224)
+    expect(clampSortableDragY(0, 999, 4, 50, 8)).toBe(174)
+    expect(clampSortableDragY(2, -999, 4, 50, 8)).toBe(0)
+    expect(resolveSortableTargetIndex(174, 4, 50, 8)).toBe(3)
+    expect(resolveSortableVisualIndex(1, 0, 2)).toBe(0)
+
+    const items = makeItems()
+    const copy = items.slice()
+    const next = reorderSortableList(items, 3, 1)
+    expect(items).toEqual(copy)
+    expect(next.map((item) => item.id)).toEqual(['a', 'd', 'b', 'c'])
+
+    const entries = resolveSortableEntries([{ id: 'x' }, { id: 'x' }], 'id')
+    expect(entries[0].renderKey).not.toBe(entries[1].renderKey)
+    const snap = createSortableSnapshot(entries)
+    expect(isSortableSnapshotChanged(snap, resolveSortableEntries([{ id: 'x' }], 'id'))).toBe(true)
+  })
+})
+
+describe('WdSortable (uni-app-x) component', () => {
+  beforeEach(() => {
+    pageHooks.hide.length = 0
+    vi.useFakeTimers()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('reorders via touch without mutating modelValue and emits change only when index changes', async () => {
+    const list = makeItems()
+    const snapshot = list.slice()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemKey: 'id',
+        itemHeight: 50,
+        gap: 10
+      }
+    })
+
+    expect(wrapper.attributes('style')).toMatch(/height:\s*230px/)
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+
+    // Drop without changing index
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(25))
+    await item0.trigger('touchend')
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+
+    // Drag from 0 to 2
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(135))
+    await item0.trigger('touchend')
+
+    expect(list).toEqual(snapshot)
+    const next = wrapper.emitted('update:modelValue')?.[0]?.[0] as TestItem[]
+    expect(next.map((item) => item.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({
+      oldIndex: 0,
+      newIndex: 2,
+      key: 'a'
+    })
+  })
+
+  it('supports handle mode, longpress mode, disabled, cancel, onHide, and external update interruption', async () => {
+    const list = makeItems()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemHeight: 60,
+        handle: true
+      }
+    })
+
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(150))
+    await item0.trigger('touchend')
+    expect(wrapper.emitted('change')).toBeUndefined()
+
+    const handle0 = wrapper.findAll('.wd-sortable__handle')[0]
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(130))
+    // onHide cancels cleanly
+    for (const cb of pageHooks.hide) cb()
+    await nextTick()
+    expect(wrapper.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'manual', index: 0, key: 'a' })
+    expect(wrapper.emitted('change')).toBeUndefined()
+
+    // Switch to longpress mode
+    await wrapper.setProps({ handle: false, longpress: true, longpressDelay: 200 })
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(30))
+    vi.advanceTimersByTime(250)
+    await item0.trigger('touchend')
+    expect(wrapper.emitted('drag-start')).toHaveLength(1) // only the handle drag before
+
+    // Hold past longpressDelay then trigger external update
+    await item0.trigger('touchstart', touchPayload(10))
+    vi.advanceTimersByTime(220)
+    await nextTick()
+    await wrapper.setProps({ modelValue: [{ id: 'ext', label: 'Ext' }, ...list] })
+    expect(wrapper.emitted('cancel')?.[1]?.[0]).toMatchObject({ reason: 'external-update', index: 0, key: 'a' })
+
+    // Disabled prevents drag
+    await wrapper.setProps({ disabled: true, longpress: false })
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(140))
+    await item0.trigger('touchend')
+    expect(wrapper.emitted('change')).toBeUndefined()
+  })
+
+  it('preserves child slot state across reorders via stable itemKey', async () => {
+    const Stateful = defineComponent({
+      props: { id: { type: String, required: true } },
+      setup(props) {
+        const count = ref(0)
+        return () =>
+          h(
+            'button',
+            {
+              class: `x-btn-${props.id}`,
+              onClick: (e: MouseEvent) => {
+                e.stopPropagation()
+                count.value += 1
+              }
+            },
+            `${props.id}:${count.value}`
+          )
+      }
+    })
+
+    const Host = defineComponent({
+      setup() {
+        const items = ref(makeItems())
+        return () =>
+          h(
+            WdSortable,
+            {
+              modelValue: items.value,
+              'onUpdate:modelValue': (next: Record<string, any>[]) => {
+                items.value = next as TestItem[]
+              },
+              itemKey: 'id',
+              itemHeight: 60
+            },
+            {
+              item: ({ item }: any) => h(Stateful, { id: item.id })
+            }
+          )
+      }
+    })
+
+    const wrapper = mount(Host)
+    await wrapper.find('.x-btn-a').trigger('click')
+    expect(wrapper.find('.x-btn-a').text()).toBe('a:1')
+
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(130))
+    await item0.trigger('touchend')
+    await nextTick()
+
+    expect(wrapper.findAll('.wd-sortable__item')[2].find('.x-btn-a').text()).toBe('a:1')
+  })
+})

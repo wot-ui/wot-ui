@@ -116,7 +116,8 @@
     { "path": "pages/watermark/index", "style": { "navigationBarTitleText": "Watermark 水印" } },
     { "path": "pages/bar-code/index", "style": { "navigationBarTitleText": "BarCode 条形码" } },
     { "path": "pages/qr-code/index", "style": { "navigationBarTitleText": "QRCode 二维码" } },
-    { "path": "pages/curtain/index", "style": { "navigationBarTitleText": "Curtain 幕帘" } }
+    { "path": "pages/curtain/index", "style": { "navigationBarTitleText": "Curtain 幕帘" } },
+    { "path": "pages/sortable/index", "style": { "navigationBarTitleText": "Sortable 拖拽排序" } }
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
