@@ -206,4 +206,31 @@ describe(`WdVirtualList (uni-app x, platform=${platform})`, () => {
       itemKey: 'id-0'
     })
   })
+
+  it('重复跳转同一索引时屏蔽中间态陈旧滚动回写', async () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({ id: `k-${i}`, title: `Item ${i}` }))
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 50, height: 200, buffer: 2, itemKey: 'id' },
+      global: { stubs },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('text', { class: 'row-title' }, item.title)
+      }
+    })
+    await nextTick()
+    const vm = wrapper.vm as any
+    const scroller = isApp ? wrapper.findComponent(listViewStub) : wrapper.findComponent(scrollViewStub)
+
+    expect(vm.scrollToIndex(20)).toBe(1000)
+    await nextTick()
+    scroller.vm.$emit('scroll', { detail: { scrollTop: 300 } })
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(300)
+
+    expect(vm.scrollToIndex(20)).toBe(1000)
+    await nextTick()
+    scroller.vm.$emit('scroll', { detail: { scrollTop: 300 } })
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(1000)
+    expect((scroller.props() as Record<string, any>).scrollTop).toBe(1000)
+  })
 })

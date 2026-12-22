@@ -97,6 +97,8 @@ let mounted = false
 let resizeRequest = 0
 let programmaticSyncId = 0
 let pendingProgrammaticPrevious: number | null = null
+let pendingProgrammaticTarget: number | null = null
+let programmaticResetTimer: ReturnType<typeof setTimeout> | null = null
 let resizeObserver: ResizeObserver | null = null
 
 function readWindowWidth(): number {
@@ -199,33 +201,56 @@ function getScrollOffset(): number {
 function resolveScrollContainerElement(): HTMLElement | null {
   const raw = scrollRef.value
   if (!raw) return null
+  if (typeof raw.$getMain === 'function') {
+    const mainEl = raw.$getMain()
+    if (mainEl instanceof HTMLElement) return mainEl
+  }
   const rootEl: HTMLElement | null = raw instanceof HTMLElement ? raw : raw.$el instanceof HTMLElement ? raw.$el : null
   if (!rootEl) return null
   if (typeof rootEl.querySelector === 'function') {
-    const inner = rootEl.querySelector('.uni-scroll-view')
+    const inner = rootEl.querySelector('.uni-scroll-view .uni-scroll-view') ?? rootEl.querySelector('.uni-scroll-view')
     if (inner instanceof HTMLElement) return inner
   }
   return rootEl
 }
 
+function clearProgrammaticGuard() {
+  if (programmaticResetTimer !== null) {
+    clearTimeout(programmaticResetTimer)
+    programmaticResetTimer = null
+  }
+  pendingProgrammaticPrevious = null
+  pendingProgrammaticTarget = null
+}
+
 function driveScrollTop(target: number, animated: boolean): number {
+  const maxScrollTop = Math.max(0, totalHeight.value - viewportHeightPx.value)
   const clamped = clampScrollTop(target, totalHeight.value, viewportHeightPx.value)
   const previous = scrollTop.value
   effectiveAnimated.value = animated
   scrollTop.value = clamped
 
   const syncId = ++programmaticSyncId
+  clearProgrammaticGuard()
   if (scrollTopTarget.value === clamped) {
-    const intermediate = Math.abs(previous - clamped) > 0.5 ? previous : clamped === 0 ? 0.01 : clamped - 0.01
-    pendingProgrammaticPrevious = intermediate
-    scrollTopTarget.value = intermediate
-    nextTick(() => {
-      if (syncId !== programmaticSyncId) return
-      scrollTopTarget.value = clamped
-      pendingProgrammaticPrevious = null
-    })
+    // 使用至少 1px 偏移作为中间值，避免整数像素滚动引擎（如 WebKit/小程序/原生）把 0.01 截断为 0 导致重复跳转失效
+    const fallbackDelta = maxScrollTop >= 1 ? (clamped === 0 ? 1 : clamped - 1) : clamped
+    const intermediate = Math.abs(previous - clamped) >= 1 ? previous : fallbackDelta
+    if (intermediate !== clamped) {
+      pendingProgrammaticPrevious = intermediate
+      pendingProgrammaticTarget = clamped
+      effectiveAnimated.value = false
+      scrollTopTarget.value = intermediate
+      nextTick(() => {
+        if (syncId !== programmaticSyncId) return
+        effectiveAnimated.value = animated
+        scrollTopTarget.value = clamped
+        programmaticResetTimer = setTimeout(() => {
+          if (syncId === programmaticSyncId) clearProgrammaticGuard()
+        }, 60)
+      })
+    }
   } else {
-    pendingProgrammaticPrevious = null
     scrollTopTarget.value = clamped
   }
 
@@ -273,9 +298,13 @@ function clampCurrentScrollIfNeeded() {
 function handleScroll(event: any) {
   const rawTop = Number(event?.detail?.scrollTop)
   if (!Number.isFinite(rawTop)) return
-  // 忽略二段归位中间态产生的陈旧回写，避免把逻辑视口拉回旧位置
-  if (pendingProgrammaticPrevious !== null && Math.abs(rawTop - pendingProgrammaticPrevious) < 1) {
-    return
+  // 忽略二段归位中间态产生的异步陈旧回写，避免把逻辑视口拉回旧位置
+  if (pendingProgrammaticPrevious !== null) {
+    if (pendingProgrammaticTarget !== null && Math.abs(rawTop - pendingProgrammaticTarget) <= 2) {
+      clearProgrammaticGuard()
+    } else if (Math.abs(rawTop - pendingProgrammaticPrevious) <= 1.5) {
+      return
+    }
   }
   const clamped = clampScrollTop(rawTop, totalHeight.value, viewportHeightPx.value)
   scrollTop.value = clamped
@@ -479,6 +508,7 @@ onBeforeUnmount(() => {
   mounted = false
   resizeRequest++
   programmaticSyncId++
+  clearProgrammaticGuard()
   disconnectResizeObserver()
   if (typeof uni !== 'undefined' && typeof uni.offWindowResize === 'function') {
     uni.offWindowResize(handleWindowResize)

@@ -301,4 +301,51 @@ describe('WdVirtualList 组件契约', () => {
     expect(wrapper.emitted('scrolltoupper')?.length).toBe(1)
     expect(wrapper.emitted('scrolltolower')?.length).toBe(1)
   })
+
+  test('重复跳转同一索引时屏蔽中间态异步回写，空列表与非空往返恢复正常', async () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({ id: `s-${i}`, title: `S${i}` }))
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 50, height: 200, buffer: 2, itemKey: 'id' },
+      global: { stubs: { 'scroll-view': scrollViewStub } },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('div', { class: 'row-content' }, item.title),
+        empty: () => h('div', { class: 'custom-empty' }, 'Empty')
+      }
+    })
+    await nextTick()
+    const vm = wrapper.vm as any
+
+    // 首次跳转到索引 20（scrollTopTarget = 1000）
+    expect(vm.scrollToIndex(20)).toBe(1000)
+    await nextTick()
+    // 模拟用户手动滚离至 300
+    wrapper.findComponent(scrollViewStub).vm.$emit('scroll', { detail: { scrollTop: 300 } })
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(300)
+
+    // 再次跳转到同一索引 20（二段同步：300 -> nextTick -> 1000）
+    expect(vm.scrollToIndex(20)).toBe(1000)
+    await nextTick()
+    // 模拟中间态异步触发的陈旧 scroll(300)，不应把逻辑偏移拉回 300
+    wrapper.findComponent(scrollViewStub).vm.$emit('scroll', { detail: { scrollTop: 300 } })
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(1000)
+    expect(wrapper.findComponent(scrollViewStub).props('scrollTop')).toBe(1000)
+
+    // 目标到达后的正常手动滚动恢复响应
+    wrapper.findComponent(scrollViewStub).vm.$emit('scroll', { detail: { scrollTop: 1000 } })
+    wrapper.findComponent(scrollViewStub).vm.$emit('scroll', { detail: { scrollTop: 600 } })
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(600)
+
+    // 空态 -> 非空态往返
+    await wrapper.setProps({ data: [] })
+    await nextTick()
+    expect(wrapper.find('.custom-empty').exists()).toBe(true)
+    expect(vm.getScrollOffset()).toBe(0)
+    await wrapper.setProps({ data: data.slice(0, 10) })
+    await nextTick()
+    expect(wrapper.find('.custom-empty').exists()).toBe(false)
+    expect(wrapper.findAll('.row-content')[0].text()).toBe('S0')
+  })
 })

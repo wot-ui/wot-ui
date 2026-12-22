@@ -30,8 +30,8 @@ test('10000 项虚拟列表渲染节点有界，且顶部/中段/底部精确定
   await expect(list.locator('[data-row-id="basic-10000"]')).toBeVisible()
   expect(await items.count()).toBeLessThan(25)
 
-  // 反复快速滚动后回到顶部
-  const scrollContainer = list.locator('.uni-scroll-view').first()
+  // 反复快速滚动后回到顶部（uni-h5 scroll-view 真正滚动的是内层 .uni-scroll-view）
+  const scrollContainer = list.locator('.uni-scroll-view .uni-scroll-view').first()
   for (const offset of [64000, 320000, 128000, 639680, 0]) {
     await scrollContainer.evaluate((el, top) => {
       el.scrollTop = top
@@ -49,8 +49,8 @@ test('动态追加、头部插入、重排、缩短不产生空白，清空展�
   const list = page.locator('[data-testid="mutable-virtual-list"]')
   await list.scrollIntoViewIfNeeded()
 
-  // 滚动到底部附近
-  const scrollContainer = list.locator('.uni-scroll-view').first()
+  // 滚动到底部附近（uni-h5 scroll-view 真正滚动的是内层 .uni-scroll-view）
+  const scrollContainer = list.locator('.uni-scroll-view .uni-scroll-view').first()
   await scrollContainer.evaluate((el) => {
     el.scrollTop = 4000
     el.dispatchEvent(new Event('scroll'))
@@ -134,4 +134,27 @@ test('容器高度 Resize 与 Buffer 动态调整生效', async ({ page }) => {
   await page.locator('[data-testid="btn-toggle-buffer"]').click()
   await expect(stats).toContainText('buffer=0')
   await expect.poll(async () => await list.locator('.wd-virtual-list__item').count()).toBeLessThan(countWithLargeBuffer)
+})
+
+test('手动滚离后重复跳转同一索引仍能精确复位', async ({ page }) => {
+  await openDemo(page, 'virtualList', '.page-virtual-list .wd-virtual-list')
+
+  const list = page.locator('[data-testid="basic-virtual-list"]')
+  await list.scrollIntoViewIfNeeded()
+
+  // 首次跳至第 500 项
+  await page.locator('[data-testid="btn-index-500"]').click()
+  await expect(list.locator('[data-row-id="basic-500"]')).toBeVisible()
+
+  // 手动滚回顶部附近（uni-h5 scroll-view 真正滚动的是内层 .uni-scroll-view）
+  const scrollContainer = list.locator('.uni-scroll-view .uni-scroll-view').first()
+  await scrollContainer.evaluate((el) => {
+    el.scrollTop = 0
+    el.dispatchEvent(new Event('scroll'))
+  })
+  await expect(list.locator('[data-row-id="basic-1"]')).toBeVisible()
+
+  // 再次点击同一“第 500 项”按钮，必须重新精确定位至第 500 项
+  await page.locator('[data-testid="btn-index-500"]').click()
+  await expect(list.locator('[data-row-id="basic-500"]')).toBeVisible()
 })

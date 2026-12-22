@@ -126,6 +126,8 @@ let mounted = false
 let resizeRequest = 0
 let programmaticSyncId = 0
 let pendingProgrammaticPrevious: number | null = null
+let pendingProgrammaticTarget: number | null = null
+let programmaticResetTimer: ReturnType<typeof setTimeout> | null = null
 let resizeObserver: ResizeObserver | null = null
 
 function readWindowWidth(): number {
@@ -263,24 +265,43 @@ function getScrollOffset(): number {
   return scrollTop.value
 }
 
+function clearProgrammaticGuard() {
+  if (programmaticResetTimer !== null) {
+    clearTimeout(programmaticResetTimer)
+    programmaticResetTimer = null
+  }
+  pendingProgrammaticPrevious = null
+  pendingProgrammaticTarget = null
+}
+
 function driveScrollTop(target: number, animated: boolean): number {
+  const maxScrollTop = Math.max(0, totalHeight.value - viewportHeightPx.value)
   const clamped = clampScrollTop(target, totalHeight.value, viewportHeightPx.value)
   const previous = scrollTop.value
   effectiveAnimated.value = animated
   scrollTop.value = clamped
 
   const syncId = ++programmaticSyncId
+  clearProgrammaticGuard()
   if (scrollTopTarget.value === clamped) {
-    const intermediate = Math.abs(previous - clamped) > 0.5 ? previous : clamped === 0 ? 0.01 : clamped - 0.01
-    pendingProgrammaticPrevious = intermediate
-    scrollTopTarget.value = intermediate
-    nextTick(() => {
-      if (syncId !== programmaticSyncId) return
-      scrollTopTarget.value = clamped
-      pendingProgrammaticPrevious = null
-    })
+    // 使用至少 1px 偏移作为中间值，避免整数像素滚动引擎把 0.01 截断为 0 导致重复跳转同一索引失效
+    const fallbackDelta = maxScrollTop >= 1 ? (clamped === 0 ? 1 : clamped - 1) : clamped
+    const intermediate = Math.abs(previous - clamped) >= 1 ? previous : fallbackDelta
+    if (intermediate !== clamped) {
+      pendingProgrammaticPrevious = intermediate
+      pendingProgrammaticTarget = clamped
+      effectiveAnimated.value = false
+      scrollTopTarget.value = intermediate
+      nextTick(() => {
+        if (syncId !== programmaticSyncId) return
+        effectiveAnimated.value = animated
+        scrollTopTarget.value = clamped
+        programmaticResetTimer = setTimeout(() => {
+          if (syncId === programmaticSyncId) clearProgrammaticGuard()
+        }, 60)
+      })
+    }
   } else {
-    pendingProgrammaticPrevious = null
     scrollTopTarget.value = clamped
   }
 
@@ -328,8 +349,12 @@ function clampCurrentScrollIfNeeded() {
 function handleScroll(event: any) {
   const rawTop = Number(event?.detail?.scrollTop)
   if (!Number.isFinite(rawTop)) return
-  if (pendingProgrammaticPrevious !== null && Math.abs(rawTop - pendingProgrammaticPrevious) < 1) {
-    return
+  if (pendingProgrammaticPrevious !== null) {
+    if (pendingProgrammaticTarget !== null && Math.abs(rawTop - pendingProgrammaticTarget) <= 2) {
+      clearProgrammaticGuard()
+    } else if (Math.abs(rawTop - pendingProgrammaticPrevious) <= 1.5) {
+      return
+    }
   }
   const clamped = clampScrollTop(rawTop, totalHeight.value, viewportHeightPx.value)
   scrollTop.value = clamped
@@ -543,6 +568,7 @@ onBeforeUnmount(() => {
   mounted = false
   resizeRequest++
   programmaticSyncId++
+  clearProgrammaticGuard()
   disconnectResizeObserver()
 })
 
