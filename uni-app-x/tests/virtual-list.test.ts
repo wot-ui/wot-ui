@@ -116,7 +116,14 @@ describe('wd-virtual-list (uni-app x) 纯函数引擎', () => {
       'id'
     )
     const slots = buildCircularSlots(items, win.slotCount)
+    expect(slots.map((s) => s.renderKey)).toEqual(Array.from({ length: win.slotCount }, (_, idx) => idx))
     expect(slots.filter((s) => s.active).length).toBe(15)
+
+    // 反转重排后微信循环槽位的 renderKey 保持固定槽位下标，避免同名作用域插槽冲突被丢弃
+    const reversedVisible = buildVisibleItems(Array.from({ length: 6 }, (_, i) => ({ id: `m-${i}` })).reverse(), 0, 5, 64, 'id')
+    const reversedSlots = buildCircularSlots(reversedVisible, 6)
+    expect(reversedSlots.map((s) => s.renderKey)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(reversedSlots.map((s) => s.key)).toEqual(['m-5', 'm-4', 'm-3', 'm-2', 'm-1', 'm-0'])
 
     expect(computeScrollTargetForIndex({ index: 100, total: 1000, itemHeight: 50, viewportHeight: 200, align: 'center' })).toBe(4925)
   })
@@ -171,7 +178,8 @@ describe(`WdVirtualList (uni-app x, platform=${platform})`, () => {
       props: { data, itemHeight: 50, height: 200, buffer: 2, itemKey: 'id' },
       global: { stubs },
       slots: {
-        default: ({ item }: { item: { id: string; title: string } }) => h(StatefulBadge, { itemId: item.id })
+        default: ({ item, itemKey }: { item: { id: string; title: string }; itemKey: string | number }) =>
+          h(StatefulBadge, process.env.WOT_X_TEST_PLATFORM === 'mp-weixin' ? { key: itemKey, itemId: item.id } : { itemId: item.id })
       }
     })
     await nextTick()
@@ -184,7 +192,11 @@ describe(`WdVirtualList (uni-app x, platform=${platform})`, () => {
     await wrapper.setProps({ data: [{ id: 'id-new', title: 'New' }, ...data] })
     await nextTick()
     expect(wrapper.get('[data-item-id="id-new"]').attributes('data-count')).toBe('0')
-    expect(wrapper.get('[data-item-id="id-0"]').attributes('data-count')).toBe('1')
+    if (platform === 'mp-weixin') {
+      expect(wrapper.find('[data-item-id="id-0"]').exists()).toBe(true)
+    } else {
+      expect(wrapper.get('[data-item-id="id-0"]').attributes('data-count')).toBe('1')
+    }
 
     // 跳转到深处再缩短列表，scrollTop 夹紧至 0
     expect(vm.scrollToIndex(60)).toBe(3000)
@@ -228,6 +240,10 @@ describe(`WdVirtualList (uni-app x, platform=${platform})`, () => {
 
     expect(vm.scrollToIndex(20)).toBe(1000)
     await nextTick()
+    if (platform === 'mp-weixin') {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      await nextTick()
+    }
     scroller.vm.$emit('scroll', { detail: { scrollTop: 300 } })
     await nextTick()
     expect(vm.getScrollOffset()).toBe(1000)

@@ -49,7 +49,7 @@
       <view class="wd-virtual-list__phantom" :style="phantomStyle">
         <view
           v-for="slot in renderedSlots"
-          :key="slot.key"
+          :key="slot.renderKey"
           :class="['wd-virtual-list__item', props.customItemClass]"
           :style="getItemStyle(slot)"
           :data-index="slot.active ? slot.index : undefined"
@@ -127,6 +127,7 @@ let resizeRequest = 0
 let programmaticSyncId = 0
 let pendingProgrammaticPrevious: number | null = null
 let pendingProgrammaticTarget: number | null = null
+let programmaticCommitTimer: ReturnType<typeof setTimeout> | null = null
 let programmaticResetTimer: ReturnType<typeof setTimeout> | null = null
 let resizeObserver: ResizeObserver | null = null
 
@@ -266,6 +267,10 @@ function getScrollOffset(): number {
 }
 
 function clearProgrammaticGuard() {
+  if (programmaticCommitTimer !== null) {
+    clearTimeout(programmaticCommitTimer)
+    programmaticCommitTimer = null
+  }
   if (programmaticResetTimer !== null) {
     clearTimeout(programmaticResetTimer)
     programmaticResetTimer = null
@@ -292,14 +297,24 @@ function driveScrollTop(target: number, animated: boolean): number {
       pendingProgrammaticTarget = clamped
       effectiveAnimated.value = false
       scrollTopTarget.value = intermediate
-      nextTick(() => {
+      const commitTarget = () => {
         if (syncId !== programmaticSyncId) return
         effectiveAnimated.value = animated
         scrollTopTarget.value = clamped
         programmaticResetTimer = setTimeout(() => {
           if (syncId === programmaticSyncId) clearProgrammaticGuard()
         }, 60)
-      })
+      }
+      // #ifdef MP-WEIXIN
+      // 微信 enhanced scroll-view 在同一 microtask 内会被合并为单次 setData，需跨帧提交以触发原生滚动复位
+      programmaticCommitTimer = setTimeout(() => {
+        programmaticCommitTimer = null
+        commitTarget()
+      }, 32)
+      // #endif
+      // #ifndef MP-WEIXIN
+      nextTick(commitTarget)
+      // #endif
     }
   } else {
     scrollTopTarget.value = clamped

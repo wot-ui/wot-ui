@@ -121,9 +121,16 @@ describe('wd-virtual-list pure engine', () => {
       )
       const circular = buildCircularSlots(items, win.slotCount)
       expect(circular.length).toBe(win.slotCount)
+      expect(circular.map((s) => s.renderKey)).toEqual(Array.from({ length: win.slotCount }, (_, idx) => idx))
       const activeCount = circular.filter((s) => s.active).length
       expect(activeCount).toBe(items.length)
     }
+
+    // 反转重排后微信循环槽位的 renderKey 保持固定槽位下标，同时保留稳定业务 key，避免微信同名作用域插槽碰撞丢项
+    const reversedVisible = buildVisibleItems(Array.from({ length: 6 }, (_, i) => ({ id: `m-${i}` })).reverse(), 0, 5, itemHeight, 'id')
+    const reversedCircular = buildCircularSlots(reversedVisible, 6)
+    expect(reversedCircular.map((s) => s.renderKey)).toEqual([0, 1, 2, 3, 4, 5])
+    expect(reversedCircular.map((s) => s.key)).toEqual(['m-5', 'm-4', 'm-3', 'm-2', 'm-1', 'm-0'])
   })
 
   test('computeScrollTargetForIndex 精确支持 start / center / end / nearest', () => {
@@ -243,7 +250,8 @@ describe('WdVirtualList 组件契约', () => {
       props: { data: list.value, itemHeight: 50, height: 200, buffer: 2, itemKey: 'id' },
       global: { stubs: { 'scroll-view': scrollViewStub } },
       slots: {
-        default: ({ item }: { item: { id: string; qty: number } }) => h(StatefulBadge, { itemId: item.id })
+        default: ({ item, itemKey }: { item: { id: string; qty: number }; itemKey: string | number }) =>
+          h(StatefulBadge, process.env.UNI_PLATFORM === 'mp-weixin' ? { key: itemKey, itemId: item.id } : { itemId: item.id })
       }
     })
     await nextTick()
@@ -254,12 +262,16 @@ describe('WdVirtualList 组件契约', () => {
     await biz0Before.trigger('click')
     expect(biz0Before.attributes('data-local-count')).toBe('2')
 
-    // 在头部插入新项 biz-new：biz-0 移动到下标 1，由于使用稳定 key，本地计数仍绑定在 biz-0，不会串到 biz-new！
+    // 在头部插入新项 biz-new：biz-0 移动到下标 1，biz-new 绝不继承 biz-0 的本地状态；非微信循环缓冲下 biz-0 保留本地计数
     const nextList = [{ id: 'biz-new', qty: 999 }, ...list.value]
     await wrapper.setProps({ data: nextList })
     await nextTick()
     expect(wrapper.get('[data-item-id="biz-new"]').attributes('data-local-count')).toBe('0')
-    expect(wrapper.get('[data-item-id="biz-0"]').attributes('data-local-count')).toBe('2')
+    if (process.env.UNI_PLATFORM === 'mp-weixin') {
+      expect(wrapper.find('[data-item-id="biz-0"]').exists()).toBe(true)
+    } else {
+      expect(wrapper.get('[data-item-id="biz-0"]').attributes('data-local-count')).toBe('2')
+    }
 
     // 滚出视口再回滚，不崩溃且数据准确渲染
     const vm = wrapper.vm as any

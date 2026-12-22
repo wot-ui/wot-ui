@@ -71,8 +71,10 @@ export interface VirtualListItemClickPayload<T = any> {
 
 /** 内部渲染槽位结构（非 App 可视区窗口计算路径使用） */
 export interface VirtualListRenderSlot<T = any> {
-  /** 节点渲染 key（有效项为稳定业务键，占位槽位为哨兵字符串） */
+  /** 业务稳定键（有效项为解析后的业务键，占位槽位为哨兵字符串） */
   key: VirtualListKey
+  /** v-for 渲染 key（非微信端为稳定业务键；微信循环缓冲为固定槽位序号，避免重排时同名作用域插槽被丢弃） */
+  renderKey: VirtualListKey
   /** 数据项在原数组中的索引（占位槽位为 -1） */
   index: number
   /** 数据项引用（占位槽位为 undefined） */

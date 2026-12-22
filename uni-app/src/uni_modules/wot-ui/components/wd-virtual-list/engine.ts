@@ -239,8 +239,10 @@ export function buildVisibleItems<T>(
 
   for (let index = clampedStart; index <= clampedEnd; index++) {
     const item = data[index]
+    const resolvedKey = resolveItemKey(item, index, itemKey)
     result.push({
-      key: resolveItemKey(item, index, itemKey),
+      key: resolvedKey,
+      renderKey: resolvedKey,
       index,
       item,
       offset: index * itemHeight,
@@ -252,13 +254,14 @@ export function buildVisibleItems<T>(
 }
 
 /**
- * 构建固定容量的循环缓冲槽位数组（供微信小程序稳定作用域插槽下标，避免滚动平移时全部插槽改名）。
+ * 构建固定容量的循环缓冲槽位数组（供微信小程序稳定作用域插槽下标，避免滚动平移与重排时同名插槽冲突被丢弃）。
  */
 export function buildCircularSlots<T>(visibleItems: readonly VirtualListRenderSlot<T>[], slotCount: number): VirtualListRenderSlot<T>[] {
   if (slotCount <= 0 || visibleItems.length === 0) return []
 
   const slots: VirtualListRenderSlot<T>[] = Array.from({ length: slotCount }, (_, slotIndex) => ({
     key: `__wd_vl_placeholder_${slotIndex}`,
+    renderKey: slotIndex,
     index: -1,
     item: undefined,
     offset: 0,
@@ -268,7 +271,11 @@ export function buildCircularSlots<T>(visibleItems: readonly VirtualListRenderSl
   for (let i = 0; i < visibleItems.length; i++) {
     const entry = visibleItems[i]
     if (!entry) continue
-    slots[entry.index % slotCount] = entry
+    const slotIndex = entry.index % slotCount
+    slots[slotIndex] = {
+      ...entry,
+      renderKey: slotIndex
+    }
   }
 
   return slots

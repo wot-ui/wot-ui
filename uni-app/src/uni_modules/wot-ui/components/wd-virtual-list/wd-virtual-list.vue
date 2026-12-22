@@ -21,7 +21,7 @@
       <view class="wd-virtual-list__phantom" :style="phantomStyle">
         <view
           v-for="slot in renderedSlots"
-          :key="slot.key"
+          :key="slot.renderKey"
           :class="['wd-virtual-list__item', customItemClass]"
           :style="getItemStyle(slot)"
           :data-index="slot.active ? slot.index : undefined"
