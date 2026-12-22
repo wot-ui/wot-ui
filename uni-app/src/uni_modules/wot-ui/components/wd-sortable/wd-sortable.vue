@@ -14,7 +14,7 @@
   >
     <view
       v-for="entry in entries"
-      :key="entry.renderKey"
+      :key="getItemLoopKey(entry)"
       role="listitem"
       :aria-disabled="props.disabled ? 'true' : undefined"
       :tabindex="!props.disabled && !props.handle ? 0 : undefined"
@@ -122,6 +122,7 @@ import {
   type SortableDragEndPayload,
   type SortableDragMovePayload,
   type SortableDragStartPayload,
+  type SortableEntry,
   type SortableExpose,
   type SortableItem,
   type SortableItemClickPayload
@@ -180,6 +181,15 @@ const rootStyle = computed(() => {
   }
   return `${objToStyle(style)}${props.customStyle}`
 })
+
+function getItemLoopKey(entry: SortableEntry): string | number {
+  let key: string | number = entry.renderKey
+  // #ifdef MP
+  // 小程序端 uni-mp-vue 按数组下标 diff setData 且作用域插槽按循环下标绑定，wx:key 需与槽位下标对齐，避免重排后节点样式与插槽错位
+  key = entry.index
+  // #endif
+  return key
+}
 
 function getItemStyle(index: number) {
   const active = activeIndex.value === index

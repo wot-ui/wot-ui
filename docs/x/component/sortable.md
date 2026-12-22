@@ -7,7 +7,7 @@ demoUrl: /x/demo/index.html#/pages/sortable/index
 Sortable 提供面向 uni-app x Vapor 的纵向单列固定高度拖拽排序能力。组件基于公开触摸/鼠标手势与 `transform: translateY` 位移实现，不依赖 `movable-view`，兼容 HBuilderX 5.31+ 基线。
 
 > [!NOTE]
-> 首期仅覆盖纵向单列固定高度列表（`item-height` + `gap`）。动态项高度、多列网格、跨列表拖放与页面级自动滚动不在首期范围内；在滚动页面中使用时推荐开启 `handle` 手柄拖动模式。
+> 首期仅覆盖纵向单列固定高度列表（`item-height` + `gap`）。动态项高度、多列网格、跨列表拖放与页面级自动滚动不在首期范围内；在滚动页面中使用时推荐开启 `handle` 手柄拖动模式。小程序端受作用域插槽与按索引增量 diff 机制约束，列表项状态建议存放在 `modelValue` 数据中。
 
 ## 基本用法
 

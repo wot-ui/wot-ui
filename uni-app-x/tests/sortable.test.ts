@@ -167,7 +167,8 @@ describe('WdSortable (uni-app-x) component', () => {
     expect(wrapper.emitted('change')).toBeUndefined()
   })
 
-  it('preserves child slot state across reorders via stable itemKey', async () => {
+  it('preserves child slot state across reorders on non-MP runtimes and aligns slot keys cleanly on MP', async () => {
+    const isMp = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin').startsWith('mp-')
     const Stateful = defineComponent({
       props: { id: { type: String, required: true } },
       setup(props) {
@@ -218,8 +219,17 @@ describe('WdSortable (uni-app-x) component', () => {
     await item0.trigger('touchend')
     await nextTick()
 
-    // Item A moved to index 2 while keeping its local state (clicks === 1)
-    expect(wrapper.findAll('.wd-sortable__item')[2].find('.x-btn-a').text()).toBe('a:1')
+    const reorderedItems = wrapper.findAll('.wd-sortable__item')
+    expect(reorderedItems.map((el) => el.attributes('data-sortable-key'))).toEqual(['b', 'c', 'a', 'd'])
+    expect(reorderedItems.map((el) => el.attributes('data-sortable-index'))).toEqual(['0', '1', '2', '3'])
+    expect(wrapper.findAll('.wd-sortable__item--dragging')).toHaveLength(0)
+    if (!isMp) {
+      // On H5 / App Vapor, Item A keeps its local child state across reorder
+      expect(reorderedItems[2].find('.x-btn-a').text()).toBe('a:1')
+    } else {
+      // On MP, slot-index alignment guarantees clean data-sortable-key & transform with no stale dragging state
+      expect(reorderedItems[2].attributes('style')).toContain('translateY(120px)')
+    }
   })
 
   it('guards sync cancel in drag-start, body multitouch during handle drag, stale ignoreClick, and disabled scroll classes', async () => {
@@ -242,14 +252,20 @@ describe('WdSortable (uni-app-x) component', () => {
     await handle0.trigger('touchend')
     expect(wrapper.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'multitouch', index: 0, key: 'a' })
 
-    // Handle drag followed by body tap still emits item-click
+    // Touch handle drag followed immediately by body click (even without handle click or body touchstart) still emits item-click
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(130))
+    await handle0.trigger('touchend')
+    await item0.trigger('click')
+    expect(wrapper.emitted('item-click')).toHaveLength(1)
+
     await handle0.trigger('touchstart', touchPayload(10))
     await handle0.trigger('touchmove', touchPayload(130))
     await handle0.trigger('touchend')
     await handle0.trigger('click')
     await item0.trigger('touchstart', touchPayload(20))
     await item0.trigger('click')
-    expect(wrapper.emitted('item-click')).toHaveLength(1)
+    expect(wrapper.emitted('item-click')).toHaveLength(2)
 
     // Disabled state removes draggable class & marks handle disabled
     await wrapper.setProps({ disabled: true, handle: false })

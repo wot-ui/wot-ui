@@ -81,15 +81,9 @@
   }
 
   @include e(label) {
-    lines: 1;
     overflow: hidden;
     text-overflow: ellipsis;
-    /* #ifdef WEB */
     white-space: nowrap;
-    /* #endif */
-    /* #ifdef H5 */
-    white-space: nowrap;
-    /* #endif */
   }
 
   @include e(handle) {

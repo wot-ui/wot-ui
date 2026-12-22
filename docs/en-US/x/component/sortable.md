@@ -7,7 +7,7 @@ demoUrl: /x/demo/index.html#/pages/sortable/index
 Sortable provides a single-column vertical fixed-height drag-and-drop list for uni-app x Vapor. It is built with public touch/mouse events and `transform: translateY` rather than `movable-view`, preserving compatibility with the HBuilderX 5.31+ baseline.
 
 > [!NOTE]
-> Phase 1 covers single-column vertical lists with fixed item heights (`item-height` + `gap`). Dynamic heights, multi-column grids, cross-list dragging, and page-level auto-scrolling are deferred to future iterations. Inside scrollable pages, `handle` mode is recommended.
+> Phase 1 covers single-column vertical lists with fixed item heights (`item-height` + `gap`). Dynamic heights, multi-column grids, cross-list dragging, and page-level auto-scrolling are deferred to future iterations. Inside scrollable pages, `handle` mode is recommended. On mini-programs, keep per-item state in `modelValue` due to index-based scoped-slot and `setData` diffing.
 
 ## Basic Usage
 

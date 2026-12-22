@@ -3,7 +3,7 @@
 A single-column vertical drag-and-drop sortable list built with public touch/mouse events and `transform` positioning. It supports immutable `v-model` updates, stable `item-key` identity, custom item and handle slots, long-press activation, and safe external update interruption.
 
 > [!NOTE]
-> Phase 1 focuses on single-column vertical lists with fixed item heights (`item-height` + `gap`). Dynamic heights, multi-column grids, cross-list dragging, and page-level auto-scrolling are deferred to future iterations.
+> Phase 1 focuses on single-column vertical lists with fixed item heights (`item-height` + `gap`). Dynamic heights, multi-column grids, cross-list dragging, and page-level auto-scrolling are deferred to future iterations. On mini-programs, due to `uni-mp-vue` index-based scoped-slot and `setData` diffing, keep per-item state in `modelValue` rather than unkeyed local child state.
 
 ## Basic Usage
 

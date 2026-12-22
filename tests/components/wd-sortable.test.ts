@@ -386,7 +386,7 @@ describe('WdSortable component', () => {
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
-  test('preserves child component state across reorder via stable itemKey', async () => {
+  test.skipIf(Boolean(process.env.UNI_PLATFORM?.startsWith('mp-')))('preserves child component state across reorder via stable itemKey', async () => {
     const StatefulRow = defineComponent({
       name: 'StatefulRow',
       props: { id: { type: String, required: true } },
@@ -441,6 +441,51 @@ describe('WdSortable component', () => {
 
     // Item A moved to index 2 while keeping its local state (clicks === 2)
     expect(wrapper.findAll('.wd-sortable__item')[2].find('.row-btn-a').text()).toBe('a:2')
+  })
+
+  test('touch handle drag does not swallow an immediate body click without a preceding touchstart', async () => {
+    const items = ref(makeItems())
+    const clicks: string[] = []
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(WdSortable, {
+            modelValue: items.value,
+            'onUpdate:modelValue': (next: Record<string, any>[]) => {
+              items.value = next as TestItem[]
+            },
+            itemKey: 'id',
+            itemHeight: 60,
+            handle: true,
+            onItemClick: (payload: { key: string | number }) => {
+              clicks.push(String(payload.key))
+            }
+          })
+      }
+    })
+
+    const wrapper = mount(Host)
+    const handle0 = wrapper.findAll('.wd-sortable__handle')[0]
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(135))
+    await handle0.trigger('touchend')
+    await nextTick()
+
+    // Reorder committed and no stale is-dragging class remains
+    expect(items.value.map((i) => i.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(wrapper.findAll('.wd-sortable__item.is-dragging')).toHaveLength(0)
+
+    // Immediate synthetic tap/click on item body (e.g. WeChat Element.tap or fast human tap within <400ms)
+    await wrapper.findAll('.wd-sortable__item')[0].trigger('click')
+    expect(clicks).toEqual(['b'])
+
+    // External reset back to original order clears transforms cleanly
+    items.value = makeItems()
+    await nextTick()
+    const resetItems = wrapper.findAll('.wd-sortable__item')
+    expect(resetItems.map((el) => el.attributes('data-sortable-key'))).toEqual(['a', 'b', 'c', 'd'])
+    expect(resetItems.map((el) => el.attributes('data-sortable-index'))).toEqual(['0', '1', '2', '3'])
+    expect(resetItems[0].attributes('style')).toContain('translate3d(0, 0px, 0)')
   })
 
   test.skipIf(process.env.UNI_PLATFORM !== 'h5')('supports H5 mouse drag and Escape cancellation', async () => {
