@@ -10,6 +10,7 @@
   "wd-calendar-view": "calendarView",
   "wd-card": "card",
   "wd-cascader": "cascader",
+  "wd-tree-select": "treeSelect",
   "wd-cell": "cell",
   "wd-cell-group": "cell",
   "wd-checkbox": "checkbox",

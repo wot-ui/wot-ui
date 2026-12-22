@@ -84,5 +84,8 @@ export default {
   slideVerify: {
     text: 'Vuốt sang phải để xác minh',
     successText: 'Xác minh thành công'
+  },
+  treeSelect: {
+    empty: 'Không có dữ liệu'
   }
 }

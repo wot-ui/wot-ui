@@ -3207,6 +3207,36 @@
       }
     },
     {
+      "component": "wd-tree-select",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Two-column category and option tree selector with controlled single/multiple selection; runtime acceptance pending consolidation.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Two-column scroll-view category/option layout and scoped slots; runtime acceptance pending consolidation.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "App Vapor flat BEM and concrete theme tokens with vertical scroll-view; device runtime acceptance pending.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "App Vapor flat BEM and concrete theme tokens with vertical scroll-view; device/simulator runtime acceptance pending.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "App Vapor two-column category/option tree selector; device/simulator runtime acceptance pending.",
+          "evidence": []
+        }
+      }
+    },
+    {
       "component": "wd-upload",
       "platforms": {
         "h5": {

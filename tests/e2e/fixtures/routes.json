@@ -180,6 +180,10 @@
     "ready": ".page-cascader .wd-cell"
   },
   {
+    "path": "subPages/treeSelect/Index",
+    "ready": ".page-tree-select .wd-tree-select"
+  },
+  {
     "path": "subPages/selectPicker/Index",
     "ready": ".page-select-picker .wd-cell"
   },

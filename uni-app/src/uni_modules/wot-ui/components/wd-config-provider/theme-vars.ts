@@ -1953,6 +1953,26 @@ export type tourThemeVars = {
   tourZIndex?: string // 层级
 }
 
+export type treeSelectThemeVars = {
+  treeSelectBadgeBg?: string // 左侧分类徽标背景色
+  treeSelectBadgeColor?: string // 左侧分类徽标文字颜色
+  treeSelectBg?: string // 树形选择器背景色
+  treeSelectEmptyColor?: string // 树形选择器空态文字颜色
+  treeSelectFontSize?: string // 树形选择器基础字号
+  treeSelectItemActiveColor?: string // 右侧选项选中文字与图标颜色
+  treeSelectItemBorderColor?: string // 右侧选项底部分割线颜色
+  treeSelectItemColor?: string // 右侧选项文字颜色
+  treeSelectItemDisabledColor?: string // 右侧选项禁用文字颜色
+  treeSelectLineHeight?: string // 树形选择器基础行高
+  treeSelectNavBg?: string // 左侧分类栏背景色
+  treeSelectNavIndicatorColor?: string // 左侧激活指示条颜色
+  treeSelectNavItemActiveBg?: string // 左侧分类项激活背景色
+  treeSelectNavItemActiveColor?: string // 左侧分类项激活文字颜色
+  treeSelectNavItemActiveFontWeight?: string // 左侧分类项字重（激活态）
+  treeSelectNavItemColor?: string // 左侧分类项文字颜色
+  treeSelectNavItemDisabledColor?: string // 左侧分类项禁用文字颜色
+}
+
 export type uploadThemeVars = {
   uploadBorderColor?: string // 上传项边框颜色
   uploadCloseBg?: string // 关闭按钮背景色
@@ -2081,6 +2101,7 @@ export type ConfigProviderThemeVars = baseThemeVars &
   toastThemeVars &
   tooltipThemeVars &
   tourThemeVars &
+  treeSelectThemeVars &
   uploadThemeVars &
   videoPreviewThemeVars &
   watermarkThemeVars

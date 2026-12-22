@@ -94,6 +94,7 @@ declare module 'vue' {
     WdTabs: typeof import('./components/wd-tabs/wd-tabs.vue')['default']
     WdTab: typeof import('./components/wd-tab/wd-tab.vue')['default']
     WdTransition: typeof import('./components/wd-transition/wd-transition.vue')['default']
+    WdTreeSelect: typeof import('./components/wd-tree-select/wd-tree-select.vue')['default']
     WdPopup: typeof import('./components/wd-popup/wd-popup.vue')['default']
     WdButton: typeof import('./components/wd-button/wd-button.vue')['default']
     WdIcon: typeof import('./components/wd-icon/wd-icon.vue')['default']

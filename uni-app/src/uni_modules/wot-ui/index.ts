@@ -4,3 +4,15 @@ export type { FormSchema, FormSchemaIssue, FormValidateEvent, FormValidateTrigge
 export * as CommonUtil from './common/util'
 export * from './locale'
 export type { ConfigProviderThemeVars } from './components/wd-config-provider/theme-vars'
+export type {
+  TreeSelectKey,
+  TreeSelectModelValue,
+  TreeSelectOption,
+  TreeSelectChangePayload,
+  TreeSelectCategoryPayload,
+  TreeSelectOptionClickPayload,
+  TreeSelectLimitPayload,
+  TreeSelectProps,
+  TreeSelectExpose,
+  TreeSelectInstance
+} from './components/wd-tree-select/types'

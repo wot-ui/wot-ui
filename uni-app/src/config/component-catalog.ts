@@ -376,6 +376,14 @@ const categories: CatalogCategory[] = [
         }
       },
       {
+        id: 'treeSelect',
+        titleKey: 'treeselect-shu-xing-xuan-ze-qi',
+        docs: {
+          'zh-CN': { slug: 'tree-select', text: 'TreeSelect 树形选择器' },
+          'en-US': { slug: 'tree-select', text: 'TreeSelect' }
+        }
+      },
+      {
         id: 'calendar',
         titleKey: 'calendar-ri-li-xuan-ze-qi',
         docs: {

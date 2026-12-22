@@ -73,5 +73,8 @@ export default {
   slideVerify: {
     text: '向右滑動驗證',
     successText: '驗證通過'
+  },
+  treeSelect: {
+    empty: '暫無數據'
   }
 }

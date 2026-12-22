@@ -140,5 +140,8 @@ export default {
   slideVerify: {
     text: 'Deslize para a direita para verificar',
     successText: 'Verificação bem-sucedida'
+  },
+  treeSelect: {
+    empty: 'Sem dados'
   }
 }

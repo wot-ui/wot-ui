@@ -140,5 +140,8 @@ export default {
   slideVerify: {
     text: 'Проведите вправо для проверки',
     successText: 'Проверка прошла успешно'
+  },
+  treeSelect: {
+    empty: 'Нет данных'
   }
 }

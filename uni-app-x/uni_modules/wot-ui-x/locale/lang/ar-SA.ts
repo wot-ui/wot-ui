@@ -140,5 +140,8 @@ export default {
   slideVerify: {
     text: 'اسحب لليمين للتحقق',
     successText: 'تم التحقق بنجاح'
+  },
+  treeSelect: {
+    empty: 'لا توجد بيانات'
   }
 }

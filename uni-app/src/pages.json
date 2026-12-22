@@ -681,6 +681,21 @@
           }
         },
         {
+          "path": "treeSelect/Index",
+          "name": "treeSelect",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "TreeSelect 树形选择器",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%treeselect-title%"
+            // #endif
+          }
+        },
+        {
           "path": "selectPicker/Index",
           "name": "selectPicker",
           "style": {
