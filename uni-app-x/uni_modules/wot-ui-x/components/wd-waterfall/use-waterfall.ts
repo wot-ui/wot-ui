@@ -65,6 +65,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   let pendingQueue: WaterfallEntry[] = []
   let generation = 0
   let isProcessing = false
+  let pendingIdleRefreshGeneration: number | null = null
   let usedMeasuredHeights = false
   let disposed = false
   let delayTimer: ReturnType<typeof setTimeout> | null = null
@@ -125,9 +126,12 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       resume(true)
       return
     }
-    if (usedMeasuredHeights && !isProcessing && pendingQueue.length === 0) {
-      void refreshMeasuredColumnHeights(generation)
+    if (!usedMeasuredHeights || pendingQueue.length > 0) return
+    if (isProcessing) {
+      pendingIdleRefreshGeneration = generation
+      return
     }
+    void refreshMeasuredColumnHeights(generation)
   }
 
   function clearRenderTickTimer() {
@@ -225,9 +229,10 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
   function cancelPendingWork() {
     generation++
+    pendingIdleRefreshGeneration = null
     clearRenderTickTimer()
     clearDelayTimer()
-    measureController.cancel()
+    measureController.cancelColumns()
     pendingQueue = []
     pendingLoadTokens.clear()
     isProcessing = false
@@ -361,6 +366,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     try {
       while (pendingQueue.length > 0) {
         if (disposed || ticket !== generation) return
+        pendingIdleRefreshGeneration = null
 
         const peek = pendingQueue[0]
         if (!peek) break
@@ -468,6 +474,11 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     } finally {
       if (ticket === generation) {
         isProcessing = false
+        const shouldIdleRefresh = pendingIdleRefreshGeneration === ticket
+        pendingIdleRefreshGeneration = null
+        if (shouldIdleRefresh && !disposed && usedMeasuredHeights && pendingQueue.length === 0) {
+          void refreshMeasuredColumnHeights(ticket)
+        }
       }
     }
   }
@@ -484,8 +495,9 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
     // 尚未排完的测量队列必须先消费，避免新增预估数据越过已有通栏。
     if (!isProcessing && pendingQueue.length === 0 && (strategy === 'estimate' || strategy === 'order')) {
+      pendingIdleRefreshGeneration = null
       clearRenderTickTimer()
-      measureController.cancel()
+      measureController.cancelColumns()
       pendingLoadTokens.clear()
       if (strategy === 'estimate' && usedMeasuredHeights) recalculateEstimatedColumnHeights()
       usedMeasuredHeights = false
@@ -730,7 +742,10 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
       removeResizeListener = null
     }
     clearResizeTimer()
-    if (!isResponsiveColumnOption(props.column)) return
+    if (!isResponsiveColumnOption(props.column)) {
+      measureController.cancelWidth()
+      return
+    }
 
     void syncResponsiveWidth()
 

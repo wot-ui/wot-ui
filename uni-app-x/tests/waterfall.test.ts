@@ -569,6 +569,213 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
     switchWrapper.unmount()
   })
 
+  it('order / estimate 增量追加不会取消在途响应式宽度查询（显式 hold/release 回调）', async () => {
+    vi.useFakeTimers()
+
+    async function verifyAppendPreservesInFlightWidth(mode: 'order' | 'auto') {
+      const resizeCallbacks: (() => void)[] = []
+      const heldWidthCallbacks: ((res: unknown) => void)[] = []
+      let widthQueryCount = 0
+
+      ;(globalThis as Record<string, unknown>).uni = {
+        createSelectorQuery: vi.fn(() => {
+          let queryKind: 'width' | 'columns' = 'width'
+          const query: {
+            in: () => typeof query
+            select: () => { boundingClientRect: () => typeof query }
+            selectAll: () => { boundingClientRect: () => typeof query }
+            exec: (cb: (res: unknown) => void) => void
+          } = {
+            in: vi.fn(() => query),
+            select: vi.fn(() => {
+              queryKind = 'width'
+              return { boundingClientRect: vi.fn(() => query) }
+            }),
+            selectAll: vi.fn(() => {
+              queryKind = 'columns'
+              return { boundingClientRect: vi.fn(() => query) }
+            }),
+            exec: vi.fn((cb: (res: unknown) => void) => {
+              if (queryKind === 'width') {
+                widthQueryCount++
+                if (widthQueryCount === 1) {
+                  cb([{ width: 390 }])
+                } else {
+                  heldWidthCallbacks.push(cb)
+                }
+                return
+              }
+              cb([[{ height: 100 }, { height: 100 }]])
+            })
+          }
+          return query
+        }),
+        onWindowResize: vi.fn((cb: () => void) => {
+          resizeCallbacks.push(cb)
+        }),
+        offWindowResize: vi.fn()
+      }
+
+      const initialList = [
+        { id: 1, title: 'A', height: 120 },
+        { id: 2, title: 'B', height: 140 },
+        { id: 3, title: 'C', height: 110 }
+      ]
+      const wrapper = mount(WdWaterfall, {
+        props: {
+          column: { 0: 2, 600: 3 },
+          mode,
+          heightKey: mode === 'auto' ? 'height' : '',
+          list: initialList
+        },
+        slots: createSlot()
+      })
+      await vi.advanceTimersByTimeAsync(0)
+      expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(2)
+
+      // 触发 resize 并卡住在途容器宽度回调
+      resizeCallbacks.at(-1)?.()
+      await vi.advanceTimersByTimeAsync(120)
+      expect(heldWidthCallbacks).toHaveLength(1)
+
+      // 在宽度查询在途时同步增量追加普通项
+      await wrapper.setProps({
+        list: [...initialList, { id: 4, title: 'D', height: 130 }]
+      })
+      expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(2)
+
+      // 交付 390 -> 800 的容器宽度，应切换为 3 列并包含全部 4 项
+      heldWidthCallbacks[0]?.([{ width: 800 }])
+      await vi.advanceTimersByTimeAsync(0)
+      await nextTick()
+      expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(3)
+      expect(getColumnCardIds(wrapper).flat().sort()).toEqual(['1', '2', '3', '4'])
+
+      wrapper.unmount()
+    }
+
+    await verifyAppendPreservesInFlightWidth('order')
+    await verifyAppendPreservesInFlightWidth('auto')
+  })
+
+  it('最后一张图片在最终列高测量在途时 notifyLoad，退出处理后补测一次且不重复发 load-end', async () => {
+    vi.useFakeTimers()
+    const heldMeasureCallbacks: ((res: unknown) => void)[] = []
+
+    ;(globalThis as Record<string, unknown>).uni = {
+      createSelectorQuery: vi.fn(() => {
+        const query: {
+          in: () => typeof query
+          select: () => { boundingClientRect: () => typeof query }
+          selectAll: () => { boundingClientRect: () => typeof query }
+          exec: (cb: (res: unknown) => void) => void
+        } = {
+          in: vi.fn(() => query),
+          select: vi.fn(() => ({ boundingClientRect: vi.fn(() => query) })),
+          selectAll: vi.fn(() => ({ boundingClientRect: vi.fn(() => query) })),
+          exec: vi.fn((cb: (res: unknown) => void) => {
+            heldMeasureCallbacks.push(cb)
+          })
+        }
+        return query
+      })
+    }
+
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        column: 2,
+        mode: 'height',
+        waitLoad: true,
+        maxWait: 1000,
+        list: [
+          { id: 1, title: 'A' },
+          { id: 2, title: 'B' }
+        ]
+      },
+      slots: createSlot()
+    })
+
+    // 推进至最终列高测量进入在途状态（回调尚未返回）
+    await vi.advanceTimersByTimeAsync(0)
+    expect(heldMeasureCallbacks).toHaveLength(1)
+    expect(wrapper.emitted('load-end')).toBeUndefined()
+
+    const vm = wrapper.vm as unknown as WaterfallExpose
+    // 在最终列高测量回调尚未返回时，全部图片触发 notifyLoad 使挂起令牌归零
+    vm.notifyLoad(tokenFor(wrapper, '1'))
+    vm.notifyLoad(tokenFor(wrapper, '2'))
+
+    // 释放本轮最终列高测量（返回图片加载前旧高度），应触发一次 load-end 并安排一次空闲补测
+    heldMeasureCallbacks[0]?.([[{ height: 210 }, { height: 145 }]])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.emitted('load-end')).toHaveLength(1)
+    expect(vm.getColumnHeights()).toEqual([210, 145])
+    expect(heldMeasureCallbacks).toHaveLength(2)
+
+    // 释放补测回调（返回图片加载后真实高度），缓存更新且不重复发 load-end
+    heldMeasureCallbacks[1]?.([[{ height: 360 }, { height: 290 }]])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(vm.getColumnHeights()).toEqual([360, 290])
+    expect(wrapper.emitted('load-end')).toHaveLength(1)
+
+    // 若补测期间发生策略切换/重置（generation 变更），过期补测返回不得覆盖新布局缓存
+    heldMeasureCallbacks.length = 0
+    await wrapper.setProps({
+      list: [
+        { id: 10, title: 'X' },
+        { id: 11, title: 'Y' }
+      ]
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(heldMeasureCallbacks).toHaveLength(1)
+    vm.notifyLoad(tokenFor(wrapper, '10'))
+    vm.notifyLoad(tokenFor(wrapper, '11'))
+    heldMeasureCallbacks[0]?.([[{ height: 180 }, { height: 160 }]])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(heldMeasureCallbacks).toHaveLength(2)
+
+    await wrapper.setProps({
+      mode: 'auto',
+      heightKey: 'height',
+      list: [
+        { id: 20, title: 'New1', height: 220 },
+        { id: 21, title: 'New2', height: 120 }
+      ]
+    })
+    expect(vm.getColumnHeights()).toEqual([220, 120])
+
+    heldMeasureCallbacks[1]?.([[{ height: 999 }, { height: 888 }]])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(vm.getColumnHeights()).toEqual([220, 120])
+
+    wrapper.unmount()
+
+    // 若记录了在途补测意图后立即卸载，释放旧测量回调不得再触发补测
+    heldMeasureCallbacks.length = 0
+    const teardownWrapper = mount(WdWaterfall, {
+      props: {
+        column: 2,
+        mode: 'height',
+        waitLoad: true,
+        maxWait: 1000,
+        list: [
+          { id: 30, title: 'T1' },
+          { id: 31, title: 'T2' }
+        ]
+      },
+      slots: createSlot()
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(heldMeasureCallbacks).toHaveLength(1)
+    const teardownVm = teardownWrapper.vm as unknown as WaterfallExpose
+    teardownVm.notifyLoad(tokenFor(teardownWrapper, '30'))
+    teardownVm.notifyLoad(tokenFor(teardownWrapper, '31'))
+    teardownWrapper.unmount()
+    heldMeasureCallbacks[0]?.([[{ height: 210 }, { height: 145 }]])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(heldMeasureCallbacks).toHaveLength(1)
+  })
+
   it('引擎辅助函数满足边界条件', () => {
     expect(normalizeColumnCount(0)).toBe(1)
     expect(normalizeColumnCount(Number.NaN)).toBe(2)

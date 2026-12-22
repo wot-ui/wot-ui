@@ -20,6 +20,10 @@ export interface WaterfallMeasureController {
   measureColumns: (columnCount: number, selector?: string) => Promise<number[] | null>
   /** 测量瀑布流根节点容器宽度（px），失败或超时返回 null */
   measureContainerWidth: () => Promise<number | null>
+  /** 仅取消当前在途列高测量请求（保留有效容器宽度查询） */
+  cancelColumns: () => void
+  /** 仅取消当前在途容器宽度测量请求 */
+  cancelWidth: () => void
   /** 取消当前所有在途测量请求 */
   cancel: () => void
   /** 卸载销毁，阻止后续回调生效 */
@@ -60,16 +64,30 @@ function parseWidth(raw: unknown): number | null {
  * 仅使用公开 uni.createSelectorQuery 测量组件自身节点，不跨插槽访问子组件内部节点。
  */
 export function createWaterfallMeasureController(scope: unknown, timeout = 300): WaterfallMeasureController {
-  const cancellations = new Set<() => void>()
+  const columnCancellations = new Set<() => void>()
+  const widthCancellations = new Set<() => void>()
   let disposed = false
 
-  function cancel() {
-    for (const abort of [...cancellations]) {
+  function cancelBucket(bucket: Set<() => void>) {
+    for (const abort of [...bucket]) {
       abort()
     }
   }
 
-  function runQuery<T>(executor: (query: WaterfallQuery, finish: (value: T | null) => void) => void): Promise<T | null> {
+  function cancelColumns() {
+    cancelBucket(columnCancellations)
+  }
+
+  function cancelWidth() {
+    cancelBucket(widthCancellations)
+  }
+
+  function cancel() {
+    cancelColumns()
+    cancelWidth()
+  }
+
+  function runQuery<T>(bucket: Set<() => void>, executor: (query: WaterfallQuery, finish: (value: T | null) => void) => void): Promise<T | null> {
     if (disposed) {
       return Promise.resolve(null)
     }
@@ -78,13 +96,13 @@ export function createWaterfallMeasureController(scope: unknown, timeout = 300):
       let finished = false
       const timer = setTimeout(() => finish(null), timeout)
       const abort = () => finish(null)
-      cancellations.add(abort)
+      bucket.add(abort)
 
       function finish(value: T | null) {
         if (finished) return
         finished = true
         clearTimeout(timer)
-        cancellations.delete(abort)
+        bucket.delete(abort)
         resolve(value)
       }
 
@@ -107,7 +125,7 @@ export function createWaterfallMeasureController(scope: unknown, timeout = 300):
     if (columnCount <= 0) {
       return Promise.resolve(null)
     }
-    return runQuery<number[]>((query, finish) => {
+    return runQuery<number[]>(columnCancellations, (query, finish) => {
       query.selectAll(selector).boundingClientRect()
       query.exec((result) => {
         finish(parseHeights(result, columnCount))
@@ -116,7 +134,7 @@ export function createWaterfallMeasureController(scope: unknown, timeout = 300):
   }
 
   function measureContainerWidth(): Promise<number | null> {
-    return runQuery<number>((query, finish) => {
+    return runQuery<number>(widthCancellations, (query, finish) => {
       // 查询组件内部 100% 宽度的子分段节点，避免部分平台 query.in(scope).select() 不匹配组件根节点本身
       query.select('.wd-waterfall__section').boundingClientRect()
       query.exec((result) => {
@@ -134,6 +152,8 @@ export function createWaterfallMeasureController(scope: unknown, timeout = 300):
   return {
     measureColumns,
     measureContainerWidth,
+    cancelColumns,
+    cancelWidth,
     cancel,
     dispose
   }
