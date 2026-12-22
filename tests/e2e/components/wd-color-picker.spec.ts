@@ -82,3 +82,13 @@ test('禁用与只读状态阻止颜色修改', async ({ page }) => {
   await readonlyItem.locator('.wd-color-picker__preset').first().click({ force: true })
   await expect(readonlyInput).toHaveValue(readonlyInitial)
 })
+
+test('纯预设色板模式隐藏取色面板与输入框且可切换色值', async ({ page }) => {
+  const item = demoItem(page, t('yu-she-se-ban'))
+  await expect(item.locator('.wd-color-picker__palette')).toHaveCount(0)
+  await expect(item.locator('.wd-color-picker__input-field')).toHaveCount(0)
+  const valueText = item.locator('.page-color-picker__value')
+  const initialValue = (await valueText.textContent()) || ''
+  await item.locator('.wd-color-picker__preset').nth(1).click()
+  await expect(valueText).not.toHaveText(initialValue)
+})

@@ -150,7 +150,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch, type PropType } from 'vue'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { useTranslate } from '../../composables/use-translate'
@@ -180,6 +180,7 @@ import {
   isValidRect,
   lockPointerEvent,
   readPointerPoint,
+  type ColorPickerPoint,
   type ColorPickerPointerEvent,
   type ColorPickerRect
 } from './gesture'
@@ -327,6 +328,9 @@ const channelInputValues = ref<Record<string, string>>({})
 const isFormatMenuOpen = ref(false)
 
 let activeDragTarget: DragTarget | null = null
+let pendingPoint: ColorPickerPoint | null = null
+let pointerSession = 0
+let disposed = false
 let suppressClickUntil = 0
 let removeMouseListeners: (() => void) | null = null
 
@@ -515,11 +519,25 @@ watch(
   { immediate: true }
 )
 
+watch(isReadonlyOrDisabled, (blocked) => {
+  if (blocked) {
+    isFormatMenuOpen.value = false
+    activeDragTarget = null
+    pendingPoint = null
+    pointerSession += 1
+    cleanupMouseListeners()
+  }
+})
+
 onMounted(() => {
   updateRect()
 })
 
 onBeforeUnmount(() => {
+  disposed = true
+  activeDragTarget = null
+  pendingPoint = null
+  pointerSession += 1
   cleanupMouseListeners()
 })
 
@@ -553,9 +571,9 @@ function syncChannelInputValues() {
   }
 
   channelInputValues.value = {
-    h: String(hsl.h),
-    s: String(hsl.s),
-    l: String(hsl.l),
+    h: String(Math.round(hsl.h)),
+    s: String(Math.round(hsl.s)),
+    l: String(Math.round(hsl.l)),
     a: alpha
   }
 }
@@ -586,7 +604,9 @@ function handleHexConfirm() {
   }
   const next = rgbToHsv(parsed, props.color.h)
   emit('update-color', { color: next, custom: true })
-  inputValue.value = props.outputValue
+  nextTick(() => {
+    inputValue.value = props.outputValue
+  })
 }
 
 function handleChannelInput(key: string, event: unknown) {
@@ -637,6 +657,9 @@ function handleChannelConfirm() {
       ),
       custom: true
     })
+    nextTick(() => {
+      syncChannelInputValues()
+    })
     return
   }
 
@@ -660,6 +683,9 @@ function handleChannelConfirm() {
     ),
     custom: true
   })
+  nextTick(() => {
+    syncChannelInputValues()
+  })
 }
 
 function toggleFormatMenu() {
@@ -676,12 +702,13 @@ function handleFormatSelect(format: ColorPickerFormat) {
 
 function handleCopyClick() {
   if (props.disabled) return
+  const snapshot = props.outputValue
   if (typeof uni !== 'undefined' && typeof uni.setClipboardData === 'function') {
     uni.setClipboardData({
-      data: props.outputValue,
+      data: snapshot,
       showToast: false,
       success: () => {
-        emit('copy', props.outputValue)
+        if (!disposed) emit('copy', snapshot)
       }
     })
   }
@@ -812,8 +839,12 @@ function applyPointer(target: DragTarget, event: ColorPickerPointerEvent) {
 async function handleTrackClick(target: DragTarget, event: ColorPickerPointerEvent) {
   if (isReadonlyOrDisabled.value) return
   if (Date.now() < suppressClickUntil) return
+  const point = readPointerPoint(event)
+  if (!point) return
+  const ticket = ++pointerSession
   await measureTarget(target)
-  applyPointer(target, event)
+  if (disposed || ticket !== pointerSession || isReadonlyOrDisabled.value) return
+  applyPointer(target, { clientX: point.x, clientY: point.y })
 }
 
 async function handleTouchStart(target: DragTarget, event: ColorPickerPointerEvent) {
@@ -821,19 +852,30 @@ async function handleTouchStart(target: DragTarget, event: ColorPickerPointerEve
   suppressClickUntil = Date.now() + CLICK_SUPPRESS_WINDOW
   activeDragTarget = target
   const point = readPointerPoint(event)
+  pendingPoint = point
+  const ticket = ++pointerSession
   await measureTarget(target)
-  if (point) applyPointer(target, { clientX: point.x, clientY: point.y })
+  if (disposed || ticket !== pointerSession || activeDragTarget !== target || isReadonlyOrDisabled.value) return
+  const latest = pendingPoint ?? point
+  if (latest) applyPointer(target, { clientX: latest.x, clientY: latest.y })
 }
 
 function handleTouchMove(target: DragTarget, event: ColorPickerPointerEvent) {
   if (isReadonlyOrDisabled.value) return
   lockPointerEvent(event)
   if (activeDragTarget !== target) activeDragTarget = target
-  applyPointer(target, event)
+  const point = readPointerPoint(event)
+  if (point) pendingPoint = point
+  if (rects.value[target]) {
+    pointerSession += 1
+    applyPointer(target, event)
+  }
 }
 
 function handleTouchEnd() {
   activeDragTarget = null
+  pendingPoint = null
+  pointerSession += 1
 }
 
 function cleanupMouseListeners() {
@@ -849,28 +891,45 @@ async function handleMouseDown(target: DragTarget, event: ColorPickerPointerEven
   lockPointerEvent(event)
   activeDragTarget = target
   const initialPoint = readPointerPoint(event)
-  await measureTarget(target)
-  if (initialPoint) applyPointer(target, { clientX: initialPoint.x, clientY: initialPoint.y })
+  pendingPoint = initialPoint
+  const ticket = ++pointerSession
 
-  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
-  cleanupMouseListeners()
-
-  const onMouseMove = (moveEvent: MouseEvent) => {
-    if (activeDragTarget !== target) return
-    applyPointer(target, moveEvent as unknown as ColorPickerPointerEvent)
-  }
-  const onMouseUp = () => {
-    activeDragTarget = null
-    suppressClickUntil = Date.now() + 100
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
     cleanupMouseListeners()
+    const onMouseMove = (moveEvent: MouseEvent) => {
+      if (disposed || activeDragTarget !== target || isReadonlyOrDisabled.value) {
+        activeDragTarget = null
+        pendingPoint = null
+        cleanupMouseListeners()
+        return
+      }
+      const movePoint = readPointerPoint(moveEvent as unknown as ColorPickerPointerEvent)
+      if (movePoint) pendingPoint = movePoint
+      if (rects.value[target]) {
+        pointerSession += 1
+        applyPointer(target, moveEvent as unknown as ColorPickerPointerEvent)
+      }
+    }
+    const onMouseUp = () => {
+      activeDragTarget = null
+      pendingPoint = null
+      pointerSession += 1
+      suppressClickUntil = Date.now() + 100
+      cleanupMouseListeners()
+    }
+
+    window.addEventListener('mousemove', onMouseMove)
+    window.addEventListener('mouseup', onMouseUp)
+    removeMouseListeners = () => {
+      window.removeEventListener('mousemove', onMouseMove)
+      window.removeEventListener('mouseup', onMouseUp)
+    }
   }
 
-  window.addEventListener('mousemove', onMouseMove)
-  window.addEventListener('mouseup', onMouseUp)
-  removeMouseListeners = () => {
-    window.removeEventListener('mousemove', onMouseMove)
-    window.removeEventListener('mouseup', onMouseUp)
-  }
+  await measureTarget(target)
+  if (disposed || ticket !== pointerSession || activeDragTarget !== target || isReadonlyOrDisabled.value) return
+  const latest = pendingPoint ?? initialPoint
+  if (latest) applyPointer(target, { clientX: latest.x, clientY: latest.y })
 }
 
 defineExpose({

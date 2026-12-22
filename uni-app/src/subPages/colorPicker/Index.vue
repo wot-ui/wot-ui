@@ -31,7 +31,7 @@
         </demo-group-item>
 
         <demo-group-item :title="$t('yu-she-se-ban')">
-          <wd-color-picker v-model="presetOnlyColor" :show-custom="false" :presets="customPresets" />
+          <wd-color-picker v-model="presetOnlyColor" mode="basic" :show-custom="false" :presets="customPresets" />
           <view class="page-color-picker__value">{{ $t('dang-qian-yan-se') }}: {{ presetOnlyColor }}</view>
         </demo-group-item>
       </demo-group>

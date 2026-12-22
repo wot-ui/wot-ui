@@ -105,7 +105,7 @@ import { useTranslate } from '../../composables/useTranslate'
 import { FORM_ITEM_VALIDATE_KEY } from '../wd-form-item/types'
 import wdPopup from '../wd-popup/wd-popup.vue'
 import colorPanel from './color-panel.vue'
-import { colorToHsv, formatColor, isSameColor, resolveActiveFormat, resolveFormatOptions } from './color'
+import { colorToHsv, formatColor, hsvToCssRgba, isSameColor, resolveActiveFormat, resolveFormatOptions } from './color'
 import { defaultFallbackHsv } from './constants'
 import {
   colorPickerProps,
@@ -158,7 +158,12 @@ const popupTitle = computed(() => props.title || translate('title'))
 watch(
   () => props.modelValue,
   (value) => {
-    if (!isSameColor(value, outputValue.value, !props.showAlpha)) {
+    if (confirming) {
+      // 父组件在异步 beforeConfirm 期间写入了新值，使旧确认失效以保护父级写入
+      sessionRevision += 1
+      confirming = false
+    }
+    if (!isSameColor(value, hsvToCssRgba(color.value, props.showAlpha), !props.showAlpha)) {
       color.value = colorToHsv(value, color.value, color.value.h)
     }
   }
@@ -204,6 +209,7 @@ function noop() {}
 
 function resetDraftFromModel() {
   color.value = colorToHsv(props.modelValue, defaultFallbackHsv, color.value.h)
+  activeFormat.value = props.format
 }
 
 function triggerFormValidate() {
@@ -296,6 +302,11 @@ async function handleConfirm() {
       confirming = false
       return
     }
+  }
+
+  if (effectiveDisabled.value || props.readonly) {
+    handleCancel()
+    return
   }
 
   closingInternally = true

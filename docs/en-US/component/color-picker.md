@@ -56,10 +56,10 @@ const visible = ref(false)
 
 ### Preset Swatches
 
-Customize preset swatches with `presets` (accepts color strings or `{ label, value }` objects). Combine with `:show-custom="false"` for a presets-only picker.
+Customize preset swatches with `presets` (accepts color strings or `{ label, value }` objects). Combine with `mode="basic"` and `:show-custom="false"` for a presets-only picker.
 
 ```html
-<wd-color-picker v-model="value" :show-custom="false" :presets="presets" />
+<wd-color-picker v-model="value" mode="basic" :show-custom="false" :presets="presets" />
 ```
 
 ```ts

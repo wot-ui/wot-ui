@@ -29,8 +29,9 @@ describe('ColorPicker 纯颜色转换与校验工具', () => {
   test('支持 hex / hexa / rgb / rgba / hsl / hsla / transparent 解析与格式化', () => {
     expect(parseColor('transparent')).toEqual({ r: 0, g: 0, b: 0, a: 0 })
     expect(parseColor('#fff')).toEqual({ r: 255, g: 255, b: 255, a: 1 })
-    expect(parseColor('#fff8')).toEqual({ r: 255, g: 255, b: 255, a: 0.53 })
-    expect(parseColor('#ffffff80')).toEqual({ r: 255, g: 255, b: 255, a: 0.5 })
+    expect(parseColor('#fff8')?.r).toBe(255)
+    expect(parseColor('#fff8')?.a).toBeCloseTo(0x88 / 255, 6)
+    expect(parseColor('#ffffff80')?.a).toBeCloseTo(0x80 / 255, 6)
     expect(parseColor('#2f65f6')).toEqual({ r: 47, g: 101, b: 246, a: 1 })
     expect(parseColor('bad')).toBeNull()
     expect(parseColor('rgb(10, 20, 30)')).toEqual({ r: 10, g: 20, b: 30, a: 1 })
@@ -105,6 +106,19 @@ describe('ColorPicker 纯颜色转换与校验工具', () => {
       { label: '#ff0000', value: '#ff0000' },
       { label: '蓝', value: '#2f65f6' }
     ])
+  })
+
+  test('极低透明度 #ff000001 与极暗色 #010000 在内部转换和格式化中保持精确往返', () => {
+    const lowAlphaHsv = colorToHsv('#ff000001', { h: 0, s: 0, v: 0, a: 1 })
+    expect(formatColor(lowAlphaHsv, 'hexa', true)).toBe('#ff000001')
+    expect(isSameColor('#ff000001', '#ff000000')).toBe(false)
+    expect(isSameColor('#ff000080', 'rgba(255, 0, 0, 0.5)')).toBe(true)
+
+    const darkHsv = colorToHsv('#010000', { h: 0, s: 0, v: 0, a: 1 })
+    const hslStr = formatColor(darkHsv, 'hsl', false)
+    expect(hslStr).not.toBe('hsl(0, 100%, 0%)')
+    const parsedBack = parseColor(hslStr)
+    expect(parsedBack).toEqual({ r: 1, g: 0, b: 0, a: 1 })
   })
 })
 
@@ -301,6 +315,16 @@ describe('WdColorPicker 组件行为', () => {
     expect(changes[changes.length - 1][0]).toContain('rgba(')
   })
 
+  async function waitForSelector(wrapper: ReturnType<typeof mountColorPicker>, selector: string, timeoutMs = 1500) {
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+      await nextTick()
+      if (wrapper.find(selector).exists()) return
+      await new Promise((resolve) => setTimeout(resolve, 25))
+    }
+    await nextTick()
+  }
+
   test('弹窗模式支持打开、草稿编辑、取消回滚与确认提交', async () => {
     const beforeConfirm = vi.fn().mockResolvedValue(true)
     const wrapper = mountColorPicker({
@@ -318,8 +342,7 @@ describe('WdColorPicker 组件行为', () => {
 
     // 点击触发器打开弹窗
     await wrapper.find('.wd-color-picker__trigger').trigger('click')
-    await new Promise((resolve) => setTimeout(resolve, 120))
-    await nextTick()
+    await waitForSelector(wrapper, '.wd-color-picker__preset')
     expect(wrapper.emitted('open')).toBeTruthy()
     expect(wrapper.emitted('update:visible')?.[0]).toEqual([true])
 
@@ -337,8 +360,7 @@ describe('WdColorPicker 组件行为', () => {
 
     // 重新打开 -> 选择绿色 -> 点击确认 -> 校验 beforeConfirm 后提交
     await wrapper.find('.wd-color-picker__trigger').trigger('click')
-    await new Promise((resolve) => setTimeout(resolve, 120))
-    await nextTick()
+    await waitForSelector(wrapper, '.wd-color-picker__preset')
     await wrapper.findAll('.wd-color-picker__preset')[1].trigger('click')
     await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
     await new Promise((resolve) => setTimeout(resolve, 120))
@@ -360,5 +382,125 @@ describe('WdColorPicker 组件行为', () => {
 
     expect(wrapper.find('.wd-color-picker__palette').exists()).toBe(false)
     expect(wrapper.find('.wd-color-picker__preset').classes()).toContain('wd-color-picker__preset--circle')
+  })
+
+  test('复制回调使用点击时的颜色快照，不受异步期间 modelValue 变更影响', async () => {
+    const originalSetClipboardData = (uni as any).setClipboardData
+    let triggerSuccess: (() => void) | undefined
+    ;(uni as any).setClipboardData = vi.fn(({ success }) => {
+      triggerSuccess = success
+    })
+
+    try {
+      const wrapper = mountColorPicker({
+        props: {
+          modelValue: '#ff0000',
+          format: 'hex'
+        }
+      })
+
+      await wrapper.find('.wd-color-picker__copy').trigger('click')
+      await wrapper.setProps({ modelValue: '#00ff00' })
+      triggerSuccess?.()
+      await nextTick()
+
+      expect(wrapper.emitted('copy')?.[0]).toEqual(['#ff0000'])
+    } finally {
+      ;(uni as any).setClipboardData = originalSetClipboardData
+    }
+  })
+
+  test('超范围通道输入失焦后回正为钳制值', async () => {
+    const wrapper = mountColorPicker({
+      props: {
+        modelValue: 'rgba(255, 0, 0, 1)',
+        format: 'rgba'
+      }
+    })
+
+    const rInput = wrapper.findAll('.wd-color-picker__input-field')[0]
+    await rInput.setValue('999')
+    await rInput.trigger('blur')
+    await nextTick()
+    expect((rInput.element as HTMLInputElement).value).toBe('255')
+  })
+
+  test('异步 beforeConfirm 期间外部更新 modelValue 或切换 disabled/readonly 不会提交过期草稿', async () => {
+    let resolveConfirm!: (ok: boolean) => void
+    const beforeConfirm = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveConfirm = resolve
+        })
+    )
+
+    // 场景 1：异步校验期间父组件外部写入新颜色 B，旧草稿 A 校验通过后不得覆盖回 A
+    const wrapper1 = mountColorPicker({
+      props: {
+        popup: true,
+        modelValue: '#2f65f6',
+        format: 'hex',
+        presets: ['#ff0000', '#00ff00'],
+        beforeConfirm
+      },
+      slots: { default: '<view class="t1">open</view>' }
+    })
+
+    await wrapper1.find('.wd-color-picker__trigger').trigger('click')
+    await waitForSelector(wrapper1, '.wd-color-picker__preset')
+    await wrapper1.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper1.find('.wd-color-picker__action--confirm').trigger('click')
+    await wrapper1.setProps({ modelValue: '#00ff00' })
+    resolveConfirm(true)
+    await new Promise((r) => setTimeout(r, 40))
+    await nextTick()
+    expect(wrapper1.emitted('confirm')).toBeFalsy()
+    expect(wrapper1.emitted('update:modelValue')).toBeFalsy()
+
+    // 场景 2：异步校验期间变为 readonly，校验返回 true 后走取消路径，不触发 confirm/change
+    let resolveConfirm2!: (ok: boolean) => void
+    const wrapper2 = mountColorPicker({
+      props: {
+        popup: true,
+        modelValue: '#2f65f6',
+        format: 'hex',
+        presets: ['#ff0000'],
+        beforeConfirm: () =>
+          new Promise<boolean>((resolve) => {
+            resolveConfirm2 = resolve
+          })
+      },
+      slots: { default: '<view class="t2">open</view>' }
+    })
+
+    await wrapper2.find('.wd-color-picker__trigger').trigger('click')
+    await waitForSelector(wrapper2, '.wd-color-picker__preset')
+    await wrapper2.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper2.find('.wd-color-picker__action--confirm').trigger('click')
+    await wrapper2.setProps({ readonly: true })
+    resolveConfirm2(true)
+    await new Promise((r) => setTimeout(r, 40))
+    await nextTick()
+    expect(wrapper2.emitted('confirm')).toBeFalsy()
+    expect(wrapper2.emitted('change')).toBeFalsy()
+    expect(wrapper2.emitted('cancel')).toBeTruthy()
+  })
+
+  test('touchend 在异步测量完成前触发时会丢弃过期起点提交', async () => {
+    const wrapper = mountColorPicker({
+      props: {
+        modelValue: '#2f65f6',
+        format: 'hex'
+      }
+    })
+    await nextTick()
+
+    const palette = wrapper.find('.wd-color-picker__palette')
+    const startPromise = palette.trigger('touchstart', { touches: [{ clientX: 10, clientY: 10 }] })
+    await palette.trigger('touchend')
+    await startPromise
+    await nextTick()
+
+    expect(wrapper.emitted('change')).toBeFalsy()
   })
 })

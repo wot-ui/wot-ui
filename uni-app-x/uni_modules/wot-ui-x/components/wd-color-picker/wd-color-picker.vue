@@ -96,8 +96,9 @@ import { useFormDisabled } from '../wd-form/use-form-disabled'
 import { formItemValidateKey } from '../wd-form-item/types'
 import WdPopup from '../wd-popup/wd-popup.vue'
 import ColorPanel from './color-panel.vue'
-import { colorToHsv, formatColor, isSameColor, resolveActiveFormat, resolveFormatOptions } from './color'
+import { colorToHsv, formatColor, hsvToCssRgba, isSameColor, resolveActiveFormat, resolveFormatOptions } from './color'
 import { defaultFallbackHsv } from './constants'
+import { readColorPickerBottomInset, subscribeColorPickerResize } from './safe-area'
 import { colorPickerProps, type ColorPickerExpose, type ColorPickerFormat, type ColorPickerHsv, type ColorPickerMode } from './types'
 
 defineOptions({
@@ -128,11 +129,13 @@ const panelRef = ref<{ updateRect: () => Promise<void> } | null>(null)
 const color = ref<ColorPickerHsv>(colorToHsv(props.modelValue, defaultFallbackHsv))
 const activeFormat = ref<ColorPickerFormat>(props.format)
 const popupShow = ref<boolean>(false)
+const bottomInset = ref<number>(0)
 
 let sessionRevision = 0
 let confirming = false
 let closingInternally = false
 let disposed = false
+let stopResize: (() => void) | undefined
 
 const currentMode = computed<ColorPickerMode>(() => (props.mode === 'basic' ? 'basic' : 'advanced'))
 const formatOptions = computed<ColorPickerFormat[]>(() => resolveFormatOptions(props.formats, props.showAlpha))
@@ -163,7 +166,7 @@ const popupStyle = computed(() =>
 const popupWraperStyle = computed(() =>
   styleToString({
     'background-color': tokens.value['filled-oppo'],
-    'padding-bottom': props.safeAreaInsetBottom ? '16px' : '0px'
+    'padding-bottom': `${props.safeAreaInsetBottom ? bottomInset.value : 0}px`
   })
 )
 
@@ -202,7 +205,12 @@ const toolbarTitleStyle = computed(() =>
 watch(
   () => props.modelValue,
   (value) => {
-    if (!isSameColor(value, outputValue.value, !props.showAlpha)) {
+    if (confirming) {
+      // 父组件在异步 beforeConfirm 期间写入了新值，使旧确认失效以保护父级写入
+      sessionRevision += 1
+      confirming = false
+    }
+    if (!isSameColor(value, hsvToCssRgba(color.value, props.showAlpha), !props.showAlpha)) {
       color.value = colorToHsv(value, color.value, color.value.h)
     }
   }
@@ -234,6 +242,10 @@ watch(popupShow, (val) => {
 })
 
 onMounted(() => {
+  bottomInset.value = readColorPickerBottomInset()
+  stopResize = subscribeColorPickerResize(() => {
+    bottomInset.value = readColorPickerBottomInset()
+  })
   if (props.popup && props.visible) {
     openPopup()
   }
@@ -242,12 +254,15 @@ onMounted(() => {
 onBeforeUnmount(() => {
   disposed = true
   sessionRevision += 1
+  stopResize?.()
+  stopResize = undefined
 })
 
 function noop() {}
 
 function resetDraftFromModel() {
   color.value = colorToHsv(props.modelValue, defaultFallbackHsv, color.value.h)
+  activeFormat.value = props.format
 }
 
 function triggerFormValidate() {
@@ -340,6 +355,11 @@ async function handleConfirm() {
       confirming = false
       return
     }
+  }
+
+  if (effectiveDisabled.value || props.readonly) {
+    handleCancel()
+    return
   }
 
   closingInternally = true

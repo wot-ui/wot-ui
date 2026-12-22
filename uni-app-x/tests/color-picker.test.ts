@@ -22,11 +22,16 @@ import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 enableAutoUnmount(afterEach)
 
 let currentRect = { left: 0, top: 0, width: 200, height: 100 }
+let currentBottomInset = 0
 let clipboardSpy = vi.fn()
+let deferRectResolve: ((rect: typeof currentRect) => void) | null = null
 
 function stubUni() {
   clipboardSpy = vi.fn(({ success }: { success?: () => void }) => success?.())
   vi.stubGlobal('uni', {
+    getWindowInfo() {
+      return { safeAreaInsets: { bottom: currentBottomInset } }
+    },
     createSelectorQuery() {
       const query = {
         in() {
@@ -36,6 +41,13 @@ function stubUni() {
           return { boundingClientRect: () => query }
         },
         exec(callback: (rects: unknown) => void) {
+          if (deferRectResolve) {
+            const resolver = deferRectResolve
+            deferRectResolve = null
+            resolver(currentRect)
+            Promise.resolve().then(() => callback([currentRect]))
+            return
+          }
           callback([currentRect])
         }
       }
@@ -47,6 +59,8 @@ function stubUni() {
 
 beforeEach(() => {
   currentRect = { left: 0, top: 0, width: 200, height: 100 }
+  currentBottomInset = 0
+  deferRectResolve = null
   stubUni()
 })
 
@@ -66,7 +80,11 @@ async function settle(times = 6) {
 describe('ColorPicker X 纯颜色引擎', () => {
   it('支持 HEX / HEXA / RGB / RGBA / HSL / HSLA / transparent 转换与严格校验', () => {
     expect(parseColor('#2f65f6')).toEqual({ r: 47, g: 101, b: 246, a: 1 })
-    expect(parseColor('#ff000080')).toEqual({ r: 255, g: 0, b: 0, a: 0.5 })
+    const parsedHexa = parseColor('#ff000080')
+    expect(parsedHexa?.r).toBe(255)
+    expect(parsedHexa?.g).toBe(0)
+    expect(parsedHexa?.b).toBe(0)
+    expect(parsedHexa?.a).toBeCloseTo(128 / 255, 6)
     expect(parseColor('rgba(10, 20, 30, 50%)')).toEqual({ r: 10, g: 20, b: 30, a: 0.5 })
     expect(parseColor('hsla(240deg, 100%, 50%, 0.4)')).toEqual({ r: 0, g: 0, b: 255, a: 0.4 })
     expect(parseColor('transparent')).toEqual({ r: 0, g: 0, b: 0, a: 0 })
@@ -86,6 +104,13 @@ describe('ColorPicker X 纯颜色引擎', () => {
     expect(resolveFormatOptions(['hex', 'hexa', 'rgba'], false)).toEqual(['hex'])
     expect(resolveActiveFormat('hexa', ['hex'])).toBe('hex')
     expect(normalizePresets(['#ff0000', 'transparent', 'bad'], false)).toEqual([{ label: '#ff0000', value: '#ff0000' }])
+
+    // 极低透明度 #ff000001 与极暗色 #010000 往返不丢精度
+    expect(formatColor(colorToHsv('#ff000001', { h: 0, s: 0, v: 0, a: 1 }), 'hexa', true)).toBe('#ff000001')
+    expect(isSameColor('#ff000001', '#ff000000')).toBe(false)
+    const darkHsl = formatColor(colorToHsv('#010000', { h: 0, s: 0, v: 0, a: 1 }), 'hsl', false)
+    expect(darkHsl).not.toBe('hsl(0, 100%, 0%)')
+    expect(parseColor(darkHsl)).toEqual({ r: 1, g: 0, b: 0, a: 1 })
   })
 })
 
@@ -248,5 +273,69 @@ describe('WdColorPicker X 组件逻辑契约', () => {
     await settle()
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['#00ff00'])
     expect(wrapper.emitted('confirm')?.[0]).toEqual(['#00ff00'])
+  })
+
+  it('safeAreaInsetBottom 读取真实底部安全距离，且异步 beforeConfirm 保护外部写入与状态切换', async () => {
+    currentBottomInset = 34
+    let resolveConfirm!: (ok: boolean) => void
+    const wrapper = mount(WdColorPicker, {
+      props: {
+        popup: true,
+        visible: true,
+        safeAreaInsetBottom: true,
+        modelValue: '#2f65f6',
+        format: 'hex',
+        presets: ['#ff0000', '#00ff00'],
+        beforeConfirm: () =>
+          new Promise<boolean>((resolve) => {
+            resolveConfirm = resolve
+          })
+      }
+    })
+    await settle()
+
+    expect(wrapper.find('.wd-color-picker__popup-wraper').attributes('style')).toMatch(/padding-bottom:\s*34px/)
+
+    await wrapper.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    await wrapper.setProps({ modelValue: '#00ff00' })
+    resolveConfirm(true)
+    await settle()
+
+    expect(wrapper.emitted('confirm')).toBeFalsy()
+    expect(wrapper.emitted('update:modelValue')).toBeFalsy()
+  })
+
+  it('mousedown 后在异步测量前松开鼠标不会残留 mousemove 监听', async () => {
+    let releaseRect!: () => void
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ safeAreaInsets: { bottom: 0 } }),
+      createSelectorQuery() {
+        const query = {
+          in: () => query,
+          select: () => ({ boundingClientRect: () => query }),
+          exec(callback: (rects: unknown) => void) {
+            releaseRect = () => callback([currentRect])
+          }
+        }
+        return query
+      },
+      setClipboardData: clipboardSpy
+    })
+
+    const wrapper = mount(WdColorPicker, {
+      props: { modelValue: '#2f65f6', format: 'hex' }
+    })
+    const palette = wrapper.find('.wd-color-picker__palette')
+
+    const downPromise = palette.trigger('mousedown', { clientX: 20, clientY: 20 })
+    window.dispatchEvent(new MouseEvent('mouseup'))
+    releaseRect()
+    await downPromise
+    await settle()
+
+    window.dispatchEvent(new MouseEvent('mousemove', { clientX: 150, clientY: 50 }))
+    await settle()
+    expect(wrapper.emitted('change')).toBeFalsy()
   })
 })

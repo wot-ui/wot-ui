@@ -87,7 +87,7 @@ export function parseColor(value: string): ColorPickerRgb | null {
       r: parseInt(hex.slice(1, 3), 16),
       g: parseInt(hex.slice(3, 5), 16),
       b: parseInt(hex.slice(5, 7), 16),
-      a: hex.length === 9 ? round(parseInt(hex.slice(7, 9), 16) / 255, 2) : 1
+      a: hex.length === 9 ? parseInt(hex.slice(7, 9), 16) / 255 : 1
     }
   }
 
@@ -107,7 +107,7 @@ export function parseColor(value: string): ColorPickerRgb | null {
       r: clamp(Math.round(r), 0, 255),
       g: clamp(Math.round(g), 0, 255),
       b: clamp(Math.round(b), 0, 255),
-      a: round(clamp(a, 0, 1), 2)
+      a: clamp(a, 0, 1)
     }
   }
 
@@ -127,7 +127,7 @@ export function parseColor(value: string): ColorPickerRgb | null {
       h,
       s: clamp(s, 0, 100),
       l: clamp(l, 0, 100),
-      a: round(clamp(a, 0, 1), 2)
+      a: clamp(a, 0, 1)
     })
   }
 
@@ -168,7 +168,7 @@ export function rgbToHsv(color: ColorPickerRgb, preserveHue?: number): ColorPick
     h: round(h, 2),
     s: max === 0 ? 0 : round((delta / max) * 100, 2),
     v: round(max * 100, 2),
-    a: round(clamp(color.a, 0, 1), 2)
+    a: clamp(color.a, 0, 1)
   }
 }
 
@@ -204,10 +204,10 @@ export function hsvToRgb(color: ColorPickerHsv): ColorPickerRgb {
   }
 
   return {
-    r: Math.round((r + m) * 255),
-    g: Math.round((g + m) * 255),
-    b: Math.round((b + m) * 255),
-    a: round(clamp(color.a, 0, 1), 2)
+    r: clamp(Math.round((r + m) * 255), 0, 255) || 0,
+    g: clamp(Math.round((g + m) * 255), 0, 255) || 0,
+    b: clamp(Math.round((b + m) * 255), 0, 255) || 0,
+    a: clamp(color.a, 0, 1)
   }
 }
 
@@ -244,10 +244,10 @@ export function rgbToHsl(color: ColorPickerRgb): ColorPickerHsl {
   }
 
   return {
-    h: round(h),
-    s: round(s * 100),
-    l: round(l * 100),
-    a: round(clamp(color.a, 0, 1), 2)
+    h: round(h, 2),
+    s: round(s * 100, 2),
+    l: round(l * 100, 2),
+    a: clamp(color.a, 0, 1)
   }
 }
 
@@ -283,10 +283,10 @@ export function hslToRgb(color: ColorPickerHsl): ColorPickerRgb {
   }
 
   return {
-    r: Math.round((r + m) * 255),
-    g: Math.round((g + m) * 255),
-    b: Math.round((b + m) * 255),
-    a: round(clamp(color.a, 0, 1), 2)
+    r: clamp(Math.round((r + m) * 255), 0, 255) || 0,
+    g: clamp(Math.round((g + m) * 255), 0, 255) || 0,
+    b: clamp(Math.round((b + m) * 255), 0, 255) || 0,
+    a: clamp(color.a, 0, 1)
   }
 }
 
@@ -295,7 +295,8 @@ export function hslToRgb(color: ColorPickerHsl): ColorPickerRgb {
  */
 export function formatColor(color: ColorPickerHsv, format: ColorPickerFormat, showAlpha: boolean): string {
   const rgb = hsvToRgb(color)
-  const alpha = round(showAlpha ? rgb.a : 1, 2)
+  const rawAlpha = showAlpha ? clamp(rgb.a, 0, 1) : 1
+  const displayAlpha = round(rawAlpha, 2)
   const effectiveFormat = showAlpha ? format : OPAQUE_FORMAT_MAP[format]
 
   if (effectiveFormat === 'hex') {
@@ -303,11 +304,11 @@ export function formatColor(color: ColorPickerHsv, format: ColorPickerFormat, sh
   }
 
   if (effectiveFormat === 'hexa') {
-    return rgbToHex({ ...rgb, a: alpha }, true)
+    return rgbToHex({ ...rgb, a: rawAlpha }, true)
   }
 
   if (effectiveFormat === 'rgba') {
-    return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
+    return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${displayAlpha})`
   }
 
   if (effectiveFormat === 'rgb') {
@@ -317,7 +318,7 @@ export function formatColor(color: ColorPickerHsv, format: ColorPickerFormat, sh
   if (effectiveFormat === 'hsl' || effectiveFormat === 'hsla') {
     const hsl = rgbToHsl(rgb)
     if (effectiveFormat === 'hsla') {
-      return `hsla(${hsl.h}, ${hsl.s}%, ${hsl.l}%, ${alpha})`
+      return `hsla(${hsl.h}, ${hsl.s}%, ${hsl.l}%, ${displayAlpha})`
     }
     return `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`
   }
@@ -365,7 +366,7 @@ export function isSameColor(value: string, target: string, ignoreAlpha = false):
   const targetColor = parseColor(target)
   if (!color || !targetColor) return value === target
   if (rgbToHex(color) !== rgbToHex(targetColor)) return false
-  return ignoreAlpha ? true : round(color.a, 2) === round(targetColor.a, 2)
+  return ignoreAlpha ? true : Math.round(clamp(color.a, 0, 1) * 255) === Math.round(clamp(targetColor.a, 0, 1) * 255)
 }
 
 export function isTransparentColor(value: string): boolean {

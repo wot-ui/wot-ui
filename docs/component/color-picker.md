@@ -56,10 +56,10 @@ const visible = ref(false)
 
 ### 预设色板
 
-通过 `presets` 自定义预设色块（支持颜色字符串或 `{ label, value }` 对象），配合 `:show-custom="false"` 可实现纯预设色板模式。
+通过 `presets` 自定义预设色块（支持颜色字符串或 `{ label, value }` 对象），配合 `mode="basic"` 与 `:show-custom="false"` 可实现纯预设色板模式。
 
 ```html
-<wd-color-picker v-model="value" :show-custom="false" :presets="presets" />
+<wd-color-picker v-model="value" mode="basic" :show-custom="false" :presets="presets" />
 ```
 
 ```ts

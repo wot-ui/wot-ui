@@ -31,7 +31,7 @@
         </demo-group-item>
 
         <demo-group-item title="预设色板">
-          <wd-color-picker v-model="presetOnlyColor" :show-custom="false" :presets="customPresets" />
+          <wd-color-picker v-model="presetOnlyColor" mode="basic" :show-custom="false" :presets="customPresets" />
           <text class="page-color-picker__value">当前颜色: {{ presetOnlyColor }}</text>
         </demo-group-item>
       </demo-group>
