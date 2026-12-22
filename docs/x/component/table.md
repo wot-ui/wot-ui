@@ -39,7 +39,7 @@ function handleRowClick({ rowIndex }: { rowIndex: number }) {
 
 ### 固定列
 
-通过 `wd-table-column` 的 `fixed` 属性把列固定在左侧。固定列的书写顺序应与最终展示顺序一致。
+通过 `wd-table-column` 的 `fixed` 属性固定列。`fixed` 支持 `boolean | 'left' | 'right'`，其中 `true` 与 `'left'` 固定在左侧，`'right'` 固定在右侧，支持多个左侧固定列、多个右侧固定列及左右同时固定。左侧固定列应连续写在最左侧，右侧固定列应连续写在最右侧；左右固定列总宽应小于表格可视宽度，不支持跨固定/滚动边界的 `colspan` 合并。
 
 ```html
 <wd-table :data="dataList" :height="400">
@@ -49,6 +49,25 @@ function handleRowClick({ rowIndex }: { rowIndex: number }) {
   <wd-table-column prop="school" label="求学之所" :width="180" />
   <wd-table-column prop="major" label="专业" />
   <wd-table-column prop="gender" label="性别" />
+</wd-table>
+```
+
+### 右侧固定列
+
+将列的 `fixed` 设为 `'right'` 可固定操作列或汇总列在右侧，并可与左侧固定列同时使用。
+
+```html
+<wd-table :data="dataList" :height="400">
+  <wd-table-column prop="name" label="姓名" fixed="left" sortable align="center" :width="90" />
+  <wd-table-column prop="hobby" label="一言以蔽之" :width="160" />
+  <wd-table-column prop="school" label="求学之所" :width="180" />
+  <wd-table-column prop="major" label="专业" :width="160" />
+  <wd-table-column prop="grade" label="分数" fixed="right" sortable align="center" :width="80" />
+  <wd-table-column prop="action" label="操作" fixed="right" align="center" :width="80">
+    <template #value="{ row }">
+      <text @click.stop="handleAction(row.name)">查看</text>
+    </template>
+  </wd-table-column>
 </wd-table>
 ```
 
@@ -218,6 +237,21 @@ const virtualData = Array.from({ length: 10000 }, (_, index) => ({
 </wd-table>
 ```
 
+### 空数据状态
+
+当 `data` 为空数组时，组件默认在表头下方居中展示国际化提示文案（zh-CN 为“暂无数据”）。可通过 `empty-text` 自定义文案，通过 `empty` 插槽自定义空状态，或将 `show-empty` 设为 `false` 关闭空态。
+
+::: tip 区分空数据与 loading
+`wd-table` 不内置加载状态。异步拉取数据期间 `data` 仍为空时，可通过 `:show-empty="!loading"` 隐藏空态，或在 `#empty` 插槽中根据外部 `loading` 条件展示加载态与空数据态，避免请求未完成前误显“暂无数据”。
+:::
+
+```html
+<wd-table :data="emptyData" :show-empty="!loading" empty-text="没有符合条件的记录">
+  <wd-table-column prop="name" label="姓名" align="center" width="50%" />
+  <wd-table-column prop="grade" label="分数" align="center" width="50%" />
+</wd-table>
+```
+
 ## 特殊样式
 
 ### 不固定表头结合分页器
@@ -249,6 +283,8 @@ const virtualData = Array.from({ length: 10000 }, (_, index) => ({
 | virtual | 是否开启虚拟滚动 | `boolean` | `false` |
 | row-height | 行高；虚拟滚动按该值定位，普通模式作为最小行高 | `string \| number` | `44` |
 | buffer | 虚拟滚动可视区上下额外预渲染的行数 | `string \| number` | `5` |
+| empty-text | 数据为空时的提示文案；未传入时使用当前 locale 默认文案（zh-CN 为“暂无数据”） | `string` | `''` |
+| show-empty | 数据为空时是否展示空状态；设为 `false` 可关闭（如保留空白表现或外部 `loading` 期间避免闪烁） | `boolean` | `true` |
 | custom-class | 根节点外部样式类 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |
 
@@ -259,7 +295,7 @@ const virtualData = Array.from({ length: 10000 }, (_, index) => ({
 | label | 索引列表头文案 | `string` | 当前 locale 文案（zh-CN 为“序号”） |
 | width | 索引列宽度 | `string \| number` | `100rpx` |
 | sortable | 索引列是否可排序 | `boolean` | `false` |
-| fixed | 索引列是否固定在左侧 | `boolean` | `false` |
+| fixed | 索引列是否固定，支持 `true` / `'left'` / `'right'`（索引列位于首列，推荐使用 `true` 或 `'left'`） | `TableColumnFixed` | `false` |
 | align | 索引列对齐方式 | `TableColumnAlign` | `left` |
 
 ## Table Events
@@ -274,6 +310,7 @@ const virtualData = Array.from({ length: 10000 }, (_, index) => ({
 | 名称 | 说明 |
 | --- | --- |
 | default | 表格列内容，放置一个或多个 `wd-table-column` |
+| empty | 数据为空且 `show-empty` 为 `true` 时自定义空状态内容 |
 
 ## Table Expose
 
@@ -287,7 +324,7 @@ const virtualData = Array.from({ length: 10000 }, (_, index) => ({
 | label | 表头标题 | `string` | 必填 |
 | width | 列宽，支持数字、`px`、`rpx`、百分比与 `calc()` | `string \| number` | `100` |
 | sortable | 是否开启列排序 | `boolean` | `false` |
-| fixed | 是否固定在左侧 | `boolean` | `false` |
+| fixed | 是否固定列，`true` 或 `'left'` 固定在左侧，`'right'` 固定在右侧 | `TableColumnFixed` | `false` |
 | align | 内容对齐方式，可选 `left`、`center`、`right` | `TableColumnAlign` | `left` |
 | custom-class | 根节点外部样式类 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |
@@ -317,6 +354,8 @@ import type {
   SpanMethod,
   SpanMethodParams,
   SpanMethodResult,
+  TableColumnFixed,
+  TableColumnFixedPosition,
   TableIndexConfig,
   TableSortColumn
 } from '@/uni_modules/wot-ui-x/components/wd-table/types'

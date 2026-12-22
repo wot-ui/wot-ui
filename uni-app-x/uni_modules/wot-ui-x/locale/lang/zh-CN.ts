@@ -126,6 +126,9 @@ export default {
   textarea: {
     placeholder: '请输入...'
   },
+  table: {
+    emptyText: '暂无数据'
+  },
   tableCol: {
     indexLabel: '序号'
   },

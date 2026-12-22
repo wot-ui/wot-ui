@@ -18,7 +18,9 @@
             :index-prop="indexProp"
             :content-width="contentWidth"
             :scroll-left="scrollLeft"
+            :max-scroll-left="maxScrollLeft"
             :has-horizontal-offset="hasHorizontalOffset"
+            :has-right-horizontal-offset="hasRightHorizontalOffset"
             :height="headerHeight"
             :border="props.border"
             :stripe="props.stripe"
@@ -42,7 +44,9 @@
               :index-prop="indexProp"
               :content-width="contentWidth"
               :scroll-left="scrollLeft"
+              :max-scroll-left="maxScrollLeft"
               :has-horizontal-offset="hasHorizontalOffset"
+              :has-right-horizontal-offset="hasRightHorizontalOffset"
               :height="headerHeight"
               :border="props.border"
               :stripe="props.stripe"
@@ -73,7 +77,9 @@
               :index-prop="indexProp"
               :content-width="contentWidth"
               :scroll-left="scrollLeft"
+              :max-scroll-left="maxScrollLeft"
               :has-horizontal-offset="hasHorizontalOffset"
+              :has-right-horizontal-offset="hasRightHorizontalOffset"
               :height="headerHeight"
               :border="props.border"
               :stripe="props.stripe"
@@ -100,6 +106,11 @@
         </view>
       </view>
     </scroll-view>
+    <view v-if="isEmpty" class="wd-table__empty" :style="emptyStyle">
+      <slot name="empty">
+        <text class="wd-table__empty-text" :style="emptyTextStyle">{{ resolvedEmptyText }}</text>
+      </slot>
+    </view>
   </view>
 </template>
 
@@ -138,6 +149,7 @@ import { readVNodeOrder } from './order-vnode'
 // #endif
 
 const { translate } = useTranslate('tableCol')
+const { translate: translateTable } = useTranslate('table')
 
 defineOptions({ name: 'wd-table', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 
@@ -164,7 +176,12 @@ const viewportWidth = ref(windowWidth.value)
 const measuredHeights = ref<number[]>([])
 const scrollLeft = ref(0)
 const hasHorizontalOffset = ref(false)
+const hasRightHorizontalOffset = ref(false)
 const fixedScroll = createFixedScrollSync()
+let nativeFixedScroll = false
+// #ifdef APP
+nativeFixedScroll = true
+// #endif
 const scrollTop = ref(0)
 // 原生位置指令独立于滚动事件，避免把手势位置逐帧回写给 scroll-view。
 const scrollTopTarget = ref(0)
@@ -229,6 +246,9 @@ const bodyHeight = computed(() => rowHeights.value.reduce((sum, height) => sum +
 const layout = computed(() => resolveTableColumns(orderedData.value, viewportWidth.value, windowWidth.value, sortDirections))
 const columns = computed(() => layout.value.columns)
 const contentWidth = computed(() => layout.value.contentWidth)
+const maxScrollLeft = computed(() => Math.max(0, contentWidth.value - viewportWidth.value))
+const isEmpty = computed(() => props.showEmpty && data.value.length === 0)
+const resolvedEmptyText = computed(() => props.emptyText || translateTable('emptyText'))
 const columnById = computed(() => new Map(columns.value.map((column) => [column.id, column])))
 const headerHeight = computed(() => {
   if (!props.showHeader) return 0
@@ -317,6 +337,18 @@ const indexTextStyle = computed(() =>
     'line-height': tokens.value['table-cell-line-height']
   })
 )
+const emptyStyle = computed(() =>
+  styleToString({
+    'background-color': componentBackground(tokens.value, 'table-bg')
+  })
+)
+const emptyTextStyle = computed(() =>
+  styleToString({
+    color: tokens.value['text-secondary'],
+    'font-size': tokens.value['table-cell-font-size'],
+    'line-height': tokens.value['table-cell-line-height']
+  })
+)
 
 /** 成员变化和属性变化分开通知；滚动/测高更新不会重复查询顺序。 */
 const stopMembership = registry.collection.subscribe(() => {
@@ -340,7 +372,9 @@ provide(tableKey, {
     rowHeights,
     bodyHeight,
     scrollLeft,
+    maxScrollLeft,
     hasHorizontalOffset,
+    hasRightHorizontalOffset,
     fixedScroll,
     getSpan,
     getSortDirection,
@@ -463,6 +497,11 @@ function getSpan(rowIndex: number, columnIndex: number) {
   )
 }
 
+function updateRightHorizontalOffset(currentScrollLeft?: number) {
+  const left = currentScrollLeft ?? (nativeFixedScroll ? fixedScroll.getOffset() : scrollLeft.value)
+  hasRightHorizontalOffset.value = maxScrollLeft.value > 1 && left < maxScrollLeft.value - 1
+}
+
 function handleHorizontalScroll(event: any) {
   lastScrollAt = Date.now()
   const value = Number(event?.detail?.scrollLeft)
@@ -474,6 +513,7 @@ function handleHorizontalScroll(event: any) {
   if (Math.abs(value - scrollLeft.value) > 0.1) scrollLeft.value = value
   // #endif
   hasHorizontalOffset.value = value > 0
+  updateRightHorizontalOffset(value)
 }
 
 function handleVerticalScroll(event: any) {
@@ -596,6 +636,16 @@ function measureViewport() {
   }
 }
 
+watch(
+  maxScrollLeft,
+  () => {
+    updateRightHorizontalOffset()
+    // #ifdef APP
+    if (fixedScroll.getOffset() > 0) fixedScroll.update(fixedScroll.getOffset())
+    // #endif
+  },
+  { immediate: true }
+)
 watch(
   () => data.value.length,
   () => {

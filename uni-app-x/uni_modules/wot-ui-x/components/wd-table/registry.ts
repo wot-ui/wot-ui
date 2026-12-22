@@ -45,8 +45,12 @@ export interface TableContext {
   bodyHeight: ComputedRef<number>
   /** 横向滚动偏移，固定列据此抵消。 */
   scrollLeft: Ref<number>
-  /** 仅在零/非零边界更新的阴影状态。 */
+  /** 最大可横向滚动距离（contentWidth - viewportWidth），用于右侧固定列补偿与右边界阴影。 */
+  maxScrollLeft: ComputedRef<number>
+  /** 仅在零/非零边界更新的左侧阴影状态。 */
   hasHorizontalOffset: Ref<boolean>
+  /** 仅在到达/离开右边界更新的右侧阴影状态。 */
+  hasRightHorizontalOffset: Ref<boolean>
   /** App 直接同步固定列元素，避免滚动逐帧进入 Vue 更新队列。 */
   fixedScroll: ReturnType<typeof createFixedScrollSync>
   /** 读取当前单元格合并结果，参数为绝对行列下标。 */
