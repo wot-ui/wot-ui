@@ -714,13 +714,88 @@ describe('WdWaterfall', () => {
     // 模拟队列结束后，最后两张图片陆续加载完成并触发 notifyLoad
     currentHeights = [{ height: 360 }, { height: 290 }]
     vm.notifyLoad(tokenFor(wrapper, '1'))
-    await nextTick()
+    await vi.advanceTimersByTimeAsync(0)
     expect(vm.getColumnHeights()).toEqual([210, 145])
 
     vm.notifyLoad(tokenFor(wrapper, '2'))
     await vi.advanceTimersByTimeAsync(0)
     expect(vm.getColumnHeights()).toEqual([360, 290])
     wrapper.unmount()
+
+    // 验证同步估算策略接管后，未返回的空闲测量不会覆盖新的估算列高
+    const deferredCallbacks: ((res: unknown) => void)[] = []
+    let queryStep = 0
+    ;(globalThis as any).uni.createSelectorQuery = vi.fn(() => {
+      const query: MockWaterfallQuery = {
+        in: vi.fn(() => query),
+        select: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        selectAll: vi.fn(() => ({
+          boundingClientRect: vi.fn(() => query)
+        })),
+        exec: vi.fn((cb: (res: unknown) => void) => {
+          queryStep++
+          if (queryStep === 1) {
+            cb([[{ height: 10 }, { height: 1000 }]])
+          } else {
+            deferredCallbacks.push(cb)
+          }
+        })
+      }
+      return query
+    })
+
+    const switchWrapper = mount(WdWaterfall, {
+      props: {
+        column: 2,
+        mode: 'auto',
+        heightKey: 'height',
+        waitLoad: true,
+        maxWait: 1000,
+        list: [
+          { id: 'a', title: 'A' },
+          { id: 'b', title: 'B' }
+        ]
+      },
+      slots: createSlot()
+    })
+    await vi.advanceTimersByTimeAsync(0)
+
+    const switchVm = switchWrapper.vm as unknown as WaterfallExpose
+    switchVm.notifyLoad(tokenFor(switchWrapper, 'a'))
+    switchVm.notifyLoad(tokenFor(switchWrapper, 'b'))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(deferredCallbacks).toHaveLength(1)
+
+    await switchWrapper.setProps({
+      list: [
+        { id: 'a', title: 'A' },
+        { id: 'b', title: 'B' },
+        { id: 'd', title: 'D', height: 400 }
+      ]
+    })
+    const estimatedAfterD = switchVm.getColumnHeights()
+    expect(estimatedAfterD).toEqual([508, 100])
+
+    // 旧的在途测量此时才返回，不应覆盖同步估算缓存
+    deferredCallbacks[0]?.([[{ height: 10 }, { height: 1000 }]])
+    await vi.advanceTimersByTimeAsync(0)
+    expect(switchVm.getColumnHeights()).toEqual([508, 100])
+
+    await switchWrapper.setProps({
+      list: [
+        { id: 'a', title: 'A' },
+        { id: 'b', title: 'B' },
+        { id: 'd', title: 'D', height: 400 },
+        { id: 'e', title: 'E', height: 100 }
+      ]
+    })
+    expect(getColumnCardIds(switchWrapper)).toEqual([
+      ['a', 'd'],
+      ['b', 'e']
+    ])
+    switchWrapper.unmount()
   })
 
   test('引擎辅助函数覆盖边界输入', () => {

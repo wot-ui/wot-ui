@@ -79,10 +79,10 @@ Set `span-key="fullWidth"` so items with a truthy `fullWidth` field span across 
 
 ### Column Named Slots (`use-column-slot`)
 
-Enable `use-column-slot` to render each column through `#left` / `#right` (when `column === 2`) or `#column` (for other column counts), reducing nested scoped-slot overhead in complex mini-program cards. Because the component does not wrap individual items in column-slot mode, vertical spacing between items inside a column should be styled by your slot content (`row-gap` applies to default-slot items and section/span spacing).
+Enable `use-column-slot` to render each column through `#left` / `#right` (when `column === 2`) or `#column` (for other column counts), reducing nested scoped-slot overhead in complex mini-program cards. Because the component does not wrap individual items in column-slot mode, vertical spacing between items inside a column should be styled by your slot content (`row-gap` applies to default-slot items and section/span spacing; keep `:row-gap` aligned with card spacing in estimated-height mode for accurate column balance).
 
 ```html
-<wd-waterfall :list="list" use-column-slot height-key="height" :column="2">
+<wd-waterfall :list="list" use-column-slot height-key="height" :column="2" :row-gap="10">
   <template #left="{ list: leftList }">
     <view v-for="(item, idx) in leftList" :key="item.id" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">{{ item.title }}</view>
   </template>
@@ -96,7 +96,7 @@ Enable `use-column-slot` to render each column through `#left` / `#right` (when 
 
 ### Dynamic Mutation & Relayout
 
-Updates are determined by `id-key` (default `'id'`) diffing: tail appends, partial removals, and in-place updates keep existing column placement without full reflow (replacing the `list` array reference with the same ID order still updates in place even if heights changed). Call `relayout()` when you need a full re-distribution, alongside `clear`, `remove`, `notifyLoad`, and `getColumnHeights`.
+Updates are determined by `id-key` (default `'id'`) diffing: tail appends, partial removals, and in-place updates keep existing column placement without full reflow (replacing the `list` array reference with the same ID order still updates in place even if heights changed, except when an existing item's `span-key` flag toggles between spanning and non-spanning, which triggers a full re-distribution). Call `relayout()` when you need a full re-distribution, alongside `clear`, `remove`, `notifyLoad`, and `getColumnHeights`.
 
 ## Attributes
 

@@ -91,10 +91,10 @@ demoUrl: /x/demo/index.html#/pages/waterfall/index
 
 ### 按列具名插槽（use-column-slot）
 
-开启 `use-column-slot` 后，2 列模式下通过 `#left` / `#right` 插槽渲染，3 列及以上通过 `#column` 插槽渲染。列插槽模式下组件不再包裹单项节点，同列相邻项的纵向间距需由插槽内卡片样式自行控制（`row-gap` 仅作用于默认单项模式与通栏分段间距）。
+开启 `use-column-slot` 后，2 列模式下通过 `#left` / `#right` 插槽渲染，3 列及以上通过 `#column` 插槽渲染。列插槽模式下组件不再包裹单项节点，同列相邻项的纵向间距需由插槽内卡片样式自行控制（`row-gap` 仅作用于默认单项模式与通栏分段间距；在预估高度模式下建议将 `:row-gap` 与卡片实际间距保持一致以提升列高估算准确度）。
 
 ```html
-<wd-waterfall :list="list" use-column-slot height-key="height" :column="2">
+<wd-waterfall :list="list" use-column-slot height-key="height" :column="2" :row-gap="10">
   <template #left="{ list: leftList }">
     <view v-for="(item, idx) in leftList" :key="String(item.id)" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">
       <text class="waterfall-card__title">{{ item.title }}</text>
@@ -112,7 +112,7 @@ demoUrl: /x/demo/index.html#/pages/waterfall/index
 
 ### 动态增删与重排
 
-组件按 `id-key`（默认 `'id'`）的 ID 差异决定更新方式：尾部追加、局部删除与相同 ID 顺序的原地更新均保留已有分栏（替换数组引用但 ID 顺序未变时不会自动重新分栏，需要强制重排请调用 `relayout()`），并暴露 `relayout`、`clear`、`remove`、`notifyLoad`、`getColumnHeights` 实例方法。
+组件按 `id-key`（默认 `'id'`）的 ID 差异决定更新方式：尾部追加、局部删除与相同 ID 顺序的原地更新均保留已有分栏（替换数组引用但 ID 顺序未变时不会自动重新分栏；但若已有项的 `span-key` 通栏标记发生切换则会触发完整重排，其他需要强制重排的场景请调用 `relayout()`），并暴露 `relayout`、`clear`、`remove`、`notifyLoad`、`getColumnHeights` 实例方法。
 
 ## Attributes
 

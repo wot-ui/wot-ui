@@ -100,13 +100,13 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   }
 
   async function refreshMeasuredColumnHeights(ticket: number) {
-    if (disposed || ticket !== generation || isProcessing || pendingQueue.length > 0) return
+    if (disposed || ticket !== generation || !usedMeasuredHeights || isProcessing || pendingQueue.length > 0) return
     const tailSection = sectionsData.value[sectionsData.value.length - 1]
     if (!tailSection || tailSection.type !== 'masonry' || !tailSection.columns.some((col) => col.length > 0)) return
     if (!(await waitForRenderTick(ticket))) return
-    if (disposed || ticket !== generation || isProcessing || pendingQueue.length > 0) return
+    if (disposed || ticket !== generation || !usedMeasuredHeights || isProcessing || pendingQueue.length > 0) return
     const measured = await measureController.measureColumns(columnCount.value)
-    if (disposed || ticket !== generation || !measured) return
+    if (disposed || ticket !== generation || !usedMeasuredHeights || isProcessing || pendingQueue.length > 0 || !measured) return
     columnHeights = measured
   }
 
@@ -466,6 +466,8 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
     // 尚未排完的测量队列必须先消费，避免新增预估数据越过已有通栏。
     if (!isProcessing && pendingQueue.length === 0 && (strategy === 'estimate' || strategy === 'order')) {
+      clearRenderTickTimer()
+      measureController.cancel()
       pendingLoadTokens.clear()
       if (strategy === 'estimate' && usedMeasuredHeights) recalculateEstimatedColumnHeights()
       usedMeasuredHeights = false

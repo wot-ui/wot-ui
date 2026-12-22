@@ -90,10 +90,10 @@ function handleImageSettled(loadToken: string) {
 
 ### 按列具名插槽（use-column-slot）
 
-开启 `use-column-slot` 后，2 列模式下使用 `#left` / `#right` 插槽（3 列及以上使用 `#column` 插槽）直接接收各列数组渲染，可方便旧项目迁移并在重型小程序卡片场景下减少嵌套作用域插槽开销。列插槽模式下组件不再包裹单项节点，同列相邻项的纵向间距需在插槽卡片样式中自行控制（`row-gap` 仅作用于默认单项模式与通栏分段间距）。
+开启 `use-column-slot` 后，2 列模式下使用 `#left` / `#right` 插槽（3 列及以上使用 `#column` 插槽）直接接收各列数组渲染，可方便旧项目迁移并在重型小程序卡片场景下减少嵌套作用域插槽开销。列插槽模式下组件不再包裹单项节点，同列相邻项的纵向间距需在插槽卡片样式中自行控制（`row-gap` 仅作用于默认单项模式与通栏分段间距；在预估高度模式下建议将 `:row-gap` 与卡片实际间距保持一致以提升列高估算准确度）。
 
 ```html
-<wd-waterfall :list="list" use-column-slot height-key="height" :column="2">
+<wd-waterfall :list="list" use-column-slot height-key="height" :column="2" :row-gap="10">
   <template #left="{ list: leftList }">
     <view v-for="(item, idx) in leftList" :key="item.id" class="waterfall-card" :style="{ marginTop: idx > 0 ? '10px' : '0' }">{{ item.title }}</view>
   </template>
