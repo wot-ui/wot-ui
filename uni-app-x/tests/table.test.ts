@@ -1079,4 +1079,31 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
     expect(slotWrapper.find('.custom-x-empty').text()).toBe('自定义空态插槽')
     expect(slotWrapper.find('.wd-table__empty-text').exists()).toBe(false)
   })
+
+  it('空数据配合百分比高度（如 height="100%"）不会产生 400px 空白表体占位', async () => {
+    const fixedHeader = ref(true)
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ fixedHeader }),
+        template: `
+          <wd-table :data="[]" height="100%" :fixed-header="fixedHeader">
+            <wd-table-column prop="name" label="姓名" width="50%" />
+            <wd-table-column prop="grade" label="分数" width="50%" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const vscroll = wrapper.find('.wd-table__vscroll').element as HTMLElement
+    const hscroll = wrapper.find('.wd-table__hscroll').element as HTMLElement
+    expect(vscroll.style.height).toBe('0px')
+    expect(hscroll.style.height).toBe('44px')
+    expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
+
+    fixedHeader.value = false
+    await flush(1)
+    expect(vscroll.style.height).toBe('44px')
+    expect(hscroll.style.height).toBe('44px')
+  })
 })

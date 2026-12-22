@@ -266,7 +266,11 @@ const heightPx = computed(() => resolveLength(props.height, 0, windowWidth.value
 const bodyViewport = computed(() => {
   if (!hasVertical.value) return bodyHeight.value
   const available = heightPx.value
-  if (available === null) return 400
+  if (available === null) {
+    // 非像素高度（如 height="100%"）在空数据时不可撑出 400px 空白表体，避免把空态推到下方。
+    if (data.value.length === 0) return props.fixedHeader && props.showHeader ? 0 : headerHeight.value
+    return 400
+  }
   if (props.fixedHeader && props.showHeader) {
     return Math.min(Math.max(0, available - headerHeight.value), bodyHeight.value)
   }
