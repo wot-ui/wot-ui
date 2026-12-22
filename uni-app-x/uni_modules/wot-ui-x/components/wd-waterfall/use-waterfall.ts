@@ -64,6 +64,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
   const suppressedKeys = new Set<string>()
   let pendingQueue: WaterfallEntry[] = []
   let generation = 0
+  let widthRequestSeq = 0
   let isProcessing = false
   let pendingIdleRefreshGeneration: number | null = null
   let usedMeasuredHeights = false
@@ -729,8 +730,10 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
   async function syncResponsiveWidth() {
     if (!isResponsiveColumnOption(props.column) || disposed) return
+    const requestId = ++widthRequestSeq
+    measureController.cancelWidth()
     const width = await measureController.measureContainerWidth()
-    if (disposed || width === null) return
+    if (disposed || requestId !== widthRequestSeq || !isResponsiveColumnOption(props.column) || width === null) return
     if (width !== containerWidth.value) {
       containerWidth.value = width
     }
@@ -743,6 +746,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
     }
     clearResizeTimer()
     if (!isResponsiveColumnOption(props.column)) {
+      widthRequestSeq++
       measureController.cancelWidth()
       return
     }
@@ -849,6 +853,7 @@ export function useWaterfall(props: WaterfallProps, emit: WaterfallEmit) {
 
   onBeforeUnmount(() => {
     disposed = true
+    widthRequestSeq++
     if (removeResizeListener) {
       removeResizeListener()
       removeResizeListener = null

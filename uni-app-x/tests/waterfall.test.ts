@@ -776,6 +776,151 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
     expect(heldMeasureCallbacks).toHaveLength(1)
   })
 
+  it('响应式宽度查询乱序返回（B→A / A→B）、最新请求失败、切固定列数与卸载均不受旧回调污染', async () => {
+    vi.useFakeTimers()
+    const resizeCallbacks: (() => void)[] = []
+    const heldWidthCallbacks: ((res: unknown) => void)[] = []
+    let widthQueryCount = 0
+
+    ;(globalThis as Record<string, unknown>).uni = {
+      createSelectorQuery: vi.fn(() => {
+        let queryKind: 'width' | 'columns' = 'width'
+        const query: {
+          in: () => typeof query
+          select: () => { boundingClientRect: () => typeof query }
+          selectAll: () => { boundingClientRect: () => typeof query }
+          exec: (cb: (res: unknown) => void) => void
+        } = {
+          in: vi.fn(() => query),
+          select: vi.fn(() => {
+            queryKind = 'width'
+            return { boundingClientRect: vi.fn(() => query) }
+          }),
+          selectAll: vi.fn(() => {
+            queryKind = 'columns'
+            return { boundingClientRect: vi.fn(() => query) }
+          }),
+          exec: vi.fn((cb: (res: unknown) => void) => {
+            if (queryKind === 'width') {
+              widthQueryCount++
+              if (widthQueryCount === 1) {
+                cb([{ width: 390 }])
+              } else {
+                heldWidthCallbacks.push(cb)
+              }
+              return
+            }
+            cb([[{ height: 100 }, { height: 100 }]])
+          })
+        }
+        return query
+      }),
+      onWindowResize: vi.fn((cb: () => void) => {
+        resizeCallbacks.push(cb)
+      }),
+      offWindowResize: vi.fn()
+    }
+
+    const list = [
+      { id: 1, title: 'A', height: 120 },
+      { id: 2, title: 'B', height: 140 },
+      { id: 3, title: 'C', height: 110 },
+      { id: 4, title: 'D', height: 130 }
+    ]
+    const wrapper = mount(WdWaterfall, {
+      props: {
+        column: { 0: 2, 600: 3 },
+        heightKey: 'height',
+        list
+      },
+      slots: createSlot()
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(2)
+
+    // 1. 乱序 B→A：先发 A，再发 B；B 先返回 800 切为 3 列，旧 A 后返回 450 不得回退 2 列
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    expect(heldWidthCallbacks).toHaveLength(2)
+
+    const [cbA1, cbB1] = heldWidthCallbacks.splice(0, 2)
+    cbB1?.([{ width: 800 }])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(3)
+
+    cbA1?.([{ width: 450 }])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(3)
+
+    // 2. 顺序 A→B（A 已被 B 取代）：先回到 390（2 列），再发 A、B；旧 A 先返回 800 不得提前切列，新 B 返回 800 才切为 3 列
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    heldWidthCallbacks.shift()?.([{ width: 390 }])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(2)
+
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    expect(heldWidthCallbacks).toHaveLength(2)
+
+    const [cbA2, cbB2] = heldWidthCallbacks.splice(0, 2)
+    cbA2?.([{ width: 800 }])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(2)
+
+    cbB2?.([{ width: 800 }])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(3)
+
+    // 3. 最新请求 B 失败（返回 null），旧 A 返回 450 不得覆盖当前有效 3 列
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    expect(heldWidthCallbacks).toHaveLength(2)
+
+    const [cbA3, cbB3] = heldWidthCallbacks.splice(0, 2)
+    cbB3?.([null])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(3)
+
+    cbA3?.([{ width: 450 }])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(3)
+
+    // 4. 在途宽度查询期间切为固定列数 4，释放旧回调不得影响固定列数
+    resizeCallbacks.at(-1)?.()
+    await vi.advanceTimersByTimeAsync(120)
+    expect(heldWidthCallbacks).toHaveLength(1)
+    const cbFixed = heldWidthCallbacks.shift()
+    await wrapper.setProps({ column: 4 })
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(4)
+    cbFixed?.([{ width: 390 }])
+    await vi.advanceTimersByTimeAsync(0)
+    await nextTick()
+    expect(wrapper.findAll('.wd-waterfall__column')).toHaveLength(4)
+
+    // 5. 卸载期间释放仍在途的宽度回调无异常
+    await wrapper.setProps({ column: { 0: 2, 600: 3 } })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(heldWidthCallbacks).toHaveLength(1)
+    const cbTeardown = heldWidthCallbacks.shift()
+    wrapper.unmount()
+    expect(() => cbTeardown?.([{ width: 800 }])).not.toThrow()
+    await vi.advanceTimersByTimeAsync(0)
+  })
+
   it('引擎辅助函数满足边界条件', () => {
     expect(normalizeColumnCount(0)).toBe(1)
     expect(normalizeColumnCount(Number.NaN)).toBe(2)
