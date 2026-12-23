@@ -1364,6 +1364,21 @@
       ]
     },
     {
+      "name": "wd-virtual-list",
+      "demo": "uni-app/src/subPages/virtualList/Index.vue",
+      "routes": [
+        "subPages/virtualList/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "928c635180a6",
+        "11fe5143e58d",
+        "5490a8d5956b",
+        "776eaaec59e0",
+        "3d30efbb69a6"
+      ]
+    },
+    {
       "name": "wd-watermark",
       "demo": "uni-app/src/subPages/watermark/Index.vue",
       "routes": [
@@ -14318,6 +14333,42 @@
       "id": "81ab21c04e3b",
       "file": "tests/e2e/smoke/routes.spec.ts",
       "title": "页面冒烟：subPages/richText/Index",
+      "results": {}
+    },
+    {
+      "id": "928c635180a6",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "10000 项虚拟列表渲染节点有界，且顶部/中段/底部精确定位",
+      "results": {}
+    },
+    {
+      "id": "11fe5143e58d",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "动态追加、头部插入、重排、缩短不产生空白，清空展示空状态",
+      "results": {}
+    },
+    {
+      "id": "5490a8d5956b",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "稳定 key 滚出视口再回滚不串状态，外部 Popup 正常打开无裁剪",
+      "results": {}
+    },
+    {
+      "id": "776eaaec59e0",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "容器高度 Resize 与 Buffer 动态调整生效",
+      "results": {}
+    },
+    {
+      "id": "3d30efbb69a6",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "手动滚离后重复跳转同一索引仍能精确复位",
+      "results": {}
+    },
+    {
+      "id": "4fc4b7c25f80",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/virtualList/Index",
       "results": {}
     }
   ]

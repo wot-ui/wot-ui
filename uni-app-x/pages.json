@@ -41,6 +41,7 @@
     { "path": "pages/table/no-header", "style": { "navigationBarTitleText": "不展示表头" } },
     { "path": "pages/table/empty-state", "style": { "navigationBarTitleText": "空数据状态" } },
     { "path": "pages/table/pagination", "style": { "navigationBarTitleText": "不固定表头结合分页器" } },
+    { "path": "pages/virtual-list/index", "style": { "navigationBarTitleText": "VirtualList 虚拟列表" } },
     { "path": "pages/tour/index", "style": { "navigationBarTitleText": "Tour 漫游" } },
 
     { "path": "pages/img-cropper/index", "style": { "navigationBarTitleText": "ImgCropper 图片裁剪" } },

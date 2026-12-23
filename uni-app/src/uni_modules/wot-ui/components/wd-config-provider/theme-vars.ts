@@ -2002,6 +2002,13 @@ export type videoPreviewThemeVars = {
   videoPreviewZIndex?: string // 预览层级
 }
 
+export type virtualListThemeVars = {
+  virtualListBg?: string // 虚拟列表背景色
+  virtualListEmptyColor?: string // 虚拟列表空状态文字颜色
+  virtualListEmptyFontSize?: string // 虚拟列表空状态字号
+  virtualListEmptyPadding?: string // 虚拟列表空状态内边距
+}
+
 export type watermarkThemeVars = {
   watermarkOpacity?: string // 水印透明度
 }
@@ -2088,4 +2095,5 @@ export type ConfigProviderThemeVars = baseThemeVars &
   tourThemeVars &
   uploadThemeVars &
   videoPreviewThemeVars &
+  virtualListThemeVars &
   watermarkThemeVars

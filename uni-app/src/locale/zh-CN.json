@@ -2330,5 +2330,7 @@
   "zuo-xia": "左下",
   "zuo-you-bu-ju": "左右布局",
   "zuo-you-hua-dong": "左右滑动",
-  "zuo-zhong": "左中"
+  "zuo-zhong": "左中",
+  "virtual-list-title": "VirtualList 虚拟列表",
+  "virtual-list-xu-ni-lie-biao": "VirtualList 虚拟列表"
 }
