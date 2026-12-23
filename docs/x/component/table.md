@@ -295,7 +295,7 @@ const virtualData = Array.from({ length: 10000 }, (_, index) => ({
 | label | 索引列表头文案 | `string` | 当前 locale 文案（zh-CN 为“序号”） |
 | width | 索引列宽度 | `string \| number` | `100rpx` |
 | sortable | 索引列是否可排序 | `boolean` | `false` |
-| fixed | 索引列是否固定，支持 `true` / `'left'` / `'right'`（索引列位于首列，推荐使用 `true` 或 `'left'`） | `TableColumnFixed` | `false` |
+| fixed | 索引列是否固定；支持 `true` / `'left'`（均固定在左侧）或 `false`。索引列始终位于首列，不支持设置为 `'right'` | `TableColumnFixed` | `false` |
 | align | 索引列对齐方式 | `TableColumnAlign` | `left` |
 
 ## Table Events

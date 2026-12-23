@@ -1106,4 +1106,114 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
     expect(vscroll.style.height).toBe('44px')
     expect(hscroll.style.height).toBe('44px')
   })
+
+  it('customStyle 宽度或父容器尺寸变化后，重测 viewportWidth 并更新右固定列偏移', async () => {
+    let measuredWidth = 300
+    const resizeCallbacks: Array<(entries: Array<{ contentRect: { width: number } }>) => void> = []
+    class MockResizeObserver {
+      constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) {
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver)
+    vi.stubGlobal('uni', {
+      createSelectorQuery: () => {
+        let selector = ''
+        let callback: ((rect: any) => void) | undefined
+        const query = {
+          in: () => query,
+          select: (value: string) => {
+            selector = value
+            return query
+          },
+          selectAll: (value: string) => {
+            selector = value
+            return query
+          },
+          boundingClientRect: (cb: (rect: any) => void) => {
+            callback = cb
+            return query
+          },
+          exec: () => {
+            if (selector === '.wd-table__hscroll') {
+              callback?.({ width: measuredWidth })
+            } else {
+              callback?.([])
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    try {
+      const customStyle = ref('width: 300px;')
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows, customStyle }),
+          template: `
+            <wd-table :data="rows" :height="200" :custom-style="customStyle">
+              <wd-table-column prop="name" label="说明" :width="500" />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        })
+      )
+      await flush()
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+      if (native) {
+        const hscroll = wrapper.find('.wd-table__hscroll').element as any
+        hscroll.getBoundingClientRect = () => ({ width: measuredWidth })
+      }
+      // 初始宽 300、总宽 600 -> maxScrollLeft = 300 -> translateX(-300px)
+      expect(rightHeader().style.transform).toBe('translateX(-300px)')
+      expect(rightCol().style.transform).toBe('translateX(-300px)')
+
+      // 修改 customStyle 缩小容器到 200px -> maxScrollLeft = 400 -> translateX(-400px)
+      measuredWidth = 200
+      customStyle.value = 'width: 200px;'
+      await flush()
+      expect(rightHeader().style.transform).toBe('translateX(-400px)')
+      expect(rightCol().style.transform).toBe('translateX(-400px)')
+
+      // Web 端父容器尺寸变化（无 prop 变更）通过 ResizeObserver 实时重测到 250px -> translateX(-350px)
+      if (platform === 'h5') {
+        measuredWidth = 250
+        resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 250 } }]))
+        await flush(1)
+        expect(rightHeader().style.transform).toBe('translateX(-350px)')
+        expect(rightCol().style.transform).toBe('translateX(-350px)')
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('空数据设置固定 height 时将表头与空态纳入总高度预算，空态仍在横向滚动区外且支持纵向滚动', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        template: `
+          <wd-table :data="[]" :height="100" :border="true">
+            <wd-table-column prop="name" label="姓名" :width="260" />
+            <wd-table-column prop="grade" label="分数" :width="260" fixed="right" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const root = wrapper.find('.wd-table').element as HTMLElement
+    // 空态必须仍在 .wd-table__hscroll 外部，避免随横向表头滚动
+    expect(wrapper.find('.wd-table__hscroll .wd-table__empty').exists()).toBe(false)
+    expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
+    // 总高度受 100px 预算限制，空态容器按剩余高度（100 - 44 header - 2 border = 54px）约束
+    expect(root.style.maxHeight).toBe('100px')
+    const emptyScroll = wrapper.find('.wd-table__empty-scroll')
+    expect(emptyScroll.exists()).toBe(true)
+    expect((emptyScroll.element as HTMLElement).style.maxHeight).toBe('54px')
+  })
 })

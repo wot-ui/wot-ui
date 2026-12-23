@@ -1049,4 +1049,116 @@ describe('WdTable', () => {
     expect(slotWrapper.find('.custom-empty-slot').text()).toBe('自定义空态')
     expect(slotWrapper.find('.wd-table__empty-text').exists()).toBe(false)
   })
+
+  test('v-show 隐藏挂载再显示及容器尺寸变化后，首次滚动前即可正确计算右侧固定列阴影', async () => {
+    let visible = false
+    let viewportWidth = 300
+    const contentWidth = 500
+    const resizeCallbacks: Array<() => void> = []
+    const intersectionCallbacks: Array<(res: { intersectionRatio: number }) => void> = []
+
+    const originalResizeObserver = (globalThis as any).ResizeObserver
+    class MockResizeObserver {
+      private cb: () => void
+      constructor(cb: () => void) {
+        this.cb = cb
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {}
+    }
+    ;(globalThis as any).ResizeObserver = MockResizeObserver
+
+    const originalCreateSelectorQuery = (uni as any).createSelectorQuery
+    const originalCreateIntersectionObserver = (uni as any).createIntersectionObserver
+    ;(uni as any).createSelectorQuery = vi.fn(() => {
+      const rects: Array<{ width: number }> = []
+      const q: any = {
+        in: () => q,
+        select: (sel: string) => {
+          rects.push(sel === '.wd-table__scroll' ? { width: visible ? viewportWidth : 0 } : { width: visible ? contentWidth : 0 })
+          return q
+        },
+        boundingClientRect: () => q,
+        exec: (cb: (res: any[]) => void) => cb(rects)
+      }
+      return q
+    })
+    ;(uni as any).createIntersectionObserver = vi.fn(() => ({
+      relativeToViewport: () => ({
+        observe: (_sel: string, cb: (res: { intersectionRatio: number }) => void) => {
+          intersectionCallbacks.push(cb)
+        }
+      }),
+      disconnect: vi.fn()
+    }))
+
+    try {
+      const wrapper = mount(WdTable, {
+        props: { data: [{ name: '张三', city: '北京', score: 90 }] },
+        global: { components: globalComponents },
+        slots: {
+          default: `
+            <wd-table-column prop="name" label="姓名" width="100px" fixed></wd-table-column>
+            <wd-table-column prop="city" label="城市" width="300px"></wd-table-column>
+            <wd-table-column prop="score" label="分数" width="100px" fixed="right"></wd-table-column>
+          `
+        }
+      })
+
+      await nextTick()
+      const vm = wrapper.vm as any
+      // 隐藏挂载时宽度为 0，初始不误显阴影
+      expect(vm.canScrollRight).toBe(false)
+
+      // 模拟 v-show 变为可见（无滚动事件、无窗口 resize）
+      visible = true
+      resizeCallbacks.forEach((cb) => cb())
+      intersectionCallbacks.forEach((cb) => cb({ intersectionRatio: 1 }))
+      await nextTick()
+
+      expect(vm.canScrollRight).toBe(true)
+      expect(wrapper.findAll('.wd-table__cell--header')[2].classes()).toContain('is-shadow-right')
+
+      // 模拟父容器变宽至 520px（内容不再溢出），首次滚动前阴影自动消失
+      viewportWidth = 520
+      resizeCallbacks.forEach((cb) => cb())
+      await nextTick()
+      expect(vm.canScrollRight).toBe(false)
+      expect(wrapper.findAll('.wd-table__cell--header')[2].classes()).not.toContain('is-shadow-right')
+    } finally {
+      ;(globalThis as any).ResizeObserver = originalResizeObserver
+      ;(uni as any).createSelectorQuery = originalCreateSelectorQuery
+      ;(uni as any).createIntersectionObserver = originalCreateIntersectionObserver
+    }
+  })
+
+  test('设置 height 时空状态保留在横向滚动区外且表格整体受 height 预算约束', async () => {
+    const wrapper = mount(WdTable, {
+      props: { data: [], height: 200 },
+      global: { components: globalComponents },
+      slots: {
+        default: `
+          <wd-table-column prop="name" label="姓名" width="300px"></wd-table-column>
+          <wd-table-column prop="age" label="年龄" width="300px"></wd-table-column>
+        `,
+        empty: '<view class="tall-empty-slot" style="height: 300px;">超高空态</view>'
+      }
+    })
+
+    await nextTick()
+    const root = wrapper.find('.wd-table').element as HTMLElement
+    const empty = wrapper.find('.wd-table__empty')
+    // 空态仍在 scroll-view 外部（不随横向表头滚动）
+    expect(wrapper.find('.wd-table__scroll .wd-table__empty').exists()).toBe(false)
+    expect(empty.exists()).toBe(true)
+    // 根节点受 height 最大高度预算约束，空态承载剩余高度并允许纵向滚动
+    expect(root.style.maxHeight).toBe('200px')
+    expect(empty.classes()).toContain('is-constrained')
+
+    // 填充数据后恢复常规布局（不给非空表格增加多余限制）
+    await wrapper.setProps({ data: [{ name: '张三', age: 25 }] })
+    await nextTick()
+    expect(root.style.maxHeight).toBe('')
+  })
 })

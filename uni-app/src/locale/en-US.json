@@ -1571,7 +1571,7 @@
   "table-empty-state": "Empty State",
   "table-empty-custom": "Custom Empty State",
   "table-empty-custom-text": "No matching records found",
-  "table-empty-slot-text": "No items yet. Tap below to reload.",
+  "table-empty-slot-text": "No matching records found.",
   "table-empty-toggle-show": "Hide Empty State",
   "table-empty-toggle-hide": "Show Empty State",
   "tabs-biao-qian-ye": "Tabs",

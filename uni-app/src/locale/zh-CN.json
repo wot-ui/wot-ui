@@ -1571,7 +1571,7 @@
   "table-empty-state": "空数据状态",
   "table-empty-custom": "自定义空状态",
   "table-empty-custom-text": "没有符合条件的记录",
-  "table-empty-slot-text": "当前列表为空，点击下方按钮重试",
+  "table-empty-slot-text": "当前暂无符合条件的记录",
   "table-empty-toggle-show": "隐藏空状态",
   "table-empty-toggle-hide": "显示空状态",
   "tabs-biao-qian-ye": "Tabs 标签页",

@@ -77,6 +77,13 @@
     flex-direction: column;
     flex-shrink: 0;
   }
+  @include e(empty-scroll) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex-shrink: 1;
+    min-height: 0;
+  }
   @include e(empty) {
     display: flex;
     flex-direction: column;
