@@ -1,50 +1,59 @@
 <template>
   <!-- #ifdef APP-PLUS -->
-  <view v-if="state.show" :class="`wd-video-preview ${customClass}`" :style="`z-index: ${options.zIndex}; ${customStyle}`" @click="close">
-    <!-- #endif -->
-    <!-- #ifndef APP-PLUS -->
-    <wd-overlay
-      :show="state.show"
-      :z-index="options.zIndex"
-      :lock-scroll="true"
-      :custom-class="`wd-video-preview ${customClass}`"
-      :custom-style="customStyle"
+  <wd-root-portal>
+    <view
+      v-if="state.visible"
+      v-show="state.show"
+      :class="`wd-video-preview ${customClass}`"
+      :style="`z-index: ${options.zIndex}; ${customStyle}`"
       @click="close"
-      @enter="handleEnter"
-      @after-leave="handleAfterLeave"
     >
       <!-- #endif -->
-
-      <view :class="videoClass" @click.stop="">
-        <video
-          :id="videoId"
-          class="wd-video-preview__video-player"
-          v-if="state.visible && previewVideo.url"
-          :controls="true"
-          :poster="previewVideo.poster"
-          :title="previewVideo.title"
-          play-btn-position="center"
-          :enableNative="true"
-          :src="previewVideo.url"
-          :enable-progress-gesture="false"
-          @fullscreenchange="handleFullscreenChange"
-        ></video>
-      </view>
       <!-- #ifndef APP-PLUS -->
-      <view :class="closeClass" @click.stop="close">
-        <wd-icon name="close" custom-class="wd-video-preview__close-icon" />
-      </view>
+      <wd-overlay
+        :show="state.show"
+        :z-index="options.zIndex"
+        :lock-scroll="true"
+        :custom-class="`wd-video-preview ${customClass}`"
+        :custom-style="customStyle"
+        @click="close"
+        @enter="handleEnter"
+        @after-leave="handleAfterLeave"
+      >
+        <!-- #endif -->
+
+        <view :class="videoClass" @click.stop="">
+          <video
+            :id="videoId"
+            class="wd-video-preview__video-player"
+            v-if="state.visible && (previewVideo.url || keepVideoMounted)"
+            :controls="true"
+            :poster="previewVideo.poster"
+            :title="previewVideo.title"
+            play-btn-position="center"
+            :enableNative="true"
+            :src="previewVideo.url"
+            :enable-progress-gesture="false"
+            :show-fullscreen-btn="showFullscreenBtn"
+            @fullscreenchange="handleFullscreenChange"
+          ></video>
+        </view>
+        <!-- #ifndef APP-PLUS -->
+        <view :class="closeClass" @click.stop="close">
+          <wd-icon name="close" custom-class="wd-video-preview__close-icon" />
+        </view>
+        <!-- #endif -->
+        <!-- #ifdef APP-PLUS -->
+        <view v-if="!isFullScreen" :class="closeClass" @click.stop="close">
+          <wd-icon name="close" custom-class="wd-video-preview__close-icon" />
+        </view>
+        <!-- #endif -->
+        <!-- #ifndef APP-PLUS -->
+      </wd-overlay>
       <!-- #endif -->
       <!-- #ifdef APP-PLUS -->
-      <view v-if="!isFullScreen" :class="closeClass" @click.stop="close">
-        <wd-icon name="close" custom-class="wd-video-preview__close-icon" />
-      </view>
-      <!-- #endif -->
-      <!-- #ifndef APP-PLUS -->
-    </wd-overlay>
-    <!-- #endif -->
-    <!-- #ifdef APP-PLUS -->
-  </view>
+    </view>
+  </wd-root-portal>
   <!-- #endif -->
 </template>
 
@@ -64,10 +73,11 @@ export default {
 <script lang="ts" setup>
 import wdIcon from '../wd-icon/wd-icon.vue'
 import wdOverlay from '../wd-overlay/wd-overlay.vue'
+import wdRootPortal from '../wd-root-portal/wd-root-portal.vue'
 import { reactive, ref, inject, watch, computed, getCurrentInstance, nextTick } from 'vue'
 import { videoPreviewProps, type PreviewVideo, type VideoPreviewOptions, type VideoPreviewExpose } from './types'
 import { defaultOptions, getVideoPreviewOptionKey } from './index'
-import { isDef, isFunction, uuid } from '../../common/util'
+import { getSystemInfo, isDef, isFunction, uuid } from '../../common/util'
 
 const props = defineProps(videoPreviewProps)
 
@@ -81,8 +91,15 @@ const state = reactive({
   visible: false
 })
 
+// Android 原生 video 销毁后可能仍有待执行的布局回调，首次打开后复用节点。
+let keepVideoMounted = false
+// #ifdef APP-PLUS
+keepVideoMounted = getSystemInfo().platform === 'android'
+// #endif
+
 const previewVideo = reactive<PreviewVideo>({ url: '', poster: '', title: '' })
 const fullScreenValue = ref<boolean | undefined>()
+const showFullscreenBtnValue = ref<boolean | undefined>()
 const closePositionValue = ref<VideoPreviewOptions['closePosition']>()
 
 // App 端原生 video 走系统全屏，需要唯一 id 创建上下文
@@ -113,6 +130,11 @@ const closePosition = computed(() => {
 
 const videoClass = computed(() => ['wd-video-preview__video', isFullScreen.value ? 'is-fullscreen' : ''])
 const closeClass = computed(() => ['wd-video-preview__close', `is-${closePosition.value}`])
+const showFullscreenBtn = computed(() => {
+  const optionShowFullscreenBtn = videoPreviewOption.value.showFullscreenBtn
+  if (isDef(optionShowFullscreenBtn)) return optionShowFullscreenBtn!
+  return isDef(showFullscreenBtnValue.value) ? showFullscreenBtnValue.value! : props.showFullscreenBtn
+})
 
 // 监听选项变化
 watch(
@@ -139,8 +161,13 @@ watch(
       }
     } else if (!newVal && oldVal) {
       // #ifdef APP-PLUS
-      // App 端关闭时重置 video 渲染与预览数据
-      state.visible = false
+      if (keepVideoMounted) {
+        const context = uni.createVideoContext(videoId, proxy)
+        if ('stop' in context && isFunction(context.stop)) context.stop()
+        else context.pause()
+      } else {
+        state.visible = false
+      }
       previewVideo.url = ''
       previewVideo.poster = ''
       previewVideo.title = ''
@@ -160,6 +187,7 @@ function reset(option: VideoPreviewOptions) {
     previewVideo.poster = option.poster
     previewVideo.title = option.title
     fullScreenValue.value = option.fullScreen
+    showFullscreenBtnValue.value = option.showFullscreenBtn
     closePositionValue.value = option.closePosition
   }
 }
@@ -182,6 +210,7 @@ function enterFullScreen() {
   // #ifdef APP-PLUS
   if (!isFullScreen.value) return
   nextTick(() => {
+    if (!state.show || !isFullScreen.value) return
     const videoContext = uni.createVideoContext(videoId, proxy)
     videoContext && videoContext.requestFullScreen({ direction: 0 })
   })
@@ -206,6 +235,7 @@ function open(video: VideoPreviewOptions) {
   previewVideo.poster = video.poster
   previewVideo.title = video.title
   fullScreenValue.value = video.fullScreen
+  showFullscreenBtnValue.value = video.showFullscreenBtn
   closePositionValue.value = video.closePosition
   state.show = true
 }

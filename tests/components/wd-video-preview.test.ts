@@ -1,9 +1,19 @@
 import { mount } from '@vue/test-utils'
-import WdVideoPreview from '@/uni_modules/wot-ui/components/wd-video-preview/wd-video-preview.vue'
 import { describe, test, expect, vi, beforeEach } from 'vitest'
+
+vi.mock('@/uni_modules/wot-ui/components/wd-root-portal/wd-root-portal.vue', () => ({
+  default: {
+    name: 'wd-root-portal',
+    template: '<view class="wd-root-portal"><slot /></view>'
+  }
+}))
+
+import WdVideoPreview from '@/uni_modules/wot-ui/components/wd-video-preview/wd-video-preview.vue'
 import { defineComponent, nextTick } from 'vue'
 import { type PreviewVideo } from '@/uni_modules/wot-ui/components/wd-video-preview/types'
 import { useVideoPreview } from '@/uni_modules/wot-ui/components/wd-video-preview'
+
+const isAppPlus = ['app', 'app-plus'].includes(process.env.UNI_PLATFORM || '')
 
 const createUseVideoPreviewTestComponent = () => {
   return defineComponent({
@@ -20,9 +30,30 @@ const createUseVideoPreviewTestComponent = () => {
   })
 }
 
+function expectPreviewHidden(wrapper: ReturnType<typeof mount>) {
+  const preview = wrapper.find('.wd-video-preview')
+  if (isAppPlus) {
+    expect(preview.exists()).toBe(false)
+  } else {
+    expect(preview.attributes('style')).toContain('display: none')
+  }
+}
+
+function expectPreviewVisible(wrapper: ReturnType<typeof mount>) {
+  const preview = wrapper.find('.wd-video-preview')
+  expect(preview.exists()).toBe(true)
+  if (!isAppPlus) {
+    expect(preview.attributes('style')).not.toContain('display: none')
+  }
+}
+
 describe('WdVideoPreview', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    const uniGlobal = ((global as any).uni ||= {})
+    uniGlobal.createVideoContext = vi.fn(() => ({
+      requestFullScreen: vi.fn()
+    }))
   })
 
   // 测试基本渲染
@@ -30,7 +61,7 @@ describe('WdVideoPreview', () => {
     const wrapper = mount(WdVideoPreview)
 
     // 初始状态下应该存在但隐藏（display:none via wd-transition）
-    expect(wrapper.find('.wd-video-preview').attributes('style')).toContain('display: none')
+    expectPreviewHidden(wrapper)
   })
 
   // 测试打开和关闭
@@ -38,7 +69,7 @@ describe('WdVideoPreview', () => {
     const wrapper = mount(WdVideoPreview)
 
     // 初始状态下应该存在但隐藏
-    expect(wrapper.find('.wd-video-preview').attributes('style')).toContain('display: none')
+    expectPreviewHidden(wrapper)
 
     // 打开预览
     const video: PreviewVideo = {
@@ -51,7 +82,7 @@ describe('WdVideoPreview', () => {
     await new Promise((r) => setTimeout(r, 100))
 
     // 应该显示预览（display:none 移除）
-    expect(wrapper.find('.wd-video-preview').attributes('style')).not.toContain('display: none')
+    expectPreviewVisible(wrapper)
 
     // 检查视频属性
     const videoElement = wrapper.find('video')
@@ -59,13 +90,14 @@ describe('WdVideoPreview', () => {
     expect(videoElement.attributes('src')).toBe(video.url)
     expect(videoElement.attributes('poster')).toBe(video.poster)
     expect(videoElement.attributes('title')).toBe(video.title)
+    expect(videoElement.attributes('show-fullscreen-btn')).toBe('true')
 
     // 关闭预览
     ;(wrapper.vm as any).close()
     await new Promise((r) => setTimeout(r, 600))
 
     // 应该隐藏预览
-    expect(wrapper.find('.wd-video-preview').attributes('style')).toContain('display: none')
+    expectPreviewHidden(wrapper)
   })
 
   // 测试点击关闭按钮
@@ -78,12 +110,11 @@ describe('WdVideoPreview', () => {
     })
     await nextTick()
 
-    // 模拟关闭方法调用，因为在测试环境中可能无法找到关闭按钮
-    ;(wrapper.vm as any).close()
+    await wrapper.get('.wd-video-preview__close').trigger('click')
     await new Promise((r) => setTimeout(r, 600))
 
     // 应该隐藏预览
-    expect(wrapper.find('.wd-video-preview').attributes('style')).toContain('display: none')
+    expectPreviewHidden(wrapper)
   })
 
   // 测试点击背景关闭
@@ -101,7 +132,7 @@ describe('WdVideoPreview', () => {
     await new Promise((r) => setTimeout(r, 600))
 
     // 应该隐藏预览
-    expect(wrapper.find('.wd-video-preview').attributes('style')).toContain('display: none')
+    expectPreviewHidden(wrapper)
   })
 
   // 测试点击视频区域不关闭
@@ -167,6 +198,46 @@ describe('WdVideoPreview', () => {
     expect(typeof (wrapper.vm as any).close).toBe('function')
   })
 
+  test.runIf(isAppPlus)('App 端预览在根节点内，普通预览不主动请求全屏', async () => {
+    const wrapper = mount(WdVideoPreview)
+    wrapper.vm.open({ url: 'temp/video.mp4' })
+    await nextTick()
+    expect(wrapper.get('.wd-root-portal .wd-video-preview video').attributes('src')).toBe('temp/video.mp4')
+    expect(uni.createVideoContext).not.toHaveBeenCalled()
+    await wrapper.get('.wd-video-preview__close').trigger('click')
+    expectPreviewHidden(wrapper)
+    expect(wrapper.find('video').exists()).toBe(false)
+  })
+
+  test.runIf(isAppPlus)('Android 关闭时停止播放并清空媒体，重开复用同一节点', async () => {
+    const stop = vi.fn()
+    const pause = vi.fn()
+    vi.mocked(uni.getSystemInfoSync).mockReturnValueOnce({ ...uni.getSystemInfoSync(), platform: 'android' })
+    const context = { ...uni.createVideoContext('test'), pause }
+    vi.mocked(uni.createVideoContext)
+      .mockReturnValueOnce({ ...context, stop } as UniApp.VideoContext)
+      .mockReturnValueOnce(context)
+    const wrapper = mount(WdVideoPreview)
+    expect(wrapper.find('video').exists()).toBe(false)
+    wrapper.vm.open({ url: 'temp/first.mp4', poster: 'temp/first.jpg', title: 'first' })
+    await nextTick()
+    const player = wrapper.get('video').element
+    await wrapper.get('.wd-video-preview__close').trigger('click')
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('.wd-video-preview').attributes('style')).toContain('display: none')
+    expect(wrapper.get('video').attributes()).toMatchObject({ src: '', poster: '', title: '' })
+    wrapper.vm.open({ url: 'temp/next.mp4' })
+    await nextTick()
+    expect(wrapper.get('video').element).toBe(player)
+    expect(wrapper.get('video').attributes('src')).toBe('temp/next.mp4')
+    expect(wrapper.get('.wd-video-preview').attributes('style')).not.toContain('display: none')
+    await wrapper.get('.wd-video-preview').trigger('click')
+    // 旧版上下文缺少 stop 时仍须暂停。
+    expect(pause).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('close')).toHaveLength(2)
+    wrapper.unmount()
+  })
+
   test('关闭按钮默认展示在左上角', async () => {
     const wrapper = mount(WdVideoPreview)
 
@@ -191,7 +262,11 @@ describe('WdVideoPreview', () => {
     await nextTick()
 
     expect(wrapper.find('.wd-video-preview__video').classes()).toContain('is-fullscreen')
-    expect(wrapper.find('.wd-video-preview__close').classes()).toContain('is-left-top')
+    if (isAppPlus) {
+      expect(wrapper.find('.wd-video-preview__close').exists()).toBe(false)
+    } else {
+      expect(wrapper.find('.wd-video-preview__close').classes()).toContain('is-left-top')
+    }
   })
 
   test('支持通过实例方法设置全屏预览', async () => {
@@ -204,7 +279,38 @@ describe('WdVideoPreview', () => {
     await nextTick()
 
     expect(wrapper.find('.wd-video-preview__video').classes()).toContain('is-fullscreen')
-    expect(wrapper.find('.wd-video-preview__close').classes()).toContain('is-left-top')
+    if (isAppPlus) {
+      expect(wrapper.find('.wd-video-preview__close').exists()).toBe(false)
+    } else {
+      expect(wrapper.find('.wd-video-preview__close').classes()).toContain('is-left-top')
+    }
+  })
+
+  test('支持通过组件属性隐藏原生全屏按钮', async () => {
+    const wrapper = mount(WdVideoPreview, {
+      props: {
+        showFullscreenBtn: false
+      }
+    })
+
+    ;(wrapper.vm as any).open({
+      url: 'https://example.com/video.mp4'
+    })
+    await new Promise((r) => setTimeout(r, 100))
+
+    expect(wrapper.find('video').attributes('show-fullscreen-btn')).toBe('false')
+  })
+
+  test('支持通过实例方法隐藏原生全屏按钮', async () => {
+    const wrapper = mount(WdVideoPreview)
+
+    ;(wrapper.vm as any).open({
+      url: 'https://example.com/video.mp4',
+      showFullscreenBtn: false
+    })
+    await new Promise((r) => setTimeout(r, 100))
+
+    expect(wrapper.find('video').attributes('show-fullscreen-btn')).toBe('false')
   })
 
   test('支持通过组件属性设置关闭按钮位置', async () => {
@@ -272,7 +378,25 @@ describe('WdVideoPreview', () => {
     await nextTick()
 
     expect(previewWrapper.find('.wd-video-preview__video').classes()).toContain('is-fullscreen')
-    expect(previewWrapper.find('.wd-video-preview__close').classes()).toContain('is-left-top')
+    if (isAppPlus) {
+      expect(previewWrapper.find('.wd-video-preview__close').exists()).toBe(false)
+    } else {
+      expect(previewWrapper.find('.wd-video-preview__close').classes()).toContain('is-left-top')
+    }
+  })
+
+  test('useVideoPreview: 支持隐藏原生全屏按钮', async () => {
+    const TestComponent = createUseVideoPreviewTestComponent()
+    const wrapper = mount(TestComponent)
+    const previewWrapper = wrapper.findAllComponents(WdVideoPreview)[0]
+
+    ;(wrapper.vm as any).videoPreview.previewVideo({
+      url: 'https://example.com/hook.mp4',
+      showFullscreenBtn: false
+    })
+    await new Promise((r) => setTimeout(r, 100))
+
+    expect(previewWrapper.find('video').attributes('show-fullscreen-btn')).toBe('false')
   })
 
   test('useVideoPreview: 支持设置关闭按钮位置', async () => {
