@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: '入力してください...'
   },
+  table: {
+    emptyText: 'データがありません'
+  },
   tableCol: {
     indexLabel: '索引'
   },

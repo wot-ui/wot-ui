@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: '정보를 입력해주세요...'
   },
+  table: {
+    emptyText: '데이터가 없습니다'
+  },
   tableCol: {
     indexLabel: '인덱스'
   },

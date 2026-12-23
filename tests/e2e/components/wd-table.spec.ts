@@ -52,3 +52,74 @@ test('一万行虚拟表格滚动更新行索引且 DOM 保持有限', async ({ 
   await page.mouse.wheel(0, -10000)
   await expect(indices.first()).toHaveText('1')
 })
+
+test('右侧固定列与左右同时固定在横滚时保持贴边并切换阴影', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await openDemo(page, 'table', '.wd-table')
+  const table = demoItem(page, t('table-fixed-right')).locator('.wd-table')
+  await table.scrollIntoViewIfNeeded()
+
+  const scroller = table.locator('.wd-table__scroll')
+  const headerCells = table.locator('.wd-table__cell--header')
+  await expect(headerCells).toHaveCount(6)
+  await expect(headerCells.nth(0)).toHaveClass(/is-fixed-left/)
+  await expect(headerCells.nth(4)).toHaveClass(/is-fixed-right/)
+  await expect(headerCells.nth(5)).toHaveClass(/is-fixed-right/)
+
+  // 确认表格真实存在横向溢出，且右侧固定列紧贴容器右侧
+  const scrollInfo = await scroller.evaluate((el) => {
+    const candidates = [el as HTMLElement, ...(Array.from(el.querySelectorAll('.uni-scroll-view')) as HTMLElement[])]
+    const target = candidates.find((node) => node.scrollWidth > node.clientWidth) || candidates[candidates.length - 1]
+    return { scrollWidth: target.scrollWidth, clientWidth: target.clientWidth }
+  })
+  expect(scrollInfo.scrollWidth).toBeGreaterThan(scrollInfo.clientWidth)
+
+  const scrollerBox = await scroller.boundingBox()
+  const rightHeaderBefore = await headerCells.nth(5).boundingBox()
+  const leftHeaderBefore = await headerCells.nth(0).boundingBox()
+  expect(Math.abs(rightHeaderBefore!.x + rightHeaderBefore!.width - (scrollerBox!.x + scrollerBox!.width))).toBeLessThanOrEqual(2)
+  expect(Math.abs(leftHeaderBefore!.x - scrollerBox!.x)).toBeLessThanOrEqual(2)
+  await expect(headerCells.nth(4)).toHaveClass(/is-shadow-right/)
+
+  // 横向滚动到中间后，左右固定列依然贴在各自边缘，左右阴影同时可见
+  await scroller.evaluate((el) => {
+    const candidates = [el as HTMLElement, ...(Array.from(el.querySelectorAll('.uni-scroll-view')) as HTMLElement[])]
+    const target = candidates.find((node) => node.scrollWidth > node.clientWidth) || candidates[candidates.length - 1]
+    target.scrollLeft = Math.floor((target.scrollWidth - target.clientWidth) / 2)
+    target.dispatchEvent(new Event('scroll'))
+  })
+  await expect(headerCells.nth(0)).toHaveClass(/is-shadow/)
+  await expect(headerCells.nth(4)).toHaveClass(/is-shadow-right/)
+  const leftHeaderMid = await headerCells.nth(0).boundingBox()
+  const rightHeaderMid = await headerCells.nth(5).boundingBox()
+  expect(leftHeaderMid!.x).toBeCloseTo(leftHeaderBefore!.x, 0)
+  expect(rightHeaderMid!.x).toBeCloseTo(rightHeaderBefore!.x, 0)
+
+  // 滚到最右边界后，右侧固定列阴影消失
+  await scroller.evaluate((el) => {
+    const candidates = [el as HTMLElement, ...(Array.from(el.querySelectorAll('.uni-scroll-view')) as HTMLElement[])]
+    const target = candidates.find((node) => node.scrollWidth > node.clientWidth) || candidates[candidates.length - 1]
+    target.scrollLeft = target.scrollWidth - target.clientWidth
+    target.dispatchEvent(new Event('scroll'))
+  })
+  await expect(headerCells.nth(4)).not.toHaveClass(/is-shadow-right/)
+})
+
+test('空数据默认展示提示文案，支持关闭空态与自定义 empty 插槽', async ({ page }) => {
+  await openDemo(page, 'table', '.wd-table')
+  const emptyDemo = demoItem(page, t('table-empty-state'))
+  await emptyDemo.scrollIntoViewIfNeeded()
+
+  await expect(emptyDemo.locator('.wd-table__header')).toHaveCount(1)
+  await expect(emptyDemo.locator('.wd-table__empty')).toHaveCount(1)
+  await expect(emptyDemo.locator('.wd-table__empty-text')).toHaveText(/暂无数据|No data/)
+
+  // 切换关闭空状态
+  await emptyDemo.locator('.wd-button').click()
+  await expect(emptyDemo.locator('.wd-table__empty')).toHaveCount(0)
+
+  // 自定义 empty 插槽
+  const customEmptyDemo = demoItem(page, t('table-empty-custom'))
+  await customEmptyDemo.scrollIntoViewIfNeeded()
+  await expect(customEmptyDemo.locator('.page-table__custom-empty-text')).toHaveText(t('table-empty-slot-text'))
+})

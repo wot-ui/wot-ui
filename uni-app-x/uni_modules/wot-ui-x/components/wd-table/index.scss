@@ -77,4 +77,16 @@
     flex-direction: column;
     flex-shrink: 0;
   }
+  @include e(empty) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 32px 16px;
+  }
+  @include e(empty-text) {
+    text-align: center;
+  }
 }

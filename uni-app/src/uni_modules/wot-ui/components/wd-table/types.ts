@@ -1,6 +1,6 @@
 import type { ExtractPropTypes, InjectionKey, ComputedRef } from 'vue'
-import { baseProps, makeBooleanProp, makeNumericProp, makeRequiredProp, numericProp } from '../../common/props'
-import type { TableColumnProps } from '../wd-table-column/types'
+import { baseProps, makeBooleanProp, makeNumericProp, makeRequiredProp, makeStringProp, numericProp } from '../../common/props'
+import type { TableColumnFixed, TableColumnProps } from '../wd-table-column/types'
 import type { PropType } from 'vue'
 
 /**
@@ -112,7 +112,18 @@ export const tableProps = {
    * 类型: number
    * 默认值: 5
    */
-  buffer: makeNumericProp(5)
+  buffer: makeNumericProp(5),
+  /**
+   * 数据为空时的提示文案，未传入时使用国际化默认文案（zh-CN 为“暂无数据”）
+   * 类型: string
+   * 默认值: ''
+   */
+  emptyText: makeStringProp(''),
+  /**
+   * 数据为空时是否展示空状态，设为 false 可关闭默认空状态（如兼容旧空白表现或外部 loading 期间隐藏空态）
+   * 默认值: true
+   */
+  showEmpty: makeBooleanProp(true)
 }
 
 /** 表格 Props 类型 */
@@ -128,7 +139,13 @@ export type TableProvide = {
   state: {
     /** 当前水平滚动偏移量，用于固定列阴影判断 */
     scrollLeft: number
+    /** 内容总宽度，用于右侧固定列阴影边界判断 */
+    scrollWidth: number
+    /** 可视滚动容器宽度，用于右侧固定列阴影边界判断 */
+    viewportWidth: number
   }
+  /** 右侧是否还有可继续横向滚动的内容（用于右侧固定列阴影显示） */
+  canScrollRight: ComputedRef<boolean>
   /** 当前可视行范围（虚拟滚动时只渲染此范围内的行） */
   visibleRange: ComputedRef<{ start: number; end: number }>
   /** 虚拟插槽循环缓冲区容量，由父表格与可视范围统一计算 */
@@ -139,17 +156,35 @@ export type TableProvide = {
    */
   rowClick: (index: number) => void
   /**
-   * 判断指定列是否为最后一个固定列
+   * 判断指定列是否为最后一个左侧固定列
    * @param column - 列配置（含 fixed 和 prop）
-   * @returns 是否为最后一个固定列
+   * @returns 是否为最后一个左侧固定列
    */
-  getIsLastFixed: (column: { fixed: boolean; prop: string }) => boolean
+  getIsLastFixed: (column: { fixed: TableColumnFixed; prop: string }) => boolean
+  /**
+   * 按列索引判断是否为最后一个左侧固定列
+   * @param columnIndex - 列索引
+   * @returns 是否为最后一个左侧固定列
+   */
+  getIsLastFixedLeft: (columnIndex: number) => boolean
+  /**
+   * 按列索引判断是否为第一个右侧固定列
+   * @param columnIndex - 列索引
+   * @returns 是否为第一个右侧固定列
+   */
+  getIsFirstFixedRight: (columnIndex: number) => boolean
   /**
    * 获取指定列的固定 left 偏移量
    * @param columnIndex - 列索引
    * @returns CSS left 值字符串
    */
   getFixedLeft: (columnIndex: number) => string
+  /**
+   * 获取指定列的固定 right 偏移量
+   * @param columnIndex - 列索引
+   * @returns CSS right 值字符串
+   */
+  getFixedRight: (columnIndex: number) => string
   /**
    * 获取指定单元格的合并信息
    * @param rowIndex - 行索引

@@ -12,6 +12,11 @@
             <wd-button :round="false" block size="large" @click="openDemo('fixed-column')">固定列</wd-button>
           </view>
         </demo-group-item>
+        <demo-group-item title="右侧固定列">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('fixed-right')">右侧固定列</wd-button>
+          </view>
+        </demo-group-item>
         <demo-group-item title="显示索引">
           <view class="page-table__button-wrap">
             <wd-button :round="false" block size="large" @click="openDemo('index-column')">显示索引</wd-button>
@@ -67,6 +72,11 @@
         <demo-group-item title="不展示表头">
           <view class="page-table__button-wrap">
             <wd-button :round="false" block size="large" @click="openDemo('no-header')">不展示表头</wd-button>
+          </view>
+        </demo-group-item>
+        <demo-group-item title="空数据状态">
+          <view class="page-table__button-wrap">
+            <wd-button :round="false" block size="large" @click="openDemo('empty-state')">空数据状态</wd-button>
           </view>
         </demo-group-item>
       </demo-group>

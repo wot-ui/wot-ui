@@ -477,13 +477,15 @@ export type {
   TableSortColumn,
   TableIndexConfig,
   TableColumnAlign,
+  TableColumnFixed,
+  TableColumnFixedPosition,
   SpanMethod,
   SpanMethodParams,
   SpanMethodResult
 } from './components/wd-table/types'
 
 export { default as WdTableColumn } from './components/wd-table-column/wd-table-column.vue'
-export type { TableColumnProps, TableColumnAlignType } from './components/wd-table-column/types'
+export type { TableColumnProps, TableColumnAlignType, TableColumnFixed as TableColumnFixedType } from './components/wd-table-column/types'
 
 export { default as WdTour } from './components/wd-tour/wd-tour.vue'
 export type {
