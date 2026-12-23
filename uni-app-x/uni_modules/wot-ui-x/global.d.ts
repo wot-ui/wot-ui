@@ -116,6 +116,7 @@ declare module 'vue' {
     WdPagination: typeof import('./components/wd-pagination/wd-pagination.vue')['default']
     WdSkeleton: typeof import('./components/wd-skeleton/wd-skeleton.vue')['default']
     WdVirtualList: typeof import('./components/wd-virtual-list/wd-virtual-list.vue')['default']
+    WdSortable: typeof import('./components/wd-sortable/wd-sortable.vue')['default']
   }
 }
 export {}

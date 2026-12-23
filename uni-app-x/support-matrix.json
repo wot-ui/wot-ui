@@ -2513,6 +2513,36 @@
       }
     },
     {
+      "component": "wd-sortable",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
       "component": "wd-step",
       "platforms": {
         "h5": {

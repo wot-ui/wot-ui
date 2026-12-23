@@ -562,3 +562,20 @@ export type {
   VirtualListScrollPayload,
   VirtualListItemClickPayload
 } from './components/wd-virtual-list/types'
+
+export { default as WdSortable } from './components/wd-sortable/wd-sortable.vue'
+export type {
+  SortableItem,
+  SortableItemKey,
+  SortableEntry,
+  SortableCancelReason,
+  SortableDragStartPayload,
+  SortableDragMovePayload,
+  SortableDragEndPayload,
+  SortableChangePayload,
+  SortableCancelPayload,
+  SortableItemClickPayload,
+  SortableProps,
+  SortableExpose,
+  SortableInstance
+} from './components/wd-sortable/types'

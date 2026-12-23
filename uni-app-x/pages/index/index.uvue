@@ -419,6 +419,10 @@ const categories = [
       {
         name: 'Curtain 幕帘',
         path: '/pages/curtain/index'
+      },
+      {
+        name: 'Sortable 拖拽排序',
+        path: '/pages/sortable/index'
       }
     ]
   }

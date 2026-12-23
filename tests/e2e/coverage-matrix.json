@@ -1040,6 +1040,21 @@
       ]
     },
     {
+      "name": "wd-sortable",
+      "demo": "uni-app/src/subPages/sortable/Index.vue",
+      "routes": [
+        "subPages/sortable/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "99d89d18b651",
+        "a8801f687b2d",
+        "702312e8b4e4",
+        "d9999bd37e05",
+        "67c5ea975216"
+      ]
+    },
+    {
       "name": "wd-step",
       "demo": "uni-app/src/subPages/steps/Index.vue",
       "routes": [
@@ -14369,6 +14384,42 @@
       "id": "4fc4b7c25f80",
       "file": "tests/e2e/smoke/routes.spec.ts",
       "title": "页面冒烟：subPages/virtualList/Index",
+      "results": {}
+    },
+    {
+      "id": "99d89d18b651",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "基础列表拖动排序更新顺序与事件，且普通点击不误触发排序",
+      "results": {}
+    },
+    {
+      "id": "a8801f687b2d",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "手柄模式仅允许按住手柄拖动，内容区保持点击与滚动不冲突",
+      "results": {}
+    },
+    {
+      "id": "702312e8b4e4",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "长按模式在快速滑动时不触发拖拽，长按达标后正常排序",
+      "results": {}
+    },
+    {
+      "id": "d9999bd37e05",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "禁用态禁止拖动，解除禁用后支持排序且外部插入可安全更新列表",
+      "results": {}
+    },
+    {
+      "id": "67c5ea975216",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "基础列表支持无障碍角色与键盘方向键排序",
+      "results": {}
+    },
+    {
+      "id": "093ec1938d46",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/sortable/Index",
       "results": {}
     }
   ]

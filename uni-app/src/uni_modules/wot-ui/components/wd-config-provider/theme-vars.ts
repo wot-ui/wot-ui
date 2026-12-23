@@ -1619,6 +1619,22 @@ export type slideVerifyThemeVars = {
   slideVerifyWidth?: string // 组件宽度
 }
 
+export type sortableThemeVars = {
+  sortableDisabledOpacity?: string // 禁用态透明度
+  sortableHandleActiveColor?: string // 拖拽手柄激活图标颜色
+  sortableHandleColor?: string // 拖拽手柄图标颜色
+  sortableHandleWidth?: string // 拖拽手柄宽度
+  sortableItemActiveBg?: string // 拖拽激活项背景色
+  sortableItemActiveBorderColor?: string // 拖拽激活项边框颜色
+  sortableItemActiveShadow?: string // 拖拽激活项阴影
+  sortableItemBg?: string // 列表项背景色
+  sortableItemBorderColor?: string // 列表项边框颜色
+  sortableItemColor?: string // 列表项文字颜色
+  sortableItemFontSize?: string // 列表项字号
+  sortableItemPadding?: string // 列表项内边距
+  sortableItemRadius?: string // 列表项圆角
+}
+
 export type sortButtonThemeVars = {
   sortButtonArrowIconSize?: string // 箭头图标尺寸
   sortButtonColor?: string // 文字颜色
@@ -2078,6 +2094,7 @@ export type ConfigProviderThemeVars = baseThemeVars &
   skeletonThemeVars &
   sliderThemeVars &
   slideVerifyThemeVars &
+  sortableThemeVars &
   sortButtonThemeVars &
   stepThemeVars &
   swiperNavThemeVars &

@@ -91,6 +91,7 @@
     { "path": "pages/action-sheet/index", "style": { "navigationBarTitleText": "ActionSheet 动作面板" } },
     { "path": "pages/curtain/index", "style": { "navigationBarTitleText": "Curtain 幕帘" } },
     { "path": "pages/sort-button/index", "style": { "navigationBarTitleText": "SortButton 排序按钮" } },
+    { "path": "pages/sortable/index", "style": { "navigationBarTitleText": "Sortable 拖拽排序" } },
     { "path": "pages/toast/index", "style": { "navigationBarTitleText": "Toast 轻提示" } },
     { "path": "pages/notify/index", "style": { "navigationBarTitleText": "Notify 消息通知" } },
     { "path": "pages/dialog/index", "style": { "navigationBarTitleText": "Dialog 对话框" } },
