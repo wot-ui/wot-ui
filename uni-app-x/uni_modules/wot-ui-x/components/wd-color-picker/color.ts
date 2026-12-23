@@ -290,13 +290,26 @@ export function hslToRgb(color: ColorPickerHsl): ColorPickerRgb {
   }
 }
 
+export function normalizeAlphaOutput(value: number): number {
+  const clamped = clamp(value, 0, 1)
+  const two = round(clamped, 2)
+  if (Math.round(two * 255) === Math.round(clamped * 255) && (clamped === 0 || two > 0)) {
+    return two
+  }
+  const three = round(clamped, 3)
+  if (clamped === 0 || three > 0) {
+    return three
+  }
+  return round(clamped, 4) || clamped
+}
+
 /**
  * 格式化输出颜色字符串；showAlpha 为 false 时强制 alpha = 1 并自动降级透明格式
  */
 export function formatColor(color: ColorPickerHsv, format: ColorPickerFormat, showAlpha: boolean): string {
   const rgb = hsvToRgb(color)
   const rawAlpha = showAlpha ? clamp(rgb.a, 0, 1) : 1
-  const displayAlpha = round(rawAlpha, 2)
+  const displayAlpha = normalizeAlphaOutput(rawAlpha)
   const effectiveFormat = showAlpha ? format : OPAQUE_FORMAT_MAP[format]
 
   if (effectiveFormat === 'hex') {
@@ -338,7 +351,7 @@ export function hueToHex(hue: number): string {
  */
 export function hsvToCssRgba(color: ColorPickerHsv, showAlpha = true): string {
   const rgb = hsvToRgb(color)
-  const alpha = round(showAlpha ? rgb.a : 1, 2)
+  const alpha = normalizeAlphaOutput(showAlpha ? rgb.a : 1)
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
 }
 
@@ -348,7 +361,7 @@ export function colorToHsv(value: string, fallback: ColorPickerHsv, preserveHue?
 }
 
 export function formatAlpha(value: number): string {
-  return Number(clamp(value, 0, 1).toFixed(2)).toString()
+  return String(normalizeAlphaOutput(value))
 }
 
 export function getNumericInputValue(key: string, value: string): string {

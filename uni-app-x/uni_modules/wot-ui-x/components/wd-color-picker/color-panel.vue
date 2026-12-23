@@ -89,8 +89,8 @@
               :value="item.value"
               :disabled="props.disabled || props.readonly"
               @input="(e: unknown) => handleChannelInput(item.key, e)"
-              @blur="handleChannelConfirm"
-              @confirm="handleChannelConfirm"
+              @blur="(e: unknown) => handleChannelConfirm(item.key, e)"
+              @confirm="(e: unknown) => handleChannelConfirm(item.key, e)"
             />
             <text class="wd-color-picker__input-label" :style="inputLabelStyle">{{ item.label }}</text>
           </view>
@@ -325,6 +325,7 @@ const rects = ref<Record<DragTarget, ColorPickerRect | null>>({
 
 const inputValue = ref(props.outputValue)
 const channelInputValues = ref<Record<string, string>>({})
+const dirtyChannelKeys = new Set<string>()
 const isFormatMenuOpen = ref(false)
 
 let activeDragTarget: DragTarget | null = null
@@ -556,6 +557,7 @@ function buildChannelField(key: string, label: string, fallbackValue: string | n
 }
 
 function syncChannelInputValues() {
+  dirtyChannelKeys.clear()
   const rgb = hsvToRgb(props.color)
   const hsl = rgbToHsl(rgb)
   const alpha = formatAlpha(props.color.a)
@@ -628,14 +630,29 @@ function handleHexConfirm(event?: unknown) {
 }
 
 function handleChannelInput(key: string, event: unknown) {
+  dirtyChannelKeys.add(key)
   channelInputValues.value = {
     ...channelInputValues.value,
     [key]: getNumericInputValue(key, getInputEventValue(event))
   }
 }
 
-function handleChannelConfirm() {
+function handleChannelConfirm(confirmKey?: string, event?: unknown) {
+  if (confirmKey && hasInputEventValue(event)) {
+    const eventVal = getNumericInputValue(confirmKey, getInputEventValue(event))
+    if (eventVal !== channelInputValues.value[confirmKey]) {
+      dirtyChannelKeys.add(confirmKey)
+      channelInputValues.value = {
+        ...channelInputValues.value,
+        [confirmKey]: eventVal
+      }
+    }
+  }
+
+  if (dirtyChannelKeys.size === 0) return
+
   if (isReadonlyOrDisabled.value) {
+    dirtyChannelKeys.clear()
     nextTick(() => {
       if (!disposed) syncChannelInputValues()
     })
@@ -651,24 +668,29 @@ function handleChannelConfirm() {
 
   const hasAlphaChannel = props.currentFormat === 'rgba' || props.currentFormat === 'hsla'
   const rawAlpha = readNumber('a')
-  if (hasAlphaChannel && rawAlpha === null) {
+  if (hasAlphaChannel && dirtyChannelKeys.has('a') && rawAlpha === null) {
+    dirtyChannelKeys.clear()
     nextTick(() => {
       if (!disposed) syncChannelInputValues()
     })
     return
   }
-  const alpha = hasAlphaChannel && rawAlpha !== null ? round(clamp(rawAlpha, 0, 1), 2) : props.color.a
+  const alpha = hasAlphaChannel && dirtyChannelKeys.has('a') && rawAlpha !== null ? clamp(rawAlpha, 0, 1) : props.color.a
+
+  const currentRgb = hsvToRgb(props.color)
 
   if (isRgbFormat(props.currentFormat)) {
-    const r = readNumber('r')
-    const g = readNumber('g')
-    const b = readNumber('b')
+    const r = dirtyChannelKeys.has('r') ? readNumber('r') : currentRgb.r
+    const g = dirtyChannelKeys.has('g') ? readNumber('g') : currentRgb.g
+    const b = dirtyChannelKeys.has('b') ? readNumber('b') : currentRgb.b
     if (r === null || g === null || b === null) {
+      dirtyChannelKeys.clear()
       nextTick(() => {
         if (!disposed) syncChannelInputValues()
       })
       return
     }
+    dirtyChannelKeys.clear()
     emit('update-color', {
       color: rgbToHsv(
         {
@@ -682,27 +704,30 @@ function handleChannelConfirm() {
       custom: true
     })
     nextTick(() => {
-      syncChannelInputValues()
+      if (!disposed) syncChannelInputValues()
     })
     return
   }
 
-  const h = readNumber('h')
-  const s = readNumber('s')
-  const l = readNumber('l')
+  const currentHsl = rgbToHsl(currentRgb)
+  const h = dirtyChannelKeys.has('h') ? readNumber('h') : currentHsl.h
+  const s = dirtyChannelKeys.has('s') ? readNumber('s') : currentHsl.s
+  const l = dirtyChannelKeys.has('l') ? readNumber('l') : currentHsl.l
   if (h === null || s === null || l === null) {
+    dirtyChannelKeys.clear()
     nextTick(() => {
       if (!disposed) syncChannelInputValues()
     })
     return
   }
 
+  dirtyChannelKeys.clear()
   emit('update-color', {
     color: rgbToHsv(
       hslToRgb({
-        h: clamp(Math.round(h), 0, 360),
-        s: clamp(Math.round(s), 0, 100),
-        l: clamp(Math.round(l), 0, 100),
+        h: clamp(h, 0, 360),
+        s: clamp(s, 0, 100),
+        l: clamp(l, 0, 100),
         a: alpha
       }),
       props.color.h
@@ -710,7 +735,7 @@ function handleChannelConfirm() {
     custom: true
   })
   nextTick(() => {
-    syncChannelInputValues()
+    if (!disposed) syncChannelInputValues()
   })
 }
 

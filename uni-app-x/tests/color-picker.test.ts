@@ -363,4 +363,233 @@ describe('WdColorPicker X 组件逻辑契约', () => {
     await settle()
     expect(input.attributes('value')).toBe(validBeforeBlur)
   })
+
+  it('rgba/hsla 格式化与切换保留 #ff000001 的非零 alpha 精度不归零', async () => {
+    const lowAlphaHsv = colorToHsv('#ff000001', { h: 0, s: 0, v: 0, a: 1 })
+    const rgbaStr = formatColor(lowAlphaHsv, 'rgba', true)
+    const hslaStr = formatColor(lowAlphaHsv, 'hsla', true)
+
+    expect(rgbaStr).not.toBe('rgba(255, 0, 0, 0)')
+    expect(hslaStr).not.toBe('hsla(0, 100%, 50%, 0)')
+    expect(formatColor(colorToHsv(rgbaStr, { h: 0, s: 0, v: 0, a: 1 }), 'hexa', true)).toBe('#ff000001')
+    expect(formatColor(colorToHsv(hslaStr, { h: 0, s: 0, v: 0, a: 1 }), 'hexa', true)).toBe('#ff000001')
+
+    const wrapper = mount(WdColorPicker, {
+      props: {
+        modelValue: '#ff000001',
+        format: 'hexa',
+        showAlpha: true,
+        formats: ['hexa', 'rgba', 'hsla']
+      }
+    })
+
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await wrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    const emittedRgba = wrapper.emitted('update:modelValue')?.[0]?.[0] as string
+    expect(emittedRgba).not.toBe('rgba(255, 0, 0, 0)')
+    expect(formatColor(colorToHsv(emittedRgba, { h: 0, s: 0, v: 0, a: 1 }), 'hexa', true)).toBe('#ff000001')
+
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await wrapper.findAll('.wd-color-picker__format-option')[2].trigger('click')
+    const emittedHsla = wrapper.emitted('update:modelValue')?.[1]?.[0] as string
+    expect(emittedHsla).not.toBe('hsla(0, 100%, 50%, 0)')
+    expect(formatColor(colorToHsv(emittedHsla, { h: 0, s: 0, v: 0, a: 1 }), 'hexa', true)).toBe('#ff000001')
+  })
+
+  it('beforeConfirm await 期间 showAlpha 变化会使旧确认失效', async () => {
+    let resolveConfirm!: (ok: boolean) => void
+    const wrapper = mount(WdColorPicker, {
+      props: {
+        popup: true,
+        visible: true,
+        modelValue: 'rgba(47, 101, 246, 0.5)',
+        format: 'rgba',
+        showAlpha: true,
+        presets: ['rgba(255, 0, 0, 0.5)'],
+        beforeConfirm: () =>
+          new Promise<boolean>((resolve) => {
+            resolveConfirm = resolve
+          })
+      }
+    })
+    await settle()
+
+    await wrapper.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    await wrapper.setProps({ showAlpha: false })
+    resolveConfirm(true)
+    await settle()
+
+    expect(wrapper.emitted('confirm')).toBeFalsy()
+    expect(wrapper.emitted('update:modelValue')).toBeFalsy()
+    expect(wrapper.emitted('change')).toBeFalsy()
+  })
+
+  it('beforeConfirm await 期间 disabled/readonly 经 true 再恢复 false 仍禁止提交旧确认', async () => {
+    for (const propName of ['disabled', 'readonly'] as const) {
+      let resolveConfirm!: (ok: boolean) => void
+      const wrapper = mount(WdColorPicker, {
+        props: {
+          popup: true,
+          visible: true,
+          modelValue: '#2f65f6',
+          format: 'hex',
+          presets: ['#ff0000'],
+          beforeConfirm: () =>
+            new Promise<boolean>((resolve) => {
+              resolveConfirm = resolve
+            })
+        }
+      })
+      await settle()
+
+      await wrapper.findAll('.wd-color-picker__preset')[0].trigger('click')
+      await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+      await wrapper.setProps({ [propName]: true })
+      await wrapper.setProps({ [propName]: false })
+      resolveConfirm(true)
+      await settle()
+
+      expect(wrapper.emitted('confirm')).toBeFalsy()
+      expect(wrapper.emitted('update:modelValue')).toBeFalsy()
+      expect(wrapper.emitted('change')).toBeFalsy()
+    }
+  })
+
+  it('HSL 输入框聚焦失焦未编辑不会把 #010000 变黑，单通道编辑保留其余通道精度', async () => {
+    const wrapper = mount(WdColorPicker, {
+      props: {
+        modelValue: '#010000',
+        format: 'hsl',
+        showAlpha: false
+      }
+    })
+    await settle()
+
+    const inputs = wrapper.findAll('.wd-color-picker__input-field')
+    expect(inputs.length).toBe(3)
+
+    await inputs[2].trigger('blur')
+    await settle()
+    expect(wrapper.emitted('update:modelValue')).toBeFalsy()
+    expect(wrapper.emitted('change')).toBeFalsy()
+
+    await inputs[0].setValue('120')
+    await inputs[0].trigger('blur')
+    await settle()
+    const emitted = wrapper.emitted('update:modelValue')?.[0]?.[0] as string
+    expect(emitted).toBeTruthy()
+    expect(parseColor(emitted)).toEqual({ r: 0, g: 1, b: 0, a: 1 })
+  })
+
+  it('不透明格式 hex/rgb/hsl 自身 v-model 回写不重置内部 alpha，真正外部更新仍同步', async () => {
+    for (const fmt of ['hex', 'rgb', 'hsl'] as const) {
+      const wrapper = mount(WdColorPicker, {
+        props: {
+          modelValue: '#2f65f6',
+          format: fmt,
+          showAlpha: true
+        }
+      })
+      await settle()
+
+      await wrapper.find('.wd-color-picker__track--alpha').trigger('touchstart', {
+        touches: [{ clientX: 100, clientY: 5 }]
+      })
+      await settle()
+      const alphaThumbBefore = wrapper.findAll('.wd-color-picker__track-thumb')[1].attributes('style') || ''
+      expect(alphaThumbBefore).toContain('left: 50%')
+
+      await wrapper.find('.wd-color-picker__track--hue').trigger('touchstart', {
+        touches: [{ clientX: 100, clientY: 5 }]
+      })
+      await settle()
+      const emittedList = wrapper.emitted('update:modelValue') as string[][]
+      expect(emittedList?.length).toBeGreaterThanOrEqual(1)
+      const selfEcho = emittedList[emittedList.length - 1][0]
+
+      await wrapper.setProps({ modelValue: selfEcho })
+      await settle()
+      const alphaThumbAfterEcho = wrapper.findAll('.wd-color-picker__track-thumb')[1].attributes('style') || ''
+      expect(alphaThumbAfterEcho).toContain('left: 50%')
+
+      await wrapper.setProps({ modelValue: '#00ff00' })
+      await settle()
+      const alphaThumbAfterExternal = wrapper.findAll('.wd-color-picker__track-thumb')[1].attributes('style') || ''
+      expect(alphaThumbAfterExternal).toContain('left: 100%')
+    }
+  })
+
+  it('弹窗模式格式切换仅作草稿，确认成功才发 update:format，取消/close 均回滚；内联模式仍即时通知', async () => {
+    const beforeConfirm = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+    const wrapper = mount(WdColorPicker, {
+      props: {
+        popup: true,
+        modelValue: '#2f65f6',
+        format: 'hex',
+        formats: ['hex', 'rgba'],
+        beforeConfirm
+      },
+      slots: { default: ({ value }: { value: string }) => h('view', { class: 't-fmt' }, value) }
+    })
+
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await settle()
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await wrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    expect(wrapper.find('.wd-color-picker__format-switch').text()).toBe('RGBA')
+    expect(wrapper.find('.t-fmt').text()).toBe('#2f65f6')
+    expect(wrapper.emitted('update:format')).toBeFalsy()
+
+    await wrapper.find('.wd-color-picker__action--cancel').trigger('click')
+    await settle()
+    expect(wrapper.emitted('update:format')).toBeFalsy()
+
+    // 遮罩关闭（popup @close）回滚草稿格式
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-color-picker__format-switch').text()).toBe('HEX')
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await wrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    wrapper.findComponent({ name: 'wd-popup' }).vm.$emit('close')
+    wrapper.findComponent({ name: 'wd-popup' }).vm.$emit('update:modelValue', false)
+    await settle()
+    expect(wrapper.emitted('update:format')).toBeFalsy()
+
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-color-picker__format-switch').text()).toBe('HEX')
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await wrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    ;(wrapper.vm as { close: () => void }).close()
+    await settle()
+    expect(wrapper.emitted('update:format')).toBeFalsy()
+
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await settle()
+    expect(wrapper.find('.wd-color-picker__format-switch').text()).toBe('HEX')
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await wrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    await settle()
+    expect(wrapper.emitted('update:format')).toBeFalsy()
+
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    await settle()
+    expect(wrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
+    expect(wrapper.emitted('confirm')?.[0]).toEqual(['rgba(47, 101, 246, 1)'])
+
+    // 内联模式仍即时发出 update:format
+    const inlineWrapper = mount(WdColorPicker, {
+      props: {
+        modelValue: '#2f65f6',
+        format: 'hex',
+        formats: ['hex', 'rgba']
+      }
+    })
+    await inlineWrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await inlineWrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    expect(inlineWrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
+  })
 })

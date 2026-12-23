@@ -132,6 +132,7 @@ let sessionRevision = 0
 let confirming = false
 let closingInternally = false
 let disposed = false
+let pendingSelfModelValue: string | null = null
 
 const rootClass = computed(() => {
   const classes = ['wd-color-picker']
@@ -146,9 +147,11 @@ const formatOptions = computed<ColorPickerFormat[]>(() => resolveFormatOptions(p
 const currentFormat = computed<ColorPickerFormat>(() => resolveActiveFormat(activeFormat.value, formatOptions.value))
 const outputValue = computed(() => formatColor(color.value, currentFormat.value, props.showAlpha))
 
+const committedFormat = computed<ColorPickerFormat>(() => resolveActiveFormat(props.popup ? props.format : activeFormat.value, formatOptions.value))
+
 const committedValue = computed(() => {
   const committedHsv = colorToHsv(props.modelValue, color.value, color.value.h)
-  return formatColor(committedHsv, currentFormat.value, props.showAlpha)
+  return formatColor(committedHsv, committedFormat.value, props.showAlpha)
 })
 
 const cancelText = computed(() => props.cancelButtonText || translate('cancel'))
@@ -158,6 +161,11 @@ const popupTitle = computed(() => props.title || translate('title'))
 watch(
   () => props.modelValue,
   (value) => {
+    if (pendingSelfModelValue !== null && value === pendingSelfModelValue) {
+      pendingSelfModelValue = null
+      return
+    }
+    pendingSelfModelValue = null
     if (confirming) {
       // 父组件在异步 beforeConfirm 期间写入了新值，使旧确认失效以保护父级写入
       sessionRevision += 1
@@ -167,6 +175,28 @@ watch(
       color.value = colorToHsv(value, color.value, color.value.h)
     }
   }
+)
+
+watch(
+  () => props.showAlpha,
+  () => {
+    pendingSelfModelValue = null
+    if (confirming) {
+      sessionRevision += 1
+      confirming = false
+    }
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  [effectiveDisabled, () => props.readonly],
+  ([disabledVal, readonlyVal]) => {
+    if (confirming && (disabledVal || readonlyVal)) {
+      handleCancel()
+    }
+  },
+  { flush: 'sync' }
 )
 
 watch(
@@ -207,7 +237,13 @@ onBeforeUnmount(() => {
 
 function noop() {}
 
+function emitModelValue(value: string) {
+  pendingSelfModelValue = value !== props.modelValue ? value : null
+  emit('update:modelValue', value)
+}
+
 function resetDraftFromModel() {
+  pendingSelfModelValue = null
   color.value = colorToHsv(props.modelValue, defaultFallbackHsv, color.value.h)
   activeFormat.value = props.format
 }
@@ -287,6 +323,7 @@ async function handleConfirm() {
     return
   }
 
+  const nextFormat = currentFormat.value
   const nextValue = outputValue.value
   const ticket = ++sessionRevision
 
@@ -311,7 +348,10 @@ async function handleConfirm() {
 
   closingInternally = true
   popupShow.value = false
-  emit('update:modelValue', nextValue)
+  if (nextFormat !== props.format) {
+    emit('update:format', nextFormat)
+  }
+  emitModelValue(nextValue)
   emit('change', nextValue)
   emit('confirm', nextValue)
   triggerFormValidate()
@@ -329,7 +369,7 @@ function handlePanelUpdateColor(payload: { color: ColorPickerHsv; custom: boolea
   if (props.popup) return
 
   if (nextValue !== prevValue) {
-    emit('update:modelValue', nextValue)
+    emitModelValue(nextValue)
     emit('change', nextValue)
     if (payload.custom) emit('customChange', nextValue)
     triggerFormValidate()
@@ -339,14 +379,13 @@ function handlePanelUpdateColor(payload: { color: ColorPickerHsv; custom: boolea
 function handleFormatSelect(format: ColorPickerFormat) {
   if (effectiveDisabled.value || props.readonly || currentFormat.value === format) return
   activeFormat.value = format
+  if (props.popup) return
   emit('update:format', format)
-  if (!props.popup) {
-    const nextValue = formatColor(color.value, format, props.showAlpha)
-    emit('update:modelValue', nextValue)
-    emit('change', nextValue)
-    emit('customChange', nextValue)
-    triggerFormValidate()
-  }
+  const nextValue = formatColor(color.value, format, props.showAlpha)
+  emitModelValue(nextValue)
+  emit('change', nextValue)
+  emit('customChange', nextValue)
+  triggerFormValidate()
 }
 
 function handleCopy(value: string) {
