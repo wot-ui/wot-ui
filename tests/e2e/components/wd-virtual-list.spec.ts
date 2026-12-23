@@ -134,6 +134,16 @@ test('容器高度 Resize 与 Buffer 动态调整生效', async ({ page }) => {
   await page.locator('[data-testid="btn-toggle-buffer"]').click()
   await expect(stats).toContainText('buffer=0')
   await expect.poll(async () => await list.locator('.wd-virtual-list__item').count()).toBeLessThan(countWithLargeBuffer)
+
+  // 切回显式 height=200px 且 buffer=0 后，用样式覆盖实际视口高度至 400px，应按实测 400px 渲染 8 行而非显式 200px 的 4 行
+  await page.locator('[data-testid="btn-toggle-height"]').click()
+  await expect(stats).toContainText('高度 200px')
+  await expect(list.locator('.wd-virtual-list__item')).toHaveCount(4)
+
+  await list.evaluate((el) => {
+    ;(el as HTMLElement).style.height = '400px'
+  })
+  await expect(list.locator('.wd-virtual-list__item')).toHaveCount(8)
 })
 
 test('手动滚离后重复跳转同一索引仍能精确复位', async ({ page }) => {
