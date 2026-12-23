@@ -290,6 +290,28 @@ export function hslToRgb(color: ColorPickerHsl): ColorPickerRgb {
   }
 }
 
+function formatPlainDecimal(value: number): string {
+  if (!Number.isFinite(value) || value === 0) return '0'
+  const raw = String(value)
+  if (!raw.includes('e') && !raw.includes('E')) return raw
+  const negative = raw.startsWith('-')
+  const unsigned = negative ? raw.slice(1) : raw
+  const [mantissa, expPart] = unsigned.toLowerCase().split('e')
+  const exp = parseInt(expPart, 10)
+  const [intPart = '0', fracPart = ''] = mantissa.split('.')
+  const digits = `${intPart}${fracPart}`
+  if (exp < 0) {
+    const leadingZeros = Math.abs(exp) - intPart.length
+    const result =
+      leadingZeros >= 0 ? `0.${'0'.repeat(leadingZeros)}${digits}` : `${digits.slice(0, digits.length + exp)}.${digits.slice(digits.length + exp)}`
+    return `${negative ? '-' : ''}${result.replace(/\.?0+$/, '') || '0'}`
+  }
+  const trailingZeros = exp - fracPart.length
+  const result =
+    trailingZeros >= 0 ? `${digits}${'0'.repeat(trailingZeros)}` : `${digits.slice(0, intPart.length + exp)}.${digits.slice(intPart.length + exp)}`
+  return `${negative ? '-' : ''}${result}`
+}
+
 export function normalizeAlphaOutput(value: number): number {
   const clamped = clamp(value, 0, 1)
   const two = round(clamped, 2)
@@ -309,7 +331,7 @@ export function normalizeAlphaOutput(value: number): number {
 export function formatColor(color: ColorPickerHsv, format: ColorPickerFormat, showAlpha: boolean): string {
   const rgb = hsvToRgb(color)
   const rawAlpha = showAlpha ? clamp(rgb.a, 0, 1) : 1
-  const displayAlpha = normalizeAlphaOutput(rawAlpha)
+  const displayAlpha = formatAlpha(rawAlpha)
   const effectiveFormat = showAlpha ? format : OPAQUE_FORMAT_MAP[format]
 
   if (effectiveFormat === 'hex') {
@@ -351,7 +373,7 @@ export function hueToHex(hue: number): string {
  */
 export function hsvToCssRgba(color: ColorPickerHsv, showAlpha = true): string {
   const rgb = hsvToRgb(color)
-  const alpha = normalizeAlphaOutput(showAlpha ? rgb.a : 1)
+  const alpha = formatAlpha(showAlpha ? rgb.a : 1)
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha})`
 }
 
@@ -361,7 +383,7 @@ export function colorToHsv(value: string, fallback: ColorPickerHsv, preserveHue?
 }
 
 export function formatAlpha(value: number): string {
-  return String(normalizeAlphaOutput(value))
+  return formatPlainDecimal(normalizeAlphaOutput(value))
 }
 
 export function getNumericInputValue(key: string, value: string): string {
@@ -379,7 +401,15 @@ export function isSameColor(value: string, target: string, ignoreAlpha = false):
   const targetColor = parseColor(target)
   if (!color || !targetColor) return value === target
   if (rgbToHex(color) !== rgbToHex(targetColor)) return false
-  return ignoreAlpha ? true : Math.round(clamp(color.a, 0, 1) * 255) === Math.round(clamp(targetColor.a, 0, 1) * 255)
+  if (ignoreAlpha) return true
+  const colorAlpha = clamp(color.a, 0, 1)
+  const targetAlpha = clamp(targetColor.a, 0, 1)
+  if ((colorAlpha === 0) !== (targetAlpha === 0)) return false
+  const colorByte = Math.round(colorAlpha * 255)
+  const targetByte = Math.round(targetAlpha * 255)
+  if (colorByte !== targetByte) return false
+  if (colorByte === 0) return formatAlpha(colorAlpha) === formatAlpha(targetAlpha)
+  return true
 }
 
 export function isTransparentColor(value: string): boolean {

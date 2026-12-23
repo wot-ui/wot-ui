@@ -133,6 +133,7 @@ let confirming = false
 let closingInternally = false
 let disposed = false
 let pendingSelfModelValue: string | null = null
+let pendingSelfModelToken = 0
 
 const rootClass = computed(() => {
   const classes = ['wd-color-picker']
@@ -162,15 +163,12 @@ watch(
   () => props.modelValue,
   (value) => {
     if (pendingSelfModelValue !== null && value === pendingSelfModelValue) {
-      pendingSelfModelValue = null
+      clearPendingSelfModelValue()
       return
     }
-    pendingSelfModelValue = null
-    if (confirming) {
-      // 父组件在异步 beforeConfirm 期间写入了新值，使旧确认失效以保护父级写入
-      sessionRevision += 1
-      confirming = false
-    }
+    clearPendingSelfModelValue()
+    // 父组件在异步 beforeConfirm 期间写入了新值，使旧确认失效以保护父级写入
+    invalidateConfirmTicket()
     if (!isSameColor(value, hsvToCssRgba(color.value, props.showAlpha), !props.showAlpha)) {
       color.value = colorToHsv(value, color.value, color.value.h)
     }
@@ -180,11 +178,8 @@ watch(
 watch(
   () => props.showAlpha,
   () => {
-    pendingSelfModelValue = null
-    if (confirming) {
-      sessionRevision += 1
-      confirming = false
-    }
+    clearPendingSelfModelValue()
+    invalidateConfirmTicket()
   },
   { flush: 'sync' }
 )
@@ -202,8 +197,11 @@ watch(
 watch(
   () => props.format,
   (value) => {
+    if (value === activeFormat.value) return
     activeFormat.value = value
-  }
+    invalidateConfirmTicket()
+  },
+  { flush: 'sync' }
 )
 
 watch(
@@ -233,17 +231,37 @@ onMounted(() => {
 onBeforeUnmount(() => {
   disposed = true
   sessionRevision += 1
+  clearPendingSelfModelValue()
 })
 
 function noop() {}
 
+function clearPendingSelfModelValue() {
+  pendingSelfModelToken += 1
+  pendingSelfModelValue = null
+}
+
+function invalidateConfirmTicket() {
+  if (!confirming) return
+  sessionRevision += 1
+  confirming = false
+}
+
 function emitModelValue(value: string) {
+  const token = ++pendingSelfModelToken
   pendingSelfModelValue = value !== props.modelValue ? value : null
   emit('update:modelValue', value)
+  if (pendingSelfModelValue !== null) {
+    nextTick(() => {
+      if (pendingSelfModelToken === token) {
+        pendingSelfModelValue = null
+      }
+    })
+  }
 }
 
 function resetDraftFromModel() {
-  pendingSelfModelValue = null
+  clearPendingSelfModelValue()
   color.value = colorToHsv(props.modelValue, defaultFallbackHsv, color.value.h)
   activeFormat.value = props.format
 }
@@ -363,10 +381,17 @@ async function handleConfirm() {
 function handlePanelUpdateColor(payload: { color: ColorPickerHsv; custom: boolean }) {
   if (effectiveDisabled.value || props.readonly) return
   const prevValue = outputValue.value
+  const colorChanged =
+    payload.color.h !== color.value.h || payload.color.s !== color.value.s || payload.color.v !== color.value.v || payload.color.a !== color.value.a
   color.value = payload.color
   const nextValue = formatColor(payload.color, currentFormat.value, props.showAlpha)
 
-  if (props.popup) return
+  if (props.popup) {
+    if (colorChanged || nextValue !== prevValue) {
+      invalidateConfirmTicket()
+    }
+    return
+  }
 
   if (nextValue !== prevValue) {
     emitModelValue(nextValue)
@@ -379,7 +404,10 @@ function handlePanelUpdateColor(payload: { color: ColorPickerHsv; custom: boolea
 function handleFormatSelect(format: ColorPickerFormat) {
   if (effectiveDisabled.value || props.readonly || currentFormat.value === format) return
   activeFormat.value = format
-  if (props.popup) return
+  if (props.popup) {
+    invalidateConfirmTicket()
+    return
+  }
   emit('update:format', format)
   const nextValue = formatColor(color.value, format, props.showAlpha)
   emitModelValue(nextValue)

@@ -3,9 +3,12 @@ import { nextTick } from 'vue'
 import { describe, expect, test, vi } from 'vitest'
 import WdColorPicker from '@/uni_modules/wot-ui/components/wd-color-picker/wd-color-picker.vue'
 import { defaultColorPresets } from '@/uni_modules/wot-ui/components/wd-color-picker/constants'
+import type { ColorPickerFormat } from '@/uni_modules/wot-ui/components/wd-color-picker/types'
 import {
   colorToHsv,
+  formatAlpha,
   formatColor,
+  getNumericInputValue,
   hslToRgb,
   hsvToRgb,
   hueToHex,
@@ -651,14 +654,23 @@ describe('WdColorPicker 组件行为', () => {
   })
 
   test('不透明格式 hex/rgb/hsl 自身 v-model 回写不重置内部 alpha，真正外部更新仍同步', async () => {
+    const { defineComponent, h, ref } = await import('vue')
     for (const fmt of ['hex', 'rgb', 'hsl'] as const) {
-      const wrapper = mountColorPicker({
-        props: {
-          modelValue: '#2f65f6',
-          format: fmt,
-          showAlpha: true
+      const model = ref('#2f65f6')
+      const Host = defineComponent({
+        setup() {
+          return () =>
+            h(WdColorPicker, {
+              modelValue: model.value,
+              'onUpdate:modelValue': (val: string) => {
+                model.value = val
+              },
+              format: fmt,
+              showAlpha: true
+            })
         }
       })
+      const wrapper = mount(Host)
       await nextTick()
 
       // 先将内部 alpha 调整到 ~0.5
@@ -669,23 +681,22 @@ describe('WdColorPicker 组件行为', () => {
       const alphaThumbBefore = wrapper.findAll('.wd-color-picker__track-thumb')[1].attributes('style') || ''
       expect(alphaThumbBefore).not.toContain('left: 100%')
 
-      // 再拖动色相，触发不透明格式的 update:modelValue，模拟父组件 v-model 回写
+      // 再拖动色相，触发不透明格式的 update:modelValue 并由父组件同步 v-model 回写
       await wrapper.find('.wd-color-picker__track--hue').trigger('touchstart', {
         touches: [{ clientX: 50, clientY: 5 }]
       })
       await nextTick()
-      const emittedList = wrapper.emitted('update:modelValue') as string[][]
-      expect(emittedList?.length).toBeGreaterThanOrEqual(1)
-      const selfEcho = emittedList[emittedList.length - 1][0]
-
-      await wrapper.setProps({ modelValue: selfEcho })
       await nextTick()
+      const picker = wrapper.findComponent(WdColorPicker)
+      const emittedList = picker.emitted('update:modelValue') as string[][]
+      expect(emittedList?.length).toBeGreaterThanOrEqual(1)
+      expect(model.value).toBe(emittedList[emittedList.length - 1][0])
       const alphaThumbAfterEcho = wrapper.findAll('.wd-color-picker__track-thumb')[1].attributes('style') || ''
       expect(alphaThumbAfterEcho).toContain('left: 50%')
       expect(alphaThumbAfterEcho).toContain('0.5)')
 
       // 真正的外部 modelValue 变更仍需正常同步（不透明色将 alpha 同步为 100%）
-      await wrapper.setProps({ modelValue: '#00ff00' })
+      model.value = '#00ff00'
       await nextTick()
       const alphaThumbAfterExternal = wrapper.findAll('.wd-color-picker__track-thumb')[1].attributes('style') || ''
       expect(alphaThumbAfterExternal).toContain('left: 100%')
@@ -760,5 +771,246 @@ describe('WdColorPicker 组件行为', () => {
     await nextTick()
     expect(wrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
     expect(wrapper.emitted('confirm')?.[0]).toEqual(['rgba(47, 101, 246, 1)'])
+  })
+
+  test('极小非零 alpha（0.0000001）采用非指数十进制序列化，A 输入不畸变且解析往返保真', async () => {
+    const tinyHsv = { h: 0, s: 100, v: 100, a: 0.0000001 }
+    const rgbaText = formatColor(tinyHsv, 'rgba', true)
+    const hslaText = formatColor(tinyHsv, 'hsla', true)
+    expect(rgbaText).toBe('rgba(255, 0, 0, 0.0000001)')
+    expect(hslaText).toBe('hsla(0, 100%, 50%, 0.0000001)')
+    expect(rgbaText).not.toContain('e')
+    expect(parseColor(rgbaText)?.a).toBe(0.0000001)
+    expect(parseColor(hslaText)?.a).toBe(0.0000001)
+    // 不放宽科学计数法或非法字符解析
+    expect(parseColor('rgba(255, 0, 0, 1e-7)')).toBeNull()
+    expect(parseColor('rgba(255, 0, 0, 0.5abc)')).toBeNull()
+    expect(formatAlpha(0.0000001)).toBe('0.0000001')
+    expect(getNumericInputValue('a', formatAlpha(0.0000001))).toBe('0.0000001')
+    expect(isSameColor('rgba(255, 0, 0, 0.0000001)', 'rgba(255, 0, 0, 0)')).toBe(false)
+
+    const wrapper = mountColorPicker({
+      props: {
+        modelValue: 'rgba(255, 0, 0, 0.0000001)',
+        format: 'rgba',
+        showAlpha: true
+      }
+    })
+    await nextTick()
+
+    const inputs = wrapper.findAll('.wd-color-picker__input-field')
+    expect((inputs[3].element as HTMLInputElement).value).toBe('0.0000001')
+
+    // 未修改 A 失焦/confirm（即便携带 detail.value）不触发变更也不畸变为 1 或 0
+    await inputs[3].trigger('blur')
+    await inputs[3].trigger('confirm', { detail: { value: '0.0000001' } })
+    await nextTick()
+    expect(wrapper.emitted('change')).toBeFalsy()
+    expect((inputs[3].element as HTMLInputElement).value).toBe('0.0000001')
+
+    // 仅编辑 R 通道保留极小非零 alpha
+    await inputs[0].setValue('128')
+    await inputs[0].trigger('blur')
+    await nextTick()
+    expect(wrapper.emitted('change')?.[0]).toEqual(['rgba(128, 0, 0, 0.0000001)'])
+
+    // 编辑 A 通道为另一极小非零小数保持精确往返
+    await inputs[3].setValue('0.0000002')
+    await inputs[3].trigger('blur')
+    await nextTick()
+    expect(wrapper.emitted('change')?.[1]).toEqual(['rgba(128, 0, 0, 0.0000002)'])
+  })
+
+  test('pendingSelfModelValue 仅在当前回写周期有效：父拒绝/迟到更新不吞后续外部不透明值，连续 emit 仍保内部 alpha', async () => {
+    // 1. 父拒绝更新 -> 内部保持 alpha=0.5 且触发色相变化发出不透明 HEX，后续独立同值外部更新必须同步为不透明 alpha=1
+    const rejectedWrapper = mountColorPicker({
+      props: {
+        modelValue: '#2f65f6',
+        format: 'hex',
+        formats: ['hex', 'rgba'],
+        showAlpha: true
+      }
+    })
+    await nextTick()
+    const alphaTrack = rejectedWrapper.find('.wd-color-picker__track--alpha')
+    await alphaTrack.trigger('touchstart', { touches: [{ clientX: 50, clientY: 5 }] })
+    await alphaTrack.trigger('touchend')
+    await nextTick()
+    const hueTrack = rejectedWrapper.find('.wd-color-picker__track--hue')
+    await hueTrack.trigger('touchstart', { touches: [{ clientX: 30, clientY: 5 }] })
+    await hueTrack.trigger('touchend')
+    await nextTick()
+    const rejectedEmitted = (rejectedWrapper.emitted('update:modelValue') as string[][] | undefined)?.[0]?.[0]
+    expect(rejectedEmitted).toMatch(/^#[0-9a-f]{6}$/)
+    expect(rejectedEmitted).not.toBe('#2f65f6')
+    await nextTick()
+
+    // 后续父组件独立下发同一不透明 HEX，不应被过期 pendingSelfModelValue 吞掉，alpha 必须同步为 1
+    await rejectedWrapper.setProps({ modelValue: rejectedEmitted })
+    await nextTick()
+    await rejectedWrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await rejectedWrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    await nextTick()
+    const rejectedChanges = rejectedWrapper.emitted('change') as string[][]
+    expect(rejectedChanges[rejectedChanges.length - 1][0]).toMatch(/^rgba\(\d+, \d+, \d+, 1\)$/)
+
+    // 2. 真实父组件同步 v-model 回写 + 连续 emit：最终回写仍保留内部 alpha=0.5
+    const { defineComponent, h, ref } = await import('vue')
+    const SyncHost = defineComponent({
+      setup() {
+        const val = ref('#2f65f6')
+        const fmt = ref<ColorPickerFormat>('hex')
+        return () =>
+          h(WdColorPicker, {
+            modelValue: val.value,
+            'onUpdate:modelValue': (next: string) => {
+              val.value = next
+            },
+            format: fmt.value,
+            'onUpdate:format': (next: ColorPickerFormat) => {
+              fmt.value = next
+            },
+            formats: ['hex', 'rgba'],
+            showAlpha: true
+          })
+      }
+    })
+    const syncedHost = mount(SyncHost)
+    await nextTick()
+    const syncedAlpha = syncedHost.find('.wd-color-picker__track--alpha')
+    await syncedAlpha.trigger('touchstart', { touches: [{ clientX: 50, clientY: 5 }] })
+    await syncedAlpha.trigger('touchend')
+    await nextTick()
+    const syncedHue = syncedHost.find('.wd-color-picker__track--hue')
+    // 同 tick 连续触发两次不同色相 emit（连续 touchstart + touchmove）
+    await syncedHue.trigger('touchstart', { touches: [{ clientX: 25, clientY: 5 }] })
+    await syncedHue.trigger('touchmove', { touches: [{ clientX: 70, clientY: 5 }] })
+    await syncedHue.trigger('touchend')
+    await nextTick()
+    await nextTick()
+    await syncedHost.find('.wd-color-picker__format-switch').trigger('click')
+    await syncedHost.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    await nextTick()
+    const syncedPicker = syncedHost.findComponent(WdColorPicker)
+    const syncedChanges = syncedPicker.emitted('change') as string[][]
+    expect(syncedChanges[syncedChanges.length - 1][0]).toMatch(/^rgba\(\d+, \d+, \d+, 0\.5\)$/)
+
+    // 3. 迟到异步更新（超出当次同步回写周期）视为外部不透明色同步 alpha=1
+    const lateWrapper = mountColorPicker({
+      props: {
+        modelValue: '#2f65f6',
+        format: 'hex',
+        formats: ['hex', 'rgba'],
+        showAlpha: true
+      }
+    })
+    await nextTick()
+    const lateAlpha = lateWrapper.find('.wd-color-picker__track--alpha')
+    await lateAlpha.trigger('touchstart', { touches: [{ clientX: 50, clientY: 5 }] })
+    await lateAlpha.trigger('touchend')
+    await nextTick()
+    const lateHue = lateWrapper.find('.wd-color-picker__track--hue')
+    await lateHue.trigger('touchstart', { touches: [{ clientX: 30, clientY: 5 }] })
+    await lateHue.trigger('touchend')
+    const lateEmitted = (lateWrapper.emitted('update:modelValue') as string[][] | undefined)?.[0]?.[0]
+    expect(lateEmitted).toMatch(/^#[0-9a-f]{6}$/)
+    await new Promise((r) => setTimeout(r, 20))
+    await lateWrapper.setProps({ modelValue: lateEmitted })
+    await nextTick()
+    await lateWrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await lateWrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    await nextTick()
+    const lateChanges = lateWrapper.emitted('change') as string[][]
+    expect(lateChanges[lateChanges.length - 1][0]).toMatch(/^rgba\(\d+, \d+, \d+, 1\)$/)
+  })
+
+  test('beforeConfirm 等待期间修改颜色或格式草稿会作废旧 ticket，保持弹窗打开且旧 resolve/reject 不干扰新确认', async () => {
+    const pending: Array<{ value: string; resolve: (v: boolean) => void; reject: (e: Error) => void }> = []
+    const beforeConfirm = vi.fn(
+      (value: string) =>
+        new Promise<boolean>((resolve, reject) => {
+          pending.push({ value, resolve, reject })
+        })
+    )
+
+    const wrapper = mountColorPicker({
+      props: {
+        popup: true,
+        modelValue: '#2f65f6',
+        format: 'hex',
+        formats: ['hex', 'rgba'],
+        presets: ['#ff0000', '#00ff00'],
+        beforeConfirm
+      },
+      slots: { default: '<view class="trigger-btn">Select</view>' }
+    })
+
+    // 场景 A：等待中修改颜色草稿 -> 作废旧 ticket、保留弹窗打开、子面板输入框与新草稿一致、可重新确认
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await waitForSelector(wrapper, '.wd-color-picker__preset')
+    await wrapper.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(1)
+    expect(pending[0].value).toBe('#ff0000')
+
+    await wrapper.findAll('.wd-color-picker__preset')[1].trigger('click')
+    await nextTick()
+    expect((wrapper.find('.wd-color-picker__input-field').element as HTMLInputElement).value).toBe('#00ff00')
+
+    // 旧 ticket resolve(true) 不提交旧快照也不关弹窗
+    pending[0].resolve(true)
+    await Promise.resolve()
+    await nextTick()
+    await nextTick()
+    expect(wrapper.emitted('confirm')).toBeFalsy()
+    expect(wrapper.find('.wd-color-picker__action--confirm').exists()).toBe(true)
+
+    // 用新草稿重新确认
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(2)
+    expect(pending[1].value).toBe('#00ff00')
+    pending[1].resolve(true)
+    await Promise.resolve()
+    await nextTick()
+    await nextTick()
+    expect(wrapper.emitted('confirm')?.[0]).toEqual(['#00ff00'])
+
+    // 场景 B：等待中切换格式草稿 -> 作废旧 ticket，随后发起新确认，旧 ticket reject 不影响新 ticket
+    await wrapper.setProps({ modelValue: '#00ff00' })
+    await new Promise((r) => setTimeout(r, 80))
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await waitForSelector(wrapper, '.wd-color-picker__preset')
+    await wrapper.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(3)
+    expect(pending[2].value).toBe('#ff0000')
+
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    await wrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    await nextTick()
+    const channelInputs = wrapper.findAll('.wd-color-picker__input-field')
+    expect(channelInputs).toHaveLength(4)
+    expect((channelInputs[0].element as HTMLInputElement).value).toBe('255')
+
+    // 立即发起新确认（ticket 4）
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(4)
+    expect(pending[3].value).toBe('rgba(255, 0, 0, 1)')
+
+    // 旧 ticket 3 reject 不应打断 ticket 4 或重置子面板输入
+    pending[2].reject(new Error('stale'))
+    await Promise.resolve()
+    await nextTick()
+    await nextTick()
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+    expect((wrapper.findAll('.wd-color-picker__input-field')[0].element as HTMLInputElement).value).toBe('255')
+
+    // 新 ticket 4 resolve(true) 正常提交新格式与新值
+    pending[3].resolve(true)
+    await Promise.resolve()
+    await nextTick()
+    await nextTick()
+    expect(wrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
+    expect(wrapper.emitted('confirm')?.[1]).toEqual(['rgba(255, 0, 0, 1)'])
   })
 })
