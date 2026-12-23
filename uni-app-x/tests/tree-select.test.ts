@@ -275,7 +275,7 @@ describe('WdTreeSelect X 组件', () => {
       }
     })
 
-    const content = wrapper.findComponent('.wd-tree-select__content')
+    const content = wrapper.findAllComponents(ScrollViewStub)[1]
     content.vm.$emit('scroll', { detail: { scrollTop: 150 } })
     await nextTick()
 

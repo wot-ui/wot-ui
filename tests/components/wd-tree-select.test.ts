@@ -415,7 +415,7 @@ describe('WdTreeSelect 组件', () => {
     const vm = wrapper.vm as any
     expect(vm.getSelectedOptions().map((o: TreeSelectOption) => o.value)).toEqual(['fe', 'ux'])
 
-    const content = wrapper.findComponent('.wd-tree-select__content')
+    const content = wrapper.findAllComponents(ScrollViewStub)[1]
     content.vm.$emit('scroll', { detail: { scrollTop: 180 } })
     await nextTick()
 
