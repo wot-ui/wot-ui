@@ -1079,4 +1079,249 @@ describe('WdSelectPicker open 事件契约', () => {
     expect(events.filter((e) => e === 'cancel')).toHaveLength(2)
     expect(events.filter((e) => e === 'close')).toHaveLength(2)
   })
+
+  test('初始 visible=true 时首帧弹层即为打开态且挂载后恰好触发一次 open', () => {
+    const { wrapper, events } = mountControlled({ initialVisible: true })
+    // 首帧（不等待 nextTick）action-sheet 即为 true，无 false→true 闪烁
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['open'])
+  })
+
+  test('对已关闭实例重复调用 close() 幂等，不派发多余 update:visible/cancel/close', async () => {
+    const { wrapper, visible, pickerRef, events } = mountControlled()
+    await nextTick()
+
+    // 初始已关闭时调用 close()
+    pickerRef.value.close()
+    await nextTick()
+    expect(events).toEqual([])
+    expect(visible.value).toBe(false)
+
+    // 打开后连续调用两次 close()，仅首次派发
+    visible.value = true
+    await nextTick()
+    events.length = 0
+
+    pickerRef.value.close()
+    pickerRef.value.close()
+    await nextTick()
+    expect(visible.value).toBe(false)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
+    expect(events).toEqual(['update:visible:false', 'cancel', 'close'])
+
+    // action-sheet 连续触发两次 close 时也仅首次派发
+    visible.value = true
+    await nextTick()
+    events.length = 0
+
+    wrapper.findComponent(WdActionSheet).vm.$emit('update:modelValue', false)
+    wrapper.findComponent(WdActionSheet).vm.$emit('close')
+    wrapper.findComponent(WdActionSheet).vm.$emit('close')
+    await nextTick()
+    expect(visible.value).toBe(false)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
+    expect(events).toEqual(['update:visible:false', 'cancel', 'close'])
+  })
+
+  test('受控重入：ref.open() 的 @open 同步将 v-model:visible 置为 false，父子状态不失步且可反复触发', async () => {
+    const events: string[] = []
+    const visible = ref(false)
+    const modelValue = ref<string[]>(['102'])
+    const pickerRef = ref<any>(null)
+    let rejectOpen = true
+
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(WdSelectPicker, {
+            ref: pickerRef,
+            columns,
+            scrollIntoView: false,
+            modelValue: modelValue.value,
+            'onUpdate:modelValue': (val: string[]) => (modelValue.value = val),
+            visible: visible.value,
+            'onUpdate:visible': (val: boolean) => {
+              events.push(`update:visible:${val}`)
+              visible.value = val
+            },
+            onOpen: () => {
+              events.push('open')
+              if (rejectOpen) visible.value = false
+            },
+            onCancel: () => events.push('cancel'),
+            onClose: () => events.push('close')
+          })
+      }
+    })
+
+    const wrapper = mount(Host, { global: { components: globalComponents } })
+    await nextTick()
+
+    // 第一次：false -> true -> false 同 tick
+    pickerRef.value.open()
+    await nextTick()
+    expect(visible.value).toBe(false)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
+    expect(events).toEqual(['update:visible:true', 'open'])
+
+    // 第二次反复触发同样保持一致
+    pickerRef.value.open()
+    await nextTick()
+    expect(visible.value).toBe(false)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
+    expect(events).toEqual(['update:visible:true', 'open', 'update:visible:true', 'open'])
+
+    // 放行后可正常打开
+    rejectOpen = false
+    pickerRef.value.open()
+    await nextTick()
+    expect(visible.value).toBe(true)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['update:visible:true', 'open', 'update:visible:true', 'open', 'update:visible:true', 'open'])
+
+    // 外部 visible: false->true 时 @open 同步设 visible=false 也能同步收敛
+    rejectOpen = true
+    visible.value = false
+    await nextTick()
+    events.length = 0
+    visible.value = true
+    await nextTick()
+    await nextTick()
+    expect(visible.value).toBe(false)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
+    expect(events).toEqual(['open'])
+  })
+
+  test('初始 visible=true 时 @open 同步将 v-model:visible 置为 false，挂载后收敛关闭', async () => {
+    const events: string[] = []
+    const visible = ref(true)
+    const Host = defineComponent({
+      setup: () => () =>
+        h(WdSelectPicker, {
+          columns,
+          scrollIntoView: false,
+          visible: visible.value,
+          'onUpdate:visible': (val: boolean) => (visible.value = val),
+          onOpen: () => {
+            events.push('open')
+            visible.value = false
+          }
+        })
+    })
+    const wrapper = mount(Host, { global: { components: globalComponents } })
+    expect(events).toEqual(['open'])
+    await nextTick()
+    await nextTick()
+    expect(visible.value).toBe(false)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
+  })
+
+  test('受控重入：@confirm / @cancel / @close 同步将 v-model:visible 置为 true，父子状态不失步且可反复触发', async () => {
+    const events: string[] = []
+    const visible = ref(true)
+    const loading = ref(false)
+    const modelValue = ref<string[]>(['102'])
+    const pickerRef = ref<any>(null)
+    let keepOpenOnConfirm = true
+    let keepOpenOnCancel = false
+    let keepOpenOnClose = false
+
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(WdSelectPicker, {
+            ref: pickerRef,
+            columns,
+            loading: loading.value,
+            scrollIntoView: false,
+            modelValue: modelValue.value,
+            'onUpdate:modelValue': (val: string[]) => {
+              events.push('update:modelValue')
+              modelValue.value = val
+            },
+            visible: visible.value,
+            'onUpdate:visible': (val: boolean) => {
+              events.push(`update:visible:${val}`)
+              visible.value = val
+            },
+            onOpen: () => events.push('open'),
+            onConfirm: () => {
+              events.push('confirm')
+              if (keepOpenOnConfirm) visible.value = true
+            },
+            onCancel: () => {
+              events.push('cancel')
+              if (keepOpenOnCancel) visible.value = true
+            },
+            onClose: () => {
+              events.push('close')
+              if (keepOpenOnClose) visible.value = true
+            }
+          })
+      }
+    })
+
+    const wrapper = mount(Host, { global: { components: globalComponents } })
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['open'])
+
+    // 第一次 @confirm 同步设置 visible=true（true -> false -> true 同 tick）
+    events.length = 0
+    ;(wrapper.findComponent(WdSelectPicker).vm as any).onConfirm()
+    await flushPromises()
+    await nextTick()
+    expect(visible.value).toBe(true)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['update:visible:false', 'update:modelValue', 'confirm', 'close', 'open'])
+
+    // 第二次反复触发 @confirm 同步设置 visible=true
+    events.length = 0
+    ;(wrapper.findComponent(WdSelectPicker).vm as any).onConfirm()
+    await flushPromises()
+    await nextTick()
+    expect(visible.value).toBe(true)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['update:visible:false', 'update:modelValue', 'confirm', 'close', 'open'])
+
+    // loading=true 时 @confirm 同步设置 visible=true
+    loading.value = true
+    await nextTick()
+    events.length = 0
+    ;(wrapper.findComponent(WdSelectPicker).vm as any).onConfirm()
+    await nextTick()
+    expect(visible.value).toBe(true)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['update:visible:false', 'confirm', 'close', 'open'])
+    loading.value = false
+    await nextTick()
+
+    // @cancel 同步设置 visible=true（true -> false -> true 同 tick）
+    keepOpenOnConfirm = false
+    keepOpenOnCancel = true
+    events.length = 0
+    pickerRef.value.close()
+    await nextTick()
+    expect(visible.value).toBe(true)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['update:visible:false', 'cancel', 'close', 'open'])
+
+    // @close 同步设置 visible=true（true -> false -> true 同 tick）
+    keepOpenOnCancel = false
+    keepOpenOnClose = true
+    events.length = 0
+    pickerRef.value.close()
+    await nextTick()
+    expect(visible.value).toBe(true)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+    expect(events).toEqual(['update:visible:false', 'cancel', 'close', 'open'])
+
+    // 关闭重入拦截后正常关闭
+    keepOpenOnClose = false
+    events.length = 0
+    pickerRef.value.close()
+    await nextTick()
+    expect(visible.value).toBe(false)
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(false)
+    expect(events).toEqual(['update:visible:false', 'cancel', 'close'])
+  })
 })

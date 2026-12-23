@@ -1,7 +1,7 @@
 <template>
   <view :class="`wd-select-picker ${customClass}`" :style="customStyle">
     <wd-action-sheet
-      v-model="pickerShow"
+      :model-value="pickerShow"
       :title="title || translate('title')"
       :close-on-click-modal="closeOnClickModal"
       :z-index="zIndex"
@@ -122,7 +122,7 @@ import wdButton from '../wd-button/wd-button.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 import wdSearch from '../wd-search/wd-search.vue'
 
-import { getCurrentInstance, onBeforeMount, onBeforeUnmount, onMounted, ref, watch, nextTick, computed } from 'vue'
+import { getCurrentInstance, onBeforeMount, onBeforeUnmount, onBeforeUpdate, onMounted, ref, watch, nextTick, computed } from 'vue'
 import { getRect, isArray, isDef, isFunction, pause } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
@@ -143,6 +143,48 @@ const scrollTop = ref<number>(0) // 滚动位置
 let confirmationVersion = 0
 let scrollVersion = 0
 let isResettingScrollTop = false
+let pendingInitialOpen = false
+let pendingControlledSync = false
+let visibleSyncVersion = 0
+let unmounted = false
+
+const instance = getCurrentInstance()
+const proxy = instance?.proxy as any
+
+function isVisibleControlled() {
+  const vnodeProps = instance?.vnode?.props
+  if (!vnodeProps) return false
+  return Boolean(vnodeProps['onUpdate:visible'] || vnodeProps['onUpdateVisible'])
+}
+
+function hidePopup() {
+  pendingInitialOpen = false
+  invalidateScroll()
+  restoreExternalValue()
+  pickerShow.value = false
+}
+
+function reconcileControlledVisible() {
+  if (unmounted || !pendingControlledSync) return
+  pendingControlledSync = false
+  if (!isVisibleControlled() || props.visible === pickerShow.value) return
+  if (props.visible) {
+    showPopup()
+  } else {
+    hidePopup()
+  }
+}
+
+function scheduleControlledVisibleSync() {
+  if (!isVisibleControlled()) return
+  pendingControlledSync = true
+  const version = ++visibleSyncVersion
+  nextTick(() => {
+    if (version === visibleSyncVersion) {
+      reconcileControlledVisible()
+    }
+  })
+}
 
 function invalidateScroll() {
   scrollVersion++
@@ -211,9 +253,7 @@ watch(
     if (val) {
       showPopup()
     } else {
-      invalidateScroll()
-      restoreExternalValue()
-      pickerShow.value = false
+      hidePopup()
     }
   }
 )
@@ -235,20 +275,33 @@ watch(
 onBeforeMount(() => {
   selectList.value = valueFormat(props.modelValue)
   filterColumns.value = props.columns
-})
-
-onMounted(() => {
   if (props.visible) {
-    showPopup()
+    pickerShow.value = true
+    pendingInitialOpen = true
   }
 })
 
+onMounted(() => {
+  if (pendingInitialOpen) {
+    pendingInitialOpen = false
+    if (pickerShow.value) {
+      emit('open')
+    }
+  }
+})
+
+onBeforeUpdate(() => {
+  reconcileControlledVisible()
+})
+
 onBeforeUnmount(() => {
+  unmounted = true
+  pendingInitialOpen = false
+  pendingControlledSync = false
+  visibleSyncVersion++
   confirmationVersion++
   invalidateScroll()
 })
-
-const { proxy } = getCurrentInstance() as any
 
 function handleScroll() {
   if (!isResettingScrollTop) {
@@ -373,6 +426,8 @@ function handleChange({ value }: { value: string | number | boolean | (string | 
 }
 
 function close() {
+  if (!pickerShow.value) return
+  pendingInitialOpen = false
   confirmationVersion++
   invalidateScroll()
   pickerShow.value = false
@@ -380,10 +435,12 @@ function close() {
   if (!isConfirm.value) restoreExternalValue()
   emit('cancel')
   emit('close')
+  scheduleControlledVisibleSync()
 }
 
 function showPopup(emitVisible = false) {
   if (pickerShow.value) return
+  pendingInitialOpen = false
   invalidateScroll()
   restoreExternalValue()
   pickerShow.value = true
@@ -392,6 +449,9 @@ function showPopup(emitVisible = false) {
   }
   isConfirm.value = false
   emit('open')
+  if (emitVisible) {
+    scheduleControlledVisibleSync()
+  }
 }
 
 function open() {
@@ -410,11 +470,13 @@ function onConfirm() {
     return
   }
   if (props.loading) {
+    pendingInitialOpen = false
     invalidateScroll()
     pickerShow.value = false
     emit('update:visible', false)
     emit('confirm')
     emit('close')
+    scheduleControlledVisibleSync()
     return
   }
   callInterceptor(props.beforeConfirm, {
@@ -426,6 +488,7 @@ function onConfirm() {
 }
 
 function handleConfirm() {
+  pendingInitialOpen = false
   invalidateScroll()
   isConfirm.value = true
   pickerShow.value = false
@@ -445,6 +508,7 @@ function handleConfirm() {
     selectedItems
   })
   emit('close')
+  scheduleControlledVisibleSync()
 }
 
 function escapeRegExp(text: string) {
