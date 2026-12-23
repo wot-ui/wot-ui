@@ -486,7 +486,7 @@ describe('WdColorPicker 组件行为', () => {
     expect(wrapper2.emitted('cancel')).toBeTruthy()
   })
 
-  test('touchend 在异步测量完成前触发时会丢弃过期起点提交', async () => {
+  test('touchend 在异步测量完成前触发时会丢弃过期起点提交，且后续滞留 touchmove 不重新激活拖动', async () => {
     const wrapper = mountColorPicker({
       props: {
         modelValue: '#2f65f6',
@@ -499,8 +499,28 @@ describe('WdColorPicker 组件行为', () => {
     const startPromise = palette.trigger('touchstart', { touches: [{ clientX: 10, clientY: 10 }] })
     await palette.trigger('touchend')
     await startPromise
+    await palette.trigger('touchmove', { touches: [{ clientX: 120, clientY: 40 }] })
     await nextTick()
 
+    expect(wrapper.emitted('change')).toBeFalsy()
+  })
+
+  test('小程序失焦事件携带非法 HEX 值时经 nextTick 强制回滚输入框显示', async () => {
+    const wrapper = mountColorPicker({
+      props: {
+        modelValue: '#2f65f6',
+        format: 'hex'
+      }
+    })
+    await nextTick()
+
+    const input = wrapper.find('.wd-color-picker__input-field')
+    input.element.dispatchEvent(new CustomEvent('blur', { detail: { value: 'not-a-color' } }))
+    await nextTick()
+    expect((input.element as HTMLInputElement).value).toBe('not-a-color')
+    await nextTick()
+
+    expect((input.element as HTMLInputElement).value).toBe('#2f65f6')
     expect(wrapper.emitted('change')).toBeFalsy()
   })
 })

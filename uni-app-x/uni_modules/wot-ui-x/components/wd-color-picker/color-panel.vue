@@ -588,24 +588,42 @@ function handlePresetClick(item: ColorPickerPreset) {
   emit('update-color', { color: next, custom: false })
 }
 
+function hasInputEventValue(event: unknown): boolean {
+  if (!event || typeof event !== 'object') return false
+  const e = event as { detail?: { value?: unknown }; target?: { value?: unknown } }
+  return e.detail?.value !== undefined || e.target?.value !== undefined
+}
+
+function restoreHexInput(dirtyValue?: string) {
+  if (dirtyValue !== undefined && dirtyValue !== props.outputValue) {
+    inputValue.value = dirtyValue
+    nextTick(() => {
+      if (!disposed) inputValue.value = props.outputValue
+    })
+    return
+  }
+  inputValue.value = props.outputValue
+}
+
 function handleHexInput(event: unknown) {
   inputValue.value = getInputEventValue(event)
 }
 
-function handleHexConfirm() {
+function handleHexConfirm(event?: unknown) {
+  const raw = hasInputEventValue(event) ? getInputEventValue(event) : inputValue.value
   if (isReadonlyOrDisabled.value) {
-    inputValue.value = props.outputValue
+    restoreHexInput(raw)
     return
   }
-  const parsed = parseColor(inputValue.value)
+  const parsed = parseColor(raw)
   if (!parsed) {
-    inputValue.value = props.outputValue
+    restoreHexInput(raw)
     return
   }
   const next = rgbToHsv(parsed, props.color.h)
   emit('update-color', { color: next, custom: true })
   nextTick(() => {
-    inputValue.value = props.outputValue
+    if (!disposed) inputValue.value = props.outputValue
   })
 }
 
@@ -618,7 +636,9 @@ function handleChannelInput(key: string, event: unknown) {
 
 function handleChannelConfirm() {
   if (isReadonlyOrDisabled.value) {
-    syncChannelInputValues()
+    nextTick(() => {
+      if (!disposed) syncChannelInputValues()
+    })
     return
   }
 
@@ -632,7 +652,9 @@ function handleChannelConfirm() {
   const hasAlphaChannel = props.currentFormat === 'rgba' || props.currentFormat === 'hsla'
   const rawAlpha = readNumber('a')
   if (hasAlphaChannel && rawAlpha === null) {
-    syncChannelInputValues()
+    nextTick(() => {
+      if (!disposed) syncChannelInputValues()
+    })
     return
   }
   const alpha = hasAlphaChannel && rawAlpha !== null ? round(clamp(rawAlpha, 0, 1), 2) : props.color.a
@@ -642,7 +664,9 @@ function handleChannelConfirm() {
     const g = readNumber('g')
     const b = readNumber('b')
     if (r === null || g === null || b === null) {
-      syncChannelInputValues()
+      nextTick(() => {
+        if (!disposed) syncChannelInputValues()
+      })
       return
     }
     emit('update-color', {
@@ -667,7 +691,9 @@ function handleChannelConfirm() {
   const s = readNumber('s')
   const l = readNumber('l')
   if (h === null || s === null || l === null) {
-    syncChannelInputValues()
+    nextTick(() => {
+      if (!disposed) syncChannelInputValues()
+    })
     return
   }
 
@@ -862,8 +888,8 @@ async function handleTouchStart(target: DragTarget, event: ColorPickerPointerEve
 
 function handleTouchMove(target: DragTarget, event: ColorPickerPointerEvent) {
   if (isReadonlyOrDisabled.value) return
+  if (activeDragTarget !== target) return
   lockPointerEvent(event)
-  if (activeDragTarget !== target) activeDragTarget = target
   const point = readPointerPoint(event)
   if (point) pendingPoint = point
   if (rects.value[target]) {

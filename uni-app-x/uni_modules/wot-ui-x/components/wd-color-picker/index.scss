@@ -61,7 +61,7 @@
   }
 
   @include e(toolbar-title-text) {
-    lines: 1;
+    white-space: nowrap;
     text-overflow: ellipsis;
     overflow: hidden;
     text-align: center;
@@ -128,6 +128,7 @@
     flex-direction: row;
     align-items: center;
     margin-top: 16px;
+    overflow: visible;
   }
 
   @include e(preview) {
@@ -172,13 +173,13 @@
     flex-direction: column;
     flex: 1;
     min-width: 0;
+    overflow: visible;
   }
 
   @include e(track) {
     position: relative;
     width: 100%;
-    height: 14px;
-    border-radius: 9999px;
+    height: 20px;
     box-sizing: border-box;
     overflow: visible;
     /* #ifdef WEB || H5 */
@@ -188,15 +189,15 @@
     /* #endif */
 
     @include m(alpha) {
-      margin-top: 12px;
+      margin-top: 8px;
     }
   }
 
   @include e(track-fill) {
     position: absolute;
-    top: 0px;
+    top: 3px;
     right: 0px;
-    bottom: 0px;
+    bottom: 3px;
     left: 0px;
     border-radius: 9999px;
     overflow: hidden;

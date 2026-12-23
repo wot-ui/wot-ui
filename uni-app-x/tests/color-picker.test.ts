@@ -338,4 +338,29 @@ describe('WdColorPicker X 组件逻辑契约', () => {
     await settle()
     expect(wrapper.emitted('change')).toBeFalsy()
   })
+
+  it('touchend 之后滞留 touchmove 不重新激活拖动，且失焦非法 HEX 经 nextTick 强制回滚', async () => {
+    const wrapper = mount(WdColorPicker, {
+      props: { modelValue: '#2f65f6', format: 'hex' }
+    })
+    await settle()
+
+    const palette = wrapper.find('.wd-color-picker__palette')
+    await palette.trigger('touchstart', { touches: [{ clientX: 20, clientY: 20 }] })
+    await palette.trigger('touchend')
+    await settle()
+    const countBeforeStray = wrapper.emitted('change')?.length ?? 0
+
+    await palette.trigger('touchmove', { touches: [{ clientX: 160, clientY: 120 }] })
+    await settle()
+    expect(wrapper.emitted('change')?.length ?? 0).toBe(countBeforeStray)
+
+    const input = wrapper.find('.wd-color-picker__input-field')
+    const validBeforeBlur = input.attributes('value')
+    input.element.dispatchEvent(new CustomEvent('blur', { detail: { value: 'not-a-color' } }))
+    await nextTick()
+    expect(input.attributes('value')).toBe('not-a-color')
+    await settle()
+    expect(input.attributes('value')).toBe(validBeforeBlur)
+  })
 })
