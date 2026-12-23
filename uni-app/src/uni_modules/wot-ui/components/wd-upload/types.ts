@@ -10,6 +10,8 @@ export interface ChooseFileOption {
   sizeType?: UploadSizeType[]
   // 选择文件的来源
   sourceType?: UploadSourceType[]
+  // 鸿蒙仅限相册时的混选方法
+  albumPicker?: UploadAlbumPicker
   // 最大允许上传个数
   maxCount?: number
   // 接受文件类型
@@ -64,6 +66,8 @@ export interface ChooseFile {
   duration?: number // 上传时间
   thumb?: string // 缩略图地址
 }
+
+export type UploadAlbumPicker = (count: number) => Promise<Array<ChooseFile & { type: 'image' | 'video'; size: number }>>
 
 export type UploadSourceType = 'album' | 'camera'
 export type UploadSizeType = 'original' | 'compressed'
@@ -183,7 +187,7 @@ export const uploadProps = {
    */
   maxSize: makeNumberProp(Number.MAX_VALUE),
   /**
-   * 选择媒体来源。鸿蒙 media 仅限相册时，先选图片或视频，再打开图库。
+   * 选择媒体来源。鸿蒙 media 仅限相册时，默认先选图片或视频，再打开图库。
    * 类型：array
    * 默认值：['album','camera']
    */
@@ -191,6 +195,11 @@ export const uploadProps = {
     type: Array as PropType<UploadSourceType[]>,
     default: () => ['album', 'camera']
   },
+  /**
+   * 鸿蒙仅限相册时的自定义混选方法，仅 accept 为 media 且 sourceType 为 ['album'] 时生效。
+   * 类型：UploadAlbumPicker
+   */
+  albumPicker: Function as PropType<UploadAlbumPicker>,
   /**
    * 所选的图片的尺寸，chooseImage接口详细参数，查看官方手册
    * 类型：array

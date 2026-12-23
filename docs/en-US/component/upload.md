@@ -49,9 +49,9 @@ After setting `accept` to `video`, you can upload video files.
 
 `accept="media"` supports images and videos, `accept="file"` supports regular files, `accept="all"` supports all file types. Different platforms have different support ranges, see the `accept` valid values description below.
 
-Set `accept="media"` and `multiple` to select images and videos together. Apps need a runtime with [`uni.chooseMedia`](https://uniapp.dcloud.net.cn/api/media/video.html#choosemedia) support. Android and iOS require HBuilderX 4.52 or later. HarmonyOS was tested with HBuilderX 5.33.
+Set `accept="media"` and `multiple` to select images and videos together. The built-in app picker requires a runtime with [`uni.chooseMedia`](https://uniapp.dcloud.net.cn/api/media/video.html#choosemedia) support. Android and iOS require HBuilderX 4.52 or later. HarmonyOS was tested with HBuilderX 5.33.
 
-On HarmonyOS, the default sources allow both the camera and the album. Choosing the album lets users select images and videos together. With `:source-type="['album']"`, users first choose images or videos, then open the corresponding gallery without a camera option. Adding both types takes two selections.
+On HarmonyOS, the default sources allow the camera and the album. The album supports mixed selection. With `:source-type="['album']"`, the built-in picker asks for a media type first to keep the camera hidden. Selecting both types takes two visits.
 
 If the picker reports cancellation through `fail` or the HarmonyOS gallery returns an empty list, the component emits `chooseerror`, keeps the existing list and skips both `beforeUpload` and the upload.
 
@@ -59,6 +59,32 @@ If the picker reports cancellation through `fail` or the HarmonyOS gallery retur
 <wd-upload accept="media" multiple :file-list="fileList" :action="action" @change="handleChange"></wd-upload>
 <wd-upload accept="all" multiple :file-list="fileList" :action="action" :success-status="[200, 201]" @change="handleChange"></wd-upload>
 ```
+
+### Optional album-only mixed selection on HarmonyOS
+
+To select photos and videos together without a camera option, copy `examples/harmony-album/uni_modules/wot-harmony-album` from this repository into your app's `uni_modules` directory and rebuild the HarmonyOS app with UTS support. Wot UI has no dependency on the plugin. The default slot replaces the camera icon. This example disables automatic uploads.
+
+```vue
+<template>
+  <wd-upload accept="media" multiple :limit="6" :source-type="['album']" :album-picker="options.albumPicker" :auto-upload="false">
+    <wd-button>Choose from album</wd-button>
+  </wd-upload>
+</template>
+
+<script setup lang="ts">
+// #ifdef APP-HARMONY
+import { chooseAlbumMedia } from '@/uni_modules/wot-harmony-album'
+// #endif
+
+const options = {
+  // #ifdef APP-HARMONY
+  albumPicker: chooseAlbumMedia
+  // #endif
+}
+</script>
+```
+
+The component calls `albumPicker(count)` only on HarmonyOS with `accept="media"` and an album-only source. It passes 1 for single selection or the remaining limit for multiple selection (9 when unspecified). Resolve with an ordered array of files containing `path`, `type` (image or video) and `size` in bytes. An empty array means cancellation. A rejected Promise triggers `chooseerror` without opening a second picker.
 
 ## Component States
 
@@ -288,6 +314,7 @@ function buildFormData({ file, formData }) {
 | show-limit-num | When limiting upload quantity, whether to show current quantity | `boolean` | `true` |
 | max-size | File size limit, in bytes | `number` | `Number.MAX_VALUE` |
 | source-type | Media sources | `UploadSourceType[]` | `['album', 'camera']` |
+| album-picker | Optional HarmonyOS picker for album-only media selection | `UploadAlbumPicker` | - |
 | size-type | Selected image size | `UploadSizeType[]` | `['original', 'compressed']` |
 | name | Upload file field name | `string` | `file` |
 | form-data | Additional form data attached to HTTP request | `Record<string, any>` | `{}` |

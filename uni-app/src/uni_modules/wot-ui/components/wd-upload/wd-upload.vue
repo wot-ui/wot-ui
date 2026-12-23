@@ -357,6 +357,7 @@ function onChooseFile(currentIndex?: number) {
     multiple: isDef(currentIndex) ? false : multiple,
     sizeType,
     sourceType,
+    albumPicker: props.albumPicker,
     maxCount: limit ? limit - uploadFiles.value.length : limit,
     accept,
     compressed,

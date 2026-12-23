@@ -256,6 +256,7 @@ export function useUpload(): UseUploadReturn {
     multiple,
     sizeType,
     sourceType,
+    albumPicker,
     maxCount,
     accept,
     compressed,
@@ -318,6 +319,20 @@ export function useUpload(): UseUploadReturn {
           break
         // #ifdef MP-WEIXIN || APP-PLUS || APP-HARMONY
         case 'media': {
+          // #ifdef APP-HARMONY
+          const albumOnly = sourceType?.length === 1 && sourceType[0] === 'album'
+          if (albumOnly && isFunction(albumPicker)) {
+            const count = multiple ? maxCount || 9 : 1
+            // 先转换为 JS Promise，避免 UTS 跨端回调丢失 then 的返回值。
+            resolve(
+              Promise.resolve(albumPicker(count)).then((files) => {
+                if (!files.length) return Promise.reject({ errMsg: 'chooseMedia:fail cancel' })
+                return files.slice(0, count)
+              })
+            )
+            return
+          }
+          // #endif
           if (!isFunction(uni.chooseMedia)) {
             reject(new Error('uni.chooseMedia is not available'))
             return
@@ -343,7 +358,7 @@ export function useUpload(): UseUploadReturn {
           }
           // #ifdef APP-HARMONY
           // 鸿蒙混选会忽略仅相册限制，先选媒体类型再打开对应图库。
-          if (sourceType?.length === 1 && sourceType[0] === 'album') {
+          if (albumOnly) {
             const { translate } = useTranslate('upload')
             uni.showActionSheet({
               itemList: [translate('image'), translate('video')],

@@ -1,0 +1,74 @@
+import { dataSharePredicates } from '@kit.ArkData'
+import { fileIo } from '@kit.CoreFileKit'
+import { util } from '@kit.ArkTS'
+import { photoAccessHelper } from '@kit.MediaLibraryKit'
+
+export type AlbumMedia = {
+  path: string
+  type: 'image' | 'video'
+  size: number
+  thumb?: string
+  duration?: number
+}
+
+// 只查询本次选择授权的 URI。临时文件使用随机名称，保留扩展名供预览和上传使用。
+async function cacheMedia(helper: photoAccessHelper.PhotoAccessHelper, uri: string, cacheDir: string, paths: string[]): Promise<AlbumMedia> {
+  const predicates = new dataSharePredicates.DataSharePredicates()
+  predicates.equalTo('uri', uri)
+  const result = await helper.getAssets({
+    predicates,
+    fetchColumns: [photoAccessHelper.PhotoKeys.PHOTO_TYPE, photoAccessHelper.PhotoKeys.DURATION]
+  } as photoAccessHelper.FetchOptions)
+  try {
+    const asset = await result.getFirstObject()
+    const extension = /\.[a-z0-9]+$/i.exec(asset.displayName)
+    const path = cacheDir + '/wot-album-' + util.generateRandomUUID() + (extension == null ? '' : extension[0])
+    const source = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY)
+    try {
+      paths.push(path)
+      await fileIo.copyFile(source.fd, path)
+    } finally {
+      await fileIo.close(source)
+    }
+    const size = (await fileIo.stat(path)).size
+    if (asset.photoType === photoAccessHelper.PhotoType.VIDEO) {
+      const duration = (asset.get(photoAccessHelper.PhotoKeys.DURATION) as number) / 1000
+      return { path, type: 'video', size, duration } as AlbumMedia
+    }
+    return { path, type: 'image', size, thumb: path } as AlbumMedia
+  } finally {
+    result.close()
+  }
+}
+
+export async function chooseAlbumMedia(count: number): Promise<AlbumMedia[]> {
+  const options = new photoAccessHelper.PhotoSelectOptions()
+  options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_VIDEO_TYPE
+  options.isPhotoTakingSupported = false
+  options.maxSelectNumber = Math.max(1, Math.min(500, Math.floor(count)))
+  const selection = await new photoAccessHelper.PhotoViewPicker().select(options)
+  const files: AlbumMedia[] = []
+  if (selection.photoUris.length === 0) return files
+
+  const context = UTSHarmony.getUIAbilityContext()!
+  const helper = photoAccessHelper.getPhotoAccessHelper(context)
+  const paths: string[] = []
+  try {
+    // 按返回顺序逐个复制，避免并发打开大量视频。
+    for (const uri of selection.photoUris) {
+      files.push(await cacheMedia(helper, uri, context.cacheDir, paths))
+    }
+    return files
+  } catch (error) {
+    for (const path of paths) {
+      try {
+        await fileIo.unlink(path)
+      } catch (_) {
+        // 复制失败时目标可能尚未创建。
+      }
+    }
+    throw error as Error
+  } finally {
+    await helper.release()
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "wot-harmony-album",
+  "displayName": "Wot HarmonyOS Album",
+  "version": "0.1.0",
+  "description": "HarmonyOS system album picker for images and videos",
+  "dcloudext": {
+    "type": "uts"
+  },
+  "uni_modules": {
+    "dependencies": []
+  }
+}

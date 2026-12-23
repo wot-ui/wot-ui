@@ -49,9 +49,9 @@ const fileList = ref<UploadFile[]>([
 
 `accept="media"` 支持图片和视频，`accept="file"` 支持普通文件，`accept="all"` 支持全部类型文件。不同平台支持范围不同，详见下方 `accept` 合法值说明。
 
-设置 `accept="media"` 和 `multiple` 后，可以在一次选择中添加图片和视频。App 需要支持 [`uni.chooseMedia`](https://uniapp.dcloud.net.cn/api/media/video.html#choosemedia) 的运行时（Android、iOS 需 HBuilderX 4.52+，鸿蒙已在 HBuilderX 5.33 验证）。
+设置 `accept="media"` 和 `multiple` 后，可以在一次选择中添加图片和视频。App 内置选择器需要支持 [`uni.chooseMedia`](https://uniapp.dcloud.net.cn/api/media/video.html#choosemedia) 的运行时（Android、iOS 需 HBuilderX 4.52+，鸿蒙已在 HBuilderX 5.33 验证）。
 
-鸿蒙默认允许相册和拍摄，从相册选择时可同时勾选图片和视频。若设置 `:source-type="['album']"`，为避免显示拍摄入口，组件会先让用户选图片或视频，再打开对应图库。两种类型需分两次添加。
+鸿蒙默认允许相册和拍摄，从相册选择时可同时勾选图片和视频。限定 `:source-type="['album']"` 后，内置选择器默认先让用户选图片或视频，再打开对应图库，避免出现拍摄入口。添加两种媒体需分两次选择。
 
 选择器通过 `fail` 通知取消或鸿蒙图库返回空列表时，组件会触发 `chooseerror`，保留原列表，不调用 `beforeUpload`，也不发起上传。
 
@@ -59,6 +59,32 @@ const fileList = ref<UploadFile[]>([
 <wd-upload accept="media" multiple :file-list="fileList" :action="action" @change="handleChange"></wd-upload>
 <wd-upload accept="all" multiple :file-list="fileList" :action="action" :success-status="[200, 201]" @change="handleChange"></wd-upload>
 ```
+
+### 鸿蒙仅限相册时一次混选（可选）
+
+需要一次勾选图片和视频且不显示拍摄入口时，将本仓库的 `examples/harmony-album/uni_modules/wot-harmony-album` 复制到应用的 `uni_modules` 目录，使用支持 UTS 的工具链重新构建鸿蒙 App。Wot UI 不依赖该插件。示例用默认插槽替换相机图标，并关闭自动上传。
+
+```vue
+<template>
+  <wd-upload accept="media" multiple :limit="6" :source-type="['album']" :album-picker="options.albumPicker" :auto-upload="false">
+    <wd-button>从相册选</wd-button>
+  </wd-upload>
+</template>
+
+<script setup lang="ts">
+// #ifdef APP-HARMONY
+import { chooseAlbumMedia } from '@/uni_modules/wot-harmony-album'
+// #endif
+
+const options = {
+  // #ifdef APP-HARMONY
+  albumPicker: chooseAlbumMedia
+  // #endif
+}
+</script>
+```
+
+仅在鸿蒙端同时指定 `accept="media"` 和 `:source-type="['album']"` 时，组件才会调用 `albumPicker(count)`。单选传入 1，多选传入剩余可选数量，未设上限时传入 9。返回的 Promise 应按选择顺序提供文件数组，每项包含 `path`、`type`（image 或 video）和字节数 `size`。返回空数组按取消处理，拒绝 Promise 会触发 `chooseerror`，不会再打开其他选择器。
 
 ## 组件状态
 
@@ -288,6 +314,7 @@ function buildFormData({ file, formData }) {
 | show-limit-num | 限制上传数量时，是否显示当前数量 | `boolean` | `true` |
 | max-size | 文件大小限制，单位为 byte | `number` | `Number.MAX_VALUE` |
 | source-type | 选择媒体来源 | `UploadSourceType[]` | <code>['album', 'camera']</code> |
+| album-picker | 鸿蒙仅限相册时的自定义媒体混选方法 | `UploadAlbumPicker` | - |
 | size-type | 所选图片尺寸 | `UploadSizeType[]` | <code>['original', 'compressed']</code> |
 | name | 上传文件字段名 | `string` | `file` |
 | form-data | HTTP 请求附带的额外表单数据 | `Record<string, any>` | `{}` |

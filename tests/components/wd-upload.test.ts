@@ -124,20 +124,61 @@ describe('WdUpload', () => {
     expect(wrapper.emitted('update:fileList')).toBeUndefined()
   })
 
-  test.runIf(process.env.UNI_PLATFORM === 'app-harmony')('鸿蒙相册返回空数组时按取消处理，不触发上传钩子', async () => {
-    vi.mocked(uni.chooseMedia).mockImplementationOnce(({ success }) => success?.({ type: 'mix', tempFiles: [], errMsg: 'chooseMedia:ok' }))
-    const beforeUpload = vi.fn(() => true)
+  test.runIf(process.env.UNI_PLATFORM === 'app-harmony')('鸿蒙仅相册混选按剩余数量打开，并按字节校验后上传', async () => {
+    const image = { path: '/cache/image.png', type: 'image', size: 160044 }
+    const video = { path: '/cache/video.mp4', type: 'video', size: 4710 }
+    const albumPicker = vi.fn().mockResolvedValue([image, video])
     const uploadMethod = vi.fn()
-    const wrapper = mount(WdUpload, { props: { accept: 'media', multiple: true, fileList: [{ url: 'old.jpg' }], beforeUpload, uploadMethod } })
+    const wrapper = mount(WdUpload, {
+      props: {
+        accept: 'media',
+        sourceType: ['album'],
+        multiple: true,
+        limit: 3,
+        fileList: [{ url: 'old.jpg' }],
+        maxSize: 4710,
+        albumPicker,
+        uploadMethod
+      }
+    })
     await wrapper.get('.wd-upload__evoke').trigger('click')
     await flushPromises()
-    expect(wrapper.emitted('chooseerror')).toEqual([[{ error: expect.objectContaining({ errMsg: 'chooseMedia:fail cancel' }) }]])
-    expect(wrapper.get('.wd-upload__picture').attributes('src')).toBe('old.jpg')
-    expect(beforeUpload).not.toHaveBeenCalled()
-    expect(uploadMethod).not.toHaveBeenCalled()
-    expect(wrapper.emitted('change')).toBeUndefined()
-    expect(wrapper.emitted('update:fileList')).toBeUndefined()
+    expect(albumPicker).toHaveBeenCalledWith(2)
+    expect(wrapper.emitted('oversize')).toEqual([[{ file: image }]])
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod.mock.calls[0][0]).toMatchObject({ url: video.path, type: 'video', size: video.size })
   })
+
+  test.runIf(process.env.UNI_PLATFORM === 'app-harmony').each(['默认选择器', '相册扩展'])(
+    '鸿蒙%s返回空数组时按取消处理，不触发上传钩子',
+    async (picker) => {
+      const albumPicker = picker === '相册扩展' ? vi.fn().mockResolvedValue([]) : undefined
+      if (!albumPicker) {
+        vi.mocked(uni.chooseMedia).mockImplementationOnce(({ success }) => success?.({ type: 'mix', tempFiles: [], errMsg: 'chooseMedia:ok' }))
+      }
+      const beforeUpload = vi.fn(() => true)
+      const uploadMethod = vi.fn()
+      const wrapper = mount(WdUpload, {
+        props: {
+          accept: 'media',
+          multiple: true,
+          fileList: [{ url: 'old.jpg' }],
+          beforeUpload,
+          uploadMethod,
+          albumPicker,
+          sourceType: albumPicker ? ['album'] : ['album', 'camera']
+        }
+      })
+      await wrapper.get('.wd-upload__evoke').trigger('click')
+      await flushPromises()
+      expect(wrapper.emitted('chooseerror')).toEqual([[{ error: expect.objectContaining({ errMsg: 'chooseMedia:fail cancel' }) }]])
+      expect(wrapper.get('.wd-upload__picture').attributes('src')).toBe('old.jpg')
+      expect(beforeUpload).not.toHaveBeenCalled()
+      expect(uploadMethod).not.toHaveBeenCalled()
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:fileList')).toBeUndefined()
+    }
+  )
 
   test.runIf(isApp || isWechat)('混选按字节校验大小，保留无扩展名视频的缩略图和上传类型', async () => {
     const url = 'content://media/video/10687'

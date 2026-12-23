@@ -409,6 +409,64 @@ describe('useUpload', () => {
       ])
     })
 
+    it.runIf(isHarmony)('uses the optional album picker independently of uni.chooseMedia', async () => {
+      const files = [
+        { path: '/cache/movie.mp4', type: 'video', size: 4710 },
+        { path: '/cache/picture.png', type: 'image', size: 160044 }
+      ]
+      const albumPicker = vi.fn().mockResolvedValue(files)
+      const original = uni.chooseMedia
+      try {
+        Reflect.deleteProperty(uni, 'chooseMedia')
+        const result = await chooseFile({ accept: 'media', sourceType: ['album'], multiple: true, maxCount: 2, albumPicker })
+        expect(albumPicker).toHaveBeenCalledWith(2)
+        expect(result).toEqual(files)
+        expect(showActionSheet).not.toHaveBeenCalled()
+        expect(getFileInfo).not.toHaveBeenCalled()
+      } finally {
+        uni.chooseMedia = original
+      }
+    })
+
+    it.runIf(isHarmony)('keeps the selection when a native thenable drops the JS callback return value', async () => {
+      const first = { path: '/cache/first.png', type: 'image', size: 256 }
+      const albumPicker = vi.fn().mockReturnValue({
+        then(onSelected: (files: (typeof first)[]) => void) {
+          onSelected([first, { ...first, path: '/cache/second.png' }])
+          return Promise.resolve()
+        }
+      })
+      const files = await chooseFile({ accept: 'media', sourceType: ['album'], albumPicker })
+      expect(files).toEqual([first])
+    })
+
+    it.skipIf(isHarmony)('ignores the HarmonyOS album picker on other platforms', async () => {
+      const albumPicker = vi.fn()
+      const cancel = { errMsg: 'chooseMedia:fail cancel' }
+      pickers.chooseMedia.mockImplementationOnce(({ fail }) => fail(cancel))
+      await expect(chooseFile({ accept: 'media', sourceType: ['album'], albumPicker })).rejects.toBe(cancel)
+      expect(albumPicker).not.toHaveBeenCalled()
+    })
+
+    it.runIf(isHarmony)('does not open another picker after cancellation or failure', async () => {
+      const error = new Error('Album unavailable')
+      const albumPicker = vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(error)
+      const options = { accept: 'media', albumPicker } as const
+      await expect(chooseFile({ ...options, sourceType: ['album'] })).rejects.toEqual({ errMsg: 'chooseMedia:fail cancel' })
+      await expect(chooseFile({ ...options, sourceType: ['album'], multiple: true })).rejects.toBe(error)
+      expect(albumPicker.mock.calls).toEqual([[1], [9]])
+      expect(showActionSheet).not.toHaveBeenCalled()
+      expect(pickers.chooseMedia).not.toHaveBeenCalled()
+    })
+
+    it('leaves the default media sources unchanged when an album picker is provided', async () => {
+      const albumPicker = vi.fn()
+      const cancel = { errMsg: 'chooseMedia:fail cancel' }
+      pickers.chooseMedia.mockImplementationOnce(({ fail }) => fail(cancel))
+      await expect(chooseFile({ accept: 'media', sourceType: ['album', 'camera'], albumPicker })).rejects.toBe(cancel)
+      expect(albumPicker).not.toHaveBeenCalled()
+    })
+
     it.runIf(isHarmony).each(['image', 'video'])('restricts the HarmonyOS album to %s without offering the camera', async (type) => {
       showActionSheet.mockImplementationOnce(({ success }) => success({ tapIndex: type === 'image' ? 0 : 1 }))
       pickers.chooseMedia.mockImplementationOnce(({ success }) => success({ tempFiles: [{ tempFilePath: 'temp/file', fileType: type, size: 1 }] }))
