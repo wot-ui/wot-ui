@@ -143,5 +143,8 @@ export default {
   slideVerify: {
     text: '右にスライドして確認',
     successText: '検証成功'
+  },
+  treeSelect: {
+    empty: 'データがありません'
   }
 }

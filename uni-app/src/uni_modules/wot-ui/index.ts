@@ -33,3 +33,15 @@ export type {
   SortableExpose,
   SortableInstance
 } from './components/wd-sortable/types'
+export type {
+  TreeSelectKey,
+  TreeSelectModelValue,
+  TreeSelectOption,
+  TreeSelectChangePayload,
+  TreeSelectCategoryPayload,
+  TreeSelectOptionClickPayload,
+  TreeSelectLimitPayload,
+  TreeSelectProps,
+  TreeSelectExpose,
+  TreeSelectInstance
+} from './components/wd-tree-select/types'

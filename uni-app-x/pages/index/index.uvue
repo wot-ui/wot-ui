@@ -207,6 +207,10 @@ const categories = [
         path: '/pages/cascader/index'
       },
       {
+        name: 'TreeSelect 树形选择器',
+        path: '/pages/tree-select/index'
+      },
+      {
         name: 'Calendar 日历选择器',
         path: '/pages/calendar/index'
       },

@@ -143,5 +143,8 @@ export default {
   slideVerify: {
     text: 'Slide right to verify',
     successText: 'Verification passed'
+  },
+  treeSelect: {
+    empty: 'No data'
   }
 }

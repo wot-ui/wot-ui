@@ -350,6 +350,8 @@
   "collapse-zhe-die-mian-ban": "Collapse 折叠面板",
   "colpicker-duo-lie-xuan-ze-qi": "Cascader 级联选择器",
   "colpicker-title": "Cascader 级联选择器",
+  "treeselect-shu-xing-xuan-ze-qi": "TreeSelect 树形选择器",
+  "treeselect-title": "TreeSelect 树形选择器",
   "configprovider-quan-ju-pei-zhi": "ConfigProvider 全局配置",
   "configprovider-title": "ConfigProvider 全局配置",
   "confirm-dan-chuang": "Confirm 弹窗",

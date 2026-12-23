@@ -43,6 +43,7 @@
     { "path": "pages/picker-view/index", "style": { "navigationBarTitleText": "PickerView 选择器视图" } },
     { "path": "pages/select-picker/index", "style": { "navigationBarTitleText": "SelectPicker 单复选选择器" } },
     { "path": "pages/cascader/index", "style": { "navigationBarTitleText": "Cascader 级联选择器" } },
+    { "path": "pages/tree-select/index", "style": { "navigationBarTitleText": "TreeSelect 树形选择器" } },
     { "path": "pages/calendar/index", "style": { "navigationBarTitleText": "Calendar 日历选择器" } },
     { "path": "pages/calendar-view/index", "style": { "navigationBarTitleText": "CalendarView 日历面板" } },
     { "path": "pages/calendar-view/single-date", "style": { "navigationBarTitleText": "单个日期" } },

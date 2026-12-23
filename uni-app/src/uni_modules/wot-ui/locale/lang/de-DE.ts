@@ -143,5 +143,8 @@ export default {
   slideVerify: {
     text: 'Nach rechts schieben zur Verifizierung',
     successText: 'Verifizierung erfolgreich'
+  },
+  treeSelect: {
+    empty: 'Keine Daten'
   }
 }

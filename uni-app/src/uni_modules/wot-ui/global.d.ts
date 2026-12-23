@@ -64,6 +64,7 @@ declare module 'vue' {
     WdToast: typeof import('./components/wd-toast/wd-toast.vue')['default']
     WdTooltip: typeof import('./components/wd-tooltip/wd-tooltip.vue')['default']
     WdTransition: typeof import('./components/wd-transition/wd-transition.vue')['default']
+    WdTreeSelect: typeof import('./components/wd-tree-select/wd-tree-select.vue')['default']
     WdUpload: typeof import('./components/wd-upload/wd-upload.vue')['default']
     WdNotify: typeof import('./components/wd-notify/wd-notify.vue')['default']
     WdWatermark: typeof import('./components/wd-watermark/wd-watermark.vue')['default']

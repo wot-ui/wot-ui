@@ -148,5 +148,8 @@ export default {
   slideVerify: {
     text: 'Doğrulamak için sağa kaydırın',
     successText: 'Doğrulama başarılı'
+  },
+  treeSelect: {
+    empty: 'Veri yok'
   }
 }

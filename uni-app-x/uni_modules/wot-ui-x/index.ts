@@ -579,3 +579,17 @@ export type {
   SortableExpose,
   SortableInstance
 } from './components/wd-sortable/types'
+
+export { default as WdTreeSelect } from './components/wd-tree-select/wd-tree-select.vue'
+export type {
+  TreeSelectKey,
+  TreeSelectModelValue,
+  TreeSelectOption,
+  TreeSelectChangePayload,
+  TreeSelectCategoryPayload,
+  TreeSelectOptionClickPayload,
+  TreeSelectLimitPayload,
+  TreeSelectProps,
+  TreeSelectExpose,
+  TreeSelectInstance
+} from './components/wd-tree-select/types'
