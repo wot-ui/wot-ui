@@ -593,3 +593,19 @@ export type {
   TreeSelectExpose,
   TreeSelectInstance
 } from './components/wd-tree-select/types'
+
+export { default as WdWaterfall } from './components/wd-waterfall/wd-waterfall.vue'
+export type {
+  WaterfallItem,
+  WaterfallMode,
+  WaterfallColumnBreakpoints,
+  WaterfallColumnOption,
+  WaterfallEstimateHeight,
+  WaterfallEntry,
+  WaterfallSection,
+  WaterfallChangePayload,
+  WaterfallItemClickPayload,
+  WaterfallProps,
+  WaterfallExpose,
+  WaterfallInstance
+} from './components/wd-waterfall/types'

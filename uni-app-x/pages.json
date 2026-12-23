@@ -191,6 +191,7 @@
     { "path": "pages/layout/index", "style": { "navigationBarTitleText": "Layout 布局" } },
     { "path": "pages/progress/index", "style": { "navigationBarTitleText": "Progress 进度条" } },
     { "path": "pages/grid/index", "style": { "navigationBarTitleText": "Grid 宫格" } },
+    { "path": "pages/waterfall/index", "style": { "navigationBarTitleText": "Waterfall 瀑布流" } },
     { "path": "pages/count-down/index", "style": { "navigationBarTitleText": "CountDown 倒计时" } },
     { "path": "pages/loadmore/index", "style": { "navigationBarTitleText": "Loadmore 加载更多" } },
     { "path": "pages/steps/index", "style": { "navigationBarTitleText": "Steps 步骤条" } },

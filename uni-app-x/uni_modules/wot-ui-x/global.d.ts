@@ -118,6 +118,7 @@ declare module 'vue' {
     WdSkeleton: typeof import('./components/wd-skeleton/wd-skeleton.vue')['default']
     WdVirtualList: typeof import('./components/wd-virtual-list/wd-virtual-list.vue')['default']
     WdSortable: typeof import('./components/wd-sortable/wd-sortable.vue')['default']
+    WdWaterfall: typeof import('./components/wd-waterfall/wd-waterfall.vue')['default']
   }
 }
 export {}

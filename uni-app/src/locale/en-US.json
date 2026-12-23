@@ -2336,5 +2336,13 @@
   "zuo-you-hua-dong": "Slide left and right",
   "zuo-zhong": "Middle Left",
   "virtual-list-title": "VirtualList",
-  "virtual-list-xu-ni-lie-biao": "VirtualList"
+  "virtual-list-xu-ni-lie-biao": "VirtualList",
+  "waterfall-pu-bu-liu": "Waterfall",
+  "waterfall-title": "Waterfall",
+  "waterfall-height-measure": "Real Column Measurement & Image Sync",
+  "waterfall-order-mode": "Sequential Order Mode",
+  "waterfall-responsive-column": "Responsive Breakpoints",
+  "waterfall-span-banner": "Full-Width Span Banner",
+  "waterfall-column-slot": "Column Named Slots (left / right)",
+  "waterfall-dynamic-ops": "Dynamic Mutation & Relayout"
 }

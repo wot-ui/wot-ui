@@ -2336,5 +2336,13 @@
   "zuo-you-hua-dong": "左右滑动",
   "zuo-zhong": "左中",
   "virtual-list-title": "VirtualList 虚拟列表",
-  "virtual-list-xu-ni-lie-biao": "VirtualList 虚拟列表"
+  "virtual-list-xu-ni-lie-biao": "VirtualList 虚拟列表",
+  "waterfall-pu-bu-liu": "Waterfall 瀑布流",
+  "waterfall-title": "Waterfall 瀑布流",
+  "waterfall-height-measure": "真实列高测量与图片联动",
+  "waterfall-order-mode": "顺序轮询模式",
+  "waterfall-responsive-column": "响应式断点列数",
+  "waterfall-span-banner": "通栏跨列（span-key）",
+  "waterfall-column-slot": "按列具名插槽（left / right）",
+  "waterfall-dynamic-ops": "动态增删与重排"
 }

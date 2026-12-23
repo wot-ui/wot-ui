@@ -394,5 +394,9 @@
   {
     "path": "subPages/virtualList/Index",
     "ready": ".page-virtual-list .wd-virtual-list"
+  },
+  {
+    "path": "subPages/waterfall/Index",
+    "ready": ".page-waterfall .wd-waterfall"
   }
 ]
