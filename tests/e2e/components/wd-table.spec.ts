@@ -124,98 +124,163 @@ test('空数据默认展示提示文案，支持关闭空态与自定义 empty �
   await expect(customEmptyDemo.locator('.page-table__custom-empty-text')).toHaveText(t('table-empty-slot-text'))
 })
 
-test('受限空态在小高度与超高插槽下保持首尾内容可完整滚动访问且短内容居中', async ({ page }) => {
+test('受限空态在真实 height 绑定下支持滚轮访问首尾内容且短内容居中', async ({ page }) => {
   await openDemo(page, 'table', '.wd-table')
-  const emptyTable = demoItem(page, t('table-empty-state')).locator('.wd-table')
-  await emptyTable.scrollIntoViewIfNeeded()
 
-  // 1. 默认无 height 下短空态保持垂直/水平居中
-  const defaultGeometry = await emptyTable.evaluate((root) => {
+  // 1. 默认无 height 下不施加受限类/max-height，短空态保持垂直/水平居中
+  const defaultEmptyTable = demoItem(page, t('table-empty-state')).locator('.wd-table')
+  await defaultEmptyTable.scrollIntoViewIfNeeded()
+  const defaultGeometry = await defaultEmptyTable.evaluate((root) => {
+    const r = root as HTMLElement
     const empty = root.querySelector('.wd-table__empty') as HTMLElement
     const text = root.querySelector('.wd-table__empty-text') as HTMLElement
     const er = empty.getBoundingClientRect()
     const tr = text.getBoundingClientRect()
     return {
+      maxHeight: r.style.maxHeight,
+      constrained: empty.classList.contains('is-constrained'),
       offsetY: Math.abs((tr.top + tr.bottom) / 2 - (er.top + er.bottom) / 2),
       offsetX: Math.abs((tr.left + tr.right) / 2 - (er.left + er.right) / 2)
     }
   })
+  expect(defaultGeometry.maxHeight).toBe('')
+  expect(defaultGeometry.constrained).toBe(false)
   expect(defaultGeometry.offsetY).toBeLessThanOrEqual(2)
   expect(defaultGeometry.offsetX).toBeLessThanOrEqual(2)
 
-  // 2. 小高度（80px，剩余高度小于空态 64px 上下 padding）下滚动视口正常收缩且文案可通过滚动完整可见
-  const smallGeometry = await emptyTable.evaluate((root) => {
+  // 2. 真实 height="200px" 短空态：组件自动输出约束样式与类名，且短内容保持居中
+  const constrainedDemo = demoItem(page, t('table-empty-constrained'))
+  await constrainedDemo.scrollIntoViewIfNeeded()
+  const constrainedTable = constrainedDemo.locator('.wd-table')
+  await expect(constrainedTable.locator('.wd-table__scroll')).toHaveClass(/is-empty-header/)
+  await expect(constrainedTable.locator('.wd-table__empty')).toHaveClass(/is-constrained/)
+
+  const shortConstrained = await constrainedTable.evaluate((root) => {
     const r = root as HTMLElement
-    const scroll = root.querySelector('.wd-table__scroll') as HTMLElement
     const empty = root.querySelector('.wd-table__empty') as HTMLElement
     const text = root.querySelector('.wd-table__empty-text') as HTMLElement
-    r.style.display = 'flex'
-    r.style.flexDirection = 'column'
-    r.style.maxHeight = '80px'
-    r.style.boxSizing = 'border-box'
-    scroll.classList.add('is-empty-header')
-    empty.classList.add('is-constrained')
-
-    const rootRect = r.getBoundingClientRect()
-    const emptyRect = empty.getBoundingClientRect()
-    const clipTop = Math.max(rootRect.top, emptyRect.top)
-    const clipBottom = Math.min(rootRect.bottom, emptyRect.bottom)
-    const maxScroll = Math.max(0, empty.scrollHeight - empty.clientHeight)
-    let everFullyVisible = false
-    for (let s = 0; s <= maxScroll; s += 2) {
-      empty.scrollTop = s
-      const tr = text.getBoundingClientRect()
-      if (tr.top >= clipTop - 0.5 && tr.bottom <= clipBottom + 0.5) {
-        everFullyVisible = true
-        break
-      }
-    }
+    const er = empty.getBoundingClientRect()
+    const tr = text.getBoundingClientRect()
     return {
-      rootHeight: rootRect.height,
-      overflowsRootBottom: emptyRect.bottom - rootRect.bottom,
-      maxScroll,
-      everFullyVisible
+      maxHeight: r.style.maxHeight,
+      overflowY: getComputedStyle(empty).overflowY,
+      offsetY: Math.abs((tr.top + tr.bottom) / 2 - (er.top + er.bottom) / 2),
+      offsetX: Math.abs((tr.left + tr.right) / 2 - (er.left + er.right) / 2)
     }
   })
-  expect(smallGeometry.rootHeight).toBeLessThanOrEqual(80.5)
-  expect(smallGeometry.overflowsRootBottom).toBeLessThanOrEqual(0.5)
-  expect(smallGeometry.maxScroll).toBeGreaterThan(0)
-  expect(smallGeometry.everFullyVisible).toBe(true)
+  expect(shortConstrained.maxHeight).toBe('200px')
+  expect(['auto', 'scroll']).toContain(shortConstrained.overflowY)
+  expect(shortConstrained.offsetY).toBeLessThanOrEqual(2)
+  expect(shortConstrained.offsetX).toBeLessThanOrEqual(2)
 
-  // 3. height=200px + 300px 超高自定义插槽：顶部零负向溢出（scrollTop=0 首标记完整可见），滚到底部末标记完整可见
-  const tallGeometry = await emptyTable.evaluate((root) => {
+  // 3. 真实 height="80px" 小高度：视口收缩至剩余高度内，经真实鼠标滚轮滚动可完整看到默认空态文案
+  await constrainedDemo.getByText(t('table-empty-mode-small'), { exact: true }).click()
+  await expect(constrainedTable.locator('.wd-table__scroll')).toHaveClass(/is-empty-header/)
+  await expect(constrainedTable.locator('.wd-table__empty')).toHaveClass(/is-constrained/)
+  await constrainedTable.scrollIntoViewIfNeeded()
+
+  const smallInitial = await constrainedTable.evaluate((root) => {
     const r = root as HTMLElement
     const empty = root.querySelector('.wd-table__empty') as HTMLElement
-    const inner = root.querySelector('.wd-table__empty-inner') as HTMLElement
-    r.style.maxHeight = '200px'
-    inner.innerHTML =
-      '<div class="e2e-tall-empty" style="width:100%;height:300px;display:flex;flex-direction:column;justify-content:space-between;">' +
-      '<div class="e2e-empty-top" style="height:20px;line-height:20px;">TOP</div>' +
-      '<div class="e2e-empty-bottom" style="height:20px;line-height:20px;">BOTTOM</div>' +
-      '</div>'
-
-    const rootRect = r.getBoundingClientRect()
-    const emptyRect = empty.getBoundingClientRect()
-    const clipTop = Math.max(rootRect.top, emptyRect.top)
-    const clipBottom = Math.min(rootRect.bottom, emptyRect.bottom)
-    const topEl = inner.querySelector('.e2e-empty-top') as HTMLElement
-    const bottomEl = inner.querySelector('.e2e-empty-bottom') as HTMLElement
-
-    empty.scrollTop = 0
-    const topAtStart = topEl.getBoundingClientRect()
-    const maxScroll = Math.max(0, empty.scrollHeight - empty.clientHeight)
-    empty.scrollTop = maxScroll
-    const bottomAtEnd = bottomEl.getBoundingClientRect()
-
+    const rr = r.getBoundingClientRect()
+    const er = empty.getBoundingClientRect()
     return {
-      rootHeight: rootRect.height,
-      maxScroll,
-      topVisibleAtStart: topAtStart.top >= clipTop - 0.5 && topAtStart.bottom <= clipBottom + 0.5,
-      bottomVisibleAtEnd: bottomAtEnd.top >= clipTop - 0.5 && bottomAtEnd.bottom <= clipBottom + 0.5
+      maxHeight: r.style.maxHeight,
+      overflowY: getComputedStyle(empty).overflowY,
+      rootHeight: rr.height,
+      overflowsRootBottom: er.bottom - rr.bottom,
+      maxScroll: empty.scrollHeight - empty.clientHeight
     }
   })
-  expect(tallGeometry.rootHeight).toBeLessThanOrEqual(200.5)
-  expect(tallGeometry.maxScroll).toBeGreaterThan(0)
-  expect(tallGeometry.topVisibleAtStart).toBe(true)
-  expect(tallGeometry.bottomVisibleAtEnd).toBe(true)
+  expect(smallInitial.maxHeight).toBe('80px')
+  expect(['auto', 'scroll']).toContain(smallInitial.overflowY)
+  expect(smallInitial.rootHeight).toBeLessThanOrEqual(80.5)
+  expect(smallInitial.overflowsRootBottom).toBeLessThanOrEqual(0.5)
+  expect(smallInitial.maxScroll).toBeGreaterThan(0)
+
+  const smallEmpty = constrainedTable.locator('.wd-table__empty')
+  await smallEmpty.hover()
+  let smallTextReached = false
+  let smallScrollTop = 0
+  for (let i = 0; i < 12; i += 1) {
+    await page.mouse.wheel(0, 8)
+    const state = await constrainedTable.evaluate((root) => {
+      const r = root as HTMLElement
+      const empty = root.querySelector('.wd-table__empty') as HTMLElement
+      const text = root.querySelector('.wd-table__empty-text') as HTMLElement
+      const rr = r.getBoundingClientRect()
+      const er = empty.getBoundingClientRect()
+      const tr = text.getBoundingClientRect()
+      const clipTop = Math.max(rr.top, er.top)
+      const clipBottom = Math.min(rr.bottom, er.bottom)
+      return {
+        scrollTop: empty.scrollTop,
+        visible: tr.top >= clipTop - 0.5 && tr.bottom <= clipBottom + 0.5
+      }
+    })
+    smallScrollTop = state.scrollTop
+    if (state.visible && state.scrollTop > 0) {
+      smallTextReached = true
+      break
+    }
+  }
+  expect(smallScrollTop).toBeGreaterThan(0)
+  expect(smallTextReached).toBe(true)
+
+  // 4. 真实 height="200px" + 300px 超高 #empty 插槽：初始零负向溢出首标记完整可见，真实滚轮可滚到底并回到顶部
+  await constrainedDemo.getByText(t('table-empty-mode-tall'), { exact: true }).click()
+  await expect(constrainedTable.locator('.wd-table__scroll')).toHaveClass(/is-empty-header/)
+  await expect(constrainedTable.locator('.wd-table__empty')).toHaveClass(/is-constrained/)
+  await expect(constrainedTable.locator('.wd-table__empty > .wd-table__empty-inner .page-table__tall-empty')).toHaveCount(1)
+  await constrainedTable.scrollIntoViewIfNeeded()
+
+  const readTallVisibility = () =>
+    constrainedTable.evaluate((root) => {
+      const r = root as HTMLElement
+      const empty = root.querySelector('.wd-table__empty') as HTMLElement
+      const topEl = root.querySelector('[data-testid="tall-empty-top"]') as HTMLElement
+      const bottomEl = root.querySelector('[data-testid="tall-empty-bottom"]') as HTMLElement
+      const rr = r.getBoundingClientRect()
+      const er = empty.getBoundingClientRect()
+      const clipTop = Math.max(rr.top, er.top)
+      const clipBottom = Math.min(rr.bottom, er.bottom)
+      const topRect = topEl.getBoundingClientRect()
+      const bottomRect = bottomEl.getBoundingClientRect()
+      return {
+        maxHeight: r.style.maxHeight,
+        overflowY: getComputedStyle(empty).overflowY,
+        rootHeight: rr.height,
+        scrollTop: empty.scrollTop,
+        maxScroll: empty.scrollHeight - empty.clientHeight,
+        topVisible: topRect.top >= clipTop - 0.5 && topRect.bottom <= clipBottom + 0.5,
+        bottomVisible: bottomRect.top >= clipTop - 0.5 && bottomRect.bottom <= clipBottom + 0.5
+      }
+    })
+
+  const tallStart = await readTallVisibility()
+  expect(tallStart.maxHeight).toBe('200px')
+  expect(['auto', 'scroll']).toContain(tallStart.overflowY)
+  expect(tallStart.rootHeight).toBeLessThanOrEqual(200.5)
+  expect(tallStart.maxScroll).toBeGreaterThan(0)
+  expect(tallStart.scrollTop).toBe(0)
+  expect(tallStart.topVisible).toBe(true)
+
+  const tallEmpty = constrainedTable.locator('.wd-table__empty')
+  await tallEmpty.hover()
+  await page.mouse.wheel(0, 500)
+  await expect
+    .poll(async () => {
+      const s = await readTallVisibility()
+      return s.scrollTop > 0 && s.bottomVisible
+    })
+    .toBe(true)
+
+  await tallEmpty.hover()
+  await page.mouse.wheel(0, -500)
+  await expect
+    .poll(async () => {
+      const s = await readTallVisibility()
+      return s.topVisible
+    })
+    .toBe(true)
 })

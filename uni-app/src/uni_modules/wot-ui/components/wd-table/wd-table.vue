@@ -352,7 +352,7 @@ const fixedRightMap = computed(() => {
  * 测量横向滚动容器和内容总宽度，用于初始化与更新右侧固定列阴影边界。
  */
 function measureHorizontalBounds() {
-  if (!hasFixedRight.value) return
+  if (isUnmounted || !hasFixedRight.value) return
   if (typeof uni === 'undefined' || !isFunction(uni.createSelectorQuery)) return
   try {
     uni
@@ -363,7 +363,7 @@ function measureHorizontalBounds() {
       .select('.wd-table__content')
       .boundingClientRect()
       .exec((res: any[]) => {
-        if (!Array.isArray(res)) return
+        if (isUnmounted || !Array.isArray(res)) return
         const scrollRect = res[0]
         const contentRect = res[1]
         if (scrollRect && Number.isFinite(scrollRect.width) && scrollRect.width > 0) {
@@ -380,6 +380,7 @@ function measureHorizontalBounds() {
 
 const scrollRef = ref<any>(null)
 const contentRef = ref<any>(null)
+let isUnmounted = false
 let resizeObserver: ResizeObserver | undefined
 let intersectionObserver: any
 
@@ -390,6 +391,7 @@ function resolveDomNode(target: any): Element | null {
 }
 
 function startBoundsObservers() {
+  if (isUnmounted) return
   if (typeof ResizeObserver !== 'undefined') {
     const scrollEl = resolveDomNode(scrollRef.value) || (proxy?.$el?.querySelector?.('.wd-table__scroll') as Element | null)
     const contentEl = resolveDomNode(contentRef.value) || (proxy?.$el?.querySelector?.('.wd-table__content') as Element | null)
@@ -434,6 +436,7 @@ watch(
 
 onMounted(() => {
   nextTick(() => {
+    if (isUnmounted) return
     measureHorizontalBounds()
     startBoundsObservers()
   })
@@ -443,6 +446,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  isUnmounted = true
   resizeObserver?.disconnect()
   resizeObserver = undefined
   intersectionObserver?.disconnect?.()

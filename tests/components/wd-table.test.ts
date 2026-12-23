@@ -1185,4 +1185,98 @@ describe('WdTable', () => {
     await nextTick()
     expect(root.style.maxHeight).toBe('')
   })
+
+  test('挂载后在 nextTick 前立即卸载不会延迟注册观察器，正常挂载卸载则成对创建与断开', async () => {
+    let resizeCreated = 0
+    let resizeObserved = 0
+    let resizeDisconnected = 0
+    let intersectionCreated = 0
+    let intersectionDisconnected = 0
+    let selectorQueries = 0
+
+    const originalResizeObserver = (globalThis as any).ResizeObserver
+    const originalCreateIntersectionObserver = (uni as any).createIntersectionObserver
+    const originalCreateSelectorQuery = (uni as any).createSelectorQuery
+
+    class SpyResizeObserver {
+      constructor(_cb: () => void) {
+        resizeCreated += 1
+      }
+      observe() {
+        resizeObserved += 1
+      }
+      disconnect() {
+        resizeDisconnected += 1
+      }
+    }
+    ;(globalThis as any).ResizeObserver = SpyResizeObserver
+    ;(uni as any).createIntersectionObserver = vi.fn(() => {
+      intersectionCreated += 1
+      return {
+        relativeToViewport: () => ({
+          observe: vi.fn()
+        }),
+        disconnect: () => {
+          intersectionDisconnected += 1
+        }
+      }
+    })
+    ;(uni as any).createSelectorQuery = vi.fn(() => {
+      selectorQueries += 1
+      const q: any = {
+        in: () => q,
+        select: () => q,
+        boundingClientRect: () => q,
+        exec: (cb: (res: any[]) => void) => cb([{ width: 300 }, { width: 500 }])
+      }
+      return q
+    })
+
+    try {
+      // 1. 立即 mount → unmount（nextTick 尚未 flush）：不得延迟注册任何观察器或触发测量
+      const fastWrapper = mount(WdTable, {
+        props: { data: [{ name: '张三', score: 90 }] },
+        global: { components: globalComponents },
+        slots: {
+          default: `
+            <wd-table-column prop="name" label="姓名" width="300px"></wd-table-column>
+            <wd-table-column prop="score" label="分数" width="100px" fixed="right"></wd-table-column>
+          `
+        }
+      })
+      fastWrapper.unmount()
+      await nextTick()
+      await nextTick()
+
+      expect(resizeCreated).toBe(0)
+      expect(resizeObserved).toBe(0)
+      expect(intersectionCreated).toBe(0)
+      expect(selectorQueries).toBe(0)
+
+      // 2. 正常挂载等待 nextTick 后再卸载：观察器成对创建与断开，无泄漏
+      const normalWrapper = mount(WdTable, {
+        props: { data: [{ name: '张三', score: 90 }] },
+        global: { components: globalComponents },
+        slots: {
+          default: `
+            <wd-table-column prop="name" label="姓名" width="300px"></wd-table-column>
+            <wd-table-column prop="score" label="分数" width="100px" fixed="right"></wd-table-column>
+          `
+        }
+      })
+      await nextTick()
+      expect(resizeCreated).toBe(1)
+      expect(resizeObserved).toBeGreaterThanOrEqual(1)
+      expect(intersectionCreated).toBe(1)
+      expect(selectorQueries).toBeGreaterThanOrEqual(1)
+
+      normalWrapper.unmount()
+      expect(resizeDisconnected).toBe(1)
+      expect(intersectionDisconnected).toBe(1)
+    } finally {
+      ;(globalThis as any).ResizeObserver = originalResizeObserver
+      ;(uni as any).createIntersectionObserver = originalCreateIntersectionObserver
+      ;(uni as any).createSelectorQuery = originalCreateSelectorQuery
+    }
+  })
 })
