@@ -1,3 +1,7 @@
+// #ifdef APP-HARMONY
+import { useTranslate } from './useTranslate'
+import { isVideoUrl } from '../common/util'
+// #endif
 import { isArray, isDef, isFunction } from '../common/util'
 import type { ChooseFile, ChooseFileOption, UploadFileItem, UploadMethod, UploadStatusType, UploadSuccessStatus } from '../components/wd-upload/types'
 
@@ -205,17 +209,44 @@ export function useUpload(): UseUploadReturn {
     ]
   }
 
+  // #ifdef APP-PLUS || APP-HARMONY
+  // iOS 图片的 size 可能是解码后的内存占用，App 视频的 size 则以 KB 表示。
+  async function getAppMediaSize(item: UniApp.ChooseMediaSuccessCallbackResult['tempFiles'][number] & { byteSize?: number }) {
+    if (item.tempFilePath && isFunction(uni.getFileInfo)) {
+      const size = await new Promise<number>((resolve, reject) => {
+        uni.getFileInfo({ filePath: item.tempFilePath, success: (info) => resolve(info.size), fail: reject })
+      }).catch(() => undefined)
+      if (isDef(size) && Number.isFinite(size) && size >= 0) return size
+    }
+    if (isDef(item.byteSize) && Number.isFinite(item.byteSize) && item.byteSize >= 0) return item.byteSize
+    return item.fileType === 'video' ? Math.round(item.size * 1024) : item.size
+  }
+  // #endif
+
   /**
-   * 格式化媒体信息
+   * 格式化媒体信息，保留选择顺序。微信选择器已返回字节数。
    */
-  function formatMedia(res: UniApp.ChooseMediaSuccessCallbackResult): ChooseFile[] {
-    return res.tempFiles.map((item) => ({
-      type: item.fileType,
-      path: item.tempFilePath,
-      thumb: item.fileType === 'video' ? item.thumbTempFilePath : item.tempFilePath,
-      size: item.size,
-      duration: item.duration
-    }))
+  function formatMedia(res: UniApp.ChooseMediaSuccessCallbackResult): Promise<ChooseFile[]> {
+    return Promise.all(
+      res.tempFiles.map(async (item) => {
+        let type = item.fileType
+        // #ifdef APP-HARMONY
+        // 旧版鸿蒙混选会将视频也标为图片，且此时 size 已是字节数。
+        if (type === 'image' && isVideoUrl(item.tempFilePath)) type = 'video'
+        // #endif
+        let size = item.size
+        // #ifdef APP-PLUS || APP-HARMONY
+        size = await getAppMediaSize(item)
+        // #endif
+        return {
+          type,
+          path: item.tempFilePath,
+          thumb: type === 'video' ? item.thumbTempFilePath : item.tempFilePath,
+          size,
+          duration: item.duration
+        }
+      })
+    )
   }
 
   /**
@@ -285,18 +316,48 @@ export function useUpload(): UseUploadReturn {
           })
           // #endif
           break
-        // #ifdef MP-WEIXIN
-        case 'media':
-          uni.chooseMedia({
+        // #ifdef MP-WEIXIN || APP-PLUS || APP-HARMONY
+        case 'media': {
+          if (!isFunction(uni.chooseMedia)) {
+            reject(new Error('uni.chooseMedia is not available'))
+            return
+          }
+          const options: UniApp.ChooseMediaOption = {
             count: multiple ? maxCount : 1,
+            mediaType: ['image', 'video'],
             sourceType,
             sizeType,
             camera,
             maxDuration,
-            success: (res) => resolve(formatMedia(res)),
+            success: (res) => {
+              // #ifdef APP-HARMONY
+              // 从鸿蒙图库返回时也可能成功回调空列表。
+              if (!res.tempFiles.length) {
+                reject({ errMsg: 'chooseMedia:fail cancel' })
+                return
+              }
+              // #endif
+              resolve(formatMedia(res))
+            },
             fail: reject
-          })
+          }
+          // #ifdef APP-HARMONY
+          // 鸿蒙混选会忽略仅相册限制，先选媒体类型再打开对应图库。
+          if (sourceType?.length === 1 && sourceType[0] === 'album') {
+            const { translate } = useTranslate('upload')
+            uni.showActionSheet({
+              itemList: [translate('image'), translate('video')],
+              success: ({ tapIndex }) => uni.chooseMedia({ ...options, mediaType: [tapIndex === 0 ? 'image' : 'video'] }),
+              fail: reject
+            })
+            return
+          }
+          // #endif
+          uni.chooseMedia(options)
           break
+        }
+        // #endif
+        // #ifdef MP-WEIXIN
         case 'file':
           uni.chooseMessageFile({
             count: multiple ? (isDef(maxCount) ? maxCount : 100) : 1,

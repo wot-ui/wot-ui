@@ -103,6 +103,8 @@ export default {
     all: 'Все'
   },
   upload: {
+    image: 'Фото',
+    video: 'Видео',
     error: 'Ошибка загрузки'
   },
   input: {

@@ -108,6 +108,8 @@ export default {
     all: 'Hepsi'
   },
   upload: {
+    image: 'Resimler',
+    video: 'Videolar',
     error: 'Yükleme başarısız'
   },
   input: {

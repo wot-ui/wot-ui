@@ -103,6 +103,8 @@ export default {
     all: 'Tous'
   },
   upload: {
+    image: 'Images',
+    video: 'Vidéos',
     error: 'Échec du téléchargement'
   },
   input: {

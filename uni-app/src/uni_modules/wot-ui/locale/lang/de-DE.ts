@@ -103,6 +103,8 @@ export default {
     all: 'Alle'
   },
   upload: {
+    image: 'Bilder',
+    video: 'Videos',
     error: 'Hochladen fehlgeschlagen'
   },
   input: {

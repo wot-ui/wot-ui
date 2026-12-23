@@ -103,6 +103,8 @@ export default {
     all: 'すべて'
   },
   upload: {
+    image: '画像',
+    video: '動画',
     error: 'アップロードエラー'
   },
   input: {

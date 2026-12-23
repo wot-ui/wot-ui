@@ -102,6 +102,18 @@ Different platforms have different limits on file selection quantity, which are 
 The count value on H5 platform is based on browser specifications. Current test results show that it can only limit single/multiple selection, but cannot limit specific quantity. Moreover, in actual mobile browsers, few support multiple selection.
 :::
 
+### App (Android, iOS and HarmonyOS)
+
+| Selection Method | Maximum Quantity | Description | Applicable Scenario |
+|---------|---------|------|----------|
+| `chooseImage` | 9 | Maximum quantity limit when selecting images | Used when accept is `image` |
+| `chooseVideo` | 1 | Does not support multiple selection, can only select single video file | Used when accept is `video` |
+| `chooseMedia` | Depends on App runtime | Select images and videos. Android and iOS require HBuilderX 4.52+. HarmonyOS was tested with HBuilderX 5.33 | Used when accept is `media` |
+
+On HarmonyOS, the default picker allows images and videos in one selection. With `sourceType: ['album']`, users choose a media type first, then open its gallery without a camera option. Adding both types takes two selections. If the gallery returns an empty list, `chooseFile` rejects with `{ errMsg: 'chooseMedia:fail cancel' }`.
+
+For mixed media, `size` and `max-size` use bytes. The component reads the temporary file size first, then falls back to `byteSize`. When only `size` is available, it converts video sizes from KB and keeps image sizes as reported. The reported image size may differ from the actual file size.
+
 ### Other Platforms
 
 | Selection Method | Maximum Quantity | Description | Applicable Scenario |

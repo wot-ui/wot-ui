@@ -107,6 +107,8 @@ export default {
     all: '全部'
   },
   upload: {
+    image: '图片',
+    video: '视频',
     error: '上传失败'
   },
   input: {

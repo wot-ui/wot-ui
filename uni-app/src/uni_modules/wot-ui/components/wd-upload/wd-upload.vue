@@ -197,6 +197,8 @@ function startUploadFiles() {
   for (const uploadFile of uploadFiles.value) {
     // 仅开始未上传的文件
     if (uploadFile[statusKey] === UPLOAD_STATUS.PENDING) {
+      const fileType =
+        accept === 'media' && (uploadFile.type === 'image' || uploadFile.type === 'video') ? uploadFile.type : (accept as 'image' | 'video' | 'audio')
       if (buildFormData) {
         const res = buildFormData({ file: uploadFile, formData })
         if (isPromise(res)) {
@@ -208,7 +210,7 @@ function startUploadFiles() {
                   header,
                   name,
                   formData: newFormData,
-                  fileType: accept as 'image' | 'video' | 'audio',
+                  fileType,
                   statusCode,
                   statusKey,
                   uploadMethod,
@@ -225,7 +227,7 @@ function startUploadFiles() {
             header,
             name,
             formData: res,
-            fileType: accept as 'image' | 'video' | 'audio',
+            fileType,
             statusCode,
             statusKey,
             uploadMethod,
@@ -240,7 +242,7 @@ function startUploadFiles() {
           header,
           name,
           formData,
-          fileType: accept as 'image' | 'video' | 'audio',
+          fileType,
           statusCode,
           statusKey,
           uploadMethod,
@@ -283,6 +285,7 @@ function initFile(file: ChooseFile, currentIndex?: number) {
     // 仅h5支持 name
     name: file.name || '',
     thumb: file.thumb || '',
+    ...(props.accept === 'media' ? { type: file.type } : {}),
     [statusKey]: 'pending',
     size: file.size || 0,
     url: file.path,
@@ -480,6 +483,8 @@ function handlePreviewImage(index: number, lists: string[]) {
  */
 function handlePreviewVieo(index: number, lists: UploadFileItem[]) {
   const { onPreviewFail } = props
+  const item = lists[index]
+  if (!item) return
   // #ifdef MP-WEIXIN
   uni.previewMedia({
     current: index,
@@ -504,7 +509,12 @@ function handlePreviewVieo(index: number, lists: UploadFileItem[]) {
   // #endif
 
   // #ifndef MP-WEIXIN
-  previewVideo({ url: lists[index].url, poster: lists[index].thumb, title: lists[index].name })
+  previewVideo({
+    url: item.url,
+    poster: item.thumb,
+    title: item.name,
+    showFullscreenBtn: props.showVideoFullscreenBtn
+  })
   // #endif
 }
 
@@ -555,10 +565,12 @@ function onPreviewFile(file: UploadFileItem) {
 }
 
 function isVideo(file: UploadFileItem) {
+  if (file.type === 'image' || file.type === 'video') return file.type === 'video'
   return (file.name && isVideoUrl(file.name)) || isVideoUrl(file.url)
 }
 
 function isImage(file: UploadFileItem) {
+  if (file.type === 'image' || file.type === 'video') return file.type === 'image'
   return (file.name && isImageUrl(file.name)) || isImageUrl(file.url)
 }
 </script>

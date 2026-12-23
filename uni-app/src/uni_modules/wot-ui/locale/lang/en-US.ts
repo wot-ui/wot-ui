@@ -103,6 +103,8 @@ export default {
     all: 'All'
   },
   upload: {
+    image: 'Images',
+    video: 'Videos',
     error: 'Failed to upload'
   },
   input: {

@@ -103,6 +103,8 @@ export default {
     all: 'Todos'
   },
   upload: {
+    image: 'Imágenes',
+    video: 'Vídeos',
     error: 'Error al Subir'
   },
   input: {

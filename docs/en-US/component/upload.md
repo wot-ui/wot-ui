@@ -49,7 +49,14 @@ After setting `accept` to `video`, you can upload video files.
 
 `accept="media"` supports images and videos, `accept="file"` supports regular files, `accept="all"` supports all file types. Different platforms have different support ranges, see the `accept` valid values description below.
 
+Set `accept="media"` and `multiple` to select images and videos together. Apps need a runtime with [`uni.chooseMedia`](https://uniapp.dcloud.net.cn/api/media/video.html#choosemedia) support. Android and iOS require HBuilderX 4.52 or later. HarmonyOS was tested with HBuilderX 5.33.
+
+On HarmonyOS, the default sources allow both the camera and the album. Choosing the album lets users select images and videos together. With `:source-type="['album']"`, users first choose images or videos, then open the corresponding gallery without a camera option. Adding both types takes two selections.
+
+If the picker reports cancellation through `fail` or the HarmonyOS gallery returns an empty list, the component emits `chooseerror`, keeps the existing list and skips both `beforeUpload` and the upload.
+
 ```html
+<wd-upload accept="media" multiple :file-list="fileList" :action="action" @change="handleChange"></wd-upload>
 <wd-upload accept="all" multiple :file-list="fileList" :action="action" :success-status="[200, 201]" @change="handleChange"></wd-upload>
 ```
 
@@ -280,7 +287,7 @@ function buildFormData({ file, formData }) {
 | limit | Maximum allowed upload count | `number` | - |
 | show-limit-num | When limiting upload quantity, whether to show current quantity | `boolean` | `true` |
 | max-size | File size limit, in bytes | `number` | `Number.MAX_VALUE` |
-| source-type | Select image source | `UploadSourceType[]` | `['album', 'camera']` |
+| source-type | Media sources | `UploadSourceType[]` | `['album', 'camera']` |
 | size-type | Selected image size | `UploadSizeType[]` | `['original', 'compressed']` |
 | name | Upload file field name | `string` | `file` |
 | form-data | Additional form data attached to HTTP request | `Record<string, any>` | `{}` |
@@ -295,8 +302,9 @@ function buildFormData({ file, formData }) {
 | loading-size | Loading icon size | `string` | `24px` |
 | accept | Accepted file types, optional values are `image`, `video`, `media`, `all`, `file` | `UploadFileType` | `image` |
 | status-key | The key corresponding to the status field in `file` data structure | `string` | `status` |
-| compressed | Whether to compress video, effective when `accept` is `video` or `media` | `boolean` | `true` |
+| compressed | Compress video when using `chooseVideo` | `boolean` | `true` |
 | max-duration | Maximum video recording duration, in seconds | `number` | `60` |
+| show-video-fullscreen-btn ^($LOWEST_VERSION$) | Show the native fullscreen button during video preview. WeChat Mini Programs use system preview and ignore this option. | `boolean` | `true` |
 | camera | Use front or back camera, optional values are `front`, `back` | `UploadCameraType` | `back` |
 | image-mode | `mode` property for preview image | `ImageMode` | `aspectFit` |
 | success-status | Interface response success status code | `number \| number[]` | `200` |
@@ -315,7 +323,7 @@ function buildFormData({ file, formData }) {
 | --- | --- | --- | --- |
 | image | Image, supported on all platforms, WeChat Mini Program uses `chooseMedia` implementation | `UploadFileType` | - |
 | video | Video, supported on all platforms, WeChat Mini Program uses `chooseMedia` implementation | `UploadFileType` | - |
-| media | Image and video, only supported on WeChat Mini Program, uses `chooseMedia` implementation | `UploadFileType` | - |
+| media | Images and videos on WeChat Mini Programs and Android, iOS and HarmonyOS apps with `chooseMedia` | `UploadFileType` | - |
 | file | Regular file, only supported on WeChat Mini Program, uses `chooseMessageFile` implementation | `UploadFileType` | - |
 | all | All file types, only supported on WeChat Mini Program and H5 | `UploadFileType` | - |
 
@@ -325,6 +333,7 @@ function buildFormData({ file, formData }) {
 | --- | --- | --- | --- |
 | uid | Unique identifier of current upload file in the list | `number` | - |
 | thumb | Thumbnail address | `string` | - |
+| type | Media picker results use `image` or `video` to identify files without extensions | `string` | - |
 | name | Current file name | `string` | - |
 | status | Current file upload status, optional values are `pending`, `loading`, `success`, `fail` | `UploadStatusType` | - |
 | size | File size | `number` | - |
