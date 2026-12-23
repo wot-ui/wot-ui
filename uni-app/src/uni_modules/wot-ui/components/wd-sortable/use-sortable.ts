@@ -179,7 +179,7 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
     if (phase === 'idle') return
 
     const wasDragging = phase === 'dragging'
-    const shouldGuardClick = wasDragging && (!props.handle || pointerKind === 'mouse')
+    const shouldResetIgnoreClick = ignoreClick
     const canceledIndex = activeIndex.value
     const canceledItem = dragSnapshot?.items[canceledIndex] as SortableItem | undefined
     const currentEntry = canceledIndex >= 0 && canceledIndex < entries.value.length ? entries.value[canceledIndex] : null
@@ -190,7 +190,7 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
         : dragSnapshot?.rawKeys[canceledIndex] ?? `__sortable_index_${canceledIndex}`
 
     resetInternalState()
-    if (shouldGuardClick) {
+    if (shouldResetIgnoreClick) {
       scheduleIgnoreClickReset()
     }
 
@@ -244,12 +244,12 @@ export function useSortable(props: SortableProps, handlers: SortableEmitHandlers
 
     const oldIndex = activeIndex.value
     const newIndex = targetIndex.value
-    const shouldGuardClick = !props.handle || pointerKind === 'mouse'
+    const shouldResetIgnoreClick = ignoreClick
     const currentList = Array.isArray(props.modelValue) ? props.modelValue : []
     const entry = getActiveEntry()
 
     resetInternalState()
-    if (shouldGuardClick) {
+    if (shouldResetIgnoreClick) {
       scheduleIgnoreClickReset()
     }
 

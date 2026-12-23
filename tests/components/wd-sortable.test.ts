@@ -657,4 +657,54 @@ describe('WdSortable component', () => {
     await wrapper.findAll('.wd-sortable__item')[0].trigger('keydown', { key: 'ArrowDown' })
     expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({ oldIndex: 0, newIndex: 1, key: 'a' })
   })
+
+  test('schedules ignoreClick cleanup after mid-drag handle switch without breaking handle-drag clicks', async () => {
+    const list = makeItems()
+    const wrapper = mount(WdSortable, {
+      props: {
+        modelValue: list,
+        itemHeight: 60,
+        handle: false
+      }
+    })
+
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+
+    // Begin touch drag in whole-item mode (sets ignoreClick = true), then switch to handle mode mid-drag
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(130))
+    expect(wrapper.emitted('drag-start')).toHaveLength(1)
+
+    await wrapper.setProps({ handle: true })
+    expect(wrapper.emitted('cancel')?.[0]?.[0]).toMatchObject({ reason: 'manual', index: 0, key: 'a' })
+    expect(wrapper.emitted('drag-end')?.[0]?.[0]).toMatchObject({
+      oldIndex: 0,
+      newIndex: 0,
+      changed: false,
+      canceled: true,
+      key: 'a'
+    })
+
+    // After the 400ms synthetic-click guard elapses, a standalone click (no prior pointer event) must not be swallowed
+    vi.advanceTimersByTime(450)
+    await wrapper.findAll('.wd-sortable__item')[0].trigger('click')
+    expect(wrapper.emitted('item-click')).toHaveLength(1)
+    expect(wrapper.emitted('item-click')?.[0]?.[0]).toMatchObject({ key: 'a', index: 0 })
+
+    // Immediate synthetic click right after a mid-drag switch is still suppressed within the 400ms window
+    await wrapper.setProps({ handle: false })
+    await wrapper.findAll('.wd-sortable__item')[0].trigger('touchstart', touchPayload(10))
+    await wrapper.findAll('.wd-sortable__item')[0].trigger('touchmove', touchPayload(130))
+    await wrapper.setProps({ handle: true })
+    await wrapper.findAll('.wd-sortable__item')[0].trigger('click')
+    expect(wrapper.emitted('item-click')).toHaveLength(1)
+
+    // Touch handle drag still does not swallow an immediate body click
+    const handle0 = wrapper.findAll('.wd-sortable__handle')[0]
+    await handle0.trigger('touchstart', touchPayload(10))
+    await handle0.trigger('touchmove', touchPayload(130))
+    await handle0.trigger('touchend')
+    await wrapper.findAll('.wd-sortable__item')[0].trigger('click')
+    expect(wrapper.emitted('item-click')).toHaveLength(2)
+  })
 })
