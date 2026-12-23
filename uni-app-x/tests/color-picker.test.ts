@@ -592,4 +592,28 @@ describe('WdColorPicker X 组件逻辑契约', () => {
     await inlineWrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
     expect(inlineWrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
   })
+
+  it('格式菜单通过 v-show 切换显隐，选择格式同 tick 隐藏且不销毁 v-for 子树', async () => {
+    const wrapper = mount(WdColorPicker, {
+      props: {
+        modelValue: '#ff000001',
+        format: 'hexa',
+        formats: ['hexa', 'rgba', 'hsla']
+      }
+    })
+    await settle()
+
+    const menu = wrapper.find('.wd-color-picker__format-menu')
+    expect(menu.exists()).toBe(true)
+    expect((menu.element as HTMLElement).style.display).toBe('none')
+
+    await wrapper.find('.wd-color-picker__format-switch').trigger('click')
+    expect((menu.element as HTMLElement).style.display).toBe('')
+
+    await wrapper.findAll('.wd-color-picker__format-option')[1].trigger('click')
+    expect(menu.exists()).toBe(true)
+    expect((menu.element as HTMLElement).style.display).toBe('none')
+    expect(wrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
+    expect(wrapper.emitted('change')?.[0]).toEqual(['rgba(255, 0, 0, 0.004)'])
+  })
 })

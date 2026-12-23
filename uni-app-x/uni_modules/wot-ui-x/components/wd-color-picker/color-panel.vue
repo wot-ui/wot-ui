@@ -115,7 +115,8 @@
         </view>
       </view>
 
-      <view v-if="showFormatSwitchControl && isFormatMenuOpen" class="wd-color-picker__format-menu">
+      <!-- Use v-show instead of v-if so closing the menu in the same tick as props.currentFormat changes does not trigger iOS Vapor UNIAPP_DOM v-if/v-for teardown SIGSEGV -->
+      <view v-show="showFormatSwitchControl && isFormatMenuOpen" class="wd-color-picker__format-menu">
         <view
           v-for="item in props.formatOptions"
           :key="item"
