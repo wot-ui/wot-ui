@@ -149,6 +149,31 @@ function extractDefineEmits(sourceFile: ts.SourceFile): string[] {
   return events
 }
 
+function assertEnumPropValuesMatch(
+  propMap: Map<string, ParsedVueDocProperty>,
+  unions: Map<string, string[]>,
+  enumPropToType: Record<string, string>
+) {
+  for (const [propName, typeAlias] of Object.entries(enumPropToType)) {
+    const expectedValues = unions.get(typeAlias)
+    expect(expectedValues, `types.ts 缺少字符串联合类型别名 ${typeAlias}`).toBeDefined()
+    expect(expectedValues!.length, `types.ts 类型别名 ${typeAlias} 值域不能为空`).toBeGreaterThan(0)
+
+    const prop = propMap.get(propName)
+    expect(prop, `VueDoc 缺少 @property ${propName}`).toBeDefined()
+
+    const actualValues = prop!.values
+    expect(actualValues, `VueDoc @property ${propName} 缺少枚举值域 = [...]`).toBeDefined()
+    expect(actualValues!.length, `VueDoc @property ${propName} 枚举值域不能为空`).toBeGreaterThan(0)
+    expect(
+      actualValues!.every((item) => item.length > 0),
+      `VueDoc @property ${propName} 枚举值域包含空项`
+    ).toBe(true)
+
+    expect(actualValues, `prop ${propName} 可选值域与 ${typeAlias} 不一致`).toEqual(expectedValues)
+  }
+}
+
 describe('Button VueDoc 与源码定义防漂移校验', () => {
   const scriptContent = readScriptSetup(buttonVuePath)
   const { sourceFile, vueDoc } = extractLeadingVueDoc(scriptContent)
@@ -167,6 +192,7 @@ describe('Button VueDoc 与源码定义防漂移校验', () => {
     expect(new Set(docNames).size).toBe(docNames.length)
 
     const runtimeNames = Object.keys(buttonProps)
+    expect(runtimeNames.length).toBeGreaterThan(0)
     expect([...docNames].sort()).toEqual([...runtimeNames].sort())
 
     const propMap = new Map(properties.map((item) => [item.name, item]))
@@ -183,9 +209,25 @@ describe('Button VueDoc 与源码定义防漂移校验', () => {
       formType: 'ButtonFormType',
       lang: 'ButtonLang'
     }
-    for (const [propName, typeAlias] of Object.entries(enumPropToType)) {
-      expect(propMap.get(propName)?.values, `prop ${propName} 可选值域与 ${typeAlias} 不一致`).toEqual(unions.get(typeAlias))
-    }
+    assertEnumPropValuesMatch(propMap, unions, enumPropToType)
+  })
+
+  it('枚举值域或类型别名双侧/单侧缺失或为空时显式失败，避免 undefined 假通过', () => {
+    const propWithoutValues = new Map<string, ParsedVueDocProperty>([['type', { name: 'type', type: 'String', description: '按钮类型' }]])
+    const propWithValues = new Map<string, ParsedVueDocProperty>([
+      ['type', { name: 'type', type: 'String', values: ['primary', 'danger'], description: '按钮类型' }]
+    ])
+    const validUnions = new Map<string, string[]>([['ButtonType', ['primary', 'danger']]])
+
+    // 双侧均为 undefined（类型别名缺失且 @property 未声明值域）必须失败
+    expect(() => assertEnumPropValuesMatch(propWithoutValues, new Map(), { type: 'MissingButtonType' })).toThrow()
+    // types.ts 类型别名存在但 @property 缺少值域必须失败
+    expect(() => assertEnumPropValuesMatch(propWithoutValues, validUnions, { type: 'ButtonType' })).toThrow()
+    // @property 有值域但 types.ts 缺少或类型别名值域为空必须失败
+    expect(() => assertEnumPropValuesMatch(propWithValues, new Map(), { type: 'MissingButtonType' })).toThrow()
+    expect(() => assertEnumPropValuesMatch(propWithValues, new Map([['ButtonType', []]]), { type: 'ButtonType' })).toThrow()
+    // 两侧均非空但值域漂移必须失败
+    expect(() => assertEnumPropValuesMatch(propWithValues, new Map([['ButtonType', ['primary', 'success']]]), { type: 'ButtonType' })).toThrow()
   })
 
   it('@event 与 defineEmits 声明保持 1:1 一致', () => {
@@ -197,6 +239,7 @@ describe('Button VueDoc 与源码定义防漂移校验', () => {
     expect(new Set(docEvents).size).toBe(docEvents.length)
 
     const runtimeEvents = extractDefineEmits(sourceFile)
+    expect(runtimeEvents.length).toBeGreaterThan(0)
     expect([...docEvents].sort()).toEqual([...runtimeEvents].sort())
   })
 })
