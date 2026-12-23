@@ -110,6 +110,7 @@ import { useUpload } from '../../composables/useUpload'
 import {
   uploadProps,
   type UploadFileItem,
+  type UploadFormData,
   type ChooseFile,
   type UploadExpose,
   type UploadErrorEvent,
@@ -194,63 +195,32 @@ function startUploadFiles() {
   const { action, name, header = {}, accept, successStatus, uploadMethod } = props
   const statusCode = isDef(successStatus) ? successStatus : 200
 
-  for (const uploadFile of uploadFiles.value) {
-    // 仅开始未上传的文件
-    if (uploadFile[statusKey] === UPLOAD_STATUS.PENDING) {
-      const fileType =
-        accept === 'media' && (uploadFile.type === 'image' || uploadFile.type === 'video') ? uploadFile.type : (accept as 'image' | 'video' | 'audio')
-      if (buildFormData) {
-        const res = buildFormData({ file: uploadFile, formData })
-        if (isPromise(res)) {
-          res
-            .then((newFormData) => {
-              if (newFormData) {
-                startUpload(uploadFile, {
-                  action,
-                  header,
-                  name,
-                  formData: newFormData,
-                  fileType,
-                  statusCode,
-                  statusKey,
-                  uploadMethod,
-                  onSuccess: handleSuccess,
-                  onError: handleError,
-                  onProgress: handleProgress
-                })
-              }
-            })
-            .catch(() => {})
-        } else if (res) {
-          startUpload(uploadFile, {
-            action,
-            header,
-            name,
-            formData: res,
-            fileType,
-            statusCode,
-            statusKey,
-            uploadMethod,
-            onSuccess: handleSuccess,
-            onError: handleError,
-            onProgress: handleProgress
-          })
-        }
-      } else {
-        startUpload(uploadFile, {
-          action,
-          header,
-          name,
-          formData,
-          fileType,
-          statusCode,
-          statusKey,
-          uploadMethod,
-          onSuccess: handleSuccess,
-          onError: handleError,
-          onProgress: handleProgress
-        })
-      }
+  for (const file of uploadFiles.value) {
+    if (file[statusKey] !== UPLOAD_STATUS.PENDING) continue
+
+    const fileType = accept === 'media' && (file.type === 'image' || file.type === 'video') ? file.type : (accept as 'image' | 'video' | 'audio')
+    const upload = (data: UploadFormData) => {
+      if (buildFormData && !data) return
+      startUpload(file, {
+        action,
+        header,
+        name,
+        formData: data,
+        fileType,
+        statusCode,
+        statusKey,
+        uploadMethod,
+        onSuccess: handleSuccess,
+        onError: handleError,
+        onProgress: handleProgress
+      })
+    }
+
+    const data = buildFormData ? buildFormData({ file, formData }) : formData
+    if (buildFormData && isPromise(data)) {
+      data.then(upload).catch(() => {})
+    } else {
+      upload(data)
     }
   }
 }

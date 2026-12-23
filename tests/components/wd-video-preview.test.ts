@@ -286,31 +286,16 @@ describe('WdVideoPreview', () => {
     }
   })
 
-  test('支持通过组件属性隐藏原生全屏按钮', async () => {
-    const wrapper = mount(WdVideoPreview, {
-      props: {
-        showFullscreenBtn: false
-      }
-    })
-
-    ;(wrapper.vm as any).open({
-      url: 'https://example.com/video.mp4'
-    })
-    await new Promise((r) => setTimeout(r, 100))
-
-    expect(wrapper.find('video').attributes('show-fullscreen-btn')).toBe('false')
-  })
-
-  test('支持通过实例方法隐藏原生全屏按钮', async () => {
-    const wrapper = mount(WdVideoPreview)
-
-    ;(wrapper.vm as any).open({
-      url: 'https://example.com/video.mp4',
-      showFullscreenBtn: false
-    })
-    await new Promise((r) => setTimeout(r, 100))
-
-    expect(wrapper.find('video').attributes('show-fullscreen-btn')).toBe('false')
+  test.each([
+    { source: '组件属性', prop: false, override: undefined },
+    { source: '实例方法', prop: true, override: false }
+  ])('通过$source隐藏全屏按钮，再次打开时恢复组件设置', async ({ prop, override }) => {
+    const wrapper = mount(WdVideoPreview, { props: { showFullscreenBtn: prop } })
+    wrapper.vm.open({ url: 'temp/first.mp4', showFullscreenBtn: override })
+    await vi.waitFor(() => expect(wrapper.get('video').attributes('show-fullscreen-btn')).toBe('false'))
+    wrapper.vm.open({ url: 'temp/second.mp4' })
+    await nextTick()
+    expect(wrapper.get('video').attributes('show-fullscreen-btn')).toBe(String(prop))
   })
 
   test('支持通过组件属性设置关闭按钮位置', async () => {

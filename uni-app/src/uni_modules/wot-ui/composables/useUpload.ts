@@ -264,37 +264,13 @@ export function useUpload(): UseUploadReturn {
     camera,
     extension
   }: ChooseFileOption): Promise<ChooseFile[]> {
-    return new Promise((resolve, reject) => {
+    const count = multiple ? maxCount : 1
+    const selection = new Promise<ChooseFile[]>((resolve, reject) => {
       switch (accept) {
-        case 'image':
-          // #ifdef MP-WEIXIN
-          uni.chooseMedia({
-            count: multiple ? maxCount : 1,
-            mediaType: ['image'],
-            sourceType,
-            sizeType,
-            camera,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          })
-          // #endif
-          // #ifndef MP-WEIXIN
-          uni.chooseImage({
-            count: multiple ? maxCount : 1,
-            sizeType,
-            sourceType,
-            // #ifdef H5
-            extension,
-            // #endif
-            success: (res) => resolve(formatImage(res)),
-            fail: reject
-          })
-          // #endif
-          break
         case 'video':
           // #ifdef MP-WEIXIN
           uni.chooseMedia({
-            count: multiple ? maxCount : 1,
+            count,
             mediaType: ['video'],
             sourceType,
             camera,
@@ -322,14 +298,9 @@ export function useUpload(): UseUploadReturn {
           // #ifdef APP-HARMONY
           const albumOnly = sourceType?.length === 1 && sourceType[0] === 'album'
           if (albumOnly && isFunction(albumPicker)) {
-            const count = multiple ? maxCount || 9 : 1
-            // 先转换为 JS Promise，避免 UTS 跨端回调丢失 then 的返回值。
-            resolve(
-              Promise.resolve(albumPicker(count)).then((files) => {
-                if (!files.length) return Promise.reject({ errMsg: 'chooseMedia:fail cancel' })
-                return files.slice(0, count)
-              })
-            )
+            const limit = count || 9
+            // 先转换为 JS Promise，避免 UTS 回调丢失 then 的返回值。
+            resolve(Promise.resolve(albumPicker(limit)).then((files) => files.slice(0, limit)))
             return
           }
           // #endif
@@ -338,22 +309,13 @@ export function useUpload(): UseUploadReturn {
             return
           }
           const options: UniApp.ChooseMediaOption = {
-            count: multiple ? maxCount : 1,
+            count,
             mediaType: ['image', 'video'],
             sourceType,
             sizeType,
             camera,
             maxDuration,
-            success: (res) => {
-              // #ifdef APP-HARMONY
-              // 从鸿蒙图库返回时也可能成功回调空列表。
-              if (!res.tempFiles.length) {
-                reject({ errMsg: 'chooseMedia:fail cancel' })
-                return
-              }
-              // #endif
-              resolve(formatMedia(res))
-            },
+            success: (res) => resolve(formatMedia(res)),
             fail: reject
           }
           // #ifdef APP-HARMONY
@@ -375,7 +337,7 @@ export function useUpload(): UseUploadReturn {
         // #ifdef MP-WEIXIN
         case 'file':
           uni.chooseMessageFile({
-            count: multiple ? (isDef(maxCount) ? maxCount : 100) : 1,
+            count: count ?? 100,
             type: accept,
             extension,
             success: (res) => resolve(res.tempFiles),
@@ -386,7 +348,7 @@ export function useUpload(): UseUploadReturn {
         case 'all':
           // #ifdef H5
           uni.chooseFile({
-            count: multiple ? maxCount : 1,
+            count,
             type: accept,
             extension,
             success: (res) => resolve(res.tempFiles as ChooseFile[]),
@@ -395,7 +357,7 @@ export function useUpload(): UseUploadReturn {
           // #endif
           // #ifdef MP-WEIXIN
           uni.chooseMessageFile({
-            count: multiple ? Number(maxCount) : 1,
+            count: Number(count),
             type: accept,
             extension,
             success: (res) => resolve(res.tempFiles),
@@ -404,10 +366,11 @@ export function useUpload(): UseUploadReturn {
           // #endif
 
           break
+        case 'image':
         default:
           // #ifdef MP-WEIXIN
           uni.chooseMedia({
-            count: multiple ? maxCount : 1,
+            count,
             mediaType: ['image'],
             sourceType,
             sizeType,
@@ -418,7 +381,7 @@ export function useUpload(): UseUploadReturn {
           // #endif
           // #ifndef MP-WEIXIN
           uni.chooseImage({
-            count: multiple ? maxCount : 1,
+            count,
             sizeType,
             sourceType,
             // #ifdef H5
@@ -431,6 +394,13 @@ export function useUpload(): UseUploadReturn {
           break
       }
     })
+    // #ifdef APP-HARMONY
+    // 系统图库和自定义选择器都可能通过空列表表示取消。
+    if (accept === 'media') {
+      return selection.then((files) => (files.length ? files : Promise.reject({ errMsg: 'chooseMedia:fail cancel' })))
+    }
+    // #endif
+    return selection
   }
 
   return {

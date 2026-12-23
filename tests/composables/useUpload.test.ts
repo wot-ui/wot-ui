@@ -328,7 +328,7 @@ describe('useUpload', () => {
   })
 
   // 测试选择图片文件
-  it('should choose image files', async () => {
+  it.each(['image', undefined] as const)('uses the image picker for accept = %s', async (accept) => {
     const images = [
       { path: 'temp/image1.jpg', size: 1024 },
       { path: 'temp/image2.jpg', size: 2048 }
@@ -338,7 +338,7 @@ describe('useUpload', () => {
     )
 
     const files = await chooseFile({
-      accept: 'image',
+      accept,
       multiple: true,
       maxCount: 9,
       sizeType: ['original', 'compressed'],
