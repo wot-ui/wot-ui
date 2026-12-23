@@ -185,6 +185,8 @@ In `radio` mode, you can hide the confirm button with `:show-confirm="false"` to
 | open | Triggered when popup opens | - |
 | close | Triggered when popup closes | - |
 
+> On WeChat Mini Program, `v-model:visible` compiles to a WXML event binding and batched `setData`, so synchronously reversing `visible` in the same tick inside `@open`, `@confirm`, `@cancel`, or `@close` may be coalesced before reaching the child component. For cross-platform reversal inside event callbacks, defer the update with `nextTick` or call `ref.close()` / `ref.open()`.
+
 ## Methods
 
 | Method Name | Description | Type |
