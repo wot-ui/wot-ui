@@ -217,7 +217,7 @@ When the confirm button is hidden, a single-selection result is submitted immedi
 
 ## Events
 
-When the parent changes `visible` directly, the picker only synchronizes its visibility and draft selection. The `open`, `cancel`, and `close` events are emitted when the component initiates the corresponding action.
+Whenever the popup actually opens — via external `visible` / `v-model:visible` (`false` → `true`), initial `visible="true"` on mount, or calling `open()` — `open` is emitted exactly once. When the parent sets `visible` to `false` directly, the picker only synchronizes visibility and draft state silently without emitting `cancel` or `close`; `cancel` and `close` are emitted when the component closes or confirms.
 
 | Event Name | Description | Parameters |
 | --- | --- | --- |
@@ -226,7 +226,7 @@ When the parent changes `visible` directly, the picker only synchronizes its vis
 | change | Emitted when the selection inside the popup changes | `{ value }` |
 | confirm | Emitted after confirmation. An unselected radio value is `undefined`; an empty checkbox value is `[]` | `{ value, selectedItems }` |
 | cancel | Emitted when `close()` or a cancellation action such as clicking the mask closes the popup | - |
-| open | Emitted when `open()` opens the popup | - |
+| open | Emitted when the popup actually opens (external `visible` set to `true`, initial `visible="true"` on mount, or calling `open()`) | - |
 | close | Emitted when the component closes the popup after confirmation or cancellation | - |
 
 ## Methods
@@ -243,3 +243,5 @@ The component does not provide any slots.
 ## Platform Notes
 
 `virtual` is suitable for large one-dimensional lists with fixed row heights. Keep it `false` for multi-line or variable-height content. When `root-portal` is enabled, the page must provide the X page-level floating-layer host.
+
+On WeChat Mini Program, `v-model:visible` compiles to a WXML event binding and batched `setData`, so synchronously reversing `visible` in the same tick inside `@open`, `@confirm`, `@cancel`, or `@close` may be coalesced before reaching the child component. For cross-platform reversal inside event callbacks, defer the update with `nextTick` or call `ref.close()` / `ref.open()`.

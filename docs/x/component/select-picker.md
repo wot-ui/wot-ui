@@ -217,7 +217,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 
 ## Events
 
-父组件直接修改 `visible` 时，选择器只同步显隐和草稿状态。`open`、`cancel` 和 `close` 在组件发起对应操作时派发。
+当弹层通过外部 `visible` / `v-model:visible`（`false` → `true`）、初始 `visible="true"` 挂载完成或调用 `open()` 实际打开时，都会恰好派发一次 `open` 事件。父组件直接将 `visible` 置为 `false` 时，选择器仅静默同步显隐与草稿状态，不派发 `cancel` 或 `close`；`cancel` 与 `close` 在组件主动关闭或确认时派发。
 
 | 事件名称 | 说明 | 参数 |
 | --- | --- | --- |
@@ -226,7 +226,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 | change | 弹层内部选择变化时触发 | `{ value }` |
 | confirm | 确认选择后触发；未选择的单选 `value` 为 `undefined`，多选为 `[]` | `{ value, selectedItems }` |
 | cancel | 调用 `close()` 或通过遮罩等取消操作关闭时触发 | - |
-| open | 调用 `open()` 成功打开时触发 | - |
+| open | 弹层实际打开时触发（含外部 `visible` 置为 `true`、初始 `visible="true"` 挂载后及调用 `open()`） | - |
 | close | 组件通过确认或取消关闭时触发 | - |
 
 ## Methods
@@ -243,3 +243,5 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 ## 平台说明
 
 `virtual` 适合固定行高、大数量的一维列表。多行或不定高内容请保持 `false`。启用 `root-portal` 时需要页面接入 X 页面级浮层宿主。
+
+跨端在 `@open`、`@confirm`、`@cancel` 或 `@close` 回调中反向修改显隐时，微信小程序因 `v-model:visible` 编译为模板事件监听且合并批处理 `setData`，同 tick 反向赋值可能不会触发子组件 prop 变更；如需跨端一致地在回调中反向开关，建议改用 `nextTick` 后修改 `visible` 或直接调用组件 `ref.close()` / `ref.open()`。
