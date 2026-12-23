@@ -50,25 +50,28 @@ export function sortChildren(
   internalChildren: ComponentInternalInstance[]
 ) {
   const vnodes = parent && parent.subTree && parent.subTree.children ? flattenVNodes(parent.subTree) : []
-  // 小程序等平台没有 vnode，无法据此排序；两组子组件同步增删，保持注册顺序即可
-  if (!vnodes.length) return
+  // 小程序等平台没有 vnode，internalChildren 保持注册顺序
+  if (vnodes.length) {
+    // 排序前一次性算好位置，避免在比较函数中反复线性查找
+    const vnodeIndexMap = new Map<VNode, number>()
+    vnodes.forEach((vnode, index) => {
+      if (!vnodeIndexMap.has(vnode)) vnodeIndexMap.set(vnode, index)
+    })
+    const internalIndexMap = new Map<number, number>()
+    internalChildren.forEach((child) => {
+      internalIndexMap.set(child.uid, findVNodeIndex(vnodes, vnodeIndexMap, child.vnode))
+    })
+    internalChildren.sort((a, b) => internalIndexMap.get(a.uid)! - internalIndexMap.get(b.uid)!)
+  }
 
-  // 排序前一次性算好位置，避免在比较函数中反复线性查找
-  const vnodeIndexMap = new Map<VNode, number>()
-  vnodes.forEach((vnode, index) => {
-    if (!vnodeIndexMap.has(vnode)) vnodeIndexMap.set(vnode, index)
-  })
-  const internalIndexMap = new Map<number, number>()
-  internalChildren.forEach((child) => {
-    internalIndexMap.set(child.uid, findVNodeIndex(vnodes, vnodeIndexMap, child.vnode))
-  })
-  internalChildren.sort((a, b) => internalIndexMap.get(a.uid)! - internalIndexMap.get(b.uid)!)
+  // 两组顺序已对齐时无需排序
+  if (publicChildren.every((child, index) => child.$.uid === internalChildren[index]?.uid)) return
 
   const publicIndexMap = new Map<number, number>()
   internalChildren.forEach((child, index) => {
     publicIndexMap.set(child.uid, index)
   })
-  publicChildren.sort((a, b) => publicIndexMap.get(a.$.uid)! - publicIndexMap.get(b.$.uid)!)
+  publicChildren.sort((a, b) => (publicIndexMap.get(a.$.uid) ?? -1) - (publicIndexMap.get(b.$.uid) ?? -1))
 }
 
 export function useChildren<

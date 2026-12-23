@@ -104,6 +104,17 @@ describe('sortChildren', () => {
     expect(publicChildren.map((child) => child.$.uid)).toEqual([3, 1, 2])
   })
 
+  it('should align public children with internal children without child VNodes', () => {
+    const [first, second, third] = [1, 2, 3].map((uid) => createChild(uid, h('i')))
+    const internalChildren = [third, first, second]
+    const publicChildren = [second, first, third].map((child) => child.proxy!)
+
+    sortChildren(createParent(), publicChildren, internalChildren)
+
+    expect(internalChildren.map((child) => child.uid)).toEqual([3, 1, 2])
+    expect(publicChildren.map((child) => child.$.uid)).toEqual([3, 1, 2])
+  })
+
   it('should align both lists with VNode order', () => {
     const vnodes = [h('i'), h('i'), h('i')]
     const [first, second, third] = vnodes.map((vnode, index) => createChild(index + 1, vnode))
