@@ -696,6 +696,21 @@
           }
         },
         {
+          "path": "treeSelect/Index",
+          "name": "treeSelect",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "TreeSelect 树形选择器",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%treeselect-title%"
+            // #endif
+          }
+        },
+        {
           "path": "selectPicker/Index",
           "name": "selectPicker",
           "style": {
@@ -1132,6 +1147,21 @@
           }
         },
         {
+          "path": "virtualList/Index",
+          "name": "virtualList",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "VirtualList 虚拟列表",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%virtual-list-title%"
+            // #endif
+          }
+        },
+        {
           "path": "sidebar/Index",
           "name": "sidebar",
           "style": {
@@ -1459,6 +1489,21 @@
             // #endif
             // #ifndef MP
             "navigationBarTitleText": "%qrcode-title%"
+            // #endif
+          }
+        },
+        {
+          "path": "sortable/Index",
+          "name": "sortable",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "Sortable 拖拽排序",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%sortable-title%"
             // #endif
           }
         }

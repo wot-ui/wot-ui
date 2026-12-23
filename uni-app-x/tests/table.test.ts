@@ -902,3 +902,208 @@ describe('Table 固定列、宽度与动态列', () => {
     expect(tables[0].emitted('row-click')).toBeFalsy()
   })
 })
+
+describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
+  it('多个右侧固定列与左右同时固定按 maxScrollLeft 补偿，左右阴影随边界显隐且横滑不重算合并', async () => {
+    const spanMethod = vi.fn(() => ({ rowspan: 1, colspan: 1 }))
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows, spanMethod }),
+        template: `
+          <wd-table :data="rows" :height="200" :span-method="spanMethod">
+            <wd-table-column prop="name" label="姓名" :width="100" fixed="left" />
+            <wd-table-column prop="name" label="说明" :width="275" />
+            <wd-table-column prop="grade" label="分数" :width="80" fixed="right" sortable />
+            <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    // 默认 viewportWidth = 375，总宽 = 555 -> maxScrollLeft = 180
+    const headers = () => wrapper.findAll('.wd-table__header-cell')
+    const columns = () => wrapper.findAllComponents(WdTableColumn)
+    const horizontal = wrapper.find('.wd-table__hscroll').element
+
+    // 初始位置 scrollLeft = 0：左固定 0px 无左阴影；右固定 -180px 且第一个右固定列显示右阴影
+    expect((headers()[0].element as HTMLElement).style.transform).toBe('translateX(0px)')
+    expect((headers()[2].element as HTMLElement).style.transform).toBe('translateX(-180px)')
+    expect((headers()[3].element as HTMLElement).style.transform).toBe('translateX(-180px)')
+    expect((headers()[2].element as HTMLElement).style.zIndex).toBe('2')
+    expect((headers()[3].element as HTMLElement).style.zIndex).toBe('2')
+    expect(headers()[0].findAll('.wd-table__cell-shadow')).toHaveLength(0)
+    expect(headers()[2].findAll('.wd-table__cell-shadow--right')).toHaveLength(1)
+    expect(headers()[3].findAll('.wd-table__cell-shadow--right')).toHaveLength(0)
+    expect((columns()[2].element as HTMLElement).style.transform).toBe('translateX(-180px)')
+    expect((columns()[3].element as HTMLElement).style.transform).toBe('translateX(-180px)')
+    expect(columns()[2].findAll('.wd-table__cell-shadow--right')).toHaveLength(rows.length)
+    expect(columns()[3].findAll('.wd-table__cell-shadow--right')).toHaveLength(0)
+
+    spanMethod.mockClear()
+
+    // 滚动到中间 scrollLeft = 80：左固定 +80px 显示左阴影；右固定 -100px 保持右阴影
+    scrolled(horizontal, { scrollLeft: 80 })
+    if (native) {
+      expect((columns()[0].element as HTMLElement).style.transform).toBe('translateX(80px)')
+      expect((columns()[2].element as HTMLElement).style.transform).toBe('translateX(-100px)')
+      expect((headers()[2].element as HTMLElement).style.transform).toBe('translateX(-100px)')
+    }
+    await flush(1)
+    expect((headers()[0].element as HTMLElement).style.transform).toBe('translateX(80px)')
+    expect((headers()[2].element as HTMLElement).style.transform).toBe('translateX(-100px)')
+    expect((headers()[3].element as HTMLElement).style.transform).toBe('translateX(-100px)')
+    expect(headers()[0].findAll('.wd-table__cell-shadow--header')).toHaveLength(1)
+    expect(headers()[2].findAll('.wd-table__cell-shadow--right')).toHaveLength(1)
+
+    // 滚动到右边界 scrollLeft = 180：左固定 +180px 显示左阴影；右固定 0px 隐藏右阴影
+    scrolled(horizontal, { scrollLeft: 180 })
+    await flush(1)
+    expect((headers()[0].element as HTMLElement).style.transform).toBe('translateX(180px)')
+    expect((headers()[2].element as HTMLElement).style.transform).toBe('translateX(0px)')
+    expect((headers()[3].element as HTMLElement).style.transform).toBe('translateX(0px)')
+    expect((columns()[2].element as HTMLElement).style.transform).toBe('translateX(0px)')
+    expect(headers()[2].findAll('.wd-table__cell-shadow--right')).toHaveLength(0)
+    expect(columns()[2].findAll('.wd-table__cell-shadow--right')).toHaveLength(0)
+
+    // 横滑全程不重算 spanMethod
+    expect(spanMethod).not.toHaveBeenCalled()
+
+    // 排序事件保留 fixed="right"
+    await wrapper.findAllComponents(WdSortButton)[0].trigger('click')
+    await flush(2)
+    expect(wrapper.findComponent(WdTable).emitted('sort-method')?.at(-1)?.[0]).toMatchObject({
+      prop: 'grade',
+      fixed: 'right',
+      sortDirection: 1
+    })
+  })
+
+  it('内容总宽未超出可视宽度时右侧固定列零偏移且不显示右侧阴影', async () => {
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ rows }),
+        template: `
+          <wd-table :data="rows" :height="200">
+            <wd-table-column prop="name" label="姓名" :width="100" />
+            <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const headers = wrapper.findAll('.wd-table__header-cell')
+    expect((headers[1].element as HTMLElement).style.transform).toBe('translateX(0px)')
+    expect(headers[1].findAll('.wd-table__cell-shadow--right')).toHaveLength(0)
+  })
+
+  it('右侧固定列与虚拟滚动和纵向合并兼容', async () => {
+    const data = Array.from({ length: 40 }, (_, i) => ({ name: `row-${i}`, grade: i }))
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({
+          data,
+          span: ({ rowIndex, columnIndex }: any) => {
+            if (rowIndex === 0 && columnIndex === 1) return { rowspan: 2, colspan: 1 }
+            if (rowIndex === 1 && columnIndex === 1) return { rowspan: 0, colspan: 0 }
+          }
+        }),
+        template: `
+          <wd-table :data="data" :height="200" virtual :row-height="50" :buffer="0" :span-method="span">
+            <wd-table-column prop="name" label="姓名" :width="350" />
+            <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const rightColumn = wrapper.findAllComponents(WdTableColumn)[1]
+    expect((rightColumn.element as HTMLElement).style.transform).toBe('translateX(-75px)')
+    const firstCell = rightColumn.find('.wd-table__cell').element as HTMLElement
+    expect(firstCell.style.height).toBe('100px')
+  })
+
+  it('空数据默认展示国际化“暂无数据”，支持 empty-text、#empty 插槽与 show-empty=false', async () => {
+    const data = ref<typeof rows>([])
+    const emptyText = ref('')
+    const showEmpty = ref(true)
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ data, emptyText, showEmpty }),
+        template: `
+          <wd-table :data="data" :empty-text="emptyText" :show-empty="showEmpty" :height="200">
+            <wd-table-column prop="name" label="姓名" :width="100" />
+            <wd-table-column prop="grade" label="分数" :width="100" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(wrapper.find('.wd-table__header').exists()).toBe(true)
+    expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
+    expect(wrapper.find('.wd-table__empty-text').text()).toBe('暂无数据')
+
+    emptyText.value = '没有记录'
+    await flush(1)
+    expect(wrapper.find('.wd-table__empty-text').text()).toBe('没有记录')
+
+    showEmpty.value = false
+    await flush(1)
+    expect(wrapper.find('.wd-table__empty').exists()).toBe(false)
+
+    showEmpty.value = true
+    data.value = rows
+    await flush()
+    expect(wrapper.find('.wd-table__empty').exists()).toBe(false)
+    expect(wrapper.findAll('.wd-table__cell')).toHaveLength(6)
+
+    const slotWrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ data: [] as typeof rows }),
+        template: `
+          <wd-table :data="data">
+            <wd-table-column prop="name" label="姓名" :width="100" />
+            <template #empty>
+              <text class="custom-x-empty">自定义空态插槽</text>
+            </template>
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    expect(slotWrapper.find('.custom-x-empty').exists()).toBe(true)
+    expect(slotWrapper.find('.custom-x-empty').text()).toBe('自定义空态插槽')
+    expect(slotWrapper.find('.wd-table__empty-text').exists()).toBe(false)
+  })
+
+  it('空数据配合百分比高度（如 height="100%"）不会产生 400px 空白表体占位', async () => {
+    const fixedHeader = ref(true)
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ fixedHeader }),
+        template: `
+          <wd-table :data="[]" height="100%" :fixed-header="fixedHeader">
+            <wd-table-column prop="name" label="姓名" width="50%" />
+            <wd-table-column prop="grade" label="分数" width="50%" />
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const vscroll = wrapper.find('.wd-table__vscroll').element as HTMLElement
+    const hscroll = wrapper.find('.wd-table__hscroll').element as HTMLElement
+    expect(vscroll.style.height).toBe('0px')
+    expect(hscroll.style.height).toBe('44px')
+    expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
+
+    fixedHeader.value = false
+    await flush(1)
+    expect(vscroll.style.height).toBe('44px')
+    expect(hscroll.style.height).toBe('44px')
+  })
+})

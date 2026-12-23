@@ -21,8 +21,18 @@ $table-cell-line-height: var(--wot-table-cell-line-height, $typography-body-line
 $table-cell-padding: var(--wot-table-cell-padding, $padding-loose $padding-extra-loose) !default;
 // 固定列阴影渐变背景
 $table-shadow-gradient: var(--wot-table-shadow-gradient, linear-gradient(270deg, $base-transparent 0%, $opac-2_04 100%)) !default;
+// 右侧固定列阴影渐变背景
+$table-shadow-right-gradient: var(--wot-table-shadow-right-gradient, linear-gradient(90deg, $base-transparent 0%, $opac-2_04 100%)) !default;
 // 排序按钮高度
 $table-sort-button-height: var(--wot-table-sort-button-height, $n-20) !default;
+// 空状态内边距
+$table-empty-padding: var(--wot-table-empty-padding, $padding-extra-spacious $padding-extra-loose) !default;
+// 空状态文字颜色
+$table-empty-color: var(--wot-table-empty-color, $text-secondary) !default;
+// 空状态文字字号
+$table-empty-font-size: var(--wot-table-empty-font-size, $typography-body-size-main) !default;
+// 空状态文字行高
+$table-empty-line-height: var(--wot-table-empty-line-height, $typography-body-line-height-size-main) !default;
 
 @include b(table) {
   position: relative;
@@ -98,6 +108,17 @@ $table-sort-button-height: var(--wot-table-sort-button-height, $n-20) !default;
       z-index: 1;
     }
 
+    @include when(fixed-right) {
+      @include when(last) {
+        // 覆盖非整数 DPR 下 position: sticky; right: 0 右缘可能出现的 1px 亚像素露底
+        box-shadow: 2px 0 0 0 $table-bg;
+
+        @include when(stripe) {
+          box-shadow: 2px 0 0 0 $table-stripe-bg;
+        }
+      }
+    }
+
     @include when(shadow) {
       &::after {
         content: ' ';
@@ -107,6 +128,27 @@ $table-sort-button-height: var(--wot-table-sort-button-height, $n-20) !default;
         width: 30rpx;
         height: 100%;
         background: $table-shadow-gradient;
+        pointer-events: none;
+      }
+    }
+
+    @include when(shadow-right) {
+      &::after {
+        content: ' ';
+        position: absolute;
+        left: -30rpx;
+        top: 0;
+        width: 30rpx;
+        height: 100%;
+        background: $table-shadow-right-gradient;
+        pointer-events: none;
+        box-sizing: border-box;
+      }
+
+      @include when(border) {
+        &::after {
+          border-right: $table-border-width solid $table-border-color;
+        }
       }
     }
 
@@ -133,5 +175,22 @@ $table-sort-button-height: var(--wot-table-sort-button-height, $n-20) !default;
       word-break: break-all;
       @include multiEllipsis(2);
     }
+  }
+
+  @include e(empty) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    box-sizing: border-box;
+    padding: $table-empty-padding;
+    background: $table-bg;
+  }
+
+  @include e(empty-text) {
+    color: $table-empty-color;
+    font-size: $table-empty-font-size;
+    line-height: $table-empty-line-height;
+    text-align: center;
   }
 }

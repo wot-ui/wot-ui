@@ -1,0 +1,45 @@
+<template>
+  <scroll-view direction="vertical" class="page-table">
+    <view class="page-table__groups">
+      <demo-group title="组件状态">
+        <demo-group-item title="空数据状态">
+          <view class="page-table__empty-actions">
+            <wd-button size="small" variant="plain" @click="showEmptyState = !showEmptyState">
+              {{ showEmptyState ? '隐藏空状态' : '显示空状态' }}
+            </wd-button>
+          </view>
+          <wd-table :data="emptyData" :show-empty="showEmptyState">
+            <wd-table-column prop="name" label="姓名" align="center" width="50%" />
+            <wd-table-column prop="grade" label="分数" align="center" width="50%" />
+          </wd-table>
+        </demo-group-item>
+        <demo-group-item title="自定义空状态">
+          <wd-table :data="emptyData" empty-text="没有符合条件的记录">
+            <wd-table-column prop="name" label="姓名" align="center" width="50%" />
+            <wd-table-column prop="grade" label="分数" align="center" width="50%" />
+            <template #empty>
+              <view class="page-table__custom-empty">
+                <text class="page-table__custom-empty-text">当前列表为空，可结合外部 loading 区分加载态</text>
+              </view>
+            </template>
+          </wd-table>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import WdTable from '../../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
+import WdTableColumn from '../../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
+import type { TableData } from './demo-state'
+
+const emptyData = ref<TableData[]>([])
+const showEmptyState = ref(true)
+</script>
+
+<style lang="scss">
+@use './demo.scss';
+</style>

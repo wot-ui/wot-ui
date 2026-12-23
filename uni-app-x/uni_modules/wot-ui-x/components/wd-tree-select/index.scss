@@ -1,0 +1,153 @@
+@use '../../styles/bem' as *;
+
+/*
+ * 原生 Vapor 仅使用平坦 BEM 类与显式 flex 方向；
+ * 不使用后代选择器、伪元素、:deep 或嵌套 var()。
+ * 动态主题色与字号由逻辑层消费现有全局主题 token 下发具体值。
+ */
+@include b(tree-select) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+
+  @include e(nav) {
+    flex-shrink: 0;
+    height: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(nav-list) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(nav-item) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+    padding-top: 12px;
+    padding-right: 12px;
+    padding-bottom: 12px;
+    padding-left: 16px;
+    box-sizing: border-box;
+  }
+
+  @include e(nav-indicator) {
+    position: absolute;
+    left: 0px;
+    top: 14px;
+    bottom: 14px;
+    width: 3px;
+    border-radius: 2px;
+  }
+
+  @include e(nav-main) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    min-width: 0px;
+  }
+
+  @include e(nav-label) {
+    flex: 1;
+    min-width: 0px;
+  }
+
+  @include e(nav-dot) {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    margin-left: 4px;
+    border-radius: 9999px;
+  }
+
+  @include e(nav-badge) {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    margin-left: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
+    border-radius: 9999px;
+    box-sizing: border-box;
+  }
+
+  @include e(nav-badge-text) {
+    text-align: center;
+  }
+
+  @include e(content) {
+    flex: 1;
+    min-width: 0px;
+    height: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(list) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(item) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding-top: 12px;
+    padding-right: 16px;
+    padding-bottom: 12px;
+    padding-left: 16px;
+    border-bottom-width: 1px;
+    border-bottom-style: solid;
+    box-sizing: border-box;
+  }
+
+  @include e(item-label) {
+    flex: 1;
+    min-width: 0px;
+  }
+
+  @include e(item-icon) {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+  }
+
+  @include e(empty) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 120px;
+    padding-top: 24px;
+    padding-right: 16px;
+    padding-bottom: 24px;
+    padding-left: 16px;
+    box-sizing: border-box;
+  }
+
+  @include e(empty-text) {
+    text-align: center;
+  }
+}

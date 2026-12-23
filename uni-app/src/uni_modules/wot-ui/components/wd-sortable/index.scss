@@ -1,0 +1,138 @@
+@use '../../styles/mixin/mixin.scss' as *;
+@use '../../styles/variable.scss' as *;
+
+// 列表项背景色
+$sortable-item-bg: var(--wot-sortable-item-bg, $filled-oppo) !default;
+// 列表项文字颜色
+$sortable-item-color: var(--wot-sortable-item-color, $text-main) !default;
+// 列表项字号
+$sortable-item-font-size: var(--wot-sortable-item-font-size, $typography-body-size-main) !default;
+// 列表项内边距
+$sortable-item-padding: var(--wot-sortable-item-padding, 0 $padding-extra-loose) !default;
+// 列表项圆角
+$sortable-item-radius: var(--wot-sortable-item-radius, $radius-main) !default;
+// 列表项边框颜色
+$sortable-item-border-color: var(--wot-sortable-item-border-color, $border-light) !default;
+// 拖拽激活项背景色
+$sortable-item-active-bg: var(--wot-sortable-item-active-bg, $filled-oppo) !default;
+// 拖拽激活项阴影
+$sortable-item-active-shadow: var(--wot-sortable-item-active-shadow, $n-0 $n-6 $n-16 $opac-4_15) !default;
+// 拖拽激活项边框颜色
+$sortable-item-active-border-color: var(--wot-sortable-item-active-border-color, $primary-6) !default;
+// 拖拽手柄宽度
+$sortable-handle-width: var(--wot-sortable-handle-width, $n-40) !default;
+// 拖拽手柄图标颜色
+$sortable-handle-color: var(--wot-sortable-handle-color, $icon-auxiliary) !default;
+// 拖拽手柄激活图标颜色
+$sortable-handle-active-color: var(--wot-sortable-handle-active-color, $primary-6) !default;
+// 禁用态透明度
+$sortable-disabled-opacity: var(--wot-sortable-disabled-opacity, $opacity-disabled) !default;
+
+@include b(sortable) {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+
+  @include when(dragging) {
+    user-select: none;
+    touch-action: none;
+  }
+
+  @include when(disabled) {
+    opacity: $sortable-disabled-opacity;
+  }
+
+  @include e(item) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    padding: $sortable-item-padding;
+    background-color: $sortable-item-bg;
+    border-radius: $sortable-item-radius;
+    border: 1px solid $sortable-item-border-color;
+    will-change: transform;
+
+    @include when(draggable) {
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+
+    @include when(dragging) {
+      background-color: $sortable-item-active-bg;
+      border-color: $sortable-item-active-border-color;
+      box-shadow: $sortable-item-active-shadow;
+      cursor: grabbing;
+      user-select: none;
+      touch-action: none;
+    }
+
+    @include when(disabled) {
+      cursor: not-allowed;
+    }
+  }
+
+  @include e(content) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  @include e(label) {
+    color: $sortable-item-color;
+    font-size: $sortable-item-font-size;
+    @include lineEllipsis();
+  }
+
+  @include e(handle) {
+    flex-shrink: 0;
+    width: $sortable-handle-width;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+
+    @include when(disabled) {
+      cursor: not-allowed;
+      touch-action: auto;
+    }
+  }
+
+  @include e(handle-grip) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 16px;
+    height: 12px;
+  }
+
+  @include e(handle-bar) {
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+    background-color: $sortable-handle-color;
+  }
+
+  @include e(item) {
+    @include when(dragging) {
+      .wd-sortable__handle {
+        cursor: grabbing;
+      }
+
+      .wd-sortable__handle-bar {
+        background-color: $sortable-handle-active-color;
+      }
+    }
+  }
+}

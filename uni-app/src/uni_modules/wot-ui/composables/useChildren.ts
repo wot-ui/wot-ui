@@ -37,12 +37,11 @@ export function flattenVNodes(children: VNode) {
   return result
 }
 
-const findVNodeIndex = (vnodes: VNode[], vnode: VNode) => {
-  const index = vnodes.indexOf(vnode)
-  if (index === -1) {
-    return vnodes.findIndex((item) => vnode.key !== undefined && vnode.key !== null && item.type === vnode.type && item.key === vnode.key)
-  }
-  return index
+const findVNodeIndex = (vnodes: VNode[], vnodeIndexMap: Map<VNode, number>, vnode: VNode) => {
+  const index = vnodeIndexMap.get(vnode)
+  if (index !== undefined) return index
+  if (vnode.key === undefined || vnode.key === null) return -1
+  return vnodes.findIndex((item) => item.type === vnode.type && item.key === vnode.key)
 }
 
 export function sortChildren(
@@ -51,20 +50,28 @@ export function sortChildren(
   internalChildren: ComponentInternalInstance[]
 ) {
   const vnodes = parent && parent.subTree && parent.subTree.children ? flattenVNodes(parent.subTree) : []
-  internalChildren.sort((a, b) => findVNodeIndex(vnodes, a.vnode) - findVNodeIndex(vnodes, b.vnode))
+  // 小程序等平台没有 vnode，internalChildren 保持注册顺序
+  if (vnodes.length) {
+    // 排序前一次性算好位置，避免在比较函数中反复线性查找
+    const vnodeIndexMap = new Map<VNode, number>()
+    vnodes.forEach((vnode, index) => {
+      if (!vnodeIndexMap.has(vnode)) vnodeIndexMap.set(vnode, index)
+    })
+    const internalIndexMap = new Map<number, number>()
+    internalChildren.forEach((child) => {
+      internalIndexMap.set(child.uid, findVNodeIndex(vnodes, vnodeIndexMap, child.vnode))
+    })
+    internalChildren.sort((a, b) => internalIndexMap.get(a.uid)! - internalIndexMap.get(b.uid)!)
+  }
 
-  const orderedPublicChildren = internalChildren.map((item) => item.proxy!)
+  // 两组顺序已对齐时无需排序
+  if (publicChildren.every((child, index) => child.$.uid === internalChildren[index]?.uid)) return
 
-  publicChildren.sort((a, b) => {
-    const getIndex = (comp: ComponentPublicInstance) => {
-      const uid = comp.$.uid
-      return orderedPublicChildren.findIndex((i) => i.$.uid === uid)
-    }
-
-    const indexA = getIndex(a)
-    const indexB = getIndex(b)
-    return indexA - indexB
+  const publicIndexMap = new Map<number, number>()
+  internalChildren.forEach((child, index) => {
+    publicIndexMap.set(child.uid, index)
   })
+  publicChildren.sort((a, b) => (publicIndexMap.get(a.$.uid) ?? -1) - (publicIndexMap.get(b.$.uid) ?? -1))
 }
 
 export function useChildren<

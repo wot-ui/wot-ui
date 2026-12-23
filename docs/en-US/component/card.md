@@ -104,7 +104,7 @@ Bottom area will not render when `footer` slot is not passed.
 
 | Event Name | Description | Parameters |
 | --- | --- | --- |
-| click ^($LOWEST_VERSION$) | Triggered when the card is clicked (including title, content and footer areas) | `event` |
+| click ^(2.6.0) | Triggered when the card is clicked (including title, content and footer areas) | `event` |
 
 ## Slots
 

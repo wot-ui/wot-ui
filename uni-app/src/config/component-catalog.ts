@@ -376,6 +376,14 @@ const categories: CatalogCategory[] = [
         }
       },
       {
+        id: 'treeSelect',
+        titleKey: 'treeselect-shu-xing-xuan-ze-qi',
+        docs: {
+          'zh-CN': { slug: 'tree-select', text: 'TreeSelect 树形选择器' },
+          'en-US': { slug: 'tree-select', text: 'TreeSelect' }
+        }
+      },
+      {
         id: 'calendar',
         titleKey: 'calendar-ri-li-xuan-ze-qi',
         docs: {
@@ -767,6 +775,14 @@ const categories: CatalogCategory[] = [
         }
       },
       {
+        id: 'virtualList',
+        titleKey: 'virtual-list-xu-ni-lie-biao',
+        docs: {
+          'zh-CN': { slug: 'virtual-list', text: 'VirtualList 虚拟列表' },
+          'en-US': { slug: 'virtual-list', text: 'VirtualList' }
+        }
+      },
+      {
         id: 'waterfall',
         titleKey: 'waterfall-pu-bu-liu',
         docs: {
@@ -804,6 +820,14 @@ const categories: CatalogCategory[] = [
         docs: {
           'zh-CN': { slug: 'curtain', text: 'Curtain 幕帘' },
           'en-US': { slug: 'curtain', text: 'Curtain' }
+        }
+      },
+      {
+        id: 'sortable',
+        titleKey: 'sortable-tuo-zhuai-pai-xu',
+        docs: {
+          'zh-CN': { slug: 'sortable', text: 'Sortable 拖拽排序' },
+          'en-US': { slug: 'sortable', text: 'Sortable' }
         }
       }
     ]

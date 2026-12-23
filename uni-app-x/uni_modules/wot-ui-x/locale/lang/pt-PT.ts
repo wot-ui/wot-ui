@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: 'Por favor insira...'
   },
+  table: {
+    emptyText: 'Sem dados'
+  },
   tableCol: {
     indexLabel: 'Número'
   },
@@ -140,5 +143,8 @@ export default {
   slideVerify: {
     text: 'Deslize para a direita para verificar',
     successText: 'Verificação bem-sucedida'
+  },
+  treeSelect: {
+    empty: 'Sem dados'
   }
 }

@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: '정보를 입력해주세요...'
   },
+  table: {
+    emptyText: '데이터가 없습니다'
+  },
   tableCol: {
     indexLabel: '인덱스'
   },
@@ -140,5 +143,8 @@ export default {
   slideVerify: {
     text: '오른쪽으로 슬라이드하여 확인',
     successText: '확인 성공'
+  },
+  treeSelect: {
+    empty: '데이터가 없습니다'
   }
 }

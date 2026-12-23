@@ -2513,6 +2513,36 @@
       }
     },
     {
+      "component": "wd-sortable",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
       "component": "wd-step",
       "platforms": {
         "h5": {
@@ -3207,6 +3237,36 @@
       }
     },
     {
+      "component": "wd-tree-select",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Two-column category and option tree selector with controlled single/multiple selection; runtime acceptance pending consolidation.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Two-column scroll-view category/option layout and scoped slots; runtime acceptance pending consolidation.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "App Vapor flat BEM and concrete theme tokens with vertical scroll-view; device runtime acceptance pending.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "App Vapor flat BEM and concrete theme tokens with vertical scroll-view; device/simulator runtime acceptance pending.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "App Vapor two-column category/option tree selector; device/simulator runtime acceptance pending.",
+          "evidence": []
+        }
+      }
+    },
+    {
       "component": "wd-upload",
       "platforms": {
         "h5": {
@@ -3278,6 +3338,36 @@
         "harmony": {
           "status": "pending-review",
           "scope": "Per-component API and scenario coverage pending consolidation from round reports.",
+          "evidence": []
+        }
+      }
+    },
+    {
+      "component": "wd-virtual-list",
+      "platforms": {
+        "h5": {
+          "status": "pending-review",
+          "scope": "Fixed-height visible-range windowing on scroll-view; runtime acceptance pending consolidation.",
+          "evidence": []
+        },
+        "mp-weixin": {
+          "status": "pending-review",
+          "scope": "Fixed-height visible-range windowing with circular scoped-slot buffer; runtime acceptance pending consolidation.",
+          "evidence": []
+        },
+        "android": {
+          "status": "pending-review",
+          "scope": "Native list-view/list-item recycling with stable key; device runtime acceptance pending.",
+          "evidence": []
+        },
+        "ios": {
+          "status": "pending-review",
+          "scope": "Native list-view/list-item recycling with stable key; device/simulator runtime acceptance pending.",
+          "evidence": []
+        },
+        "harmony": {
+          "status": "pending-review",
+          "scope": "Native list-view/list-item recycling; device/simulator runtime acceptance pending.",
           "evidence": []
         }
       }

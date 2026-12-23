@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: 'الرجاء إدخال نص متعدد الأسطر هنا...'
   },
+  table: {
+    emptyText: 'لا توجد بيانات'
+  },
   tableCol: {
     indexLabel: 'فهرس'
   },
@@ -140,5 +143,8 @@ export default {
   slideVerify: {
     text: 'اسحب لليمين للتحقق',
     successText: 'تم التحقق بنجاح'
+  },
+  treeSelect: {
+    empty: 'لا توجد بيانات'
   }
 }

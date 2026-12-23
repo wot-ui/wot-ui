@@ -124,7 +124,7 @@ const value = ref('')
 | gutter | Spacing between input box grids, default unit is `px` | `number \| string` | `0` |
 | length | Password length | `number` | `6` |
 | focused | Whether in focused state; cursor is displayed when focused, usually linked with keyboard visibility state. When `native-input` is enabled, the cursor follows native input focus instead | `boolean` | `true` |
-| native-input ^($LOWEST_VERSION$) | Enable system keyboard and paste input | `boolean` | `false` |
+| native-input ^(2.6.0) | Enable system keyboard and paste input | `boolean` | `false` |
 | custom-class | Custom class name for root node | `string` | `''` |
 | custom-style | Custom style for root node | `string` | `''` |
 
@@ -133,7 +133,7 @@ const value = ref('')
 | Event Name | Description | Parameters |
 | --- | --- | --- |
 | focus | Triggered when the password input is clicked. When `native-input` is enabled, triggered when the native input receives focus | `event: Event` |
-| update:modelValue ^($LOWEST_VERSION$) | Emitted when the native input value changes | `value: string` |
+| update:modelValue ^(2.6.0) | Emitted when the native input value changes | `value: string` |
 
 ## External Style Classes
 
