@@ -1117,6 +1117,21 @@
           }
         },
         {
+          "path": "virtualList/Index",
+          "name": "virtualList",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "VirtualList 虚拟列表",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%virtual-list-title%"
+            // #endif
+          }
+        },
+        {
           "path": "sidebar/Index",
           "name": "sidebar",
           "style": {

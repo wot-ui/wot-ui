@@ -101,5 +101,6 @@
   "wd-transition": "transition",
   "wd-upload": "upload",
   "wd-video-preview": "videoPreview",
+  "wd-virtual-list": "virtualList",
   "wd-watermark": "watermark"
 }

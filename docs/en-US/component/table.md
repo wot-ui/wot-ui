@@ -63,9 +63,9 @@ function handleRowClick({ rowIndex }: { rowIndex: number }) {
 
 ### Fixed Columns
 
-Fix columns through the `fixed` property of `TableColumn`. Currently only supports fixing on the left side. The writing order of fixed columns needs to be consistent with the final display order.
+Fix columns through the `fixed` property of `TableColumn`. `fixed` accepts `boolean | 'left' | 'right'`, where `true` and `'left'` pin the column to the left and `'right'` pins it to the right. Multiple left-fixed columns, multiple right-fixed columns, and simultaneous left and right fixed columns are supported. Place left-fixed columns contiguously at the start and right-fixed columns contiguously at the end; total fixed column width should be smaller than the viewport width, and `colspan` merging across the fixed/scrollable boundary is not supported.
 
-Demo page corresponding content: Fix "Name" and "Score" columns, other columns can be viewed by horizontal scrolling.
+Demo page corresponding content: Fix "Name" and "Score" columns on the left, or fix "Name" on the left and "Score" / "Action" on the right, while middle columns scroll horizontally.
 
 ### Show Index
 
@@ -238,6 +238,14 @@ Setting `stripe` to `false` turns off the alternating row background.
 
 Setting `show-header` to `false` hides the header area.
 
+### Empty State
+
+When `data` is empty, the table displays an internationalized default empty message ("No data" in `en-US`) centered below the header. Customize the message with `empty-text`, replace it with the `empty` slot, or set `:show-empty="false"` to disable the empty state (keeping legacy blank behavior or avoiding empty-state flicker during external `loading`).
+
+::: tip Empty State vs Loading
+`wd-table` does not include a built-in async loading state. While fetching data when `data` is still empty, bind `:show-empty="!loading"` or render your loading UI inside the `#empty` slot based on external `loading` state so the empty prompt does not flash before data arrives.
+:::
+
 ## Special Styles
 
 ### Non-Fixed Header with Pagination
@@ -272,6 +280,8 @@ const paginationData = computed(() => {
 | virtual | Whether to enable virtual scrolling | `boolean` | `false` |
 | row-height | Virtual scrolling row height | `number` | `44` |
 | buffer | Extra rows rendered above and below the virtual viewport; supports `0`, rounds fractions down, clamps negative values to `0`, and uses the default for non-finite values | `number` | `5` |
+| empty-text | Empty state text when `data` is empty; falls back to the current locale default ("No data" in `en-US`) | `string` | `''` |
+| show-empty | Whether to show the empty state when `data` is empty; set `false` to disable (e.g., legacy blank behavior or while externally `loading`) | `boolean` | `true` |
 | custom-class | Root node custom class name | `string` | `''` |
 | custom-style | Root node custom style | `string` | `''` |
 
@@ -287,6 +297,7 @@ const paginationData = computed(() => {
 | Name | Description |
 | --- | --- |
 | default | Table column content, usually places one or more `wd-table-column` |
+| empty | Custom empty state content when `data` is empty and `show-empty` is `true` |
 
 ## TableColumn Attributes
 
@@ -296,7 +307,7 @@ const paginationData = computed(() => {
 | label | Column title | `string` | - |
 | width | Column width | `string \| number` | `100` |
 | sortable | Whether to enable sorting | `boolean` | `false` |
-| fixed | Whether to fix current column, only supports fixing on the left | `boolean` | `false` |
+| fixed | Whether to fix current column (`true` / `'left'` fixes to left, `'right'` fixes to right) | `TableColumnFixed` | `false` |
 | align | Content alignment, optional values are `left`, `center`, `right` | `AlignType` | `left` |
 
 ## TableColumn Slots

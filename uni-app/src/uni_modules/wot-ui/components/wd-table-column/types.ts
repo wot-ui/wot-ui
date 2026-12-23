@@ -1,4 +1,4 @@
-import type { ComponentPublicInstance, ExtractPropTypes } from 'vue'
+import type { ComponentPublicInstance, ExtractPropTypes, PropType } from 'vue'
 import { makeBooleanProp, makeNumericProp, makeRequiredProp, makeStringProp } from '../../common/props'
 
 /**
@@ -6,6 +6,30 @@ import { makeBooleanProp, makeNumericProp, makeRequiredProp, makeStringProp } fr
  * 可选值: 'left' | 'center' | 'right'
  */
 export type AlignType = 'left' | 'center' | 'right'
+
+/**
+ * 列的固定方向配置
+ * 可选值: boolean | 'left' | 'right'
+ * true 等同于 'left'
+ */
+export type TableColumnFixed = boolean | 'left' | 'right'
+
+/**
+ * 归一化后的列固定方向
+ * 可选值: 'left' | 'right' | false
+ */
+export type TableColumnFixedPosition = 'left' | 'right' | false
+
+/**
+ * 将列的 fixed 配置归一化为具体的固定方向
+ * @param fixed - 列的 fixed 属性值
+ * @returns 'left' | 'right' | false
+ */
+export function resolveFixedPosition(fixed?: TableColumnFixed): TableColumnFixedPosition {
+  if (fixed === true || fixed === 'left') return 'left'
+  if (fixed === 'right') return 'right'
+  return false
+}
 
 /**
  * 列的排序方向
@@ -35,8 +59,8 @@ export interface TableColumn {
    * 可选值: 0（未排序） | 1（升序） | -1（降序）
    */
   sortDirection: SortDirection
-  /** 是否固定本列 */
-  fixed?: boolean
+  /** 是否固定本列，支持 true / 'left' / 'right' */
+  fixed?: TableColumnFixed
 }
 
 export const tableColumnProps = {
@@ -62,10 +86,14 @@ export const tableColumnProps = {
    */
   sortable: makeBooleanProp(false),
   /**
-   * 是否固定本列（固定在左侧，不随水平滚动移动）
+   * 是否固定本列，true 或 'left' 固定在左侧，'right' 固定在右侧
+   * 类型: boolean | 'left' | 'right'
    * 默认值: false
    */
-  fixed: makeBooleanProp(false),
+  fixed: {
+    type: [Boolean, String] as PropType<TableColumnFixed>,
+    default: false
+  },
   /**
    * 列的对齐方式
    * 可选值: 'left' | 'center' | 'right'

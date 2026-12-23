@@ -767,6 +767,14 @@ const categories: CatalogCategory[] = [
         }
       },
       {
+        id: 'virtualList',
+        titleKey: 'virtual-list-xu-ni-lie-biao',
+        docs: {
+          'zh-CN': { slug: 'virtual-list', text: 'VirtualList 虚拟列表' },
+          'en-US': { slug: 'virtual-list', text: 'VirtualList' }
+        }
+      },
+      {
         id: 'watermark',
         titleKey: 'watermark-shui-yin',
         docs: {

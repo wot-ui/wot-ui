@@ -66,6 +66,9 @@ export default {
   selectPicker: { title: 'Vui lòng chọn', placeholder: 'Vui lòng chọn', select: 'Xác nhận', confirm: 'Xác nhận', filterPlaceholder: 'Tìm kiếm' },
   tag: { placeholder: 'Vui lòng nhập', add: 'thêm' },
   textarea: { placeholder: 'Vui lòng nhập...' },
+  table: {
+    emptyText: 'Không có dữ liệu'
+  },
   tableCol: {
     indexLabel: 'Số sê-ri'
   },

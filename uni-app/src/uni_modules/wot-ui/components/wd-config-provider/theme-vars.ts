@@ -1785,8 +1785,13 @@ export type tableThemeVars = {
   tableCellLineHeight?: string // 单元格行高
   tableCellPadding?: string // 单元格内边距
   tableColor?: string // 表格文字颜色
+  tableEmptyColor?: string // 空状态文字颜色
+  tableEmptyFontSize?: string // 空状态文字字号
+  tableEmptyLineHeight?: string // 空状态文字行高
+  tableEmptyPadding?: string // 空状态内边距
   tableScrollClipInset?: string // 滚动视口上下裁剪内缩量
   tableShadowGradient?: string // 固定列阴影渐变背景
+  tableShadowRightGradient?: string // 右侧固定列阴影渐变背景
   tableSortButtonHeight?: string // 排序按钮高度
   tableStripeBg?: string // 斑马纹背景色
 }
@@ -2013,6 +2018,13 @@ export type videoPreviewThemeVars = {
   videoPreviewZIndex?: string // 预览层级
 }
 
+export type virtualListThemeVars = {
+  virtualListBg?: string // 虚拟列表背景色
+  virtualListEmptyColor?: string // 虚拟列表空状态文字颜色
+  virtualListEmptyFontSize?: string // 虚拟列表空状态字号
+  virtualListEmptyPadding?: string // 虚拟列表空状态内边距
+}
+
 export type watermarkThemeVars = {
   watermarkOpacity?: string // 水印透明度
 }
@@ -2100,4 +2112,5 @@ export type ConfigProviderThemeVars = baseThemeVars &
   tourThemeVars &
   uploadThemeVars &
   videoPreviewThemeVars &
+  virtualListThemeVars &
   watermarkThemeVars

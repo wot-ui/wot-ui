@@ -6,6 +6,8 @@ import {
   resolveBuffer,
   resolveColumnWidth,
   resolveColumnWidths,
+  resolveFixedPosition,
+  resolveFixedTransform,
   resolveLength,
   resolveRowHeight,
   resolveRowHeights,
@@ -168,5 +170,34 @@ describe('列布局与稳定身份', () => {
     const result = resolveTableColumns([columns[0], { ...columns[1], width: 'auto' }], 400, 375, {})
     expect(result.invalid).toEqual([{ index: 1, value: 'auto' }])
     expect(result.contentWidth).toBe(200)
+  })
+
+  it('左右固定方向归一化与多右固定列边界计算', () => {
+    expect(resolveFixedPosition(true)).toBe('left')
+    expect(resolveFixedPosition('left')).toBe('left')
+    expect(resolveFixedPosition('right')).toBe('right')
+    expect(resolveFixedPosition(false)).toBe(false)
+    expect(resolveFixedPosition(undefined)).toBe(false)
+
+    expect(resolveFixedTransform('left', 80, 200)).toBe(80)
+    expect(resolveFixedTransform('right', 0, 200)).toBe(-200)
+    expect(resolveFixedTransform('right', 80, 200)).toBe(-120)
+    expect(resolveFixedTransform('right', 200, 200)).toBe(0)
+    expect(resolveFixedTransform('right', 220, 200)).toBe(0)
+    expect(resolveFixedTransform('right', 0, 0)).toBe(0)
+    expect(resolveFixedTransform(false, 80, 200)).toBe(0)
+
+    const mixed: TableColumnData[] = [
+      { id: 'c1', prop: 'name', label: '姓名', width: 90, sortable: false, fixed: 'left', align: 'left' },
+      { id: 'c2', prop: 'city', label: '城市', width: 200, sortable: false, fixed: false, align: 'left' },
+      { id: 'c3', prop: 'score', label: '分数', width: 80, sortable: true, fixed: 'right', align: 'center' },
+      { id: 'c4', prop: 'action', label: '操作', width: 100, sortable: false, fixed: 'right', align: 'center' }
+    ]
+    const result = resolveTableColumns(mixed, 375, 375, {})
+    expect(result.contentWidth).toBe(470)
+    expect(result.columns.map((c) => c.fixedPosition)).toEqual(['left', false, 'right', 'right'])
+    expect(result.columns.map((c) => c.right)).toEqual([380, 180, 100, 0])
+    expect(result.columns.map((c) => c.isLastFixed)).toEqual([true, false, false, false])
+    expect(result.columns.map((c) => c.isFirstFixedRight)).toEqual([false, false, true, false])
   })
 })

@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: 'Please input information...'
   },
+  table: {
+    emptyText: 'No data'
+  },
   tableCol: {
     indexLabel: 'index'
   },
