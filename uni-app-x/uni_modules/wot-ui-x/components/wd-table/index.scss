@@ -16,6 +16,7 @@
   @include e(hscroll) {
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
     width: 100%;
   }
   @include e(vscroll) {

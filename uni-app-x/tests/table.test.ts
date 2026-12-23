@@ -1194,13 +1194,18 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
   })
 
   it('空数据设置固定 height 时将表头与空态纳入总高度预算，空态仍在横向滚动区外且支持纵向滚动', async () => {
+    const height = ref<number | string>(100)
     const wrapper = mountTable(
       defineComponent({
         components: { WdTable, WdTableColumn },
+        setup: () => ({ height }),
         template: `
-          <wd-table :data="[]" :height="100" :border="true">
+          <wd-table :data="[]" :height="height" :border="true">
             <wd-table-column prop="name" label="姓名" :width="260" />
             <wd-table-column prop="grade" label="分数" :width="260" fixed="right" />
+            <template #empty>
+              <view class="tall-x-empty" style="height: 300px;">超高空态</view>
+            </template>
           </wd-table>
         `
       })
@@ -1210,10 +1215,18 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
     // 空态必须仍在 .wd-table__hscroll 外部，避免随横向表头滚动
     expect(wrapper.find('.wd-table__hscroll .wd-table__empty').exists()).toBe(false)
     expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
-    // 总高度受 100px 预算限制，空态容器按剩余高度（100 - 44 header - 2 border = 54px）约束
+    expect(wrapper.find('.wd-table__empty-scroll .wd-table__empty .tall-x-empty').exists()).toBe(true)
+    // 总高度受 100px 预算限制，空态滚动视口按剩余高度（100 - 44 header - 2 border = 54px）约束
     expect(root.style.maxHeight).toBe('100px')
     const emptyScroll = wrapper.find('.wd-table__empty-scroll')
     expect(emptyScroll.exists()).toBe(true)
     expect((emptyScroll.element as HTMLElement).style.maxHeight).toBe('54px')
+
+    // 百分比高度（height="100%"）配合超高空态保持总高约束且表头高度不塌陷
+    height.value = '100%'
+    await flush(1)
+    expect(root.style.maxHeight).toBe('100%')
+    expect((wrapper.find('.wd-table__hscroll').element as HTMLElement).style.height).toBe('44px')
+    expect(wrapper.find('.wd-table__empty-scroll').exists()).toBe(true)
   })
 })

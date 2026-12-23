@@ -66,9 +66,11 @@
       </view>
     </scroll-view>
     <view v-if="isEmpty" :class="['wd-table__empty', { 'is-constrained': isEmptyConstrained }]">
-      <slot name="empty">
-        <text class="wd-table__empty-text">{{ resolvedEmptyText }}</text>
-      </slot>
+      <view class="wd-table__empty-inner">
+        <slot name="empty">
+          <text class="wd-table__empty-text">{{ resolvedEmptyText }}</text>
+        </slot>
+      </view>
     </view>
   </view>
 </template>

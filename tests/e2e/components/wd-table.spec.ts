@@ -123,3 +123,99 @@ test('空数据默认展示提示文案，支持关闭空态与自定义 empty �
   await customEmptyDemo.scrollIntoViewIfNeeded()
   await expect(customEmptyDemo.locator('.page-table__custom-empty-text')).toHaveText(t('table-empty-slot-text'))
 })
+
+test('受限空态在小高度与超高插槽下保持首尾内容可完整滚动访问且短内容居中', async ({ page }) => {
+  await openDemo(page, 'table', '.wd-table')
+  const emptyTable = demoItem(page, t('table-empty-state')).locator('.wd-table')
+  await emptyTable.scrollIntoViewIfNeeded()
+
+  // 1. 默认无 height 下短空态保持垂直/水平居中
+  const defaultGeometry = await emptyTable.evaluate((root) => {
+    const empty = root.querySelector('.wd-table__empty') as HTMLElement
+    const text = root.querySelector('.wd-table__empty-text') as HTMLElement
+    const er = empty.getBoundingClientRect()
+    const tr = text.getBoundingClientRect()
+    return {
+      offsetY: Math.abs((tr.top + tr.bottom) / 2 - (er.top + er.bottom) / 2),
+      offsetX: Math.abs((tr.left + tr.right) / 2 - (er.left + er.right) / 2)
+    }
+  })
+  expect(defaultGeometry.offsetY).toBeLessThanOrEqual(2)
+  expect(defaultGeometry.offsetX).toBeLessThanOrEqual(2)
+
+  // 2. 小高度（80px，剩余高度小于空态 64px 上下 padding）下滚动视口正常收缩且文案可通过滚动完整可见
+  const smallGeometry = await emptyTable.evaluate((root) => {
+    const r = root as HTMLElement
+    const scroll = root.querySelector('.wd-table__scroll') as HTMLElement
+    const empty = root.querySelector('.wd-table__empty') as HTMLElement
+    const text = root.querySelector('.wd-table__empty-text') as HTMLElement
+    r.style.display = 'flex'
+    r.style.flexDirection = 'column'
+    r.style.maxHeight = '80px'
+    r.style.boxSizing = 'border-box'
+    scroll.classList.add('is-empty-header')
+    empty.classList.add('is-constrained')
+
+    const rootRect = r.getBoundingClientRect()
+    const emptyRect = empty.getBoundingClientRect()
+    const clipTop = Math.max(rootRect.top, emptyRect.top)
+    const clipBottom = Math.min(rootRect.bottom, emptyRect.bottom)
+    const maxScroll = Math.max(0, empty.scrollHeight - empty.clientHeight)
+    let everFullyVisible = false
+    for (let s = 0; s <= maxScroll; s += 2) {
+      empty.scrollTop = s
+      const tr = text.getBoundingClientRect()
+      if (tr.top >= clipTop - 0.5 && tr.bottom <= clipBottom + 0.5) {
+        everFullyVisible = true
+        break
+      }
+    }
+    return {
+      rootHeight: rootRect.height,
+      overflowsRootBottom: emptyRect.bottom - rootRect.bottom,
+      maxScroll,
+      everFullyVisible
+    }
+  })
+  expect(smallGeometry.rootHeight).toBeLessThanOrEqual(80.5)
+  expect(smallGeometry.overflowsRootBottom).toBeLessThanOrEqual(0.5)
+  expect(smallGeometry.maxScroll).toBeGreaterThan(0)
+  expect(smallGeometry.everFullyVisible).toBe(true)
+
+  // 3. height=200px + 300px 超高自定义插槽：顶部零负向溢出（scrollTop=0 首标记完整可见），滚到底部末标记完整可见
+  const tallGeometry = await emptyTable.evaluate((root) => {
+    const r = root as HTMLElement
+    const empty = root.querySelector('.wd-table__empty') as HTMLElement
+    const inner = root.querySelector('.wd-table__empty-inner') as HTMLElement
+    r.style.maxHeight = '200px'
+    inner.innerHTML =
+      '<div class="e2e-tall-empty" style="width:100%;height:300px;display:flex;flex-direction:column;justify-content:space-between;">' +
+      '<div class="e2e-empty-top" style="height:20px;line-height:20px;">TOP</div>' +
+      '<div class="e2e-empty-bottom" style="height:20px;line-height:20px;">BOTTOM</div>' +
+      '</div>'
+
+    const rootRect = r.getBoundingClientRect()
+    const emptyRect = empty.getBoundingClientRect()
+    const clipTop = Math.max(rootRect.top, emptyRect.top)
+    const clipBottom = Math.min(rootRect.bottom, emptyRect.bottom)
+    const topEl = inner.querySelector('.e2e-empty-top') as HTMLElement
+    const bottomEl = inner.querySelector('.e2e-empty-bottom') as HTMLElement
+
+    empty.scrollTop = 0
+    const topAtStart = topEl.getBoundingClientRect()
+    const maxScroll = Math.max(0, empty.scrollHeight - empty.clientHeight)
+    empty.scrollTop = maxScroll
+    const bottomAtEnd = bottomEl.getBoundingClientRect()
+
+    return {
+      rootHeight: rootRect.height,
+      maxScroll,
+      topVisibleAtStart: topAtStart.top >= clipTop - 0.5 && topAtStart.bottom <= clipBottom + 0.5,
+      bottomVisibleAtEnd: bottomAtEnd.top >= clipTop - 0.5 && bottomAtEnd.bottom <= clipBottom + 0.5
+    }
+  })
+  expect(tallGeometry.rootHeight).toBeLessThanOrEqual(200.5)
+  expect(tallGeometry.maxScroll).toBeGreaterThan(0)
+  expect(tallGeometry.topVisibleAtStart).toBe(true)
+  expect(tallGeometry.bottomVisibleAtEnd).toBe(true)
+})

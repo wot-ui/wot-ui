@@ -1133,7 +1133,7 @@ describe('WdTable', () => {
     }
   })
 
-  test('设置 height 时空状态保留在横向滚动区外且表格整体受 height 预算约束', async () => {
+  test('设置 height 时空状态保留在横向滚动区外，且分离可收缩滚动视口与内部居中布局', async () => {
     const wrapper = mount(WdTable, {
       props: { data: [], height: 200 },
       global: { components: globalComponents },
@@ -1149,15 +1149,39 @@ describe('WdTable', () => {
     await nextTick()
     const root = wrapper.find('.wd-table').element as HTMLElement
     const empty = wrapper.find('.wd-table__empty')
+    const emptyInner = wrapper.find('.wd-table__empty > .wd-table__empty-inner')
     // 空态仍在 scroll-view 外部（不随横向表头滚动）
     expect(wrapper.find('.wd-table__scroll .wd-table__empty').exists()).toBe(false)
     expect(empty.exists()).toBe(true)
-    // 根节点受 height 最大高度预算约束，空态承载剩余高度并允许纵向滚动
+    // 滚动视口（.wd-table__empty.is-constrained）与内部居中/内边距容器（.wd-table__empty-inner）分离
+    expect(emptyInner.exists()).toBe(true)
+    expect(emptyInner.find('.tall-empty-slot').exists()).toBe(true)
+    // 根节点受 height 最大高度预算约束，表头固定不收缩
     expect(root.style.maxHeight).toBe('200px')
+    expect(wrapper.find('.wd-table__scroll').classes()).toContain('is-empty-header')
     expect(empty.classes()).toContain('is-constrained')
 
+    // 小高度（如 80px）与百分比高度（height="100%"）均保持受限视口与内部包装分离
+    await wrapper.setProps({ height: 80 })
+    await nextTick()
+    expect(root.style.maxHeight).toBe('80px')
+    expect(empty.classes()).toContain('is-constrained')
+    expect(wrapper.find('.wd-table__empty > .wd-table__empty-inner').exists()).toBe(true)
+
+    await wrapper.setProps({ height: '100%' })
+    await nextTick()
+    expect(root.style.maxHeight).toBe('100%')
+    expect(empty.classes()).toContain('is-constrained')
+
+    // 未设置 height 时保持默认无约束布局，仍保留内部居中包装
+    await wrapper.setProps({ height: undefined })
+    await nextTick()
+    expect(root.style.maxHeight).toBe('')
+    expect(empty.classes()).not.toContain('is-constrained')
+    expect(wrapper.find('.wd-table__empty > .wd-table__empty-inner').exists()).toBe(true)
+
     // 填充数据后恢复常规布局（不给非空表格增加多余限制）
-    await wrapper.setProps({ data: [{ name: '张三', age: 25 }] })
+    await wrapper.setProps({ height: 200, data: [{ name: '张三', age: 25 }] })
     await nextTick()
     expect(root.style.maxHeight).toBe('')
   })

@@ -182,12 +182,8 @@ $table-empty-line-height: var(--wot-table-empty-line-height, $typography-body-li
   }
 
   @include e(empty) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
     width: 100%;
     box-sizing: border-box;
-    padding: $table-empty-padding;
     background: $table-bg;
 
     @include when(constrained) {
@@ -196,6 +192,16 @@ $table-empty-line-height: var(--wot-table-empty-line-height, $typography-body-li
       overflow-y: auto;
       overflow-x: hidden;
     }
+  }
+
+  @include e(empty-inner) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 100%;
+    box-sizing: border-box;
+    padding: $table-empty-padding;
   }
 
   @include e(empty-text) {
