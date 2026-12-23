@@ -846,4 +846,95 @@ describe('WdColorPicker X 组件逻辑契约', () => {
     expect(wrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
     expect(wrapper.emitted('confirm')?.[1]).toEqual(['rgba(255, 0, 0, 1)'])
   })
+
+  it('beforeConfirm await 期间 formats 改变有效格式时同步作废旧 ticket（含回退与 reject），有效格式不变时允许原确认', async () => {
+    const pending: Array<{ value: string; resolve: (v: boolean) => void; reject: (e: Error) => void }> = []
+    const beforeConfirm = vi.fn(
+      (value: string) =>
+        new Promise<boolean>((resolve, reject) => {
+          pending.push({ value, resolve, reject })
+        })
+    )
+
+    const wrapper = mount(WdColorPicker, {
+      props: {
+        popup: true,
+        modelValue: '#2f65f6',
+        format: 'hex',
+        formats: ['hex', 'rgba'],
+        presets: ['#ff0000', '#00ff00'],
+        beforeConfirm
+      },
+      slots: { default: '<view class="trigger-btn">Select</view>' }
+    })
+
+    // 1. formats 从 ['hex', 'rgba'] -> ['rgba'] 改变有效格式：旧 HEX ticket 作废、保留弹窗与当前草稿、可按新有效格式重新确认
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await settle()
+    await wrapper.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(1)
+    expect(pending[0].value).toBe('#ff0000')
+
+    await wrapper.setProps({ formats: ['rgba'] })
+    await settle()
+    expect(wrapper.findAll('.wd-color-picker__input-field')).toHaveLength(4)
+    expect((wrapper.findAll('.wd-color-picker__input-field')[0].element as HTMLInputElement).value).toBe('255')
+
+    pending[0].resolve(true)
+    await settle()
+    expect(wrapper.emitted('confirm')).toBeFalsy()
+    expect(wrapper.find('.wd-color-picker__action--confirm').exists()).toBe(true)
+
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(2)
+    expect(pending[1].value).toBe('rgba(255, 0, 0, 1)')
+    pending[1].resolve(true)
+    await settle()
+    expect(wrapper.emitted('update:format')?.[0]).toEqual(['rgba'])
+    expect(wrapper.emitted('confirm')?.[0]).toEqual(['rgba(255, 0, 0, 1)'])
+
+    // 2. formats 经 ['hex', 'rgba'] -> ['rgba'] -> ['hex', 'rgba'] 变化回退：旧 ticket 仍已作废，其 reject 不干扰新确认
+    await wrapper.setProps({ modelValue: '#2f65f6', format: 'hex', formats: ['hex', 'rgba'] })
+    await settle()
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await settle()
+    await wrapper.findAll('.wd-color-picker__preset')[0].trigger('click')
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(3)
+    expect(pending[2].value).toBe('#ff0000')
+
+    await wrapper.setProps({ formats: ['rgba'] })
+    await wrapper.setProps({ formats: ['hex', 'rgba'] })
+    await settle()
+
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(4)
+    expect(pending[3].value).toBe('#ff0000')
+
+    pending[2].reject(new Error('stale-formats'))
+    await settle()
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+    expect(wrapper.find('.wd-color-picker__action--confirm').exists()).toBe(true)
+
+    pending[3].resolve(true)
+    await settle()
+    expect(wrapper.emitted('confirm')?.[1]).toEqual(['#ff0000'])
+
+    // 3. formats 从 ['hex', 'rgba'] -> ['hex', 'hsl']（有效格式仍为 hex）：不作废原确认，resolve(true) 正常提交
+    await wrapper.setProps({ modelValue: '#2f65f6', format: 'hex', formats: ['hex', 'rgba'] })
+    await settle()
+    await wrapper.find('.wd-color-picker__trigger').trigger('click')
+    await settle()
+    await wrapper.findAll('.wd-color-picker__preset')[1].trigger('click')
+    await wrapper.find('.wd-color-picker__action--confirm').trigger('click')
+    expect(pending).toHaveLength(5)
+    expect(pending[4].value).toBe('#00ff00')
+
+    await wrapper.setProps({ formats: ['hex', 'hsl'] })
+    await settle()
+    pending[4].resolve(true)
+    await settle()
+    expect(wrapper.emitted('confirm')?.[2]).toEqual(['#00ff00'])
+  })
 })

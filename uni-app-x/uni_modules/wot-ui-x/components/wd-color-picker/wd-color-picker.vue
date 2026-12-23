@@ -246,7 +246,16 @@ watch(
   (value) => {
     if (value === activeFormat.value) return
     activeFormat.value = value
-    invalidateConfirmTicket()
+  },
+  { flush: 'sync' }
+)
+
+watch(
+  currentFormat,
+  (next, prev) => {
+    if (next !== prev) {
+      invalidateConfirmTicket()
+    }
   },
   { flush: 'sync' }
 )
