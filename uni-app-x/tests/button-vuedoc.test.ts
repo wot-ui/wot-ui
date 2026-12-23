@@ -134,18 +134,29 @@ function extractStringUnionTypes(typesPath: string): Map<string, string[]> {
 
 function extractDefineEmits(sourceFile: ts.SourceFile): string[] {
   const events: string[] = []
+  let foundCalls = 0
   const visit = (node: ts.Node) => {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'defineEmits') {
-      const arg = node.arguments[0]
-      if (arg && ts.isArrayLiteralExpression(arg)) {
-        for (const el of arg.elements) {
-          if (ts.isStringLiteral(el)) events.push(el.text)
+      foundCalls++
+      if (foundCalls > 1) {
+        throw new Error('检测到重复的 defineEmits 调用，无法唯一提取事件契约')
+      }
+      if (node.arguments.length !== 1 || !ts.isArrayLiteralExpression(node.arguments[0])) {
+        throw new Error(`不支持的 defineEmits 写法，仅支持单参数字符串字面量数组：${node.getText(sourceFile)}`)
+      }
+      for (const el of node.arguments[0].elements) {
+        if (!ts.isStringLiteral(el)) {
+          throw new Error(`defineEmits 包含非字符串字面量项，拒绝部分提取：${el.getText(sourceFile)}`)
         }
+        events.push(el.text)
       }
     }
     ts.forEachChild(node, visit)
   }
   ts.forEachChild(sourceFile, visit)
+  if (foundCalls === 0) {
+    throw new Error('未找到 defineEmits 调用')
+  }
   return events
 }
 
@@ -241,5 +252,23 @@ describe('Button VueDoc 与源码定义防漂移校验', () => {
     const runtimeEvents = extractDefineEmits(sourceFile)
     expect(runtimeEvents.length).toBeGreaterThan(0)
     expect([...docEvents].sort()).toEqual([...runtimeEvents].sort())
+  })
+
+  it('defineEmits 包含非字符串字面量或不受支持写法时显式失败，拒绝部分提取', () => {
+    const parseScript = (code: string) => ts.createSourceFile('fixture.vue.ts', code, ts.ScriptTarget.Latest, true)
+
+    // 正常字符串字面量数组保持可提取
+    expect(extractDefineEmits(parseScript('const emit = defineEmits(["click", "error"])'))).toEqual(['click', 'error'])
+
+    // 混入导入常量/标识符、展开语法、非数组字面量、缺失或重复调用时必须抛错，避免部分提取导致假通过
+    expect(() => extractDefineEmits(parseScript('import { EXTRA_EVENT } from "./events"\ndefineEmits(["click", EXTRA_EVENT])'))).toThrow(
+      /非字符串字面量/
+    )
+    expect(() => extractDefineEmits(parseScript('defineEmits(["click", ...extraEvents])'))).toThrow(/非字符串字面量/)
+    expect(() => extractDefineEmits(parseScript('defineEmits(buttonEmits)'))).toThrow(/不支持的 defineEmits/)
+    expect(() => extractDefineEmits(parseScript('defineEmits({ click: () => true })'))).toThrow(/不支持的 defineEmits/)
+    expect(() => extractDefineEmits(parseScript('defineEmits<{ (e: "click"): void }>()'))).toThrow(/不支持的 defineEmits/)
+    expect(() => extractDefineEmits(parseScript('defineEmits(["click"])\ndefineEmits(["error"])'))).toThrow(/重复的 defineEmits/)
+    expect(() => extractDefineEmits(parseScript('const x = 1'))).toThrow(/未找到 defineEmits/)
   })
 })
