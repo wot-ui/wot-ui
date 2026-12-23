@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: 'กรุณาใส่ข้อมูล...'
   },
+  table: {
+    emptyText: 'ไม่มีข้อมูล'
+  },
   tableCol: {
     indexLabel: 'หมายเลขซีเรียล'
   },

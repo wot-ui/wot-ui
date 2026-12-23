@@ -1,0 +1,141 @@
+@use '../../styles/bem' as *;
+
+/*
+ * 原生 Vapor 仅使用平坦 BEM 类与显式 flex 方向；
+ * 动态主题色/明暗模式由脚本读取全局具体令牌输出内联值，避免输出嵌套 var()。
+ */
+@include b(sortable) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+
+  @include m(dragging) {
+    /* #ifdef WEB */
+    user-select: none;
+    touch-action: none;
+    /* #endif */
+    /* #ifdef H5 */
+    user-select: none;
+    touch-action: none;
+    /* #endif */
+  }
+
+  @include e(item) {
+    position: absolute;
+    top: 0px;
+    left: 0px;
+    right: 0px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    border-width: 1px;
+    border-style: solid;
+
+    @include m(draggable) {
+      /* #ifdef WEB */
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      /* #endif */
+      /* #ifdef H5 */
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      /* #endif */
+    }
+
+    @include m(dragging) {
+      /* #ifdef WEB */
+      cursor: grabbing;
+      user-select: none;
+      touch-action: none;
+      /* #endif */
+      /* #ifdef H5 */
+      cursor: grabbing;
+      user-select: none;
+      touch-action: none;
+      /* #endif */
+    }
+
+    @include m(disabled) {
+      /* #ifdef WEB */
+      cursor: not-allowed;
+      /* #endif */
+      /* #ifdef H5 */
+      cursor: not-allowed;
+      /* #endif */
+    }
+  }
+
+  @include e(content) {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0px;
+    min-width: 0px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  @include e(label) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @include e(handle) {
+    flex-shrink: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    /* #ifdef WEB */
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    /* #endif */
+    /* #ifdef H5 */
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    /* #endif */
+
+    @include m(dragging) {
+      /* #ifdef WEB */
+      cursor: grabbing;
+      /* #endif */
+      /* #ifdef H5 */
+      cursor: grabbing;
+      /* #endif */
+    }
+
+    @include m(disabled) {
+      /* #ifdef WEB */
+      cursor: not-allowed;
+      touch-action: auto;
+      /* #endif */
+      /* #ifdef H5 */
+      cursor: not-allowed;
+      touch-action: auto;
+      /* #endif */
+    }
+  }
+
+  @include e(handle-grip) {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 16px;
+    height: 12px;
+  }
+
+  @include e(handle-bar) {
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+  }
+}

@@ -78,6 +78,7 @@
   "wd-slide-verify": "slideVerify",
   "wd-slider": "slider",
   "wd-sort-button": "sortButton",
+  "wd-sortable": "sortable",
   "wd-step": "steps",
   "wd-steps": "steps",
   "wd-sticky": "sticky",
@@ -101,5 +102,6 @@
   "wd-transition": "transition",
   "wd-upload": "upload",
   "wd-video-preview": "videoPreview",
+  "wd-virtual-list": "virtualList",
   "wd-watermark": "watermark"
 }

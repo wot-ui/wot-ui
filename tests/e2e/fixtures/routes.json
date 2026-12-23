@@ -40,6 +40,10 @@
     "ready": ".wd-slider"
   },
   {
+    "path": "subPages/sortable/Index",
+    "ready": ".wd-sortable"
+  },
+  {
     "path": "subPages/layout/Index",
     "ready": ".page-layout .wd-col"
   },
@@ -386,5 +390,9 @@
   {
     "path": "subPages/barCode/Index",
     "ready": ".page-bar-code .wd-bar-code canvas"
+  },
+  {
+    "path": "subPages/virtualList/Index",
+    "ready": ".page-virtual-list .wd-virtual-list"
   }
 ]

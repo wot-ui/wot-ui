@@ -405,6 +405,10 @@ const categories = [
         path: '/pages/table/index'
       },
       {
+        name: 'VirtualList 虚拟列表',
+        path: '/pages/virtual-list/index'
+      },
+      {
         name: 'Watermark 水印',
         path: '/pages/watermark/index'
       },
@@ -419,6 +423,10 @@ const categories = [
       {
         name: 'Curtain 幕帘',
         path: '/pages/curtain/index'
+      },
+      {
+        name: 'Sortable 拖拽排序',
+        path: '/pages/sortable/index'
       }
     ]
   }

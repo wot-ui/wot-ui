@@ -14,6 +14,7 @@
         <text v-else class="wd-table__header-text" :style="textStyle" :max-lines="props.ellipsis ? 2 : -1">{{ column.label }}</text>
       </view>
       <view v-if="showShadow(column)" class="wd-table__cell-shadow wd-table__cell-shadow--header" :style="shadowStyle" />
+      <view v-if="showRightShadow(column)" class="wd-table__cell-shadow wd-table__cell-shadow--right" :style="rightShadowStyle(column)" />
     </view>
   </view>
 </template>
@@ -23,8 +24,8 @@ import { computed, inject, onBeforeUnmount, onMounted, onUpdated, ref } from 'vu
 import { tableKey } from './registry'
 import type { FixedScrollElement } from './fixed-scroll'
 import WdSortButton from '../wd-sort-button/wd-sort-button.vue'
-import { resolveAlign, type ResolvedColumn } from './layout'
-import { resolveBorderWidth, resolveTableShadowGradient, TABLE_HEADER_HEIGHT } from './style-values'
+import { resolveAlign, resolveFixedTransform, type ResolvedColumn } from './layout'
+import { resolveBorderWidth, resolveTableRightShadowGradient, resolveTableShadowGradient, TABLE_HEADER_HEIGHT } from './style-values'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { componentStyleToken } from '../../styles/theme'
@@ -37,8 +38,10 @@ const props = defineProps({
   columns: { type: Array as () => ResolvedColumn[], default: () => [] },
   contentWidth: { type: Number, default: 0 },
   scrollLeft: { type: Number, default: 0 },
+  maxScrollLeft: { type: Number, default: 0 },
   indexProp: { type: String, default: '' },
   hasHorizontalOffset: { type: Boolean, default: false },
+  hasRightHorizontalOffset: { type: Boolean, default: false },
   height: { type: Number, default: TABLE_HEADER_HEIGHT },
   border: { type: Boolean, default: true },
   stripe: { type: Boolean, default: true },
@@ -67,7 +70,8 @@ function syncFixedScroll(left: number) {
   const elements = (headerRef.value as FixedScrollElement | null)?.children
   if (!elements) return
   for (let index = 0; index < elements.length; index++) {
-    elements[index].style.setProperty('transform', `translateX(${props.columns[index]?.fixed ? left : 0}px)`)
+    const tx = resolveFixedTransform(props.columns[index]?.fixedPosition ?? false, left, props.maxScrollLeft)
+    elements[index].style.setProperty('transform', `translateX(${tx}px)`)
   }
   lastNativeOffset = left
 }
@@ -114,16 +118,30 @@ const shadowStyle = computed(() =>
   })
 )
 
+function rightShadowStyle(column: ResolvedColumn) {
+  return styleToString({
+    position: 'absolute',
+    top: '0px',
+    left: '-10px',
+    width: '10px',
+    height: '100%',
+    'box-sizing': 'border-box',
+    'background-image': resolveTableRightShadowGradient(tokens.value['table-shadow-gradient']),
+    ...(props.border && column.index > 0 ? { 'border-right': `${borderWidth.value} solid ${tokens.value['table-border-color']}` } : {})
+  })
+}
+
 function cellStyle(column: ResolvedColumn) {
+  const tx = resolveFixedTransform(column.fixedPosition, nativeFixedScroll ? 0 : props.scrollLeft, props.maxScrollLeft)
   return styleToString({
     position: 'absolute',
     top: '0px',
     left: column.left + 'px',
     // 与固定表体使用相同平移方式，横滑时不触发布局位置重算。
-    transform: `translateX(${!nativeFixedScroll && column.fixed ? props.scrollLeft : 0}px)`,
+    transform: `translateX(${tx}px)`,
     width: column.pixelWidth + 'px',
     height: props.height + 'px',
-    'z-index': column.fixed ? '2' : '0',
+    'z-index': column.fixedPosition ? '2' : '0',
     'box-sizing': 'border-box',
     // 表头底色：斑马纹与非斑马纹两个状态各自取键；表头文字色由独立 text 节点承担。
     'background-color': props.stripe
@@ -153,6 +171,10 @@ function innerStyle(column: ResolvedColumn) {
 
 function showShadow(column: ResolvedColumn) {
   return props.hasHorizontalOffset && column.isLastFixed
+}
+
+function showRightShadow(column: ResolvedColumn) {
+  return props.hasRightHorizontalOffset && column.isFirstFixedRight
 }
 
 function handleSort(id: string, direction: 0 | 1 | -1) {

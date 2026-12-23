@@ -126,6 +126,9 @@ export default {
   textarea: {
     placeholder: 'كىرگۈزۈڭ...'
   },
+  table: {
+    emptyText: 'سانلىق مەلۇمات يوق'
+  },
   tableCol: {
     indexLabel: 'تەرتىپ نومۇرى'
   },

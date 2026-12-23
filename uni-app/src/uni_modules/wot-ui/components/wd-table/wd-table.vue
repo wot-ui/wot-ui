@@ -10,7 +10,7 @@
       :style="scrollViewStyle"
       @scroll="handleScrollThrottled"
     >
-      <view :style="contentWidthStyle">
+      <view class="wd-table__content" :style="contentWidthStyle">
         <!-- 表头 -->
         <view v-if="showHeader" :class="['wd-table__header', { 'is-sticky': fixedHeader }]" :style="gridColumnsStyle">
           <view
@@ -21,9 +21,12 @@
               'wd-table__cell--header',
               {
                 'is-border': border,
-                'is-fixed': column.fixed,
+                'is-fixed': Boolean(resolveFixedPosition(column.fixed)),
+                'is-fixed-left': resolveFixedPosition(column.fixed) === 'left',
+                'is-fixed-right': resolveFixedPosition(column.fixed) === 'right',
                 'is-stripe': stripe,
-                'is-shadow': isLastFixed(index) && state.scrollLeft,
+                'is-shadow': isLastFixed(index) && state.scrollLeft > 0,
+                'is-shadow-right': isFirstFixedRight(index) && canScrollRight,
                 'is-last': index === children.length - 1
               },
               `is-${column.align}`
@@ -61,6 +64,11 @@
         </view>
       </view>
     </scroll-view>
+    <view v-if="isEmpty" class="wd-table__empty">
+      <slot name="empty">
+        <text class="wd-table__empty-text">{{ resolvedEmptyText }}</text>
+      </slot>
+    </view>
   </view>
 </template>
 
@@ -79,23 +87,35 @@ export default {
 
 <script lang="ts" setup>
 import wdSortButton from '../wd-sort-button/wd-sort-button.vue'
-import { type CSSProperties, computed, reactive, ref } from 'vue'
+import { type CSSProperties, computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { addUnit, isDef, isObj, objToStyle, throttle, uuid, isFunction } from '../../common/util'
-import type { SortDirection, TableColumn, TableColumnInstance, TableColumnProps } from '../wd-table-column/types'
+import {
+  resolveFixedPosition,
+  type SortDirection,
+  type TableColumn,
+  type TableColumnFixed,
+  type TableColumnInstance,
+  type TableColumnProps
+} from '../wd-table-column/types'
 import { TABLE_KEY, tableProps, type SpanMethodResult, type TableProvide } from './types'
 import WdTableColumn from '../wd-table-column/wd-table-column.vue'
 import { useTranslate } from '../../composables/useTranslate'
 import { useChildren } from '../../composables/useChildren'
 
 const { translate } = useTranslate('tableCol')
+const { translate: translateTable } = useTranslate('table')
 
 const props = defineProps(tableProps)
 const emit = defineEmits(['sort-method', 'row-click'])
 
+const { proxy } = getCurrentInstance() as any
+
 /** 滚动状态 */
 const state = reactive({
   scrollLeft: 0,
-  scrollTop: 0
+  scrollTop: 0,
+  scrollWidth: 0,
+  viewportWidth: 0
 })
 
 const { linkChildren, children } = useChildren<TableColumnInstance, TableProvide>(TABLE_KEY)
@@ -130,7 +150,32 @@ const visibleRange = computed(() => {
 /** 提供给列组件的循环缓冲区容量。 */
 const virtualSlotCount = computed(() => virtualWindow.value.slotCount)
 
-linkChildren({ props, state, visibleRange, virtualSlotCount, rowClick, getIsLastFixed, getFixedLeft, getSpan })
+/** 横向可滚动最大距离 */
+const maxScrollLeft = computed(() => Math.max(0, state.scrollWidth - state.viewportWidth))
+
+/** 右侧是否还有未滚出的内容（用于右侧固定列阴影显示） */
+const canScrollRight = computed(() => maxScrollLeft.value > 1 && state.scrollLeft < maxScrollLeft.value - 1)
+
+/** 是否显示空状态 */
+const isEmpty = computed(() => props.showEmpty && (!Array.isArray(props.data) || props.data.length === 0))
+
+/** 实际渲染的空状态文案 */
+const resolvedEmptyText = computed(() => props.emptyText || translateTable('emptyText'))
+
+linkChildren({
+  props,
+  state,
+  canScrollRight,
+  visibleRange,
+  virtualSlotCount,
+  rowClick,
+  getIsLastFixed,
+  getIsLastFixedLeft,
+  getIsFirstFixedRight,
+  getFixedLeft,
+  getFixedRight,
+  getSpan
+})
 
 /** 索引列唯一标识 */
 const indexUUID = uuid()
@@ -220,13 +265,35 @@ const bodyGridStyle = computed(() => {
 })
 
 /**
- * 最后一个固定列的 prop 值
- * @returns 最后一个 fixed=true 列的 prop，无固定列时返回 null
+ * 最后一个左侧固定列的索引
+ */
+const lastFixedLeftIndex = computed(() => {
+  let lastIndex = -1
+  children.forEach((c, i) => {
+    if (resolveFixedPosition(c.fixed) === 'left') {
+      lastIndex = i
+    }
+  })
+  return lastIndex
+})
+
+/**
+ * 最后一个左侧固定列的 prop 值（保留向后兼容）
+ * @returns 最后一个左侧固定列的 prop，无左侧固定列时返回 null
  */
 const lastFixedProp = computed(() => {
-  const fixedCols = children.filter((c) => c.fixed)
-  return fixedCols.length ? fixedCols[fixedCols.length - 1].prop : null
+  return lastFixedLeftIndex.value >= 0 ? children[lastFixedLeftIndex.value].prop : null
 })
+
+/**
+ * 第一个右侧固定列的索引
+ */
+const firstFixedRightIndex = computed(() => {
+  return children.findIndex((c) => resolveFixedPosition(c.fixed) === 'right')
+})
+
+/** 是否存在右侧固定列 */
+const hasFixedRight = computed(() => firstFixedRightIndex.value >= 0)
 
 /**
  * 预计算每列的 left 偏移量
@@ -248,21 +315,123 @@ const fixedLeftMap = computed(() => {
 })
 
 /**
- * 判断指定索引的列是否为最后一个固定列（内部使用，用于表头渲染）
+ * 预计算每列的 right 偏移量（从右向左累加后续列宽）
+ * @returns Map<列索引, CSS right 值>
+ */
+const fixedRightMap = computed(() => {
+  const map = new Map<number, string>()
+  const rightParts: string[] = []
+
+  for (let i = children.length - 1; i >= 0; i--) {
+    if (rightParts.length === 0) {
+      map.set(i, '0')
+    } else {
+      map.set(i, `calc(${rightParts.join(' + ')})`)
+    }
+    rightParts.push(addUnit(children[i].width))
+  }
+  return map
+})
+
+/**
+ * 测量横向滚动容器和内容总宽度，用于初始化与更新右侧固定列阴影边界。
+ */
+function measureHorizontalBounds() {
+  if (!hasFixedRight.value) return
+  if (typeof uni === 'undefined' || !isFunction(uni.createSelectorQuery)) return
+  try {
+    uni
+      .createSelectorQuery()
+      .in(proxy)
+      .select('.wd-table__scroll')
+      .boundingClientRect()
+      .select('.wd-table__content')
+      .boundingClientRect()
+      .exec((res: any[]) => {
+        if (!Array.isArray(res)) return
+        const scrollRect = res[0]
+        const contentRect = res[1]
+        if (scrollRect && Number.isFinite(scrollRect.width) && scrollRect.width > 0) {
+          state.viewportWidth = scrollRect.width
+        }
+        if (contentRect && Number.isFinite(contentRect.width) && contentRect.width > 0) {
+          state.scrollWidth = contentRect.width
+        }
+      })
+  } catch {
+    // 非宿主或测试环境不支持选择器查询时静默忽略
+  }
+}
+
+function handleWindowResize() {
+  measureHorizontalBounds()
+}
+
+watch(
+  () => [hasFixedRight.value, columnWidths.value.join('|')],
+  () => {
+    if (hasFixedRight.value) {
+      nextTick(measureHorizontalBounds)
+    }
+  }
+)
+
+onMounted(() => {
+  nextTick(measureHorizontalBounds)
+  if (typeof uni !== 'undefined' && isFunction(uni.onWindowResize)) {
+    uni.onWindowResize(handleWindowResize)
+  }
+})
+
+onBeforeUnmount(() => {
+  if (typeof uni !== 'undefined' && isFunction(uni.offWindowResize)) {
+    uni.offWindowResize(handleWindowResize)
+  }
+})
+
+/**
+ * 判断指定索引的列是否为最后一个左侧固定列（内部使用，用于表头渲染）
  * @param colIndex - 列索引
- * @returns 是否为最后一个固定列
+ * @returns 是否为最后一个左侧固定列
  */
 function isLastFixed(colIndex: number): boolean {
-  return children[colIndex]?.fixed && children[colIndex]?.prop === lastFixedProp.value
+  return colIndex === lastFixedLeftIndex.value
 }
 
 /**
- * 判断指定列是否为最后一个固定列
- * @param column - 列配置
- * @returns 是否为最后一个固定列
+ * 判断指定索引的列是否为第一个右侧固定列
+ * @param colIndex - 列索引
+ * @returns 是否为第一个右侧固定列
  */
-function getIsLastFixed(column: { fixed: boolean; prop: string }): boolean {
-  return column.fixed && column.prop === lastFixedProp.value
+function isFirstFixedRight(colIndex: number): boolean {
+  return colIndex === firstFixedRightIndex.value
+}
+
+/**
+ * 判断指定列是否为最后一个左侧固定列（保留向后兼容）
+ * @param column - 列配置
+ * @returns 是否为最后一个左侧固定列
+ */
+function getIsLastFixed(column: { fixed: TableColumnFixed; prop: string }): boolean {
+  return resolveFixedPosition(column.fixed) === 'left' && column.prop === lastFixedProp.value
+}
+
+/**
+ * 按列索引判断是否为最后一个左侧固定列
+ * @param columnIndex - 列索引
+ * @returns 是否为最后一个左侧固定列
+ */
+function getIsLastFixedLeft(columnIndex: number): boolean {
+  return columnIndex === lastFixedLeftIndex.value
+}
+
+/**
+ * 按列索引判断是否为第一个右侧固定列
+ * @param columnIndex - 列索引
+ * @returns 是否为第一个右侧固定列
+ */
+function getIsFirstFixedRight(columnIndex: number): boolean {
+  return columnIndex === firstFixedRightIndex.value
 }
 
 /**
@@ -272,6 +441,15 @@ function getIsLastFixed(column: { fixed: boolean; prop: string }): boolean {
  */
 function getFixedLeft(columnIndex: number): string {
   return fixedLeftMap.value.get(columnIndex) || '0'
+}
+
+/**
+ * 获取指定列的固定 right 偏移量
+ * @param columnIndex - 列索引
+ * @returns CSS right 值字符串
+ */
+function getFixedRight(columnIndex: number): string {
+  return fixedRightMap.value.get(columnIndex) || '0'
 }
 
 /**
@@ -294,14 +472,17 @@ function getSpan(rowIndex: number, columnIndex: number): SpanMethodResult {
 }
 
 /**
- * 获取表头单元格的内联样式（仅固定列需要 left 偏移）
+ * 获取表头单元格的内联样式（固定列需要 left 或 right 偏移）
  * @param columnIndex - 列索引
  * @returns 样式字符串
  */
 function getHeaderCellStyle(columnIndex: number): string {
   const style: CSSProperties = {}
-  if (children[columnIndex].fixed) {
+  const fixedPosition = resolveFixedPosition(children[columnIndex].fixed)
+  if (fixedPosition === 'left') {
     style['left'] = fixedLeftMap.value.get(columnIndex) || '0'
+  } else if (fixedPosition === 'right') {
+    style['right'] = fixedRightMap.value.get(columnIndex) || '0'
   }
   return objToStyle(style)
 }
@@ -331,13 +512,32 @@ function handleSortChange(value: SortDirection, index: number) {
 }
 
 /**
- * 处理滚动事件，更新水平和垂直滚动偏移量
+ * 处理滚动事件，更新水平和垂直滚动偏移量及横向滚动边界
  * @param event - scroll-view 的滚动事件对象
  */
 function handleScroll(event: any) {
-  state.scrollLeft = event.detail.scrollLeft
+  const detail = event?.detail || {}
+  const scrollLeft = Number(detail.scrollLeft)
+  if (Number.isFinite(scrollLeft) && scrollLeft >= 0) {
+    state.scrollLeft = scrollLeft
+  }
+  const scrollWidth = Number(detail.scrollWidth)
+  if (Number.isFinite(scrollWidth) && scrollWidth > 0) {
+    state.scrollWidth = scrollWidth
+  }
+  if (state.viewportWidth <= 0) {
+    const clientWidth = Number(event?.target?.clientWidth)
+    if (Number.isFinite(clientWidth) && clientWidth > 0) {
+      state.viewportWidth = clientWidth
+    } else if (hasFixedRight.value) {
+      measureHorizontalBounds()
+    }
+  }
   if (props.virtual) {
-    state.scrollTop = event.detail.scrollTop
+    const scrollTop = Number(detail.scrollTop)
+    if (Number.isFinite(scrollTop) && scrollTop >= 0) {
+      state.scrollTop = scrollTop
+    }
   }
 }
 

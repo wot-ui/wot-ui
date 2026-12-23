@@ -39,7 +39,7 @@ function handleRowClick({ rowIndex }: { rowIndex: number }) {
 
 ### Fixed Columns
 
-Use a `wd-table-column` `fixed` property to pin a column to the left. Write fixed columns in their final display order.
+Use a `wd-table-column` `fixed` property to pin a column to either side. `fixed` accepts `boolean | 'left' | 'right'`, where `true` and `'left'` pin the column to the left and `'right'` pins it to the right. Multiple left-fixed columns, multiple right-fixed columns, and simultaneous left and right fixed columns are supported. Place left-fixed columns contiguously at the start and right-fixed columns contiguously at the end; total fixed column width should stay below the viewport width, and `colspan` merging across the fixed/scrollable boundary is not supported.
 
 ```html
 <wd-table :data="dataList" :height="400">
@@ -49,6 +49,25 @@ Use a `wd-table-column` `fixed` property to pin a column to the left. Write fixe
   <wd-table-column prop="school" label="School" :width="180" />
   <wd-table-column prop="major" label="Major" />
   <wd-table-column prop="gender" label="Gender" />
+</wd-table>
+```
+
+### Right Fixed Columns
+
+Set `fixed="right"` to pin action or summary columns to the right edge, optionally combined with left-fixed columns.
+
+```html
+<wd-table :data="dataList" :height="400">
+  <wd-table-column prop="name" label="Name" fixed="left" sortable align="center" :width="90" />
+  <wd-table-column prop="hobby" label="Summary" :width="160" />
+  <wd-table-column prop="school" label="School" :width="180" />
+  <wd-table-column prop="major" label="Major" :width="160" />
+  <wd-table-column prop="grade" label="Score" fixed="right" sortable align="center" :width="80" />
+  <wd-table-column prop="action" label="Action" fixed="right" align="center" :width="80">
+    <template #value="{ row }">
+      <text @click.stop="handleAction(row.name)">View</text>
+    </template>
+  </wd-table-column>
 </wd-table>
 ```
 
@@ -218,6 +237,21 @@ Set `show-header` to `false` to hide the table header.
 </wd-table>
 ```
 
+### Empty State
+
+When `data` is empty, the table renders an internationalized default message ("No data" in `en-US`) centered below the header. Use `empty-text` to customize the text, use the `empty` slot to render custom content, or set `show-empty` to `false` to disable the empty state.
+
+::: tip Empty State vs Loading
+`wd-table` does not include a built-in loading state. While loading data asynchronously when `data` is still empty, bind `:show-empty="!loading"` or switch content inside the `#empty` slot based on your external `loading` flag so the empty text does not flash before data arrives.
+:::
+
+```html
+<wd-table :data="emptyData" :show-empty="!loading" empty-text="No matching records found">
+  <wd-table-column prop="name" label="Name" align="center" width="50%" />
+  <wd-table-column prop="grade" label="Score" align="center" width="50%" />
+</wd-table>
+```
+
 ## Special Styles
 
 ### Non-Fixed Header with Pagination
@@ -249,6 +283,8 @@ With `fixed-header` set to `false`, the header scrolls with the content. This al
 | virtual | Whether to enable virtual scrolling | `boolean` | `false` |
 | row-height | Row height. Virtual scrolling uses it for positioning; regular mode uses it as minimum row height | `string \| number` | `44` |
 | buffer | Number of additional rows rendered above and below the virtual-scroll viewport | `string \| number` | `5` |
+| empty-text | Empty state text when `data` is empty; falls back to the current locale default ("No data" in `en-US`) | `string` | `''` |
+| show-empty | Whether to show the empty state when `data` is empty; set `false` to disable (e.g., blank behavior or while externally `loading`) | `boolean` | `true` |
 | custom-class | External style class for the root node | `string` | `''` |
 | custom-style | Custom style for the root node | `string` | `''` |
 
@@ -259,7 +295,7 @@ With `fixed-header` set to `false`, the header scrolls with the content. This al
 | label | Index-column header text | `string` | Internationalized text "No." |
 | width | Index-column width | `string \| number` | `100rpx` |
 | sortable | Whether the index column is sortable | `boolean` | `false` |
-| fixed | Whether the index column is fixed to the left | `boolean` | `false` |
+| fixed | Whether to fix the index column (`true` / `'left'` / `'right'`; left is recommended since the index column is first) | `TableColumnFixed` | `false` |
 | align | Index-column alignment | `TableColumnAlign` | `left` |
 
 ## Table Events
@@ -274,6 +310,7 @@ With `fixed-header` set to `false`, the header scrolls with the content. This al
 | Name | Description |
 | --- | --- |
 | default | Table columns. Place one or more `wd-table-column` components inside |
+| empty | Custom empty state content when `data` is empty and `show-empty` is `true` |
 
 ## Table Expose
 
@@ -287,7 +324,7 @@ With `fixed-header` set to `false`, the header scrolls with the content. This al
 | label | Header title | `string` | Required |
 | width | Column width. Supports numbers, `px`, `rpx`, percentages, and `calc()` | `string \| number` | `100` |
 | sortable | Whether the column supports sorting | `boolean` | `false` |
-| fixed | Whether to fix the column to the left | `boolean` | `false` |
+| fixed | Whether to fix the column (`true` / `'left'` fixes to the left, `'right'` fixes to the right) | `TableColumnFixed` | `false` |
 | align | Content alignment. Optional values are `left`, `center`, and `right` | `TableColumnAlign` | `left` |
 | custom-class | External style class for the root node | `string` | `''` |
 | custom-style | Custom style for the root node | `string` | `''` |
@@ -317,6 +354,8 @@ import type {
   SpanMethod,
   SpanMethodParams,
   SpanMethodResult,
+  TableColumnFixed,
+  TableColumnFixedPosition,
   TableIndexConfig,
   TableSortColumn
 } from '@/uni_modules/wot-ui-x/components/wd-table/types'

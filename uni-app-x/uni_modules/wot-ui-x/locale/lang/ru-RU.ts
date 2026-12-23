@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: 'Введите...'
   },
+  table: {
+    emptyText: 'Нет данных'
+  },
   tableCol: {
     indexLabel: '№'
   },

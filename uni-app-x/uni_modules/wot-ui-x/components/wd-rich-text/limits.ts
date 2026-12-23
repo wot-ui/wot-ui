@@ -4,8 +4,11 @@ export type RichTextParseErrorCode = 'INPUT_LIMIT' | 'NODE_LIMIT' | 'DEPTH_LIMIT
 export const richTextLimits = { input: 200000, nodes: 10000, depth: 128, output: 2000000 } as const
 
 export class RichTextParseError extends Error {
-  constructor(public code: RichTextParseErrorCode, message: string) {
+  declare code: RichTextParseErrorCode
+
+  constructor(code: RichTextParseErrorCode, message: string) {
     super(message)
+    this.code = code
     this.name = 'RichTextParseError'
   }
 }

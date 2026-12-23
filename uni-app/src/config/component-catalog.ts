@@ -775,6 +775,14 @@ const categories: CatalogCategory[] = [
         }
       },
       {
+        id: 'virtualList',
+        titleKey: 'virtual-list-xu-ni-lie-biao',
+        docs: {
+          'zh-CN': { slug: 'virtual-list', text: 'VirtualList 虚拟列表' },
+          'en-US': { slug: 'virtual-list', text: 'VirtualList' }
+        }
+      },
+      {
         id: 'watermark',
         titleKey: 'watermark-shui-yin',
         docs: {
@@ -804,6 +812,14 @@ const categories: CatalogCategory[] = [
         docs: {
           'zh-CN': { slug: 'curtain', text: 'Curtain 幕帘' },
           'en-US': { slug: 'curtain', text: 'Curtain' }
+        }
+      },
+      {
+        id: 'sortable',
+        titleKey: 'sortable-tuo-zhuai-pai-xu',
+        docs: {
+          'zh-CN': { slug: 'sortable', text: 'Sortable 拖拽排序' },
+          'en-US': { slug: 'sortable', text: 'Sortable' }
         }
       }
     ]

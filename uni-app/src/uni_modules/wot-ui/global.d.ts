@@ -104,6 +104,8 @@ declare module 'vue' {
     WdAvatarGroup: typeof import('./components/wd-avatar-group/wd-avatar-group.vue')['default']
     WdImagePreview: typeof import('./components/wd-image-preview/wd-image-preview.vue')['default']
     WdSlideVerify: typeof import('./components/wd-slide-verify/wd-slide-verify.vue')['default']
+    WdVirtualList: typeof import('./components/wd-virtual-list/wd-virtual-list.vue')['default']
+    WdSortable: typeof import('./components/wd-sortable/wd-sortable.vue')['default']
   }
 }
 

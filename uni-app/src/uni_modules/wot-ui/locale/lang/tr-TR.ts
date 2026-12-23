@@ -127,6 +127,9 @@ export default {
   textarea: {
     placeholder: 'Lütfen girin...'
   },
+  table: {
+    emptyText: 'Veri yok'
+  },
   tableCol: {
     indexLabel: 'Sıra No'
   },
