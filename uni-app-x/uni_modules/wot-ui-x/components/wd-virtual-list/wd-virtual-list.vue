@@ -531,7 +531,22 @@ watch(
 )
 
 watch(
-  () => [props.height, props.customStyle, props.customClass],
+  () => props.height,
+  () => {
+    if (explicitHeightPx.value !== null && explicitHeightPx.value > 0) {
+      measuredHeight.value = 0
+    }
+    if (mounted) {
+      nextTick(() => {
+        void resize()
+        setupResizeObserver()
+      })
+    }
+  }
+)
+
+watch(
+  () => [props.customStyle, props.customClass],
   () => {
     if (mounted) {
       nextTick(() => {

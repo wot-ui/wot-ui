@@ -488,9 +488,10 @@ describe('WdVirtualList 组件契约', () => {
       expect(vm.getVisibleRange().renderedCount).toBe(8)
       expect(wrapper.findAll('.row-content').length).toBe(8)
 
-      // H5 下 ResizeObserver 回调写入新高度时也优先采用实测值
-      if (isH5 && observerState.callback) {
-        observerState.callback([{ contentRect: { height: 450 } }])
+      // H5 下 ResizeObserver 回调写入新高度时也优先采用实测值（必须先断言观察器已注册，防止静默跳过）
+      if (isH5) {
+        expect(observerState.callback).not.toBeNull()
+        observerState.callback!([{ contentRect: { height: 450 } }])
         await nextTick()
         expect(vm.getVisibleRange().renderedCount).toBe(9)
         expect(wrapper.findAll('.row-content').length).toBe(9)
@@ -514,5 +515,56 @@ describe('WdVirtualList 组件契约', () => {
       rectSpy?.mockRestore()
       ;(globalThis as any).ResizeObserver = originalResizeObserver
     }
+  })
+
+  test('显式 height 切换后待异步重测返回前，scrollToBottom 立即采用新显式高度而非旧实测值', async () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({ id: `p-${i}`, title: `P${i}` }))
+    const pendingState: { cb: ((rect: any) => void) | null } = { cb: null }
+    let syncMeasure = true
+
+    vi.spyOn(uni, 'createSelectorQuery').mockImplementation(() => {
+      let cb: ((rect: any) => void) | null = null
+      const query: any = {
+        in: vi.fn(() => query),
+        select: vi.fn(() => query),
+        boundingClientRect: vi.fn((fn: (rect: any) => void) => {
+          cb = fn
+          return query
+        }),
+        exec: vi.fn(() => {
+          if (syncMeasure) {
+            cb?.({ height: 400 })
+          } else {
+            pendingState.cb = cb
+          }
+        })
+      }
+      return query
+    })
+
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 50, height: 400, buffer: 0, itemKey: 'id' },
+      global: { stubs: { 'scroll-view': scrollViewStub } },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('div', { class: 'row-content' }, item.title)
+      }
+    })
+    await nextTick()
+    const vm = wrapper.vm as any
+    await vm.resize()
+    await nextTick()
+    expect(vm.getVisibleRange().renderedCount).toBe(8)
+
+    // 切换显式 height 400 -> 200，模拟异步测量尚未返回
+    syncMeasure = false
+    await wrapper.setProps({ height: 200 })
+    // 待测期间立即调用 scrollToBottom，应按新显式高度 200 计算为 100*50 - 200 = 4800（非旧 4600）
+    expect(vm.scrollToBottom()).toBe(4800)
+    expect(vm.getScrollOffset()).toBe(4800)
+
+    // 异步测量最终返回 200 后保持一致
+    pendingState.cb?.({ height: 200 })
+    await nextTick()
+    expect(vm.getVisibleRange().renderedCount).toBe(4)
   })
 })
