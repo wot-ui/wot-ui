@@ -115,7 +115,7 @@ async function finish(ms = 300) {
   await vi.advanceTimersByTimeAsync(0)
   await settle()
 }
-function fixture(options: Partial<PopupProps> = {}, withHost = true) {
+function fixture(options: Partial<PopupProps> = {}, withHost = true, withTheme = false) {
   let page!: PagePortal
   const show = ref(options.modelValue ?? false),
     second = ref(false),
@@ -127,28 +127,23 @@ function fixture(options: Partial<PopupProps> = {}, withHost = true) {
     defineComponent({
       setup() {
         page = providePagePortal()
+        const content = () => [
+          attached.value
+            ? h(
+                WdPopup,
+                { ...extra.value, modelValue: show.value, 'onUpdate:modelValue': (value: boolean) => (show.value = value) },
+                { default: () => h('text', { class: 'content' }, '主层') }
+              )
+            : null,
+          h(
+            WdPopup,
+            { modelValue: second.value, rootPortal: true, zIndex: 20, 'onUpdate:modelValue': (value: boolean) => (second.value = value) },
+            { default: () => h('text', { class: 'second' }, '第二层') }
+          )
+        ]
         return () =>
           h('view', {}, [
-            h(
-              WdConfigProvider,
-              { themeVars: { popupBg: color.value, popupRadius: '20px' } },
-              {
-                default: () => [
-                  attached.value
-                    ? h(
-                        WdPopup,
-                        { ...extra.value, modelValue: show.value, 'onUpdate:modelValue': (value: boolean) => (show.value = value) },
-                        { default: () => h('text', { class: 'content' }, '主层') }
-                      )
-                    : null,
-                  h(
-                    WdPopup,
-                    { modelValue: second.value, rootPortal: true, zIndex: 20, 'onUpdate:modelValue': (value: boolean) => (second.value = value) },
-                    { default: () => h('text', { class: 'second' }, '第二层') }
-                  )
-                ]
-              }
-            ),
+            withTheme ? h(WdConfigProvider, { themeVars: { popupBg: color.value, popupRadius: '20px' } }, { default: content }) : content(),
             host.value ? h(WdPortalHost) : null
           ])
       }
@@ -214,7 +209,7 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     ['bottom', 'flex-end', 'center', 'slide-up'],
     ['left', 'center', 'flex-start', 'slide-left']
   ])('%s 位置、动画与同层结构正确', async (position, vertical, horizontal, animation) => {
-    const f = fixture({ modelValue: true, position: position as PopupType, round: true })
+    const f = fixture({ modelValue: true, position: position as PopupType, round: true }, true, true)
     await settle()
     const wrapper = f.popup().get<HTMLElement>('.wd-popup-wrapper')
     const panel = f.popup().getComponent(WdTransition)
@@ -288,13 +283,17 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     expect(f.show.value).toBe(true)
   })
   it('外移后保持局部主题，动态颜色、自定义样式和动画有效', async () => {
-    const f = fixture({
-      modelValue: true,
-      rootPortal: true,
-      transition: 'fade',
-      customStyle: 'width:280px;',
-      modalStyle: 'background-color:#123456;'
-    })
+    const f = fixture(
+      {
+        modelValue: true,
+        rootPortal: true,
+        transition: 'fade',
+        customStyle: 'width:280px;',
+        modalStyle: 'background-color:#123456;'
+      },
+      true,
+      true
+    )
     await settle()
     const panel = f.popup().getComponent(WdTransition)
     expect(panel.element.closest(`#${f.page.targetId}`) != null).toBe(!isWeixin)
