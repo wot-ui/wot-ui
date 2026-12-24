@@ -1,0 +1,218 @@
+@use '../../styles/mixin/mixin.scss' as *;
+@use '../../styles/variable.scss' as *;
+
+// 树形选择器背景色
+$tree-select-bg: var(--wot-tree-select-bg, $filled-oppo) !default;
+// 左侧分类栏背景色
+$tree-select-nav-bg: var(--wot-tree-select-nav-bg, $filled-bottom) !default;
+// 左侧分类项文字颜色
+$tree-select-nav-item-color: var(--wot-tree-select-nav-item-color, $text-main) !default;
+// 左侧分类项激活背景色
+$tree-select-nav-item-active-bg: var(--wot-tree-select-nav-item-active-bg, $filled-oppo) !default;
+// 左侧分类项激活文字颜色
+$tree-select-nav-item-active-color: var(--wot-tree-select-nav-item-active-color, $primary-6) !default;
+// 左侧分类项禁用文字颜色
+$tree-select-nav-item-disabled-color: var(--wot-tree-select-nav-item-disabled-color, $text-disabled) !default;
+// 左侧激活指示条颜色
+$tree-select-nav-indicator-color: var(--wot-tree-select-nav-indicator-color, $primary-6) !default;
+// 左侧分类项字重（激活态）
+$tree-select-nav-item-active-font-weight: var(--wot-tree-select-nav-item-active-font-weight, $font-weight-semibold) !default;
+// 右侧选项文字颜色
+$tree-select-item-color: var(--wot-tree-select-item-color, $text-main) !default;
+// 右侧选项选中文字与图标颜色
+$tree-select-item-active-color: var(--wot-tree-select-item-active-color, $primary-6) !default;
+// 右侧选项禁用文字颜色
+$tree-select-item-disabled-color: var(--wot-tree-select-item-disabled-color, $text-disabled) !default;
+// 右侧选项底部分割线颜色
+$tree-select-item-border-color: var(--wot-tree-select-item-border-color, $border-light) !default;
+// 树形选择器基础字号
+$tree-select-font-size: var(--wot-tree-select-font-size, $typography-body-size-main) !default;
+// 树形选择器基础行高
+$tree-select-line-height: var(--wot-tree-select-line-height, $typography-body-line-height-size-main) !default;
+// 树形选择器空态文字颜色
+$tree-select-empty-color: var(--wot-tree-select-empty-color, $text-auxiliary) !default;
+// 左侧分类徽标背景色
+$tree-select-badge-bg: var(--wot-tree-select-badge-bg, $danger-main) !default;
+// 左侧分类徽标文字颜色
+$tree-select-badge-color: var(--wot-tree-select-badge-color, $text-white) !default;
+
+@include b(tree-select) {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  background: $tree-select-bg;
+  font-size: $tree-select-font-size;
+  line-height: $tree-select-line-height;
+  box-sizing: border-box;
+  overflow: hidden;
+
+  @include when(disabled) {
+    opacity: $opacity-disabled;
+  }
+
+  @include e(nav) {
+    flex-shrink: 0;
+    height: 100%;
+    background: $tree-select-nav-bg;
+    box-sizing: border-box;
+  }
+
+  @include e(nav-list) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(nav-item) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 12px 12px 16px;
+    color: $tree-select-nav-item-color;
+    box-sizing: border-box;
+    cursor: pointer;
+
+    @include when(active) {
+      background: $tree-select-nav-item-active-bg;
+      color: $tree-select-nav-item-active-color;
+      font-weight: $tree-select-nav-item-active-font-weight;
+    }
+
+    @include when(disabled) {
+      color: $tree-select-nav-item-disabled-color;
+      cursor: not-allowed;
+    }
+  }
+
+  @include e(nav-indicator) {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 20px;
+    border-radius: 2px;
+    background: $tree-select-nav-indicator-color;
+  }
+
+  @include e(nav-main) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  @include e(nav-label) {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  @include e(nav-dot) {
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: $tree-select-badge-bg;
+  }
+
+  @include e(nav-badge) {
+    flex-shrink: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 9999px;
+    background: $tree-select-badge-bg;
+    color: $tree-select-badge-color;
+    font-size: 11px;
+    line-height: 16px;
+    text-align: center;
+    font-weight: $font-weight-regular;
+    box-sizing: border-box;
+  }
+
+  @include e(content) {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: $tree-select-bg;
+    box-sizing: border-box;
+  }
+
+  @include e(list) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(item) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 12px 16px;
+    color: $tree-select-item-color;
+    border-bottom: 1px solid $tree-select-item-border-color;
+    box-sizing: border-box;
+    cursor: pointer;
+    gap: 8px;
+
+    @include when(selected) {
+      color: $tree-select-item-active-color;
+      font-weight: $font-weight-medium;
+    }
+
+    @include when(disabled) {
+      color: $tree-select-item-disabled-color;
+      cursor: not-allowed;
+    }
+  }
+
+  @include e(item-label) {
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+    overflow-wrap: break-word;
+  }
+
+  @include e(item-icon) {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @include edeep(check-icon) {
+    font-size: 18px;
+    color: inherit;
+  }
+
+  @include e(empty) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    min-height: 120px;
+    padding: 24px 16px;
+    box-sizing: border-box;
+  }
+
+  @include e(empty-text) {
+    color: $tree-select-empty-color;
+    font-size: $tree-select-font-size;
+    line-height: $tree-select-line-height;
+    text-align: center;
+  }
+}

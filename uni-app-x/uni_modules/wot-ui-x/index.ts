@@ -477,13 +477,15 @@ export type {
   TableSortColumn,
   TableIndexConfig,
   TableColumnAlign,
+  TableColumnFixed,
+  TableColumnFixedPosition,
   SpanMethod,
   SpanMethodParams,
   SpanMethodResult
 } from './components/wd-table/types'
 
 export { default as WdTableColumn } from './components/wd-table-column/wd-table-column.vue'
-export type { TableColumnProps, TableColumnAlignType } from './components/wd-table-column/types'
+export type { TableColumnProps, TableColumnAlignType, TableColumnFixed as TableColumnFixedType } from './components/wd-table-column/types'
 
 export { default as WdTour } from './components/wd-tour/wd-tour.vue'
 export type {
@@ -545,6 +547,68 @@ export type {
 } from './components/wd-form/types'
 export type { FormItemProps } from './components/wd-form-item/types'
 
+export { default as WdVirtualList } from './components/wd-virtual-list/wd-virtual-list.vue'
+export type {
+  VirtualListProps,
+  VirtualListExpose,
+  VirtualListInstance,
+  VirtualListKey,
+  VirtualListItemKey,
+  VirtualListItemType,
+  VirtualListScrollAlign,
+  VirtualListScrollOptions,
+  VirtualListScrollToIndexOptions,
+  VirtualListVisibleRange,
+  VirtualListScrollPayload,
+  VirtualListItemClickPayload
+} from './components/wd-virtual-list/types'
+
+export { default as WdSortable } from './components/wd-sortable/wd-sortable.vue'
+export type {
+  SortableItem,
+  SortableItemKey,
+  SortableEntry,
+  SortableCancelReason,
+  SortableDragStartPayload,
+  SortableDragMovePayload,
+  SortableDragEndPayload,
+  SortableChangePayload,
+  SortableCancelPayload,
+  SortableItemClickPayload,
+  SortableProps,
+  SortableExpose,
+  SortableInstance
+} from './components/wd-sortable/types'
+
+export { default as WdTreeSelect } from './components/wd-tree-select/wd-tree-select.vue'
+export type {
+  TreeSelectKey,
+  TreeSelectModelValue,
+  TreeSelectOption,
+  TreeSelectChangePayload,
+  TreeSelectCategoryPayload,
+  TreeSelectOptionClickPayload,
+  TreeSelectLimitPayload,
+  TreeSelectProps,
+  TreeSelectExpose,
+  TreeSelectInstance
+} from './components/wd-tree-select/types'
+
+export { default as WdWaterfall } from './components/wd-waterfall/wd-waterfall.vue'
+export type {
+  WaterfallItem,
+  WaterfallMode,
+  WaterfallColumnBreakpoints,
+  WaterfallColumnOption,
+  WaterfallEstimateHeight,
+  WaterfallEntry,
+  WaterfallSection,
+  WaterfallChangePayload,
+  WaterfallItemClickPayload,
+  WaterfallProps,
+  WaterfallExpose,
+  WaterfallInstance
+} from './components/wd-waterfall/types'
 export { default as WdColorPicker } from './components/wd-color-picker/wd-color-picker.vue'
 export type {
   ColorPickerProps,

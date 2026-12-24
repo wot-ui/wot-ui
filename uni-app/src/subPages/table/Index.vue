@@ -17,6 +17,20 @@
           <wd-table-column prop="gender" :label="$t('xing-bie')"></wd-table-column>
         </wd-table>
       </demo-group-item>
+      <demo-group-item :title="$t('table-fixed-right')">
+        <wd-table :data="dataList" :height="400" @sort-method="handleSort" @row-click="handleRowClick">
+          <wd-table-column prop="name" :label="$t('xing-ming')" fixed="left" sortable align="center" :width="90"></wd-table-column>
+          <wd-table-column prop="hobby" :label="$t('yi-yan-yi-bi-zhi')" :width="160"></wd-table-column>
+          <wd-table-column prop="school" :label="$t('qiu-xue-zhi-suo')" :width="180"></wd-table-column>
+          <wd-table-column prop="major" :label="$t('zhuan-ye')" :width="160"></wd-table-column>
+          <wd-table-column prop="grade" :label="$t('fen-shu')" fixed="right" sortable align="center" :width="80"></wd-table-column>
+          <wd-table-column prop="action" :label="$t('table-fixed-right-action')" fixed="right" align="center" :width="80">
+            <template #value="{ row }">
+              <text class="page-table__action-link" @click.stop="handleActionClick(row)">{{ $t('table-fixed-right-view') }}</text>
+            </template>
+          </wd-table-column>
+        </wd-table>
+      </demo-group-item>
       <demo-group-item :title="$t('xian-shi-suo-yin')">
         <wd-table :data="dataList" :height="400" :index="{ align: 'center' }" @sort-method="handleSort">
           <wd-table-column prop="name" :label="$t('xing-ming')" sortable align="center"></wd-table-column>
@@ -136,6 +150,28 @@
         <wd-table :data="dataList" :height="400" :show-header="false" @sort-method="handleSort" @row-click="handleRowClick">
           <wd-table-column prop="name" :label="$t('xing-ming')" align="center" width="50%"></wd-table-column>
           <wd-table-column prop="grade" :label="$t('fen-shu')" align="center" width="50%"></wd-table-column>
+        </wd-table>
+      </demo-group-item>
+      <demo-group-item :title="$t('table-empty-state')">
+        <view class="page-table__empty-actions">
+          <wd-button size="small" plain @click="showEmptyState = !showEmptyState">
+            {{ showEmptyState ? $t('table-empty-toggle-show') : $t('table-empty-toggle-hide') }}
+          </wd-button>
+        </view>
+        <wd-table :data="emptyData" :show-empty="showEmptyState">
+          <wd-table-column prop="name" :label="$t('xing-ming')" align="center" width="50%"></wd-table-column>
+          <wd-table-column prop="grade" :label="$t('fen-shu')" align="center" width="50%"></wd-table-column>
+        </wd-table>
+      </demo-group-item>
+      <demo-group-item :title="$t('table-empty-custom')">
+        <wd-table :data="emptyData" :empty-text="$t('table-empty-custom-text')">
+          <wd-table-column prop="name" :label="$t('xing-ming')" align="center" width="50%"></wd-table-column>
+          <wd-table-column prop="grade" :label="$t('fen-shu')" align="center" width="50%"></wd-table-column>
+          <template #empty>
+            <view class="page-table__custom-empty">
+              <text class="page-table__custom-empty-text">{{ $t('table-empty-slot-text') }}</text>
+            </view>
+          </template>
         </wd-table>
       </demo-group-item>
     </demo-group>
@@ -328,6 +364,8 @@ const dataList = ref<TableData[]>([
 ])
 const page = ref<number>(1)
 const pageSize = ref<number>(10)
+const emptyData = ref<TableData[]>([])
+const showEmptyState = ref<boolean>(true)
 
 const total = ref<number>(dataList.value.length)
 
@@ -447,6 +485,10 @@ function handleSort(column: TableColumn) {
 function handleRowClick({ rowIndex }: any) {
   console.log(rowIndex)
 }
+
+function handleActionClick(row: Record<string, any>) {
+  console.log(row.name)
+}
 </script>
 <style lang="scss" scoped>
 .page-table {
@@ -454,6 +496,27 @@ function handleRowClick({ rowIndex }: any) {
     margin-bottom: $spacing-main;
     color: $text-secondary;
     font-size: $typography-label-size-small;
+  }
+
+  &__empty-actions {
+    margin-bottom: $spacing-main;
+  }
+
+  &__action-link {
+    color: $primary-6;
+    font-size: $typography-body-size-main;
+  }
+
+  &__custom-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $spacing-tight;
+  }
+
+  &__custom-empty-text {
+    color: $text-secondary;
+    font-size: $typography-body-size-main;
   }
 
   &__virtual-cell {

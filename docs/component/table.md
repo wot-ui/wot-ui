@@ -68,7 +68,7 @@ function handleRowClick({ rowIndex }: { rowIndex: number }) {
 
 ### 固定列
 
-通过 `wd-table-column` 的 `fixed` 属性固定列。固定列仅支持固定在左侧，**固定列的书写顺序需要与最终展示顺序一致**。
+通过 `wd-table-column` 的 `fixed` 属性固定列。`fixed` 支持 `boolean | 'left' | 'right'`，其中 `true` 与 `'left'` 固定在左侧，`'right'` 固定在右侧，支持多个左侧固定列、多个右侧固定列及左右同时固定。**左侧固定列需按顺序写在表格最左侧，右侧固定列需按顺序写在表格最右侧；左右固定列总宽度应小于表格可视宽度，不支持跨固定/滚动边界的 `colspan` 合并。**
 
 ```html
 <wd-table :data="dataList" :height="400" @sort-method="handleSort" @row-click="handleRowClick">
@@ -78,6 +78,25 @@ function handleRowClick({ rowIndex }: { rowIndex: number }) {
   <wd-table-column prop="school" label="求学之所" :width="180"></wd-table-column>
   <wd-table-column prop="major" label="专业"></wd-table-column>
   <wd-table-column prop="gender" label="性别"></wd-table-column>
+</wd-table>
+```
+
+### 右侧固定列
+
+设置 `fixed="right"` 可将操作列或汇总列固定在右侧，也可与 `fixed="left"`（或 `fixed`）同时使用。
+
+```html
+<wd-table :data="dataList" :height="400" @sort-method="handleSort" @row-click="handleRowClick">
+  <wd-table-column prop="name" label="姓名" fixed="left" sortable align="center" :width="90"></wd-table-column>
+  <wd-table-column prop="hobby" label="一言一笔之" :width="160"></wd-table-column>
+  <wd-table-column prop="school" label="求学之所" :width="180"></wd-table-column>
+  <wd-table-column prop="major" label="专业" :width="160"></wd-table-column>
+  <wd-table-column prop="grade" label="分数" fixed="right" sortable align="center" :width="80"></wd-table-column>
+  <wd-table-column prop="action" label="操作" fixed="right" align="center" :width="80">
+    <template #value="{ row }">
+      <text @click.stop="handleActionClick(row)">查看</text>
+    </template>
+  </wd-table-column>
 </wd-table>
 ```
 
@@ -374,6 +393,31 @@ const editableVirtualData = ref(Array.from({ length: 200 }, (_, index) => ({ id:
 </wd-table>
 ```
 
+### 空数据状态
+
+当 `data` 为空数组时，组件默认在表头下方居中展示国际化文案（中文默认为“暂无数据”）。可通过 `empty-text` 自定义文案，通过 `empty` 插槽自定义空状态内容，或设置 `:show-empty="false"` 关闭默认空态（兼容旧版空白行为）。
+
+::: tip 区分空数据与加载中（loading）
+`wd-table` 本身不内置异步加载状态。在请求数据期间若 `data` 仍为空数组，建议通过 `:show-empty="!loading"` 暂时隐藏空态，或在 `#empty` 插槽中根据外部 `loading` 状态切换渲染加载提示与空数据提示，避免加载完成前短暂闪烁“暂无数据”。
+:::
+
+```html
+<!-- 默认空态，外部 loading 时隐藏 -->
+<wd-table :data="emptyData" :show-empty="!loading">
+  <wd-table-column prop="name" label="姓名" align="center" width="50%"></wd-table-column>
+  <wd-table-column prop="grade" label="分数" align="center" width="50%"></wd-table-column>
+</wd-table>
+
+<!-- 自定义空态文案或插槽 -->
+<wd-table :data="emptyData" empty-text="没有符合条件的记录">
+  <wd-table-column prop="name" label="姓名" align="center" width="50%"></wd-table-column>
+  <wd-table-column prop="grade" label="分数" align="center" width="50%"></wd-table-column>
+  <template #empty>
+    <text>当前列表为空，请稍后重试</text>
+  </template>
+</wd-table>
+```
+
 ## 特殊样式
 
 ### 不固定表头结合分页器
@@ -424,6 +468,8 @@ const paginationData = computed(() => {
 | virtual | 是否开启虚拟滚动，大数据量时只渲染可视区域行 | `boolean` | `false` |
 | row-height | 虚拟滚动固定行高，开启 `virtual` 时必须传入 | `number` | `44` |
 | buffer | 虚拟滚动可视区域上下各额外预渲染行数；支持 `0`，小数向下取整，负数按 `0` 处理，非有限值使用默认值 | `number` | `5` |
+| empty-text | 数据为空时的提示文案，未传入时使用国际化默认文案（中文为“暂无数据”） | `string` | `''` |
+| show-empty | 数据为空时是否展示默认空状态；设为 `false` 可关闭（如保留旧空白行为或外部 `loading` 期间避免闪烁） | `boolean` | `true` |
 | custom-class | 根节点自定义类名 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |
 
@@ -439,6 +485,7 @@ const paginationData = computed(() => {
 | 名称 | 说明 |
 | --- | --- |
 | default | 表格列内容，通常放置一个或多个 `wd-table-column` |
+| empty | 数据为空且 `show-empty` 为 `true` 时自定义空状态内容 |
 
 ## TableColumn Attributes
 
@@ -448,7 +495,7 @@ const paginationData = computed(() => {
 | label | 列标题（必填） | `string` | - |
 | width | 列宽度 | <code>string &#124; number</code> | `100` |
 | sortable | 是否开启排序 | `boolean` | `false` |
-| fixed | 是否固定当前列，仅支持固定在左侧 | `boolean` | `false` |
+| fixed | 是否固定当前列，`true` 或 `left` 固定在左侧，`right` 固定在右侧 | `TableColumnFixed` | `false` |
 | align | 内容对齐方式，可选值为 `left`、`center`、`right` | `AlignType` | `left` |
 
 ## TableColumn Slots
@@ -461,7 +508,7 @@ const paginationData = computed(() => {
 
 ```ts
 import type { SpanMethodParams, SpanMethodResult, SpanMethod } from '@/uni_modules/wot-ui/components/wd-table/types'
-import type { TableColumn, AlignType } from '@/uni_modules/wot-ui/components/wd-table-column/types'
+import type { TableColumn, TableColumnFixed, AlignType } from '@/uni_modules/wot-ui/components/wd-table-column/types'
 
 /** span-method 回调参数 */
 interface SpanMethodParams {

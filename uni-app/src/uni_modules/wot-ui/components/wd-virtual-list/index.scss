@@ -1,0 +1,53 @@
+@use '../../styles/mixin/mixin.scss' as *;
+@use '../../styles/variable.scss' as *;
+
+// 虚拟列表背景色
+$virtual-list-bg: var(--wot-virtual-list-bg, transparent) !default;
+// 虚拟列表空状态文字颜色
+$virtual-list-empty-color: var(--wot-virtual-list-empty-color, $text-secondary) !default;
+// 虚拟列表空状态字号
+$virtual-list-empty-font-size: var(--wot-virtual-list-empty-font-size, $typography-body-size-main) !default;
+// 虚拟列表空状态内边距
+$virtual-list-empty-padding: var(--wot-virtual-list-empty-padding, $padding-extra-loose) !default;
+
+@include b(virtual-list) {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  background: $virtual-list-bg;
+
+  @include e(scroll) {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(phantom) {
+    position: relative;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(item) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(empty) {
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: $virtual-list-empty-padding;
+    color: $virtual-list-empty-color;
+    font-size: $virtual-list-empty-font-size;
+  }
+}

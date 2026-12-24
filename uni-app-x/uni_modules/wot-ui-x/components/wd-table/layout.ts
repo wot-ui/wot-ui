@@ -1,4 +1,12 @@
-import type { SortDirection, SpanMethodResult, TableColumnData, TableColumnAlign, TableHeaderColumn } from './types'
+import type {
+  SortDirection,
+  SpanMethodResult,
+  TableColumnAlign,
+  TableColumnData,
+  TableColumnFixed,
+  TableColumnFixedPosition,
+  TableHeaderColumn
+} from './types'
 
 export interface InvalidWidth {
   index: number
@@ -252,7 +260,24 @@ export function resolveRowHeights(cells: RowCellMeasure[], rowCount: number, bas
   return heights
 }
 
-/** 解析列布局；固定列以稳定 id 判定最后一个，重复 prop 不会互相误判。 */
+/** 将列 fixed 配置归一化为 'left' | 'right' | false；true 等同于 'left'。 */
+export function resolveFixedPosition(fixed: TableColumnFixed | undefined): TableColumnFixedPosition {
+  if (fixed === true || fixed === 'left') return 'left'
+  if (fixed === 'right') return 'right'
+  return false
+}
+
+/**
+ * 计算固定列在给定横向滚动偏移与最大可滚距离下的水平补偿位移（px）。
+ * 左侧固定列正向抵消 scrollLeft；右侧固定列在内容溢出时负向拉回可视区右侧。
+ */
+export function resolveFixedTransform(fixedPosition: TableColumnFixedPosition, scrollLeft: number, maxScrollLeft: number): number {
+  if (fixedPosition === 'left') return scrollLeft
+  if (fixedPosition === 'right') return maxScrollLeft > 0 ? Math.min(0, scrollLeft - maxScrollLeft) : 0
+  return 0
+}
+
+/** 解析列布局；固定列以稳定 id 判定边界，重复 prop 不会互相误判。 */
 export function resolveTableColumns(
   data: TableColumnData[],
   viewportWidth: number,
@@ -264,23 +289,32 @@ export function resolveTableColumns(
     viewportWidth,
     windowWidth
   )
+  const contentWidth = result.contentWidth
   let left = 0
   const columns = data.map((column, index) => {
     const pixelWidth = result.widths[index]
+    const fixedPosition = resolveFixedPosition(column.fixed)
     const resolved: ResolvedColumn = {
       ...column,
       index,
       pixelWidth,
       left,
+      right: Math.max(0, contentWidth - (left + pixelWidth)),
+      fixedPosition,
       sortDirection: sortDirections[column.id] || 0,
       isLast: index === data.length - 1,
-      isLastFixed: false
+      isLastFixed: false,
+      isFirstFixedRight: false
     }
     left += pixelWidth
     return resolved
   })
-  const lastFixed = [...columns].reverse().find((column) => column.fixed)
-  for (const column of columns) column.isLastFixed = !!lastFixed && column.id === lastFixed.id
+  const lastFixedLeft = [...columns].reverse().find((column) => column.fixedPosition === 'left')
+  const firstFixedRight = columns.find((column) => column.fixedPosition === 'right')
+  for (const column of columns) {
+    column.isLastFixed = !!lastFixedLeft && column.id === lastFixedLeft.id
+    column.isFirstFixedRight = !!firstFixedRight && column.id === firstFixedRight.id
+  }
   return { columns, contentWidth: left, invalid: result.invalid }
 }
 

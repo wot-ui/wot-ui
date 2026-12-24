@@ -40,6 +40,10 @@
     "ready": ".wd-slider"
   },
   {
+    "path": "subPages/sortable/Index",
+    "ready": ".wd-sortable"
+  },
+  {
     "path": "subPages/colorPicker/Index",
     "ready": ".wd-color-picker"
   },
@@ -182,6 +186,10 @@
   {
     "path": "subPages/cascader/Index",
     "ready": ".page-cascader .wd-cell"
+  },
+  {
+    "path": "subPages/treeSelect/Index",
+    "ready": ".page-tree-select .wd-tree-select"
   },
   {
     "path": "subPages/selectPicker/Index",
@@ -386,5 +394,13 @@
   {
     "path": "subPages/barCode/Index",
     "ready": ".page-bar-code .wd-bar-code canvas"
+  },
+  {
+    "path": "subPages/virtualList/Index",
+    "ready": ".page-virtual-list .wd-virtual-list"
+  },
+  {
+    "path": "subPages/waterfall/Index",
+    "ready": ".page-waterfall .wd-waterfall"
   }
 ]

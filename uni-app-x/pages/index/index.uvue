@@ -211,6 +211,10 @@ const categories = [
         path: '/pages/cascader/index'
       },
       {
+        name: 'TreeSelect 树形选择器',
+        path: '/pages/tree-select/index'
+      },
+      {
         name: 'Calendar 日历选择器',
         path: '/pages/calendar/index'
       },
@@ -405,6 +409,14 @@ const categories = [
         path: '/pages/table/index'
       },
       {
+        name: 'VirtualList 虚拟列表',
+        path: '/pages/virtual-list/index'
+      },
+      {
+        name: 'Waterfall 瀑布流',
+        path: '/pages/waterfall/index'
+      },
+      {
         name: 'Watermark 水印',
         path: '/pages/watermark/index'
       },
@@ -419,6 +431,10 @@ const categories = [
       {
         name: 'Curtain 幕帘',
         path: '/pages/curtain/index'
+      },
+      {
+        name: 'Sortable 拖拽排序',
+        path: '/pages/sortable/index'
       }
     ]
   }

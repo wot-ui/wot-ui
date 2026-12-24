@@ -122,6 +122,9 @@ export default {
   textarea: {
     placeholder: 'Por favor ingrese información...'
   },
+  table: {
+    emptyText: 'Sin datos'
+  },
   tableCol: {
     indexLabel: 'Índice'
   },
@@ -140,6 +143,9 @@ export default {
   slideVerify: {
     text: 'Desliza a la derecha para verificar',
     successText: 'Verificación exitosa'
+  },
+  treeSelect: {
+    empty: 'Sin datos'
   },
   colorPicker: {
     title: 'Seleccionar color',

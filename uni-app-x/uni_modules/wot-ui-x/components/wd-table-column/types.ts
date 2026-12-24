@@ -1,10 +1,10 @@
 import type { ExtractPropTypes } from 'vue'
 import type { PropType } from 'vue'
 import { baseProps } from '../../common/props'
-import type { TableColumnAlign } from '../wd-table/types'
+import type { TableColumnAlign, TableColumnFixed } from '../wd-table/types'
 
-/** 与表格共用的对齐类型。 */
-export type { TableColumnAlign as TableColumnAlignType }
+/** 与表格共用的对齐及固定方向类型。 */
+export type { TableColumnAlign as TableColumnAlignType, TableColumnFixed }
 
 export const tableColumnProps = {
   ...baseProps,
@@ -30,10 +30,11 @@ export const tableColumnProps = {
    */
   sortable: { type: Boolean, default: false },
   /**
-   * 是否固定在左侧。
+   * 是否固定列；true 或 'left' 固定在左侧，'right' 固定在右侧。
+   * 类型: boolean | 'left' | 'right'
    * 默认值: false
    */
-  fixed: { type: Boolean, default: false },
+  fixed: { type: [Boolean, String] as PropType<TableColumnFixed>, default: false },
   /**
    * 列对齐方式。
    * 可选值: 'left' | 'center' | 'right'

@@ -95,6 +95,7 @@ declare module 'vue' {
     WdTabs: typeof import('./components/wd-tabs/wd-tabs.vue')['default']
     WdTab: typeof import('./components/wd-tab/wd-tab.vue')['default']
     WdTransition: typeof import('./components/wd-transition/wd-transition.vue')['default']
+    WdTreeSelect: typeof import('./components/wd-tree-select/wd-tree-select.vue')['default']
     WdPopup: typeof import('./components/wd-popup/wd-popup.vue')['default']
     WdButton: typeof import('./components/wd-button/wd-button.vue')['default']
     WdIcon: typeof import('./components/wd-icon/wd-icon.vue')['default']
@@ -116,6 +117,9 @@ declare module 'vue' {
     WdSidebarItem: typeof import('./components/wd-sidebar-item/wd-sidebar-item.vue')['default']
     WdPagination: typeof import('./components/wd-pagination/wd-pagination.vue')['default']
     WdSkeleton: typeof import('./components/wd-skeleton/wd-skeleton.vue')['default']
+    WdVirtualList: typeof import('./components/wd-virtual-list/wd-virtual-list.vue')['default']
+    WdSortable: typeof import('./components/wd-sortable/wd-sortable.vue')['default']
+    WdWaterfall: typeof import('./components/wd-waterfall/wd-waterfall.vue')['default']
   }
 }
 export {}

@@ -1,0 +1,41 @@
+@use '../../styles/mixin/mixin.scss' as *;
+
+@include b(waterfall) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+
+  @include e(section) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(columns) {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(column) {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+
+  @include e(item) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  @include e(span) {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
