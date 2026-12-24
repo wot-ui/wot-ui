@@ -38,7 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec esno --test scripts/release.test.ts
-      - run: pnpm exec esno --test scripts/wot-ui-x/release/tests/check-css-rollout.test.ts scripts/wot-ui-x/theme/tests/theme-style-assets.test.ts
+      - run: pnpm exec esno --test scripts/wot-ui-x/release/tests/check-css-rollout.test.ts scripts/wot-ui-x/theme/tests/theme-style-assets.test.ts scripts/wot-ui-x/theme/tests/compile-web-theme.test.ts
       - run: pnpm check:x-support
       - run: pnpm --dir uni-app-x exec vitest run tests/support-matrix.test.ts
       - run: pnpm check:release:x
