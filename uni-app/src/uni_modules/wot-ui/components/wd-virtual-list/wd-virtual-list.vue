@@ -122,8 +122,8 @@ const isEmpty = computed<boolean>(() => normalizedData.value.length === 0)
 const itemHeightPx = computed<number>(() => resolveItemHeight(props.itemHeight, windowWidth.value))
 const explicitHeightPx = computed<number | null>(() => parseLengthPx(props.height, windowWidth.value))
 const viewportHeightPx = computed<number>(() => {
-  if (explicitHeightPx.value !== null && explicitHeightPx.value > 0) return explicitHeightPx.value
   if (measuredHeight.value > 0) return measuredHeight.value
+  if (explicitHeightPx.value !== null && explicitHeightPx.value > 0) return explicitHeightPx.value
   return DEFAULT_VIEWPORT_HEIGHT
 })
 const bufferCount = computed<number>(() => resolveBuffer(props.buffer, normalizedData.value.length))
@@ -285,6 +285,9 @@ function scrollToBottom(options?: VirtualListScrollOptions): number {
 
 function clampCurrentScrollIfNeeded() {
   if (isEmpty.value) {
+    programmaticSyncId++
+    clearProgrammaticGuard()
+    effectiveAnimated.value = props.scrollWithAnimation
     scrollTop.value = 0
     scrollTopTarget.value = 0
     return
@@ -340,12 +343,6 @@ function resize(): Promise<number> {
   windowWidth.value = readWindowWidth()
   const request = ++resizeRequest
 
-  if (explicitHeightPx.value !== null && explicitHeightPx.value > 0) {
-    measuredHeight.value = explicitHeightPx.value
-    clampCurrentScrollIfNeeded()
-    return Promise.resolve(explicitHeightPx.value)
-  }
-
   return new Promise((resolve) => {
     const finish = (height: number) => {
       if (request !== resizeRequest) {
@@ -381,7 +378,7 @@ function resize(): Promise<number> {
     // #endif
 
     if (typeof uni === 'undefined' || typeof uni.createSelectorQuery !== 'function' || !proxy) {
-      finish(explicitHeightPx.value ?? viewportHeightPx.value)
+      finish(0)
       return
     }
 
@@ -389,7 +386,7 @@ function resize(): Promise<number> {
     const timer = setTimeout(() => {
       if (settled) return
       settled = true
-      finish(explicitHeightPx.value ?? viewportHeightPx.value)
+      finish(0)
     }, 300)
 
     try {
@@ -403,14 +400,14 @@ function resize(): Promise<number> {
           clearTimeout(timer)
           const info = Array.isArray(rect) ? rect[0] : rect
           const h = Number(info?.height)
-          finish(Number.isFinite(h) && h > 0 ? h : explicitHeightPx.value ?? 0)
+          finish(Number.isFinite(h) && h > 0 ? h : 0)
         })
         .exec()
     } catch {
       if (!settled) {
         settled = true
         clearTimeout(timer)
-        finish(explicitHeightPx.value ?? viewportHeightPx.value)
+        finish(0)
       }
     }
   })
@@ -459,8 +456,20 @@ watch(
   () => props.height,
   () => {
     if (explicitHeightPx.value !== null && explicitHeightPx.value > 0) {
-      measuredHeight.value = explicitHeightPx.value
+      measuredHeight.value = 0
     }
+    if (mounted) {
+      nextTick(() => {
+        void resize()
+        setupResizeObserver()
+      })
+    }
+  }
+)
+
+watch(
+  () => [props.customStyle, props.customClass],
+  () => {
     if (mounted) {
       nextTick(() => {
         void resize()

@@ -249,4 +249,211 @@ describe(`WdVirtualList (uni-app x, platform=${platform})`, () => {
     expect(vm.getScrollOffset()).toBe(1000)
     expect((scroller.props() as Record<string, any>).scrollTop).toBe(1000)
   })
+
+  it('重复定位延迟提交前清空列表，恢复数据后逻辑偏移与滚动目标均保持为 0', async () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({ id: `c-${i}`, title: `Item ${i}` }))
+    const wrapper = mount(WdVirtualList, {
+      props: { data, itemHeight: 50, height: 200, buffer: 2, itemKey: 'id' },
+      global: { stubs },
+      slots: {
+        default: ({ item }: { item: { id: string; title: string } }) => h('text', { class: 'row-title' }, item.title),
+        empty: () => h('text', { class: 'empty-text' }, 'Empty')
+      }
+    })
+    await nextTick()
+    const vm = wrapper.vm as any
+    const scroller = isApp ? wrapper.findComponent(listViewStub) : wrapper.findComponent(scrollViewStub)
+
+    expect(vm.scrollToIndex(20)).toBe(1000)
+    await nextTick()
+    scroller.vm.$emit('scroll', { detail: { scrollTop: 300 } })
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(300)
+
+    // 再次定位到 1000，在 32ms（mp-weixin）或 nextTick（其他端）提交前清空数据
+    expect(vm.scrollToIndex(20)).toBe(1000)
+    const clearPromise = wrapper.setProps({ data: [] })
+    await clearPromise
+    if (platform === 'mp-weixin') {
+      await new Promise((resolve) => setTimeout(resolve, 60))
+    }
+    await nextTick()
+    expect(vm.getScrollOffset()).toBe(0)
+    expect(wrapper.find('.empty-text').exists()).toBe(true)
+
+    // 恢复数据后，新建滚动容器不得继承旧的 scrollTopTarget=1000
+    await wrapper.setProps({ data })
+    await nextTick()
+    await nextTick()
+    const restoredScroller = isApp ? wrapper.findComponent(listViewStub) : wrapper.findComponent(scrollViewStub)
+    expect(vm.getScrollOffset()).toBe(0)
+    expect((restoredScroller.props() as Record<string, any>).scrollTop).toBe(0)
+  })
+
+  it('显式 height 被 customStyle 覆盖时以有效实测高度优先，测量不可用时回退显式高度', async () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({ id: `h-${i}`, title: `Row ${i}` }))
+    let measured = 400
+
+    let rectSpy: { mockRestore: () => void } | null = null
+    const observerState: {
+      callback: ((entries: Array<{ contentRect: { height: number } }>) => void) | null
+    } = { callback: null }
+    const originalResizeObserver = globalThis.ResizeObserver
+    const originalUni = (globalThis as any).uni
+
+    if (platform === 'h5') {
+      ;(globalThis as any).ResizeObserver = class MockResizeObserver {
+        constructor(cb: (entries: Array<{ contentRect: { height: number } }>) => void) {
+          observerState.callback = cb
+        }
+        observe() {}
+        disconnect() {}
+      }
+      rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        const hVal = this.classList?.contains('wd-virtual-list__scroll') ? measured : 0
+        return {
+          x: 0,
+          y: 0,
+          top: 0,
+          left: 0,
+          right: 375,
+          bottom: hVal,
+          width: 375,
+          height: hVal,
+          toJSON: () => ({})
+        } as DOMRect
+      })
+    } else {
+      ;(globalThis as any).uni = {
+        createSelectorQuery: () => {
+          let cb: ((rect: any) => void) | null = null
+          const query: any = {
+            in: () => query,
+            select: () => query,
+            boundingClientRect: (fn: (rect: any) => void) => {
+              cb = fn
+              return query
+            },
+            exec: () => {
+              cb?.({ height: measured })
+            }
+          }
+          return query
+        }
+      }
+    }
+
+    try {
+      const wrapper = mount(WdVirtualList, {
+        props: { data, itemHeight: 50, height: 200, customStyle: 'height: 400px;', buffer: 0, itemKey: 'id' },
+        global: { stubs },
+        slots: {
+          default: ({ item }: { item: { id: string; title: string } }) => h('text', { class: 'row-title' }, item.title)
+        }
+      })
+      await nextTick()
+      const vm = wrapper.vm as any
+      const resolvedHeight = await vm.resize()
+      await nextTick()
+
+      expect(resolvedHeight).toBe(400)
+      expect(vm.getVisibleRange().renderedCount).toBe(8)
+      if (isApp) {
+        expect(wrapper.findComponent(listViewStub).exists()).toBe(true)
+        expect(wrapper.findAllComponents(listItemStub).length).toBe(100)
+      } else {
+        expect(wrapper.findAll('.row-title').length).toBe(8)
+      }
+
+      // H5 下 ResizeObserver 写入新高度时也优先采用实测值（必须先断言观察器已注册，防止静默跳过）
+      if (platform === 'h5') {
+        expect(observerState.callback).not.toBeNull()
+        observerState.callback!([{ contentRect: { height: 450 } }])
+        await nextTick()
+        expect(vm.getVisibleRange().renderedCount).toBe(9)
+        expect(wrapper.findAll('.row-title').length).toBe(9)
+      }
+
+      // 动态更新 customStyle 时触发重测
+      measured = 350
+      await wrapper.setProps({ customStyle: 'height: 350px;' })
+      await nextTick()
+      await nextTick()
+      expect(vm.getVisibleRange().renderedCount).toBe(7)
+      if (!isApp) {
+        expect(wrapper.findAll('.row-title').length).toBe(7)
+      }
+
+      // 测量不可用（高度为 0）时回退显式 height=200 => 4 行
+      measured = 0
+      const fallbackHeight = await vm.resize()
+      await nextTick()
+      expect(fallbackHeight).toBe(200)
+      expect(vm.getVisibleRange().renderedCount).toBe(4)
+      if (!isApp) {
+        expect(wrapper.findAll('.row-title').length).toBe(4)
+      }
+    } finally {
+      rectSpy?.mockRestore()
+      ;(globalThis as any).ResizeObserver = originalResizeObserver
+      ;(globalThis as any).uni = originalUni
+    }
+  })
+
+  it('显式 height 切换后待异步重测返回前，scrollToBottom 立即采用新显式高度而非旧实测值', async () => {
+    const data = Array.from({ length: 100 }, (_, i) => ({ id: `p-${i}`, title: `P${i}` }))
+    const pendingState: { cb: ((rect: any) => void) | null } = { cb: null }
+    let syncMeasure = true
+    const originalUni = (globalThis as any).uni
+
+    ;(globalThis as any).uni = {
+      createSelectorQuery: () => {
+        let cb: ((rect: any) => void) | null = null
+        const query: any = {
+          in: () => query,
+          select: () => query,
+          boundingClientRect: (fn: (rect: any) => void) => {
+            cb = fn
+            return query
+          },
+          exec: () => {
+            if (syncMeasure) {
+              cb?.({ height: 400 })
+            } else {
+              pendingState.cb = cb
+            }
+          }
+        }
+        return query
+      }
+    }
+
+    try {
+      const wrapper = mount(WdVirtualList, {
+        props: { data, itemHeight: 50, height: 400, buffer: 0, itemKey: 'id' },
+        global: { stubs },
+        slots: {
+          default: ({ item }: { item: { id: string; title: string } }) => h('text', { class: 'row-title' }, item.title)
+        }
+      })
+      await nextTick()
+      const vm = wrapper.vm as any
+      await vm.resize()
+      await nextTick()
+      expect(vm.getVisibleRange().renderedCount).toBe(8)
+
+      // 切换显式 height 400 -> 200，模拟异步测量尚未返回
+      syncMeasure = false
+      await wrapper.setProps({ height: 200 })
+      // 待测期间立即调用 scrollToBottom，应按新显式高度 200 计算为 100*50 - 200 = 4800（非旧 4600）
+      expect(vm.scrollToBottom()).toBe(4800)
+      expect(vm.getScrollOffset()).toBe(4800)
+
+      pendingState.cb?.({ height: 200 })
+      await nextTick()
+      expect(vm.getVisibleRange().renderedCount).toBe(4)
+    } finally {
+      ;(globalThis as any).uni = originalUni
+    }
+  })
 })
