@@ -112,6 +112,10 @@ describe('WdSortable (uni-app-x) component', () => {
     expect(list).toEqual(snapshot)
     const next = wrapper.emitted('update:modelValue')?.[0]?.[0] as TestItem[]
     expect(next.map((item) => item.id)).toEqual(['b', 'c', 'a', 'd'])
+    await wrapper.setProps({ modelValue: next })
+    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['Item B', 'Item C', 'Item A', 'Item D'])
+    await wrapper.setProps({ modelValue: list })
+    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['Item A', 'Item B', 'Item C', 'Item D'])
     expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({
       oldIndex: 0,
       newIndex: 2,
@@ -219,6 +223,7 @@ describe('WdSortable (uni-app-x) component', () => {
     await item0.trigger('touchend')
     await nextTick()
 
+    expect(wrapper.find('.wd-sortable__label').exists()).toBe(false)
     const reorderedItems = wrapper.findAll('.wd-sortable__item')
     expect(reorderedItems.map((el) => el.attributes('data-sortable-key'))).toEqual(['b', 'c', 'a', 'd'])
     expect(reorderedItems.map((el) => el.attributes('data-sortable-index'))).toEqual(['0', '1', '2', '3'])

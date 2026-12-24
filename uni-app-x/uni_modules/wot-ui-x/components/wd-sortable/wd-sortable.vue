@@ -23,16 +23,17 @@
       @click="handleItemClick(entry)"
     >
       <view class="wd-sortable__content">
+        <!-- 支付宝按下标复用行时，原生 slot 的回退文本可能保留重排前的内容。 -->
         <slot
+          v-if="slots.item"
           name="item"
           :item="entry.item"
           :index="entry.index"
           :visual-index="getVisualIndex(entry.index)"
           :dragging="activeIndex === entry.index"
           :disabled="props.disabled"
-        >
-          <text class="wd-sortable__label" :style="labelStyle">{{ resolveSortableItemLabel(entry.item, entry.rawKey) }}</text>
-        </slot>
+        />
+        <text v-else class="wd-sortable__label" :style="labelStyle">{{ resolveSortableItemLabel(entry.item, entry.rawKey) }}</text>
       </view>
 
       <view
@@ -83,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { resolveSortableItemLabel } from './engine'
@@ -108,6 +109,7 @@ defineOptions({
 })
 
 const props = defineProps(sortableProps)
+const slots = useSlots()
 
 const emit = defineEmits<{
   'update:modelValue': [value: SortableItem[]]
