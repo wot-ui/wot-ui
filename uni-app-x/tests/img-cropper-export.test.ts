@@ -1,6 +1,9 @@
 import type { CapturedExportRequest } from './img-cropper-fixtures/harness'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import {
+import * as imgCropperExport from '../uni_modules/wot-ui-x/components/wd-img-cropper/export'
+import { createFakeFileSystem, createJpegBytes, encodePng, fromBase64, toBase64 } from './img-cropper-fixtures/harness'
+
+const {
   ImgCropperExportError,
   assertImageInfo,
   createWeixinImageFile,
@@ -14,8 +17,8 @@ import {
   readImageInfo,
   resolveExpectedImage,
   resolveMimeType
-} from '../uni_modules/wot-ui-x/components/wd-img-cropper/export'
-import { createFakeFileSystem, createJpegBytes, encodePng, fromBase64, toBase64 } from './img-cropper-fixtures/harness'
+} = imgCropperExport
+const isAndroidTest = process.env.WOT_X_TEST_UTS_PLATFORM === 'app-android'
 
 /**
  * 导出交付契约：真实 PNG/JPEG 字节解析、格式不可冒充、尺寸容差、Web/App/微信三条真实路径。
@@ -44,6 +47,7 @@ interface InstallOptions {
   files?: ReturnType<typeof createFakeFileSystem>
   cachePath?: string
   canvasToTempFilePath?: unknown
+  compressImage?: unknown
   writeFails?: boolean
 }
 
@@ -64,6 +68,7 @@ function installUni(options: InstallOptions) {
     env: { CACHE_PATH: options.cachePath ?? '/cache', USER_DATA_PATH: '/user' }
   }
   if (options.canvasToTempFilePath !== undefined) uniMock.canvasToTempFilePath = options.canvasToTempFilePath
+  if (options.compressImage !== undefined) uniMock.compressImage = options.compressImage
   vi.stubGlobal('uni', uniMock)
   return files
 }
@@ -324,6 +329,216 @@ describe('微信临时文件交付', () => {
         expected: { type: 'png', width: 10, height: 10 }
       })
     ).rejects.toThrow(/需要 Canvas 节点/)
+  })
+})
+
+describe.skipIf(!isAndroidTest)('Android JPEG 交付', () => {
+  const expected = { type: 'jpg' as const, width: 64, height: 32 }
+  const output = '/cache/uni-media/cropped.jpg'
+
+  it('写入中间 PNG、按目标尺寸与质量转码 JPEG，回读校验后清理中间 PNG', async () => {
+    const files = createFakeFileSystem()
+    const compress = vi.fn(
+      (request: {
+        src: string
+        quality?: number
+        compressedWidth?: number
+        compressedHeight?: number
+        success?: (result: { tempFilePath: string }) => void
+      }) => {
+        expect(request.src).toMatch(/^\/cache\/wot-img-cropper-.+\.png$/)
+        expect(files.files.has(request.src)).toBe(true)
+        files.files.set(output, toBase64(createJpegBytes(64, 32)))
+        request.success?.({ tempFilePath: output })
+      }
+    )
+    installUni({ platform: 'app-android', files, compressImage: compress })
+
+    const delivered = await imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), {
+      expected,
+      quality: 0.85,
+      isCancelled: () => false
+    })
+    expect(delivered.value).toBe(output)
+    expect(delivered.info).toMatchObject({ type: 'jpeg', width: 64, height: 32 })
+    expect(compress).toHaveBeenCalledWith(expect.objectContaining({ quality: 85, compressedWidth: 64, compressedHeight: 32 }))
+    expect([...files.files.keys()]).toEqual([output])
+  })
+
+  it('极小或越界质量按 [1, 100] 与 normalizeQuality 语义映射', async () => {
+    const recorded: number[] = []
+    for (const inputQuality of [0.001, 0, 1, 2]) {
+      const files = createFakeFileSystem()
+      installUni({
+        platform: 'app-android',
+        files,
+        compressImage: (request: { quality?: number; success?: (result: { tempFilePath: string }) => void }) => {
+          recorded.push(request.quality ?? -1)
+          files.files.set(output, toBase64(createJpegBytes(64, 32)))
+          request.success?.({ tempFilePath: output })
+        }
+      })
+      await imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: inputQuality })
+    }
+    expect(recorded).toEqual([1, 100, 100, 100])
+  })
+
+  it('转码结果仍为 PNG 或尺寸不符时拒绝交付并清理两个文件', async () => {
+    const pngFiles = createFakeFileSystem()
+    installUni({
+      platform: 'app-android',
+      files: pngFiles,
+      compressImage: (request: { success?: (result: { tempFilePath: string }) => void }) => {
+        pngFiles.files.set(output, pngDataUrl(64, 32).split(',')[1])
+        request.success?.({ tempFilePath: output })
+      }
+    })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.9 })).rejects.toMatchObject({
+      code: 'format-mismatch'
+    })
+    expect(pngFiles.files.size).toBe(0)
+
+    const wrongSizeFiles = createFakeFileSystem()
+    installUni({
+      platform: 'app-android',
+      files: wrongSizeFiles,
+      compressImage: (request: { success?: (result: { tempFilePath: string }) => void }) => {
+        wrongSizeFiles.files.set(output, toBase64(createJpegBytes(128, 64)))
+        request.success?.({ tempFilePath: output })
+      }
+    })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.9 })).rejects.toMatchObject({
+      code: 'size-mismatch'
+    })
+    expect(wrongSizeFiles.files.size).toBe(0)
+  })
+
+  it('compressImage 失败、返回空路径、抛错、缺失或非 app-file 时明确失败并清理中间文件', async () => {
+    const failFiles = createFakeFileSystem()
+    installUni({
+      platform: 'app-android',
+      files: failFiles,
+      compressImage: (request: { fail?: (error: { errMsg: string }) => void }) => request.fail?.({ errMsg: 'encode failed' })
+    })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })).rejects.toMatchObject({
+      code: 'temp-file-failed'
+    })
+    expect(failFiles.files.size).toBe(0)
+
+    const emptyFiles = createFakeFileSystem()
+    installUni({
+      platform: 'app-android',
+      files: emptyFiles,
+      compressImage: (request: { success?: (result: { tempFilePath: string }) => void }) => request.success?.({ tempFilePath: '' })
+    })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })).rejects.toMatchObject({
+      code: 'temp-file-failed'
+    })
+    expect(emptyFiles.files.size).toBe(0)
+
+    const throwFiles = createFakeFileSystem()
+    installUni({
+      platform: 'app-android',
+      files: throwFiles,
+      compressImage: () => {
+        throw new Error('compress exploded')
+      }
+    })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })).rejects.toMatchObject({
+      code: 'temp-file-failed'
+    })
+    expect(throwFiles.files.size).toBe(0)
+
+    const unsupportedFiles = createFakeFileSystem()
+    installUni({ platform: 'app-android', files: unsupportedFiles })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })).rejects.toMatchObject({
+      code: 'unsupported'
+    })
+    expect(unsupportedFiles.files.size).toBe(0)
+
+    const webFiles = createFakeFileSystem()
+    installUni({ platform: 'web', files: webFiles, compressImage: () => undefined })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })).rejects.toMatchObject({
+      code: 'unsupported'
+    })
+    expect(webFiles.files.size).toBe(0)
+  })
+
+  it('compressImage 超时后失败清理中间 PNG，晚到的目标文件也会被清理', async () => {
+    const files = createFakeFileSystem()
+    let pending: { success?: (result: { tempFilePath: string }) => void } | undefined
+    installUni({
+      platform: 'app-android',
+      files,
+      compressImage: (request: { success?: (result: { tempFilePath: string }) => void }) => {
+        pending = request
+      }
+    })
+
+    const promise = imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })
+    const assertion = expect(promise).rejects.toMatchObject({ code: 'temp-file-failed' })
+    await vi.advanceTimersByTimeAsync(10000)
+    await assertion
+    expect(files.files.size).toBe(0)
+
+    const latePath = '/cache/uni-media/late.jpg'
+    files.files.set(latePath, toBase64(createJpegBytes(64, 32)))
+    pending?.success?.({ tempFilePath: latePath })
+    await Promise.resolve()
+    expect(files.files.has(latePath)).toBe(false)
+  })
+
+  it('转码进行中取消会拒绝交付并清理中间 PNG 与目标 JPEG', async () => {
+    const files = createFakeFileSystem()
+    let cancelled = false
+    let pending: { success?: (result: { tempFilePath: string }) => void } | undefined
+    installUni({
+      platform: 'app-android',
+      files,
+      compressImage: (request: { success?: (result: { tempFilePath: string }) => void }) => {
+        pending = request
+      }
+    })
+
+    const promise = imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), {
+      expected,
+      quality: 0.8,
+      isCancelled: () => cancelled
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(pending).toBeTruthy()
+    cancelled = true
+    files.files.set(output, toBase64(createJpegBytes(64, 32)))
+    pending?.success?.({ tempFilePath: output })
+    await expect(promise).rejects.toMatchObject({ code: 'cancelled' })
+    expect(files.files.size).toBe(0)
+  })
+
+  it('compressImage 原地覆盖同路径返回真实 JPEG 时保留结果；返回原 PNG 时失败并清理', async () => {
+    const okFiles = createFakeFileSystem()
+    installUni({
+      platform: 'app-android',
+      files: okFiles,
+      compressImage: (request: { src: string; success?: (result: { tempFilePath: string }) => void }) => {
+        okFiles.files.set(request.src, toBase64(createJpegBytes(64, 32)))
+        request.success?.({ tempFilePath: request.src })
+      }
+    })
+    const delivered = await imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })
+    expect(okFiles.files.has(delivered.value)).toBe(true)
+
+    const unchangedFiles = createFakeFileSystem()
+    installUni({
+      platform: 'app-android',
+      files: unchangedFiles,
+      compressImage: (request: { src: string; success?: (result: { tempFilePath: string }) => void }) => {
+        request.success?.({ tempFilePath: request.src })
+      }
+    })
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })).rejects.toMatchObject({
+      code: 'format-mismatch'
+    })
+    expect(unchangedFiles.files.size).toBe(0)
   })
 })
 

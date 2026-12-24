@@ -4,7 +4,9 @@
  * 旧版统一走 `uni.canvasToTempFilePath({ fileType, quality, width, destWidth })`：
  * - x 的该 API 只覆盖 Web 4.0 / 微信 4.41，App 为 x（官方兼容表），因此分三条真实路径：
  *   Web 返回 PNG/JPEG data URL；App 用 `element.toDataURL(type, quality)` 后写入
- *   `uni.env.CACHE_PATH`；微信继续用 `uni.canvasToTempFilePath`（支持 fileType/quality）。
+ *   `uni.env.CACHE_PATH`（Android 原生 Canvas 忽略 `image/jpeg` MIME 时，先导出铺白底的
+ *   PNG 写入缓存，再通过 `uni.compressImage` 转码为真实 JPEG 并清理中间 PNG）；
+ *   微信继续用 `uni.canvasToTempFilePath`（支持 fileType/quality）。
  * - 交付前解析真实字节：PNG 校验签名 + IHDR，JPEG 校验 SOI + SOF；格式与请求不一致
  *   直接失败，绝不把 PNG 改扩展名冒充 JPEG。
  * - 尺寸按“裁剪框逻辑尺寸 × exportScale”核对；App 位图由布局 × DPR 决定，允许 2%/2px
@@ -129,6 +131,15 @@ interface CanvasToTempFileOptions {
   fail?: (error: FileSystemFail) => void
 }
 
+interface CompressImageOptions {
+  src: string
+  quality?: number
+  compressedWidth?: number
+  compressedHeight?: number
+  success?: (result: { tempFilePath?: string }) => void
+  fail?: (error: FileSystemFail) => void
+}
+
 interface ExportCanvasQuery {
   in: (component: unknown) => ExportCanvasQuery
   select: (selector: string) => {
@@ -147,6 +158,7 @@ interface ImgCropperExportUniApi {
     USER_DATA_PATH?: string
   }
   canvasToTempFilePath?: (options: CanvasToTempFileOptions, component?: unknown) => void
+  compressImage?: (options: CompressImageOptions) => void
 }
 
 const WRITE_TIMEOUT = 10000
@@ -327,6 +339,90 @@ export async function deliverImageDataUrl(
     throw new ImgCropperExportError('write-failed', `保存图片文件失败：${filePath}`, error)
   }
 }
+
+// #ifdef APP-ANDROID
+/**
+ * Android 原生 Canvas 的 `toDataURL('image/jpeg')` 会忽略 MIME 并返回 PNG；
+ * 将已铺白底的 PNG 写入缓存后调用 `uni.compressImage` 转码为真实 JPEG，
+ * 回读校验格式与像素尺寸，并始终清理中间 PNG（失败/取消/超时迟到时连同目标文件一起清理）。
+ */
+export async function deliverAndroidImageJpeg(
+  pngUrl: string,
+  options: { expected: ImgCropperExpectedImage; quality: number; isCancelled?: () => boolean }
+): Promise<ImgCropperDeliveredImage> {
+  const isCancelled = options.isCancelled ?? (() => false)
+  const expectedJpeg: ImgCropperExpectedImage = { ...options.expected, type: 'jpg' }
+  const api = getUniApi()
+  const fs = getFileSystemManager(api)
+  if (detectImageExportTarget() !== 'app-file' || !fs || typeof api.compressImage !== 'function') {
+    throw new ImgCropperExportError('unsupported', '当前平台缺少 JPEG 编码能力')
+  }
+  ensureActive(isCancelled)
+
+  const source = await deliverImageDataUrl(pngUrl, {
+    fileType: 'png',
+    expected: { ...options.expected, type: 'png' },
+    isCancelled
+  })
+  let jpegPath = ''
+  let deliveredPath = ''
+  try {
+    ensureActive(isCancelled)
+    const quality = Math.min(100, Math.max(1, Math.round(normalizeQuality(options.quality) * 100)))
+    const compressedWidth = Math.max(1, Math.round(expectedJpeg.width))
+    const compressedHeight = Math.max(1, Math.round(expectedJpeg.height))
+    jpegPath = await new Promise<string>((resolve, reject) => {
+      let settled = false
+      let acceptedPath = ''
+      const finish = (error: ImgCropperExportError | null, path = '') => {
+        if (settled) {
+          // 超时或重复回调后晚到的目标文件也要清掉，避免残留临时文件。
+          if (path && path !== acceptedPath && path !== source.value) void removeFileQuietly(fs, path)
+          return
+        }
+        settled = true
+        clearTimeout(timer)
+        if (error) {
+          reject(error)
+          return
+        }
+        if (!path) {
+          reject(new ImgCropperExportError('temp-file-failed', 'JPEG 编码未返回文件'))
+          return
+        }
+        acceptedPath = path
+        resolve(path)
+      }
+      const timer = setTimeout(() => finish(new ImgCropperExportError('temp-file-failed', 'JPEG 编码超时')), TEMP_FILE_TIMEOUT)
+      try {
+        api.compressImage?.({
+          src: source.value,
+          // Android 将 0 当作未指定质量，映射为 [1, 100] 保留最小质量语义。
+          quality,
+          compressedWidth,
+          compressedHeight,
+          success: (result) => finish(null, result?.tempFilePath || ''),
+          fail: (error) => finish(new ImgCropperExportError('temp-file-failed', error?.errMsg || 'JPEG 编码失败', error))
+        })
+      } catch (cause) {
+        finish(new ImgCropperExportError('temp-file-failed', 'JPEG 编码调用失败', cause))
+      }
+    })
+    ensureActive(isCancelled)
+    const fileInfo = await readFileInfo(fs, jpegPath)
+    assertImageInfo(fileInfo, expectedJpeg)
+    ensureActive(isCancelled)
+    deliveredPath = jpegPath
+    return { value: jpegPath, info: fileInfo }
+  } catch (error) {
+    if (jpegPath && jpegPath !== source.value) await removeFileQuietly(fs, jpegPath)
+    if (error instanceof ImgCropperExportError) throw error
+    throw new ImgCropperExportError('temp-file-failed', 'JPEG 编码失败', error)
+  } finally {
+    if (source.value && source.value !== deliveredPath) await removeFileQuietly(fs, source.value)
+  }
+}
+// #endif
 
 /**
  * 微信：从当前 canvas 位图导出临时文件，并按请求的 fileType/quality 编码。
