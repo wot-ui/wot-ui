@@ -104,7 +104,7 @@ WOT_X_TEST_PLATFORM=mp-weixin pnpm test:x
 
 测试完成后，你可以：
 
-1. 在工作流运行详情页面与 PR Checks 列表中分别查看四条单测腿与静态门禁的结果及日志
+1. 在工作流运行详情页面与 PR Checks 列表中分别查看四条单测腿与静态门禁的结果及日志；若主分支已更新，需确认新运行使用包含最新主分支改动的合并候选提交，而不是直接重跑旧 SHA 的历史运行
 2. 发版 tag（`v*`）触发 `coverage-upload.yml` 后，可在 Codecov 上查看发版覆盖率信息
 
 ## 编写测试
@@ -191,18 +191,7 @@ test('异步加载', async () => {
 
 ### 条件编译测试
 
-虽然我们只在 H5 平台上测试，但可以使用条件编译来测试平台特定代码：
-
-```typescript
-test('平台特定功能', () => {
-  // 我们在 H5 平台上测试
-  // process.env.UNI_PLATFORM 会被设置为 'h5'
-  if (process.env.UNI_PLATFORM === 'h5') {
-    // H5 特定测试
-    // ...
-  }
-})
-```
+Classic 和 uni-app x 的单元测试均覆盖 `h5` 与 `mp-weixin` 条件编译分支。Classic 通过 `pnpm test:h5 --run` 和 `pnpm test:mp-weixin --run` 选择目标；uni-app x 使用 `WOT_X_TEST_PLATFORM` 选择目标。平台专属断言应与对应测试配置一致，不应把 jsdom 单测结果视为原生平台实测。
 
 ## 最佳实践
 
