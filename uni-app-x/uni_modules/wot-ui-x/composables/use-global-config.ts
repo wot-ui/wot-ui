@@ -1,6 +1,12 @@
 import { computed, inject, provide, type App, type ComputedRef, type InjectionKey } from 'vue'
 import { providerDeclarations, resolveTheme, scopeThemeToStyle, type Theme, type ConfigProviderThemeVars, type ResolvedTheme } from '../styles/theme'
-import { mergeThemeConfig, validateThemeConfig, type ThemeConfig } from '../styles/theme-config'
+import { validateThemeConfig, type ThemeConfig } from '../styles/theme-config'
+import { mergeConfig } from './global-config-merge'
+export { mergeConfig } from './global-config-merge'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebConfigCore, type WebConfigCore } from './use-web-config-core'
+import { provideWebConfig, provideWebAppConfig } from './use-web-config-provider'
+// #endif
 import type { ButtonSize, ButtonType, ButtonVariant } from '../components/wd-button/types'
 import type { TagSize, TagVariant } from '../components/wd-tag/types'
 
@@ -49,21 +55,6 @@ function defaultTheme(theme: Theme): ResolvedTheme {
   return (defaultThemes[mode] ??= Object.freeze(resolveTheme(mode)))
 }
 
-function defined<T extends object>(value: T): Partial<T> {
-  return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined)) as Partial<T>
-}
-
-/** 合并原始覆盖值，避免父级已解析值阻断子级主题的依赖计算。 */
-export function mergeConfig(parent: GlobalConfig, input: GlobalConfigInput): GlobalConfig {
-  return {
-    theme: input.theme ?? parent.theme,
-    themeConfig: mergeThemeConfig(parent.themeConfig, validateThemeConfig(input.themeConfig)),
-    themeVars: { ...parent.themeVars, ...defined(input.themeVars || {}) },
-    button: { ...parent.button, ...defined(input.button || {}) },
-    tag: { ...parent.tag, ...defined(input.tag || {}) }
-  }
-}
-
 function createContext(config: ComputedRef<GlobalConfig>, customStyle: () => string = () => ''): ConfigProviderContext {
   let previousTheme: Theme | undefined
   let previousVars: ConfigProviderThemeVars = {}
@@ -99,20 +90,47 @@ function createContext(config: ComputedRef<GlobalConfig>, customStyle: () => str
 
 const fallbackContext = createContext(computed(() => defaultConfig))
 
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+// 旧的公开全量接口仍保留同一上下文缓存；轻量组件不需要导入该模块。
+const publicWebContexts = new WeakMap<WebConfigCore, ConfigProviderContext>()
+function publicWebContext(core: WebConfigCore): ConfigProviderContext {
+  let context = publicWebContexts.get(core)
+  if (!context) {
+    context = createContext(core.config, () => core.customStyle.value)
+    publicWebContexts.set(core, context)
+  }
+  return context
+}
+// #endif
+
 /** 获取最近的 Provider，未包裹时使用浅色默认主题。 */
 export function useGlobalConfig(): ConfigProviderContext {
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  return publicWebContext(useWebConfigCore())
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
   return inject(configKey, fallbackContext)
+  // #endif
 }
 
 /** 在应用内为各页面提供一份响应式默认配置。 */
 export function provideAppGlobalConfig(app: App, input: () => GlobalConfigInput): ConfigProviderContext {
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  return publicWebContext(provideWebAppConfig(app, input))
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
   const context = createContext(computed(() => mergeConfig(defaultConfig, input())))
   app.provide(configKey, context)
   return context
+  // #endif
 }
 
 /** 提供响应式配置，仅使用公开 provide/inject，不参与子组件排序。 */
 export function provideGlobalConfig(input: () => GlobalConfigInput, customStyle: () => string = () => ''): ConfigProviderContext {
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  return publicWebContext(provideWebConfig(input, customStyle))
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
   const parent = useGlobalConfig()
   const context = createContext(
     computed(() => mergeConfig(parent.config.value, input())),
@@ -120,4 +138,5 @@ export function provideGlobalConfig(input: () => GlobalConfigInput, customStyle:
   )
   provide(configKey, context)
   return context
+  // #endif
 }

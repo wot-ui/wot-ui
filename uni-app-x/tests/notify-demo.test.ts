@@ -1,3 +1,4 @@
+import { readPublishedCss } from './theme-pilot/published-css'
 import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -372,12 +373,12 @@ describe('Notify 正式 Demo（jsdom 仅验证页面结构与交互逻辑，不�
       expect(teleported!.parentElement).toBe(wrapper.element)
     }
     expect(teleported!.style.getPropertyValue('--wot-primary-6')).toBe('')
-    expect(teleported!.style.getPropertyValue('--wot-button-primary-bg')).toBe('#6D28D9')
+    expect(readPublishedCss(teleported!.style, '--wot-button-primary-bg')).toBe('#6D28D9')
     expect(teleported!.querySelector('.wd-notify__text')?.textContent).toBe('rootPortal + 局部主题')
 
     await clickButton(wrapper, '切换局部主题')
     await settle()
-    expect(teleported!.style.getPropertyValue('--wot-button-primary-bg')).toBe('#C2410C')
+    expect(readPublishedCss(teleported!.style, '--wot-button-primary-bg')).toBe('#C2410C')
 
     // 从实际渲染的外移节点触发关闭，微信不要求内容进入指定 to 宿主。
     const close = teleported!.querySelector<HTMLElement>('.wd-notify__close')

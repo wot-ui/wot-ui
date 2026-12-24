@@ -1,3 +1,4 @@
+import { readPublishedCss } from './theme-pilot/published-css'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -156,31 +157,31 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     f.logicalStyle.value = '--wot-button-primary-bg:#aaaabb;'
     await settle()
     const root = () => document.querySelector<HTMLElement>('.wd-root-portal')!
-    expect(root().style.getPropertyValue('--wot-button-primary-bg')).toBe('#135790')
+    expect(readPublishedCss(root().style, '--wot-button-primary-bg')).toBe('#135790')
     expect(root().style.getPropertyValue('--wot-primary-6')).toBe('')
     f.physicalStyle.value = '--wot-button-primary-bg:#fedcba;'
     f.childColor.value = '#246801'
     await settle()
-    expect(root().style.getPropertyValue('--wot-button-primary-bg')).toBe('#fedcba')
+    expect(readPublishedCss(root().style, '--wot-button-primary-bg')).toBe('#fedcba')
     f.physicalStyle.value = ''
     await settle()
-    expect(root().style.getPropertyValue('--wot-button-primary-bg')).toBe('#246801')
+    expect(readPublishedCss(root().style, '--wot-button-primary-bg')).toBe('#246801')
     f.childColor.value = undefined
     f.color.value = '#aabbcc'
     f.inline.value = true
     await settle()
-    expect(root().style.getPropertyValue('--wot-button-primary-bg')).toBe('#aabbcc')
+    expect(readPublishedCss(root().style, '--wot-button-primary-bg')).toBe('#aabbcc')
     expect(root().parentElement!.id).not.toBe(f.page.targetId)
     f.inline.value = false
     await settle()
     expect(root().parentElement!.id).toBe(f.page.targetId)
-    expect(root().style.getPropertyValue('--wot-button-primary-bg')).toBe('#aabbcc')
+    expect(readPublishedCss(root().style, '--wot-button-primary-bg')).toBe('#aabbcc')
     f.shown.value = false
     await settle()
     f.color.value = '#abcdef'
     f.shown.value = true
     await settle()
-    expect(root().style.getPropertyValue('--wot-button-primary-bg')).toBe('#abcdef')
+    expect(readPublishedCss(root().style, '--wot-button-primary-bg')).toBe('#abcdef')
   })
   it('等宿主实际测量，再外移并挂载内容；主题再注入且动态更新', async () => {
     measurable = false
@@ -198,10 +199,10 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     expect(f.wrapper.findComponent(WdRootPortal).emitted('ready')).toEqual([['portal']])
     const root = host.querySelector<HTMLElement>('.wd-root-portal')!
     expect(root.style.getPropertyValue('--wot-primary-6')).toBe('')
-    expect(root.style.getPropertyValue('--wot-button-primary-bg')).toBe('#7C3AED')
+    expect(readPublishedCss(root.style, '--wot-button-primary-bg')).toBe('#7C3AED')
     f.color.value = '#E5484D'
     await settle()
-    expect(root.style.getPropertyValue('--wot-button-primary-bg')).toBe('#E5484D')
+    expect(readPublishedCss(root.style, '--wot-button-primary-bg')).toBe('#E5484D')
     expect(root.classList.contains('wot-theme-light')).toBe(true)
   })
   it('缺少提供者或宿主时诊断，不挂载业务、不产生滚动锁', async () => {
@@ -267,7 +268,7 @@ describe.skipIf(isNativeMiniProgram)('Web / App RootPortal 目标宿主契约（
     await vi.advanceTimersByTimeAsync(50)
     await settle()
     expect(f.page.locked.value).toBe(true)
-    expect(document.querySelector<HTMLElement>('.wd-root-portal')!.style.getPropertyValue('--wot-button-primary-bg')).toBe('#123456')
+    expect(readPublishedCss(document.querySelector<HTMLElement>('.wd-root-portal')!.style, '--wot-button-primary-bg')).toBe('#123456')
     f.host.value = false
     await settle()
     expect(f.page.status.value).toBe('missing')

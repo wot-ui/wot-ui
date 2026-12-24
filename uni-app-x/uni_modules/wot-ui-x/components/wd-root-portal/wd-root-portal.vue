@@ -9,7 +9,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { rootPortalProps } from './types'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebConfigCore } from '../../composables/use-web-config-core'
+import { useWebCssBoundary } from '../../composables/use-web-css-boundary'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { createPortalId, reportPortalError, usePagePortal, usesNativePagePortal, type PortalError } from '../../composables/use-page-portal'
 import { retryPortalProbe } from '../../adapters/overlay'
 import { provideScrollLockScope } from '../../composables/use-page-scroll-lock'
@@ -24,7 +30,16 @@ const emit = defineEmits<{ ready: [mode: 'portal' | 'inline']; error: [error: Po
 const page = usePagePortal()
 const native = usesNativePagePortal()
 // 逻辑主题在实际物理根重新发布；普通逻辑祖先的 CSS 不随外移转移。
-const { config, themeStyle } = useGlobalConfig()
+function usePortalTheme() {
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  const context = useWebConfigCore()
+  return { config: context.config, themeStyle: useWebCssBoundary(context) }
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+  return useGlobalConfig()
+  // #endif
+}
+const { config, themeStyle } = usePortalTheme()
 const portalId = createPortalId('content')
 const target = computed(() => `#${page?.targetId || ''}`)
 const confirmed = ref(false)

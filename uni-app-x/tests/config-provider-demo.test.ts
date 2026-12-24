@@ -1,3 +1,4 @@
+import { readPublishedCss } from './theme-pilot/published-css'
 import { mockPageRoot } from './helpers/page-root'
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -478,7 +479,7 @@ describe('ConfigProvider 正式 Demo：嵌套与主题', () => {
     const dark = resolveTheme('dark')
     expect((wrapper.get('.page-config-provider__theme-row').element as HTMLElement).style.backgroundColor).toBe(hexToRgb(dark['filled-oppo']))
     expect(root.element.style.getPropertyValue('--wot-filled-bottom')).toBe('')
-    expect(root.element.style.getPropertyValue('--wot-tag-primary-bg')).toBe(dark['tag-primary-bg'])
+    expect(readPublishedCss(root.element.style, '--wot-tag-primary-bg')).toBe(dark['tag-primary-bg'])
     expect(wrapper.get<HTMLElement>('.page-config-provider__preview').element.style.backgroundColor).toBe(hexToRgb(dark['filled-bottom']))
     // 预览组件随根 Provider 换用暗色令牌。
     expect((previewTag.get('.wd-tag').element as HTMLElement).style.backgroundColor).not.toBe(lightTagBg)
