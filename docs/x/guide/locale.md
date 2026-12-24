@@ -17,6 +17,23 @@ Locale.use('en-US')
 
 第一次切换到其他语言时传入语言包，之后可只传语言代码。`useCurrentLang()` 返回当前语言的响应式引用，可用于在界面上显示所选语言。
 
+### 提前注册语言包
+
+如果希望在应用初始化时预先注册完整语言包，而不立即切换界面语言，可以使用 `Locale.add()`，等用户选择语言时再调用 `Locale.use()`。
+
+```ts
+import { Locale } from '@/uni_modules/wot-ui-x'
+import enUS from '@/uni_modules/wot-ui-x/locale/lang/en-US'
+
+// 初始化：注册英语语言包，保持当前语言不变
+Locale.add({ 'en-US': enUS })
+
+// 用户选择英语时切换
+Locale.use('en-US')
+```
+
+`Locale.add()` 不改变当前语言代码；如果合并的是当前正在使用的语言包，对应文案可能即时更新。`Locale.use('en-US', enUS)` 仍可用于注册并立即切换语言。
+
 ## 按组件覆盖文案
 
 `Locale.add()` 按语言和组件合并文案。只需传入希望修改的键，同组件的其余文案和其他组件继续使用原来的语言包。组件键沿用经典版语言包的命名，例如日历面板用 `calendarView`，步骤条用 `steps`，表格序号用 `tableCol`。
