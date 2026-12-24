@@ -174,6 +174,37 @@
           </template>
         </wd-table>
       </demo-group-item>
+      <demo-group-item :title="$t('table-empty-constrained')">
+        <view class="page-table__empty-actions">
+          <wd-button size="small" :plain="emptyConstrainedMode !== 'short'" @click="emptyConstrainedMode = 'short'">
+            {{ $t('table-empty-mode-short') }}
+          </wd-button>
+          <wd-button size="small" :plain="emptyConstrainedMode !== 'small'" @click="emptyConstrainedMode = 'small'">
+            {{ $t('table-empty-mode-small') }}
+          </wd-button>
+          <wd-button size="small" :plain="emptyConstrainedMode !== 'tall'" @click="emptyConstrainedMode = 'tall'">
+            {{ $t('table-empty-mode-tall') }}
+          </wd-button>
+        </view>
+        <wd-table v-if="emptyConstrainedMode === 'small'" :data="emptyData" height="80px">
+          <wd-table-column prop="name" :label="$t('xing-ming')" align="center" width="50%"></wd-table-column>
+          <wd-table-column prop="grade" :label="$t('fen-shu')" align="center" width="50%"></wd-table-column>
+        </wd-table>
+        <wd-table v-else-if="emptyConstrainedMode === 'tall'" :data="emptyData" height="200px">
+          <wd-table-column prop="name" :label="$t('xing-ming')" align="center" width="50%"></wd-table-column>
+          <wd-table-column prop="grade" :label="$t('fen-shu')" align="center" width="50%"></wd-table-column>
+          <template #empty>
+            <view class="page-table__tall-empty">
+              <text class="page-table__tall-empty-marker" data-testid="tall-empty-top">{{ $t('table-empty-tall-top') }}</text>
+              <text class="page-table__tall-empty-marker" data-testid="tall-empty-bottom">{{ $t('table-empty-tall-bottom') }}</text>
+            </view>
+          </template>
+        </wd-table>
+        <wd-table v-else :data="emptyData" height="200px">
+          <wd-table-column prop="name" :label="$t('xing-ming')" align="center" width="50%"></wd-table-column>
+          <wd-table-column prop="grade" :label="$t('fen-shu')" align="center" width="50%"></wd-table-column>
+        </wd-table>
+      </demo-group-item>
     </demo-group>
 
     <demo-group :title="$t('te-shu-yang-shi')">
@@ -366,6 +397,7 @@ const page = ref<number>(1)
 const pageSize = ref<number>(10)
 const emptyData = ref<TableData[]>([])
 const showEmptyState = ref<boolean>(true)
+const emptyConstrainedMode = ref<'short' | 'small' | 'tall'>('short')
 
 const total = ref<number>(dataList.value.length)
 
@@ -499,7 +531,25 @@ function handleActionClick(row: Record<string, any>) {
   }
 
   &__empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-tight;
     margin-bottom: $spacing-main;
+  }
+
+  &__tall-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    height: 300px;
+  }
+
+  &__tall-empty-marker {
+    color: $text-secondary;
+    font-size: $typography-body-size-main;
+    line-height: $typography-body-line-height-size-main;
   }
 
   &__action-link {

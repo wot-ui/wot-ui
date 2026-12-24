@@ -1,8 +1,9 @@
 <template>
   <view :class="['wd-table', { 'is-border': border }, customClass]" :style="tableStyle">
     <scroll-view
+      ref="scrollRef"
       class="wd-table__scroll"
-      :class="{ 'is-virtual': virtual }"
+      :class="{ 'is-virtual': virtual, 'is-empty-header': isEmptyConstrained }"
       :enable-flex="true"
       :throttle="false"
       :scroll-x="true"
@@ -10,7 +11,7 @@
       :style="scrollViewStyle"
       @scroll="handleScrollThrottled"
     >
-      <view class="wd-table__content" :style="contentWidthStyle">
+      <view ref="contentRef" class="wd-table__content" :style="contentWidthStyle">
         <!-- 表头 -->
         <view v-if="showHeader" :class="['wd-table__header', { 'is-sticky': fixedHeader }]" :style="gridColumnsStyle">
           <view
@@ -64,10 +65,12 @@
         </view>
       </view>
     </scroll-view>
-    <view v-if="isEmpty" class="wd-table__empty">
-      <slot name="empty">
-        <text class="wd-table__empty-text">{{ resolvedEmptyText }}</text>
-      </slot>
+    <view v-if="isEmpty" :class="['wd-table__empty', { 'is-constrained': isEmptyConstrained }]">
+      <view class="wd-table__empty-inner">
+        <slot name="empty">
+          <text class="wd-table__empty-text">{{ resolvedEmptyText }}</text>
+        </slot>
+      </view>
     </view>
   </view>
 </template>
@@ -200,8 +203,20 @@ const scrollY = computed(() => isDef(props.height))
 /** 滚动事件处理（节流 16ms ≈ 60fps） */
 const handleScrollThrottled = throttle(handleScroll, 16) as (event: any) => void
 
+/** 空状态且设置了 height 时，需要将表头与空态纳入整体最大高度预算 */
+const isEmptyConstrained = computed(() => isEmpty.value && isDef(props.height))
+
 /** 外层容器样式 */
 const tableStyle = computed(() => {
+  if (isEmptyConstrained.value) {
+    const budget = objToStyle({
+      display: 'flex',
+      'flex-direction': 'column',
+      'max-height': addUnit(props.height!),
+      'box-sizing': 'border-box'
+    })
+    return props.customStyle ? `${budget}${props.customStyle}` : budget
+  }
   return `${props.customStyle}`
 })
 
@@ -337,7 +352,7 @@ const fixedRightMap = computed(() => {
  * 测量横向滚动容器和内容总宽度，用于初始化与更新右侧固定列阴影边界。
  */
 function measureHorizontalBounds() {
-  if (!hasFixedRight.value) return
+  if (isUnmounted || !hasFixedRight.value) return
   if (typeof uni === 'undefined' || !isFunction(uni.createSelectorQuery)) return
   try {
     uni
@@ -348,7 +363,7 @@ function measureHorizontalBounds() {
       .select('.wd-table__content')
       .boundingClientRect()
       .exec((res: any[]) => {
-        if (!Array.isArray(res)) return
+        if (isUnmounted || !Array.isArray(res)) return
         const scrollRect = res[0]
         const contentRect = res[1]
         if (scrollRect && Number.isFinite(scrollRect.width) && scrollRect.width > 0) {
@@ -363,12 +378,55 @@ function measureHorizontalBounds() {
   }
 }
 
+const scrollRef = ref<any>(null)
+const contentRef = ref<any>(null)
+let isUnmounted = false
+let resizeObserver: ResizeObserver | undefined
+let intersectionObserver: any
+
+function resolveDomNode(target: any): Element | null {
+  if (!target) return null
+  if (typeof target === 'object' && '$el' in target) return target.$el as Element | null
+  return target as Element
+}
+
+function startBoundsObservers() {
+  if (isUnmounted) return
+  if (typeof ResizeObserver !== 'undefined') {
+    const scrollEl = resolveDomNode(scrollRef.value) || (proxy?.$el?.querySelector?.('.wd-table__scroll') as Element | null)
+    const contentEl = resolveDomNode(contentRef.value) || (proxy?.$el?.querySelector?.('.wd-table__content') as Element | null)
+    if (scrollEl) {
+      resizeObserver?.disconnect()
+      resizeObserver = new ResizeObserver(() => {
+        measureHorizontalBounds()
+      })
+      resizeObserver.observe(scrollEl)
+      if (contentEl && contentEl !== scrollEl) {
+        resizeObserver.observe(contentEl)
+      }
+    }
+  }
+  if (typeof uni !== 'undefined' && isFunction(uni.createIntersectionObserver)) {
+    try {
+      intersectionObserver?.disconnect?.()
+      intersectionObserver = uni.createIntersectionObserver(proxy)
+      intersectionObserver.relativeToViewport().observe('.wd-table__scroll', (res: any) => {
+        if (res && res.intersectionRatio > 0 && hasFixedRight.value) {
+          measureHorizontalBounds()
+        }
+      })
+    } catch {
+      // 非宿主或测试环境不支持交叉观察器时静默忽略
+    }
+  }
+}
+
 function handleWindowResize() {
   measureHorizontalBounds()
 }
 
 watch(
-  () => [hasFixedRight.value, columnWidths.value.join('|')],
+  () => [hasFixedRight.value, columnWidths.value.join('|'), props.customStyle, props.customClass, props.border],
   () => {
     if (hasFixedRight.value) {
       nextTick(measureHorizontalBounds)
@@ -377,13 +435,22 @@ watch(
 )
 
 onMounted(() => {
-  nextTick(measureHorizontalBounds)
+  nextTick(() => {
+    if (isUnmounted) return
+    measureHorizontalBounds()
+    startBoundsObservers()
+  })
   if (typeof uni !== 'undefined' && isFunction(uni.onWindowResize)) {
     uni.onWindowResize(handleWindowResize)
   }
 })
 
 onBeforeUnmount(() => {
+  isUnmounted = true
+  resizeObserver?.disconnect()
+  resizeObserver = undefined
+  intersectionObserver?.disconnect?.()
+  intersectionObserver = undefined
   if (typeof uni !== 'undefined' && isFunction(uni.offWindowResize)) {
     uni.offWindowResize(handleWindowResize)
   }
