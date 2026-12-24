@@ -434,6 +434,79 @@ describe('helper 禁用矩阵（探针证明 hook，不代表真实控件已接�
   })
 })
 
+describe('FormItem 校验错误文案对齐', () => {
+  it.each(['left', 'center', 'right'] as const)('显式 valueAlign=%s 同步到实际错误 text，不改变 Cell 布局', async (align) => {
+    const schema: FormSchema = { validate: () => [{ path: ['name'], message: '姓名必填' }] }
+    const wrapper = mount({
+      components: global.components,
+      template: `
+        <wd-form ref="form" :model="model" :schema="schema">
+          <wd-form-item title="姓名" prop="name" :value-align="align">
+            <wd-input v-model="model.name" />
+          </wd-form-item>
+        </wd-form>
+      `,
+      data() {
+        return { model: { name: '' }, schema, align }
+      }
+    })
+    await flush()
+    const item = wrapper.get('.wd-form-item')
+    const value = item.get('.wd-cell__value')
+    const cellLayout = item.get('.wd-cell__wrapper').attributes('style')
+    const valueStyle = value.attributes('style')
+    const control = item.get('.wd-input').element
+    expect(item.find('.wd-form-item__error-text').exists()).toBe(false)
+
+    await formVm(wrapper).validate()
+    await flush()
+    const error = item.get('.wd-form-item__error-text')
+    expect(error.text()).toBe('姓名必填')
+    expect(error.attributes('style')).toContain(`text-align: ${align}`)
+    expect(error.attributes('style')).toContain('width: 100%')
+    expect(item.get('.wd-cell__value').attributes('style')).toBe(valueStyle)
+    expect(item.get('.wd-cell__wrapper').attributes('style')).toBe(cellLayout)
+    expect(item.get('.wd-input').element).toBe(control)
+    expect(error.element.parentElement?.previousElementSibling).toBe(control)
+  })
+
+  it('继承 Form 对齐配置，响应父级变更，显式配置覆盖父级，默认左对齐', async () => {
+    const schema: FormSchema = { validate: () => [{ path: ['name'], message: '姓名必填' }] }
+    const wrapper = mount({
+      components: global.components,
+      template: `
+        <wd-form ref="form" :model="model" :schema="schema" :value-align="align" :layout="layout">
+          <wd-form-item title="继承" prop="name" />
+          <wd-form-item title="覆盖" prop="name" value-align="left" />
+        </wd-form>
+      `,
+      data() {
+        return { model: { name: '' }, schema, align: undefined as 'center' | 'right' | undefined, layout: 'horizontal' }
+      }
+    })
+    await flush()
+    await formVm(wrapper).validate()
+    await flush()
+    const errorStyles = () => wrapper.findAll('.wd-form-item__error-text').map((error) => error.attributes('style'))
+    expect(errorStyles()).toHaveLength(2)
+    expect(errorStyles()[0]).toContain('text-align: left')
+    expect(errorStyles()[1]).toContain('text-align: left')
+    ;(wrapper.vm as unknown as { align?: 'center' | 'right' }).align = 'center'
+    await flush()
+    expect(errorStyles()[0]).toContain('text-align: center')
+    expect(errorStyles()[1]).toContain('text-align: left')
+    ;(wrapper.vm as unknown as { align?: 'center' | 'right' }).align = 'right'
+    await flush()
+    expect(errorStyles()[0]).toContain('text-align: right')
+    expect(errorStyles()[1]).toContain('text-align: left')
+    // Cell 的纵向布局固定左对齐，错误文案也遵循既有布局语义。
+    ;(wrapper.vm as unknown as { layout: string }).layout = 'vertical'
+    await flush()
+    expect(errorStyles()[0]).toContain('text-align: left')
+    expect(errorStyles()[1]).toContain('text-align: left')
+  })
+})
+
 describe('FormItem 校验触发时机', () => {
   const schema: FormSchema = {
     validate: () => [{ path: ['name'], message: '姓名必填' }]
