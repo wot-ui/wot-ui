@@ -578,6 +578,96 @@ describe.skipIf(!isAndroidTest)('Android JPEG 交付', () => {
     })
     expect(unchangedFiles.files.size).toBe(0)
   })
+
+  it('超时或失败清理中间 PNG 后，原地覆写迟到重建同路径并 success 也会被清理', async () => {
+    const timeoutFiles = createFakeFileSystem()
+    let timeoutPending: { src: string; success?: (result: { tempFilePath: string }) => void } | undefined
+    installUni({
+      platform: 'app-android',
+      files: timeoutFiles,
+      compressImage: (request: { src: string; success?: (result: { tempFilePath: string }) => void }) => {
+        timeoutPending = request
+      }
+    })
+
+    const timeoutPromise = imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })
+    const timeoutAssertion = expect(timeoutPromise).rejects.toMatchObject({ code: 'temp-file-failed' })
+    await vi.advanceTimersByTimeAsync(10000)
+    await timeoutAssertion
+    expect(timeoutPending?.src).toBeTruthy()
+    const timeoutSrc = timeoutPending!.src
+    expect(timeoutFiles.files.has(timeoutSrc)).toBe(false)
+
+    // 模拟 native 迟到完成并在已删除的原 source 路径上原地重建 JPEG 后再触发 success。
+    timeoutFiles.files.set(timeoutSrc, toBase64(createJpegBytes(64, 32)))
+    timeoutPending?.success?.({ tempFilePath: timeoutSrc })
+    await Promise.resolve()
+    expect(timeoutFiles.files.has(timeoutSrc)).toBe(false)
+    expect(timeoutFiles.files.size).toBe(0)
+
+    const failFiles = createFakeFileSystem()
+    let failPending: { src: string; success?: (result: { tempFilePath: string }) => void } | undefined
+    installUni({
+      platform: 'app-android',
+      files: failFiles,
+      compressImage: (request: { src: string; success?: (result: { tempFilePath: string }) => void; fail?: (error: { errMsg: string }) => void }) => {
+        failPending = request
+        request.fail?.({ errMsg: 'encode failed' })
+      }
+    })
+
+    await expect(imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })).rejects.toMatchObject({
+      code: 'temp-file-failed'
+    })
+    expect(failPending?.src).toBeTruthy()
+    const failSrc = failPending!.src
+    expect(failFiles.files.has(failSrc)).toBe(false)
+
+    failFiles.files.set(failSrc, toBase64(createJpegBytes(64, 32)))
+    failPending?.success?.({ tempFilePath: failSrc })
+    await Promise.resolve()
+    expect(failFiles.files.has(failSrc)).toBe(false)
+    expect(failFiles.files.size).toBe(0)
+  })
+
+  it('正常成功（独立输出或原地覆写）后收到同路径重复 success 回调不会误删用户结果', async () => {
+    const separateFiles = createFakeFileSystem()
+    let separateSuccess: ((result: { tempFilePath: string }) => void) | undefined
+    installUni({
+      platform: 'app-android',
+      files: separateFiles,
+      compressImage: (request: { success?: (result: { tempFilePath: string }) => void }) => {
+        separateSuccess = request.success
+        separateFiles.files.set(output, toBase64(createJpegBytes(64, 32)))
+        request.success?.({ tempFilePath: output })
+      }
+    })
+    const separateDelivered = await imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })
+    separateSuccess?.({ tempFilePath: output })
+    await Promise.resolve()
+    expect(separateFiles.files.has(separateDelivered.value)).toBe(true)
+    expect(separateFiles.calls.includes(`unlink:${separateDelivered.value}`)).toBe(false)
+
+    const inPlaceFiles = createFakeFileSystem()
+    let inPlaceSrc = ''
+    let inPlaceSuccess: ((result: { tempFilePath: string }) => void) | undefined
+    installUni({
+      platform: 'app-android',
+      files: inPlaceFiles,
+      compressImage: (request: { src: string; success?: (result: { tempFilePath: string }) => void }) => {
+        inPlaceSrc = request.src
+        inPlaceSuccess = request.success
+        inPlaceFiles.files.set(request.src, toBase64(createJpegBytes(64, 32)))
+        request.success?.({ tempFilePath: request.src })
+      }
+    })
+    const inPlaceDelivered = await imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), { expected, quality: 0.8 })
+    expect(inPlaceDelivered.value).toBe(inPlaceSrc)
+    inPlaceSuccess?.({ tempFilePath: inPlaceSrc })
+    await Promise.resolve()
+    expect(inPlaceFiles.files.has(inPlaceDelivered.value)).toBe(true)
+    expect(inPlaceFiles.calls.includes(`unlink:${inPlaceDelivered.value}`)).toBe(false)
+  })
 })
 
 describe('base64 往返', () => {

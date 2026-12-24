@@ -365,6 +365,7 @@ export async function deliverAndroidImageJpeg(
     isCancelled
   })
   let jpegPath = ''
+  let acceptedPath = ''
   let fileInfo: ImgCropperImageInfo | null = null
   let deliveredPath = ''
   let sourceRemoved = false
@@ -375,11 +376,11 @@ export async function deliverAndroidImageJpeg(
     const compressedHeight = Math.max(1, Math.round(expectedJpeg.height))
     jpegPath = await new Promise<string>((resolve, reject) => {
       let settled = false
-      let acceptedPath = ''
       const finish = (error: ImgCropperExportError | null, path = '') => {
         if (settled) {
-          // 超时或重复回调后晚到的目标文件也要清掉，避免残留临时文件。
-          if (path && path !== acceptedPath && path !== source.value) void removeFileQuietly(fs, path)
+          // 超时/失败后迟到（含原地重建 source.value）或非已接受路径的重复回调文件都要清掉；
+          // 正常已接受路径（独立输出或原地 JPEG）的重复回调因 path === acceptedPath 不会被误删。
+          if (path && path !== acceptedPath) void removeFileQuietly(fs, path)
           return
         }
         settled = true
@@ -422,6 +423,7 @@ export async function deliverAndroidImageJpeg(
     ensureActive(isCancelled)
     deliveredPath = jpegPath
   } catch (error) {
+    acceptedPath = ''
     if (jpegPath && jpegPath !== source.value) await removeFileQuietly(fs, jpegPath)
     if (error instanceof ImgCropperExportError) throw error
     throw new ImgCropperExportError('temp-file-failed', 'JPEG 编码失败', error)
