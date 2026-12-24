@@ -23,10 +23,12 @@ enableAutoUnmount(afterEach)
 const isWeixin = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'mp-weixin'
 let measurable = true
 let frameClock = 0
+let startTime = 0
 let frameSequence = 0
 const pendingFrames = new Map<number, FrameRequestCallback>()
 beforeEach(() => {
   vi.useFakeTimers()
+  startTime = Date.now()
   frameClock = 0
   pendingFrames.clear()
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -100,7 +102,9 @@ async function finish(ms = 300) {
       continue
     }
     if (vi.getTimerCount() === 0) {
+      const remaining = end - frameClock
       frameClock = end
+      await vi.advanceTimersByTimeAsync(remaining)
       break
     }
     const increment = Math.min(50, end - frameClock)
@@ -331,7 +335,10 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     const popup = f.popup()
     f.show.value = false
     await settle()
+    const beforeIdle = Date.now()
     await finish(1000)
+    expect(Date.now() - beforeIdle).toBe(1000)
+    expect(Date.now() - startTime).toBe(frameClock)
     expect(popup.emitted('error')).toBeUndefined()
     expect(popup.emitted('before-enter')).toBeUndefined()
     expect(f.page.locked.value).toBe(false)
@@ -373,6 +380,7 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     f.attached.value = false
     await settle()
     await finish(1000)
+    expect(Date.now() - startTime).toBe(frameClock)
     expect(f.page.locked.value).toBe(false)
     f.wrapper.unmount()
     expect(vi.getTimerCount()).toBe(0)
