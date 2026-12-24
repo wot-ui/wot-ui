@@ -23,10 +23,12 @@ enableAutoUnmount(afterEach)
 const isWeixin = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'mp-weixin'
 let measurable = true
 let frameClock = 0
+let startTime = 0
 let frameSequence = 0
 const pendingFrames = new Map<number, FrameRequestCallback>()
 beforeEach(() => {
   vi.useFakeTimers()
+  startTime = Date.now()
   frameClock = 0
   pendingFrames.clear()
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -73,28 +75,47 @@ afterEach(() => {
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
-async function settle() {
+async function settle(minTicks = 4) {
+  let idleTicks = 0
   for (let i = 0; i < 12; i++) {
     await nextTick()
     // App 挂载起点与目标态之间经过原生帧边界，不能只 flush Vue tick。
     const callbacks = [...pendingFrames.values()]
     pendingFrames.clear()
-    for (const callback of callbacks) callback(frameClock)
+    if (callbacks.length > 0) {
+      idleTicks = 0
+      for (const callback of callbacks) callback(frameClock)
+    } else if (++idleTicks >= minTicks) {
+      break
+    }
   }
 }
 async function finish(ms = 300) {
   await settle()
   const end = frameClock + ms
   while (frameClock < end) {
-    const increment = Math.min(16, end - frameClock)
+    if (pendingFrames.size > 0) {
+      const increment = Math.min(16, end - frameClock)
+      frameClock += increment
+      await vi.advanceTimersByTimeAsync(increment)
+      await settle(2)
+      continue
+    }
+    if (vi.getTimerCount() === 0) {
+      const remaining = end - frameClock
+      frameClock = end
+      await vi.advanceTimersByTimeAsync(remaining)
+      break
+    }
+    const increment = Math.min(50, end - frameClock)
     frameClock += increment
     await vi.advanceTimersByTimeAsync(increment)
-    await settle()
+    await settle(2)
   }
   await vi.advanceTimersByTimeAsync(0)
   await settle()
 }
-function fixture(options: Partial<PopupProps> = {}, withHost = true) {
+function fixture(options: Partial<PopupProps> = {}, withHost = true, withTheme = false) {
   let page!: PagePortal
   const show = ref(options.modelValue ?? false),
     second = ref(false),
@@ -106,28 +127,23 @@ function fixture(options: Partial<PopupProps> = {}, withHost = true) {
     defineComponent({
       setup() {
         page = providePagePortal()
+        const content = () => [
+          attached.value
+            ? h(
+                WdPopup,
+                { ...extra.value, modelValue: show.value, 'onUpdate:modelValue': (value: boolean) => (show.value = value) },
+                { default: () => h('text', { class: 'content' }, '主层') }
+              )
+            : null,
+          h(
+            WdPopup,
+            { modelValue: second.value, rootPortal: true, zIndex: 20, 'onUpdate:modelValue': (value: boolean) => (second.value = value) },
+            { default: () => h('text', { class: 'second' }, '第二层') }
+          )
+        ]
         return () =>
           h('view', {}, [
-            h(
-              WdConfigProvider,
-              { themeVars: { popupBg: color.value, popupRadius: '20px' } },
-              {
-                default: () => [
-                  attached.value
-                    ? h(
-                        WdPopup,
-                        { ...extra.value, modelValue: show.value, 'onUpdate:modelValue': (value: boolean) => (show.value = value) },
-                        { default: () => h('text', { class: 'content' }, '主层') }
-                      )
-                    : null,
-                  h(
-                    WdPopup,
-                    { modelValue: second.value, rootPortal: true, zIndex: 20, 'onUpdate:modelValue': (value: boolean) => (second.value = value) },
-                    { default: () => h('text', { class: 'second' }, '第二层') }
-                  )
-                ]
-              }
-            ),
+            withTheme ? h(WdConfigProvider, { themeVars: { popupBg: color.value, popupRadius: '20px' } }, { default: content }) : content(),
             host.value ? h(WdPortalHost) : null
           ])
       }
@@ -193,7 +209,7 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     ['bottom', 'flex-end', 'center', 'slide-up'],
     ['left', 'center', 'flex-start', 'slide-left']
   ])('%s 位置、动画与同层结构正确', async (position, vertical, horizontal, animation) => {
-    const f = fixture({ modelValue: true, position: position as PopupType, round: true })
+    const f = fixture({ modelValue: true, position: position as PopupType, round: true }, true, true)
     await settle()
     const wrapper = f.popup().get<HTMLElement>('.wd-popup-wrapper')
     const panel = f.popup().getComponent(WdTransition)
@@ -267,13 +283,17 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     expect(f.show.value).toBe(true)
   })
   it('外移后保持局部主题，动态颜色、自定义样式和动画有效', async () => {
-    const f = fixture({
-      modelValue: true,
-      rootPortal: true,
-      transition: 'fade',
-      customStyle: 'width:280px;',
-      modalStyle: 'background-color:#123456;'
-    })
+    const f = fixture(
+      {
+        modelValue: true,
+        rootPortal: true,
+        transition: 'fade',
+        customStyle: 'width:280px;',
+        modalStyle: 'background-color:#123456;'
+      },
+      true,
+      true
+    )
     await settle()
     const panel = f.popup().getComponent(WdTransition)
     expect(panel.element.closest(`#${f.page.targetId}`) != null).toBe(!isWeixin)
@@ -314,7 +334,10 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     const popup = f.popup()
     f.show.value = false
     await settle()
+    const beforeIdle = Date.now()
     await finish(1000)
+    expect(Date.now() - beforeIdle).toBe(1000)
+    expect(Date.now() - startTime).toBe(frameClock)
     expect(popup.emitted('error')).toBeUndefined()
     expect(popup.emitted('before-enter')).toBeUndefined()
     expect(f.page.locked.value).toBe(false)
@@ -356,6 +379,7 @@ describe('Popup 原型契约（jsdom 不代表原生弹层）', () => {
     f.attached.value = false
     await settle()
     await finish(1000)
+    expect(Date.now() - startTime).toBe(frameClock)
     expect(f.page.locked.value).toBe(false)
     f.wrapper.unmount()
     expect(vi.getTimerCount()).toBe(0)

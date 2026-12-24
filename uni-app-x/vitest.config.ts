@@ -37,10 +37,15 @@ export default defineConfig({
     env: { WOT_X_TEST_PLATFORM: platform },
     environment: 'jsdom',
     include: ['tests/**/*.test.ts'],
-    // 大型 Demo 会同时挂载多个弹层，限制并发可避免 jsdom 渲染争抢 CPU。
-    minWorkers: 1,
-    maxWorkers: 3,
-    poolOptions: { forks: { singleFork: true } },
+    // 大型 Demo 会同时挂载多个弹层；Vitest 1.6 默认 threads 会忽略 poolOptions.forks 且共享进程 GC，
+    // 显式使用独立进程 forks 并限制并发为 2，避免 H5 下 jsdom 样式写入争抢 CPU。
+    pool: 'forks',
+    poolOptions: {
+      forks: {
+        minForks: 1,
+        maxForks: 2
+      }
+    },
     coverage: {
       provider: 'v8',
       all: true,

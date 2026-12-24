@@ -1,3 +1,4 @@
+import { mockPageRoot } from './helpers/page-root'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // 原生 root-portal 不接受 to；使用原生标签替身，保留编译后的子节点数组及业务实例。
@@ -26,6 +27,7 @@ import WdNotify from '../uni_modules/wot-ui-x/components/wd-notify/wd-notify.vue
 import WdPopup from '../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
 
 enableAutoUnmount(afterEach)
+mockPageRoot()
 
 const scrollViewStub = defineComponent({
   name: 'scroll-view',
@@ -366,6 +368,9 @@ describe('Notify 正式 Demo（jsdom 仅验证页面结构与交互逻辑，不�
     expect(portalNotify.emitted('error')).toBeUndefined()
     const teleported = Array.from(document.querySelectorAll<HTMLElement>('.wd-root-portal')).find((item) => item.querySelector('.wd-notify--primary'))
     expect(teleported).toBeTruthy()
+    if ((process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') !== 'mp-weixin') {
+      expect(teleported!.parentElement).toBe(wrapper.element)
+    }
     expect(teleported!.style.getPropertyValue('--wot-primary-6')).toBe('')
     expect(teleported!.style.getPropertyValue('--wot-button-primary-bg')).toBe('#6D28D9')
     expect(teleported!.querySelector('.wd-notify__text')?.textContent).toBe('rootPortal + 局部主题')
