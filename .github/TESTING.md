@@ -36,38 +36,37 @@ wot-ui 采用以下测试策略：
 
 ### 测试平台
 
-- **H5 平台**：所有组件都在 H5 平台上测试
-- **条件编译**：虽然我们只在 H5 平台上测试，但测试环境会正确处理条件编译代码
+- **Classic（uni-app）**：CI 同时覆盖 `h5` 与 `mp-weixin` 两条条件编译单测腿（`pnpm test:h5 --run`、`pnpm test:mp-weixin --run`）
+- **uni-app x**：CI 同时覆盖 `h5` 与 `mp-weixin` 两条条件编译单测腿（`WOT_X_TEST_PLATFORM=h5 pnpm test:x`、`WOT_X_TEST_PLATFORM=mp-weixin pnpm test:x`）
+- **说明**：以上四条均为 Vitest + jsdom 条件编译行为契约单测，不代表真机、微信开发者工具、HBuilderV 或原生端渲染/运行结果
 
 ## 测试工作流
 
-wot-ui 使用 GitHub Actions 自动化测试流程，主要工作流文件是 `.github/workflows/component-testing.yml`。
+wot-ui 使用只读权限（`permissions: { contents: read }`、零 secrets）的双端 GitHub Actions 自动化测试流程，核心工作流文件为：
+
+- `.github/workflows/ci-classic.yml`（**CI (Classic)**）
+- `.github/workflows/ci-x.yml`（**CI (uni-app x)**）
+
+此外，E2E 与发版专项分别由 `.github/workflows/e2e-h5.yml`、`.github/workflows/table-testing.yml`、`.github/workflows/release-regression.yml` 与 `.github/workflows/coverage-upload.yml`（仅 `v*` 发版 tag 上传 Codecov）承担。
 
 ### 触发条件
 
-测试工作流在以下情况下会自动触发：
+`CI (Classic)` 与 `CI (uni-app x)` 均通过原生 `paths:` 过滤在以下情况触发（已移除旧版定时全量矩阵）：
 
-1. **推送到主分支**：当代码推送到 main、master 或 dev 分支，且修改了组件相关文件时
-2. **创建 Pull Request**：当创建针对 main、master 或 dev 分支的 PR，且修改了组件相关文件时
-3. **定时运行**：每周一凌晨 3 点自动运行所有测试
-4. **手动触发**：可以在 GitHub Actions 页面手动触发，并指定要测试的组件
+1. **推送到主分支**：当代码推送到 `main` 分支，且命中对应端的代码、测试、共享依赖或配置路径时
+2. **创建 Pull Request**：当创建针对 `main` 分支的 PR，且命中对应端路径时（支持外部 Fork PR，无需写入凭据）
+3. **手动触发**：可在 GitHub Actions 页面通过 `workflow_dispatch` 手动触发对应工作流（不包含组件名输入参数）
 
 ### 工作流步骤
 
-1. **确定测试矩阵**：
-   - 根据变更的文件确定需要测试的组件
-
-2. **ESLint 检查**：
-   - 运行 ESLint 检查，确保代码质量
-
-3. **组件测试**：
-   - 针对确定的组件运行 H5 平台测试
-   - 生成测试覆盖率报告
-   - 上传测试结果到 Codecov
-
-4. **测试摘要**：
-   - 生成测试摘要报告
-   - 在 PR 中添加测试结果评论
+- **CI (Classic)**（3 个并行 Job）：
+  1. `Classic Lint & Type Check`：只读 ESLint（无 `--fix`）与 `pnpm type-check`
+  2. `Classic Unit (h5)`：运行 `pnpm test:h5 --run`
+  3. `Classic Unit (mp-weixin)`：运行 `pnpm test:mp-weixin --run`
+- **CI (uni-app x)**（3 个并行 Job）：
+  1. `X Lint, Types & Theme/Docs Gates`：X 只读 Lint、三套 Type Check（模块 / Demo / 单测）、主题角色校验、生成资产与 Sass 编译一致性校验（`--check-theme-schema`）、角色生成器单测、支持矩阵与文档覆盖检查
+  2. `X Unit (h5)`：运行 `WOT_X_TEST_PLATFORM=h5 pnpm test:x`
+  3. `X Unit (mp-weixin)`：运行 `WOT_X_TEST_PLATFORM=mp-weixin pnpm test:x`
 
 ## 如何运行测试
 
@@ -82,32 +81,31 @@ Playwright 与以下 Vitest 单元测试独立运行。首次执行 `pnpm exec p
 #### 运行所有测试
 
 ```bash
-# 运行所有测试
-pnpm test
+# Classic 平台单元测试（H5 / 微信小程序）
+pnpm test:h5 --run
+pnpm test:mp-weixin --run
 
-# 运行所有测试并生成覆盖率报告
-pnpm coverage
+# Classic 覆盖率报告
+pnpm coverage:h5
 
-# 在 H5 平台上运行所有测试
-pnpm test:h5
+# uni-app x 单元测试（H5 / 微信小程序）
+WOT_X_TEST_PLATFORM=h5 pnpm test:x
+WOT_X_TEST_PLATFORM=mp-weixin pnpm test:x
 ```
 
 ### GitHub Actions 中运行测试
 
 1. 导航到仓库的 Actions 标签页
-2. 从左侧列表中选择 "Component Testing" 工作流
-3. 点击 "Run workflow" 按钮
-4. 可以选择性地指定要测试的组件名称（例如：wd-button）
-5. 点击 "Run workflow" 开始测试
+2. 从左侧列表中选择 **"CI (Classic)"** 或 **"CI (uni-app x)"** 工作流
+3. 点击 "Run workflow" 按钮并选择目标分支
+4. 点击确认开始运行（无组件名称输入项）
 
 ### 查看测试结果
 
 测试完成后，你可以：
 
-1. 在工作流运行详情页面查看测试结果
-2. 下载测试报告和覆盖率报告
-3. 在 Codecov 上查看详细的覆盖率信息
-4. 如果是 PR，可以在 PR 评论中看到测试摘要
+1. 在工作流运行详情页面与 PR Checks 列表中分别查看四条单测腿与静态门禁的结果及日志
+2. 发版 tag（`v*`）触发 `coverage-upload.yml` 后，可在 Codecov 上查看发版覆盖率信息
 
 ## 编写测试
 

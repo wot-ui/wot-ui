@@ -8,8 +8,10 @@ on:
       - 'uni-app-x/**'
       # X 主题、质量与发版校验脚本
       - 'scripts/wot-ui-x/**'
-      # component-inventory.ts 与 check:docs:x / check:x-support 依赖的组件目录清单元数据
+      # component-inventory.ts 与 check:docs:x / check:x-support 依赖的目录清单，以及被 X 集成测试与支持矩阵直接读取的 Classic 组件与共享夹具
       - 'uni-app/src/config/component-catalog.ts'
+      - 'uni-app/src/uni_modules/wot-ui/components/**'
+      - 'tests/fixtures/**'
       # 仅纳入 check:docs:x 实际校验的文档分组（排除普通指南与非 X 文档）
       - 'docs/component/**'
       - 'docs/x/**'
@@ -29,6 +31,8 @@ on:
       - 'uni-app-x/**'
       - 'scripts/wot-ui-x/**'
       - 'uni-app/src/config/component-catalog.ts'
+      - 'uni-app/src/uni_modules/wot-ui/components/**'
+      - 'tests/fixtures/**'
       - 'docs/component/**'
       - 'docs/x/**'
       - 'docs/en-US/x/**'
