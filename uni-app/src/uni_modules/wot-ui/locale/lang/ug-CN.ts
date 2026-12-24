@@ -150,5 +150,16 @@ export default {
   },
   treeSelect: {
     empty: 'سانلىق مەلۇمات يوق'
+  },
+  colorPicker: {
+    title: 'رەڭ تاللاش',
+    confirm: 'جەزملەش',
+    cancel: 'بىكار قىلىش',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

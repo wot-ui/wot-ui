@@ -59,3 +59,18 @@ export type {
   WaterfallExpose,
   WaterfallInstance
 } from './components/wd-waterfall/types'
+export type {
+  ColorPickerProps,
+  ColorPickerEmits,
+  ColorPickerExpose,
+  ColorPickerInstance,
+  ColorPickerFormat,
+  ColorPickerMode,
+  ColorPickerShape,
+  ColorPickerPreset,
+  ColorPickerPresetInput,
+  ColorPickerHsv,
+  ColorPickerRgb,
+  ColorPickerHsl,
+  ColorPickerBeforeConfirm
+} from './components/wd-color-picker/types'

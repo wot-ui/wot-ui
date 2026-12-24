@@ -151,5 +151,16 @@ export default {
   },
   treeSelect: {
     empty: 'Veri yok'
+  },
+  colorPicker: {
+    title: 'Renk Seç',
+    confirm: 'Onayla',
+    cancel: 'İptal',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

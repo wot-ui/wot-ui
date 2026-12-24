@@ -245,6 +245,21 @@
       ]
     },
     {
+      "name": "wd-color-picker",
+      "demo": "uni-app/src/subPages/colorPicker/Index.vue",
+      "routes": [
+        "subPages/colorPicker/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "0ba5a0fc0fb8",
+        "9b7ea0f3ec7f",
+        "5b88836f01c3",
+        "0cb2af41877f",
+        "d325105da65c"
+      ]
+    },
+    {
       "name": "wd-config-provider",
       "demo": "uni-app/src/subPages/configProvider/Index.vue",
       "routes": [
@@ -14529,6 +14544,42 @@
       "id": "eadf9fd150e7",
       "file": "tests/e2e/smoke/routes.spec.ts",
       "title": "页面冒烟：subPages/waterfall/Index",
+      "results": {}
+    },
+    {
+      "id": "0ba5a0fc0fb8",
+      "file": "tests/e2e/components/wd-color-picker.spec.ts",
+      "title": "基础模式支持色板点击、色相条点击与预设色块切换",
+      "results": {}
+    },
+    {
+      "id": "9b7ea0f3ec7f",
+      "file": "tests/e2e/components/wd-color-picker.spec.ts",
+      "title": "高级模式支持格式切换、合法通道输入与非法输入回滚",
+      "results": {}
+    },
+    {
+      "id": "5b88836f01c3",
+      "file": "tests/e2e/components/wd-color-picker.spec.ts",
+      "title": "弹窗模式支持取消回滚与确认提交",
+      "results": {}
+    },
+    {
+      "id": "0cb2af41877f",
+      "file": "tests/e2e/components/wd-color-picker.spec.ts",
+      "title": "禁用与只读状态阻止颜色修改",
+      "results": {}
+    },
+    {
+      "id": "d325105da65c",
+      "file": "tests/e2e/components/wd-color-picker.spec.ts",
+      "title": "纯预设色板模式隐藏取色面板与输入框且可切换色值",
+      "results": {}
+    },
+    {
+      "id": "2ff9713c31ce",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/colorPicker/Index",
       "results": {}
     }
   ]

@@ -79,5 +79,16 @@ export default {
   },
   treeSelect: {
     empty: '暫無數據'
+  },
+  colorPicker: {
+    title: '選擇顏色',
+    confirm: '確定',
+    cancel: '取消',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

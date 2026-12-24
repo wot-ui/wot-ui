@@ -1,0 +1,172 @@
+<template>
+  <scroll-view direction="vertical" class="page-color-picker">
+    <view class="page-color-picker__groups">
+      <demo-group title="组件类型">
+        <demo-group-item title="基础模式">
+          <wd-color-picker v-model="basicColor" mode="basic" format="rgba" />
+          <text class="page-color-picker__value">当前颜色: {{ basicColor }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="高级模式">
+          <wd-color-picker v-model="advancedColor" mode="advanced" format="rgba" />
+          <text class="page-color-picker__value">当前颜色: {{ advancedColor }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="弹窗模式">
+          <wd-color-picker
+            v-model="popupColor"
+            v-model:visible="popupVisible"
+            popup
+            format="rgba"
+            title="选择颜色"
+            @confirm="handlePopupConfirm"
+            @cancel="handlePopupCancel"
+          >
+            <view class="page-color-picker__trigger">
+              <view class="page-color-picker__trigger-color" :style="`background-color:${popupColor};`" />
+              <text class="page-color-picker__trigger-text">{{ popupColor }}</text>
+            </view>
+          </wd-color-picker>
+          <text class="page-color-picker__value">当前颜色: {{ popupColor }}（{{ popupStatus }}）</text>
+        </demo-group-item>
+
+        <demo-group-item title="预设色板">
+          <wd-color-picker v-model="presetOnlyColor" mode="basic" :show-custom="false" :presets="customPresets" />
+          <text class="page-color-picker__value">当前颜色: {{ presetOnlyColor }}</text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件状态">
+        <demo-group-item title="禁用状态">
+          <wd-color-picker v-model="disabledColor" disabled />
+        </demo-group-item>
+
+        <demo-group-item title="只读状态">
+          <wd-color-picker v-model="readonlyColor" readonly />
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="组件样式">
+        <demo-group-item title="无透明度">
+          <wd-color-picker v-model="opaqueColor" :show-alpha="false" />
+          <text class="page-color-picker__value">当前颜色: {{ opaqueColor }}</text>
+        </demo-group-item>
+
+        <demo-group-item title="圆形色块">
+          <wd-color-picker v-model="circleColor" mode="basic" preset-shape="circle" />
+          <text class="page-color-picker__value">当前颜色: {{ circleColor }}</text>
+        </demo-group-item>
+      </demo-group>
+
+      <demo-group title="主题与暗黑模式">
+        <demo-group-item title="暗黑模式适配">
+          <wd-config-provider :theme="darkTheme">
+            <view class="page-color-picker__theme-bar">
+              <wd-button size="small" :text="darkTheme === 'dark' ? '切换浅色' : '切换暗色'" @click="toggleTheme" />
+            </view>
+            <wd-color-picker v-model="themeColor" mode="advanced" format="hex" />
+          </wd-config-provider>
+          <text class="page-color-picker__value">当前颜色: {{ themeColor }}</text>
+        </demo-group-item>
+      </demo-group>
+    </view>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { Theme } from '../../uni_modules/wot-ui-x'
+
+const basicColor = ref('rgba(255, 122, 0, 0.88)')
+const advancedColor = ref('rgba(47, 101, 246, 0.92)')
+const popupColor = ref('rgba(138, 43, 226, 0.9)')
+const popupVisible = ref(false)
+const popupStatus = ref('待选择')
+const presetOnlyColor = ref('#2f65f6')
+const disabledColor = ref('#8a2be2')
+const readonlyColor = ref('#28c76f')
+const opaqueColor = ref('#f45ca8')
+const circleColor = ref('#24c6dc')
+const themeColor = ref('#2f65f6')
+const darkTheme = ref<Theme>('dark')
+
+const customPresets = [
+  { label: '品牌蓝', value: '#2f65f6' },
+  { label: '活力橙', value: '#ff7a00' },
+  { label: '薄荷绿', value: '#28c76f' },
+  { label: '樱花粉', value: '#f45ca8' },
+  { label: '紫罗兰', value: '#8a2be2' },
+  { label: '朱砂红', value: '#ff4757' }
+]
+
+function handlePopupConfirm(value: string) {
+  popupStatus.value = `已确认 ${value}`
+}
+
+function handlePopupCancel() {
+  popupStatus.value = '已取消并回滚'
+}
+
+function toggleTheme() {
+  darkTheme.value = darkTheme.value === 'dark' ? 'light' : 'dark'
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-color-picker {
+  flex: 1;
+  background-color: $filled-oppo;
+}
+
+.page-color-picker__groups {
+  flex-shrink: 0;
+  width: 100%;
+}
+
+.page-color-picker__trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding-top: $padding-tight;
+  padding-bottom: $padding-tight;
+  padding-left: $padding-loose;
+  padding-right: $padding-loose;
+  background-color: $filled-oppo;
+  border-width: 1px;
+  border-style: solid;
+  border-color: $border-main;
+  border-radius: $radius-main;
+}
+
+.page-color-picker__trigger-color {
+  width: 24px;
+  height: 24px;
+  margin-right: $spacing-tight;
+  border-radius: 9999px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: $border-light;
+}
+
+.page-color-picker__trigger-text {
+  color: $text-main;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-color-picker__value {
+  width: 100%;
+  margin-top: $spacing-main;
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-color-picker__theme-bar {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: $spacing-main;
+}
+</style>

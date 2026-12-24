@@ -85,6 +85,7 @@
     { "path": "pages/tree-select/index", "style": { "navigationBarTitleText": "TreeSelect 树形选择器" } },
     { "path": "pages/select-picker/acceptance", "style": { "navigationBarTitleText": "18/19 深入验收" } },
     { "path": "pages/picker/index", "style": { "navigationBarTitleText": "Picker 选择器" } },
+    { "path": "pages/color-picker/index", "style": { "navigationBarTitleText": "ColorPicker 颜色选择器" } },
     { "path": "pages/picker-view/index", "style": { "navigationBarTitleText": "PickerView 选择器视图" } },
     { "path": "pages/floating-panel/index", "style": { "navigationBarTitleText": "FloatingPanel 浮动面板" } },
     { "path": "pages/fab/index", "style": { "navigationBarTitleText": "Fab 悬浮按钮" } },

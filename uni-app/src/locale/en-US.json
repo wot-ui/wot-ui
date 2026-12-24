@@ -2344,5 +2344,14 @@
   "waterfall-responsive-column": "Responsive Breakpoints",
   "waterfall-span-banner": "Full-Width Span Banner",
   "waterfall-column-slot": "Column Named Slots (left / right)",
-  "waterfall-dynamic-ops": "Dynamic Mutation & Relayout"
+  "waterfall-dynamic-ops": "Dynamic Mutation & Relayout",
+  "colorpicker-title": "ColorPicker",
+  "ji-chu-mo-shi": "Basic Mode",
+  "gao-ji-mo-shi": "Advanced Mode",
+  "dan-chuang-mo-shi": "Popup Mode",
+  "yu-she-se-ban": "Preset Swatches",
+  "wu-tou-ming-du": "Without Alpha",
+  "se-kuai-xing-zhuang": "Circle Swatches",
+  "dang-qian-yan-se": "Current Color",
+  "xuan-ze-yan-se": "Select Color"
 }
