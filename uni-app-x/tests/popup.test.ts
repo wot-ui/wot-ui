@@ -73,23 +73,40 @@ afterEach(() => {
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
 })
-async function settle() {
+async function settle(minTicks = 4) {
+  let idleTicks = 0
   for (let i = 0; i < 12; i++) {
     await nextTick()
     // App 挂载起点与目标态之间经过原生帧边界，不能只 flush Vue tick。
     const callbacks = [...pendingFrames.values()]
     pendingFrames.clear()
-    for (const callback of callbacks) callback(frameClock)
+    if (callbacks.length > 0) {
+      idleTicks = 0
+      for (const callback of callbacks) callback(frameClock)
+    } else if (++idleTicks >= minTicks) {
+      break
+    }
   }
 }
 async function finish(ms = 300) {
   await settle()
   const end = frameClock + ms
   while (frameClock < end) {
-    const increment = Math.min(16, end - frameClock)
+    if (pendingFrames.size > 0) {
+      const increment = Math.min(16, end - frameClock)
+      frameClock += increment
+      await vi.advanceTimersByTimeAsync(increment)
+      await settle(2)
+      continue
+    }
+    if (vi.getTimerCount() === 0) {
+      frameClock = end
+      break
+    }
+    const increment = Math.min(50, end - frameClock)
     frameClock += increment
     await vi.advanceTimersByTimeAsync(increment)
-    await settle()
+    await settle(2)
   }
   await vi.advanceTimersByTimeAsync(0)
   await settle()
