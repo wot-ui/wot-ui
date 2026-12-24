@@ -676,6 +676,7 @@ $theme-roles: (
   "wd-loadmore|loading-size-height": (token: "loadmore-loading-size", consumer: "loadmore.loading", property: "height"),
   "wd-loadmore|loading-size-width": (token: "loadmore-loading-size", consumer: "loadmore.loading", property: "width"),
   "wd-loadmore|loading-spacing": (token: "loadmore-loading-spacing", consumer: "loadmore.root", property: "margin-right"),
+  "wd-loadmore|more-action-color": (token: "loadmore-refresh-color", consumer: "loadmore.more-action", property: "color"),
   "wd-loadmore|padding": (token: "loadmore-padding", consumer: "loadmore.root", property: "padding"),
   "wd-loadmore|refresh-color": (token: "loadmore-refresh-color", consumer: "loadmore.refresh", property: "color"),
   "wd-loadmore|refresh-font-size": (token: "loadmore-refresh-font-size", consumer: "loadmore.refresh", property: "font-size"),

@@ -71,7 +71,7 @@ export type {
   SkeletonRowColObj
 } from './components/wd-skeleton/types'
 
-export type { LoadMoreState, LoadmoreProps } from './components/wd-loadmore/types'
+export type { LoadMoreState, LoadMoreMode, LoadmoreProps } from './components/wd-loadmore/types'
 
 export type { StepsProps } from './components/wd-steps/types'
 

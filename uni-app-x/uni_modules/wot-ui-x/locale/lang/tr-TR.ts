@@ -67,7 +67,9 @@ export default {
     loading: 'Yükleniyor...',
     finished: 'Yüklenme tamamlandı',
     error: 'Yükleme başarısız',
-    retry: 'Tekrar deneyin'
+    retry: 'Tekrar deneyin',
+    more: 'Daha fazla yükle',
+    moreHint: 'Daha fazla yüklemek için yukarı kaydırın'
   },
   dialog: {
     inputPlaceholder: 'Lütfen girin',

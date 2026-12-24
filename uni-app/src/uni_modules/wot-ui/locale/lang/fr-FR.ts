@@ -62,7 +62,9 @@ export default {
     loading: 'Chargement en cours...',
     finished: 'Chargement terminé',
     error: 'Échec du chargement',
-    retry: 'Réessayer'
+    retry: 'Réessayer',
+    more: 'Charger plus',
+    moreHint: 'Balayez vers le haut pour charger plus'
   },
   dialog: {
     inputPlaceholder: 'Veuillez entrer des informations',

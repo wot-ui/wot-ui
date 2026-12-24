@@ -62,7 +62,9 @@ export default {
     loading: '로딩 중...',
     finished: '로딩 완료',
     error: '로딩 오류',
-    retry: '재시도'
+    retry: '재시도',
+    more: '더 보기',
+    moreHint: '위로 당겨 더 불러오기'
   },
   dialog: {
     inputPlaceholder: '정보를 입력해주세요',
