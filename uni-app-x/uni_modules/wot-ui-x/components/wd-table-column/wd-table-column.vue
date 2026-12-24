@@ -23,6 +23,14 @@
     <template v-if="showShadow">
       <view v-for="shadow in cellShadows" :key="shadow.rowIndex" class="wd-table__cell-shadow" :style="shadow.style" />
     </template>
+    <template v-if="showRightShadow">
+      <view
+        v-for="shadow in cellRightShadows"
+        :key="'r-' + shadow.rowIndex"
+        class="wd-table__cell-shadow wd-table__cell-shadow--right"
+        :style="shadow.style"
+      />
+    </template>
   </view>
 </template>
 
@@ -30,9 +38,9 @@
 import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
 import type { FixedScrollElement } from '../wd-table/fixed-scroll'
 import { tableColumnProps } from './types'
-import { resolveAlign, clampSpan, spanHeight, spanWidth, type RowCellMeasure } from '../wd-table/layout'
+import { resolveAlign, resolveFixedTransform, clampSpan, spanHeight, spanWidth, type RowCellMeasure } from '../wd-table/layout'
 import { createTableColumnId, tableKey, type TableColumnEntry } from '../wd-table/registry'
-import { resolveBorderWidth, resolveTableShadowGradient } from '../wd-table/style-values'
+import { resolveBorderWidth, resolveTableRightShadowGradient, resolveTableShadowGradient } from '../wd-table/style-values'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 
@@ -64,7 +72,8 @@ function syncFixedScroll(left: number) {
   if (left === 0 && lastNativeOffset === 0) return
   const element = columnRef.value as FixedScrollElement | null
   if (!element) return
-  element.style.setProperty('transform', `translateX(${layout.value?.fixed ? left : 0}px)`)
+  const tx = resolveFixedTransform(layout.value?.fixedPosition ?? false, left, table?.maxScrollLeft.value ?? 0)
+  element.style.setProperty('transform', `translateX(${tx}px)`)
   lastNativeOffset = left
 }
 
@@ -103,8 +112,23 @@ const shadowStyle = computed(() =>
   })
 )
 
+const rightShadowStyle = computed(() =>
+  styleToString({
+    position: 'absolute',
+    top: '0px',
+    left: '-10px',
+    width: '10px',
+    'box-sizing': 'border-box',
+    'background-image': resolveTableRightShadowGradient(tokens.value['table-shadow-gradient']),
+    ...(table?.border.value && (layout.value?.index ?? 0) > 0
+      ? { 'border-right': `${borderWidth.value} solid ${tokens.value['table-border-color']}` }
+      : {})
+  })
+)
+
 // 横向滚动只平移列容器，不重算各行的跨度、插槽和样式。
 const showShadow = computed(() => !!layout.value?.isLastFixed && (table?.hasHorizontalOffset.value ?? false))
+const showRightShadow = computed(() => !!layout.value?.isFirstFixedRight && (table?.hasRightHorizontalOffset.value ?? false))
 const columnWidth = computed(() => cellConfigs.value.reduce((width, cell) => Math.max(width, cell.width), layout.value?.pixelWidth ?? 0))
 const rootStyle = computed(() => {
   if (!table || !layout.value) {
@@ -115,15 +139,16 @@ const rootStyle = computed(() => {
   // App 的 none 会禁用整棵子树，子节点 auto 无法恢复事件。
   pointerEvents = 'auto'
   // #endif
+  const tx = resolveFixedTransform(layout.value.fixedPosition, nativeFixedScroll ? 0 : table.scrollLeft.value, table.maxScrollLeft.value)
   return (
     styleToString({
       position: 'absolute',
       top: '0px',
       left: layout.value.left + 'px',
       width: columnWidth.value + 'px',
-      transform: `translateX(${!nativeFixedScroll && layout.value.fixed ? table.scrollLeft.value : 0}px)`,
+      transform: `translateX(${tx}px)`,
       height: table.bodyHeight.value + 'px',
-      'z-index': layout.value.fixed ? '2' : '0',
+      'z-index': layout.value.fixedPosition ? '2' : '0',
       'pointer-events': pointerEvents
     }) + props.customStyle
   )
@@ -146,8 +171,9 @@ const cellConfigs = computed(() => {
   const rowTops = table.rowTops.value
   const rowHeights = table.rowHeights.value
   const colIndex = layout.value.index
-  const fixed = layout.value.fixed
+  const fixedPosition = layout.value.fixedPosition
   const lastFixed = layout.value.isLastFixed
+  const firstFixedRight = layout.value.isFirstFixedRight
   const stripe = table.stripe.value
   const border = table.border.value
   const cellEllipsis = table.ellipsis.value
@@ -178,8 +204,11 @@ const cellConfigs = computed(() => {
     const classes = ['wd-table__cell', 'is-' + align]
     if (border) classes.push('is-border')
     if (stripe && rowIndex % 2 === 1) classes.push('is-stripe')
-    if (fixed) classes.push('is-fixed')
+    if (fixedPosition) classes.push('is-fixed')
+    if (fixedPosition === 'left') classes.push('is-fixed-left')
+    if (fixedPosition === 'right') classes.push('is-fixed-right')
     if (lastFixed) classes.push('is-last-fixed')
+    if (firstFixedRight) classes.push('is-first-fixed-right')
     if (lastColumn) classes.push('is-last')
     const style =
       styleToString({
@@ -229,6 +258,13 @@ const cellShadows = computed(() =>
   cellConfigs.value.map((config) => ({
     rowIndex: config.rowIndex,
     style: shadowStyle.value + `left:${config.width}px;top:${config.top}px;height:${config.height}px;`
+  }))
+)
+
+const cellRightShadows = computed(() =>
+  cellConfigs.value.map((config) => ({
+    rowIndex: config.rowIndex,
+    style: rightShadowStyle.value + `top:${config.top}px;height:${config.height}px;`
   }))
 )
 

@@ -6,7 +6,7 @@ export interface TabElement {
 }
 export type TabOrderReader = (done: (ids: string[] | null) => void) => void
 
-/** App 按公开 children 深度优先遍历，包含隐藏面板，顺序不依赖几何尺寸。 */
+/** App 与 Web Vapor 按公开 children 深度优先遍历，包含隐藏面板，顺序不依赖几何尺寸。 */
 export function readElementOrder(root: TabElement | null): string[] | null {
   if (!root) return null
   const rootChildren = root.children

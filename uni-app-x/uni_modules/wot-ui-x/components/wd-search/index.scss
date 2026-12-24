@@ -32,6 +32,9 @@
     @include m(margin-right) {
       @include theme-use('block-margin-right');
     }
+    @include m(without-cancel) {
+      margin-right: 0;
+    }
     @include m(bg) {
       @include theme-use('block-bg');
     }

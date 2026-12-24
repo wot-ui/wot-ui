@@ -41,3 +41,19 @@ test('无模态弹层不显示遮罩', async ({ page }) => {
   await page.locator('.wd-popup:visible .wd-popup__close').click()
   await expect(page.locator('.wd-popup:visible')).toHaveCount(0)
 })
+
+test('底部弹层开启安全区后跟随页面底部占位变化', async ({ page }) => {
+  await demoItem(page, t('kai-qi-di-bu-an-quan-qu')).locator('.wd-cell').click()
+  const popup = page.locator('.wd-popup--bottom:visible')
+  for (const size of ['57px', '83px']) {
+    await popup.evaluate((node, value) => node.style.setProperty('--window-bottom', value), size)
+    await expect(popup).toHaveCSS('padding-bottom', size)
+  }
+})
+
+test('底部弹层关闭安全区后不额外预留页面占位', async ({ page }) => {
+  await demoItem(page, t('guan-bi-an-niu')).locator('.wd-cell').click()
+  const popup = page.locator('.wd-popup--bottom:visible')
+  await popup.evaluate((node) => node.style.setProperty('--window-bottom', '57px'))
+  await expect(popup).toHaveCSS('padding-bottom', '0px')
+})

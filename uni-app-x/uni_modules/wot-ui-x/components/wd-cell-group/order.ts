@@ -16,7 +16,10 @@ export function readElementOrder(root: CellElement | null): string[] | null {
     const id = node.id || (node.getAttribute?.('id') as string | undefined)
     if (typeof id === 'string' && id) ids.push(id)
     if (!node.children) return
-    for (let i = 0; i < node.children.length; i++) visit(node.children[i])
+    for (let i = 0; i < node.children.length; i++) {
+      const child = node.children[i]
+      if (child) visit(child)
+    }
   }
   visit(root)
   return ids

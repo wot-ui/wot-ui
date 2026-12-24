@@ -22,7 +22,7 @@
   />
 
   <!-- 行内文字片段 -->
-  <wd-rich-text-run v-else-if="node.kind === 'run'" :node="node" />
+  <wot-rich-text-run v-else-if="node.kind === 'run'" :node="node" />
 
   <!-- 图片：交互、预览与占位 -->
   <view
@@ -64,19 +64,19 @@
 
   <!-- 音视频 -->
   <view v-else-if="node.kind === 'media'" :id="rootDomId" class="wd-rich-text__media-wrap">
-    <wd-rich-text-media :node="node" />
+    <wot-rich-text-media :node="node" />
   </view>
 
   <!-- 交互表格 -->
   <view v-else-if="node.kind === 'table'" :id="rootDomId" class="wd-rich-text__table-wrap">
-    <wd-rich-text-table :node="node" />
+    <wot-rich-text-table :node="node" />
   </view>
 
   <!-- 需要交互或定位的块级元素 -->
   <view v-else :id="rootDomId" :class="['wd-rich-text__element', 'wd-rich-text__' + node.name]" :style="node.style" @click="handleNativeBlockClick">
     <template v-for="child in node.children" :key="child.id">
-      <wd-rich-text-run v-if="child.kind === 'run'" :node="child" />
-      <wd-rich-text-node v-else :node="child" />
+      <wot-rich-text-run v-if="child.kind === 'run'" :node="child" />
+      <wot-rich-text-node v-else :node="child" />
     </template>
   </view>
   <!-- #endif -->
@@ -103,7 +103,7 @@
   />
 
   <!-- 行内文字片段 -->
-  <wd-rich-text-run v-else-if="node.kind === 'run'" :node="node" />
+  <wot-rich-text-run v-else-if="node.kind === 'run'" :node="node" />
 
   <!-- 图片：交互、预览与占位 -->
   <view
@@ -145,19 +145,19 @@
 
   <!-- 音视频 -->
   <view v-else-if="node.kind === 'media'" :id="rootDomId" class="wd-rich-text__media-wrap">
-    <wd-rich-text-media :node="node" />
+    <wot-rich-text-media :node="node" />
   </view>
 
   <!-- 交互表格 -->
   <view v-else-if="node.kind === 'table'" :id="rootDomId" class="wd-rich-text__table-wrap">
-    <wd-rich-text-table :node="node" />
+    <wot-rich-text-table :node="node" />
   </view>
 
   <!-- 需要交互或定位的块级元素 -->
   <view v-else :id="rootDomId" :class="['wd-rich-text__element', 'wd-rich-text__' + node.name]" :style="node.style" @click.stop="handleBlockLink">
     <template v-for="child in node.children" :key="child.id">
-      <wd-rich-text-run v-if="child.kind === 'run'" :node="child" />
-      <wd-rich-text-node v-else :node="child" />
+      <wot-rich-text-run v-if="child.kind === 'run'" :node="child" />
+      <wot-rich-text-node v-else :node="child" />
     </template>
   </view>
   <!-- #endif -->
@@ -167,13 +167,13 @@
 import { computed, getCurrentInstance, inject, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 import { measureAnchorRect } from '../anchor'
 import { createRichTextDomId } from '../ids'
-import WdRichTextRun from './wd-rich-text-run.vue'
-import WdRichTextMedia from './wd-rich-text-media.vue'
-import WdRichTextTable from './wd-rich-text-table.vue'
+import WotRichTextRun from './wot-rich-text-run.vue'
+import WotRichTextMedia from './wot-rich-text-media.vue'
+import WotRichTextTable from './wot-rich-text-table.vue'
 import { richTextContextKey, type RichTextRenderNode } from '../types'
 // 小程序编译器需要显式自引用导入，才能生成递归组件的 usingComponents 注册。
 // #ifdef MP
-import WdRichTextNode from './wd-rich-text-node.vue'
+import WotRichTextNode from './wot-rich-text-node.vue'
 // #endif
 
 /**

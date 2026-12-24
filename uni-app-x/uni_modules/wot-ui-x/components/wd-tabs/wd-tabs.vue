@@ -114,10 +114,10 @@ import { createTabRegistry, tabsKey, type OrderedTab, type TabName, type TabsOrd
 import type { TabElement } from './order'
 import { useTabPanels } from './panels'
 import { usePanelSwipe } from './panel-swipe'
-// #ifdef APP
+// #ifdef APP || (WEB && VUE3_VAPOR)
 import { readElementOrder } from './order'
 // #endif
-// #ifndef APP
+// #ifndef APP || (WEB && VUE3_VAPOR)
 // #ifndef MP-WEIXIN || MP-ALIPAY
 import { readVNodeOrder } from './order-vnode'
 // #endif
@@ -246,7 +246,7 @@ let selectionOrder: Promise<OrderedTab[] | null> | null = null
 const activeId = ref('')
 const status = ref<TabsOrderSnapshot['status']>('pending')
 let strategy: TabsOrderSnapshot['strategy'] = 'element-tree'
-// #ifndef APP
+// #ifndef APP || (WEB && VUE3_VAPOR)
 strategy = 'vnode-tree'
 // #endif
 // #ifdef MP-WEIXIN || MP-ALIPAY
@@ -344,10 +344,10 @@ async function scrollIntoView() {
 }
 const registry = createTabRegistry(
   (done) => {
-    // #ifdef APP
+    // #ifdef APP || (WEB && VUE3_VAPOR)
     done(readElementOrder(panels.value))
     // #endif
-    // #ifndef APP
+    // #ifndef APP || (WEB && VUE3_VAPOR)
     // #ifndef MP-WEIXIN || MP-ALIPAY
     done(readVNodeOrder(instance))
     // #endif

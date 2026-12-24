@@ -151,6 +151,8 @@ const formatter: CalendarFormatter = (day) => {
 
 面板从隐藏状态切换为显示后可调用 `scrollIntoView()`，确保当前日期位于可见区域。
 
+日期面板（除 `month`、`monthrange` 外）的滚动目标为选中值中最早的有效时间戳，数组中的空值和无效时间戳会被忽略。没有有效值或目标超出 `min-date` / `max-date` 时，先回退到今天；今天仍在范围外时，再定位到对应边界。定位仅改变可视位置，不修改 `v-model` 或触发 `change`。动态修改日期范围后，可调用 `scrollIntoView()` 按最新范围重新定位。
+
 ## CalendarDayItem 数据结构
 
 | 字段 | 说明 | 类型 |

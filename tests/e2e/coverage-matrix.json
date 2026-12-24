@@ -1040,6 +1040,21 @@
       ]
     },
     {
+      "name": "wd-sortable",
+      "demo": "uni-app/src/subPages/sortable/Index.vue",
+      "routes": [
+        "subPages/sortable/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "99d89d18b651",
+        "a8801f687b2d",
+        "702312e8b4e4",
+        "d9999bd37e05",
+        "67c5ea975216"
+      ]
+    },
+    {
       "name": "wd-step",
       "demo": "uni-app/src/subPages/steps/Index.vue",
       "routes": [
@@ -1339,6 +1354,20 @@
       ]
     },
     {
+      "name": "wd-tree-select",
+      "demo": "uni-app/src/subPages/treeSelect/Index.vue",
+      "routes": [
+        "subPages/treeSelect/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "0a3f60cf1b8b",
+        "cf77201e8e7d",
+        "261964fb406f",
+        "4b9054296d54"
+      ]
+    },
+    {
       "name": "wd-upload",
       "demo": "uni-app/src/subPages/upload/Index.vue",
       "routes": [
@@ -1361,6 +1390,38 @@
       "scenarios": [
         "b8aa4838b5a1",
         "bfbc707bac7b"
+      ]
+    },
+    {
+      "name": "wd-virtual-list",
+      "demo": "uni-app/src/subPages/virtualList/Index.vue",
+      "routes": [
+        "subPages/virtualList/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "928c635180a6",
+        "11fe5143e58d",
+        "5490a8d5956b",
+        "776eaaec59e0",
+        "3d30efbb69a6"
+      ]
+    },
+    {
+      "name": "wd-waterfall",
+      "demo": "uni-app/src/subPages/waterfall/Index.vue",
+      "routes": [
+        "subPages/waterfall/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "6334306cfcfa",
+        "a4b41c94795b",
+        "f11f04891036",
+        "32e846a75984",
+        "94ca71d4dbad",
+        "7db510fe36bc",
+        "27148de764c0"
       ]
     },
     {
@@ -14318,6 +14379,156 @@
       "id": "81ab21c04e3b",
       "file": "tests/e2e/smoke/routes.spec.ts",
       "title": "页面冒烟：subPages/richText/Index",
+      "results": {}
+    },
+    {
+      "id": "928c635180a6",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "10000 项虚拟列表渲染节点有界，且顶部/中段/底部精确定位",
+      "results": {}
+    },
+    {
+      "id": "11fe5143e58d",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "动态追加、头部插入、重排、缩短不产生空白，清空展示空状态",
+      "results": {}
+    },
+    {
+      "id": "5490a8d5956b",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "稳定 key 滚出视口再回滚不串状态，外部 Popup 正常打开无裁剪",
+      "results": {}
+    },
+    {
+      "id": "776eaaec59e0",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "容器高度 Resize 与 Buffer 动态调整生效",
+      "results": {}
+    },
+    {
+      "id": "3d30efbb69a6",
+      "file": "tests/e2e/components/wd-virtual-list.spec.ts",
+      "title": "手动滚离后重复跳转同一索引仍能精确复位",
+      "results": {}
+    },
+    {
+      "id": "4fc4b7c25f80",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/virtualList/Index",
+      "results": {}
+    },
+    {
+      "id": "99d89d18b651",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "基础列表拖动排序更新顺序与事件，且普通点击不误触发排序",
+      "results": {}
+    },
+    {
+      "id": "a8801f687b2d",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "手柄模式仅允许按住手柄拖动，内容区保持点击与滚动不冲突",
+      "results": {}
+    },
+    {
+      "id": "702312e8b4e4",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "长按模式在快速滑动时不触发拖拽，长按达标后正常排序",
+      "results": {}
+    },
+    {
+      "id": "d9999bd37e05",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "禁用态禁止拖动，解除禁用后支持排序且外部插入可安全更新列表",
+      "results": {}
+    },
+    {
+      "id": "67c5ea975216",
+      "file": "tests/e2e/components/wd-sortable.spec.ts",
+      "title": "基础列表支持无障碍角色与键盘方向键排序",
+      "results": {}
+    },
+    {
+      "id": "093ec1938d46",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/sortable/Index",
+      "results": {}
+    },
+    {
+      "id": "0a3f60cf1b8b",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "基础单选支持切换分类并更新选中状态",
+      "results": {}
+    },
+    {
+      "id": "cf77201e8e7d",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "跨分类多选支持上限拦截与计数徽标更新",
+      "results": {}
+    },
+    {
+      "id": "261964fb406f",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "禁用分类/选项不可交互且空分类展示空态文案",
+      "results": {}
+    },
+    {
+      "id": "4b9054296d54",
+      "file": "tests/e2e/components/wd-tree-select.spec.ts",
+      "title": "支持自定义选项插槽与嵌入弹层交互",
+      "results": {}
+    },
+    {
+      "id": "452b694242da",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/treeSelect/Index",
+      "results": {}
+    },
+    {
+      "id": "6334306cfcfa",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "基本两列瀑布流几何对齐且点击卡片触发事件",
+      "results": {}
+    },
+    {
+      "id": "a4b41c94795b",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "真实列高测量模式（wait-load）完成全部异步图文落位",
+      "results": {}
+    },
+    {
+      "id": "f11f04891036",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "响应式断点列数随容器宽度自动切换",
+      "results": {}
+    },
+    {
+      "id": "32e846a75984",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "自定义列数可动态切换 2 列与 3 列",
+      "results": {}
+    },
+    {
+      "id": "94ca71d4dbad",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "通栏跨列广告位横跨全宽且支持点击事件",
+      "results": {}
+    },
+    {
+      "id": "7db510fe36bc",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "按列具名插槽渲染左右两列内容",
+      "results": {}
+    },
+    {
+      "id": "27148de764c0",
+      "file": "tests/e2e/components/wd-waterfall.spec.ts",
+      "title": "动态追加、移除首项、重置与重新排版交互正常",
+      "results": {}
+    },
+    {
+      "id": "eadf9fd150e7",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/waterfall/Index",
       "results": {}
     }
   ]

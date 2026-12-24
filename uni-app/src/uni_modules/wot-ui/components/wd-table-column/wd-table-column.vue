@@ -20,7 +20,7 @@ export default {
 <script lang="ts" setup>
 import { type CSSProperties, computed, ref } from 'vue'
 import { isDef, objToStyle, isOdd, isFunction } from '../../common/util'
-import { tableColumnProps, type SortDirection } from './types'
+import { resolveFixedPosition, tableColumnProps, type SortDirection } from './types'
 import { useParent } from '../../composables/useParent'
 import { TABLE_KEY } from '../wd-table/types'
 import type { SpanMethodResult } from '../wd-table/types'
@@ -47,10 +47,24 @@ const ellipsis = computed(() => {
   return isDef(table.value) ? table.value.props.ellipsis : false
 })
 
-/** 当前列是否为最后一个固定列（用于显示右侧阴影） */
+/** 归一化后的固定方向（'left' | 'right' | false） */
+const fixedPosition = computed(() => resolveFixedPosition(props.fixed))
+
+/** 当前列是否为最后一个左侧固定列（用于显示左侧固定区外缘阴影） */
 const isLastFixed = computed(() => {
-  if (props.fixed && isDef(table.value)) {
+  if (fixedPosition.value === 'left' && isDef(table.value)) {
+    if (isFunction(table.value.getIsLastFixedLeft)) {
+      return table.value.getIsLastFixedLeft(columnIndex.value)
+    }
     return table.value.getIsLastFixed(props)
+  }
+  return false
+})
+
+/** 当前列是否为第一个右侧固定列（用于显示右侧固定区外缘阴影） */
+const isFirstFixedRight = computed(() => {
+  if (fixedPosition.value === 'right' && isDef(table.value) && isFunction(table.value.getIsFirstFixedRight)) {
+    return table.value.getIsFirstFixedRight(columnIndex.value)
   }
   return false
 })
@@ -67,11 +81,11 @@ const column = computed(() => {
 })
 
 /**
- * 固定列的 left 偏移值（缓存，避免每个单元格重复调用 getFixedLeft）
- * @returns CSS left 值字符串，非固定列返回空字符串
+ * 左侧固定列的 left 偏移值（缓存，避免每个单元格重复调用 getFixedLeft）
+ * @returns CSS left 值字符串，非左侧固定列返回空字符串
  */
 const fixedLeft = computed(() => {
-  if (props.fixed && isDef(table.value) && isFunction(table.value.getFixedLeft)) {
+  if (fixedPosition.value === 'left' && isDef(table.value) && isFunction(table.value.getFixedLeft)) {
     return table.value.getFixedLeft(columnIndex.value)
   }
   return ''
@@ -97,9 +111,13 @@ const cellConfigs = computed(() => {
   const range = isDef(table.value) ? table.value.visibleRange.value : { start: 0, end: data.length - 1 }
   const colIdx = columnIndex.value
   const colStart = colIdx + 1
-  const hasScrollLeft = isDef(table.value) && table.value.state.scrollLeft
-  const isFixed = props.fixed
-  const isLast = isLastFixed.value
+  const childrenCount = isDef(table.value) && Array.isArray(table.value.children) ? table.value.children.length : 0
+  const hasScrollLeft = isDef(table.value) && table.value.state.scrollLeft > 0
+  const hasScrollRight = isDef(table.value) && Boolean(table.value.canScrollRight?.value)
+  const fixedPos = fixedPosition.value
+  const isFixed = Boolean(fixedPos)
+  const isLastLeft = isLastFixed.value
+  const isFirstRight = isFirstFixedRight.value
   const isLastCol = isLastColumn.value
   const left = fixedLeft.value
   const align = props.align
@@ -118,7 +136,10 @@ const cellConfigs = computed(() => {
         'is-stripe': stripeVal && isOdd(rowIndex),
         'is-border': borderVal,
         'is-fixed': isFixed,
-        'is-shadow': isLast && hasScrollLeft,
+        'is-fixed-left': fixedPos === 'left',
+        'is-fixed-right': fixedPos === 'right',
+        'is-shadow': isLastLeft && hasScrollLeft,
+        'is-shadow-right': isFirstRight && hasScrollRight,
         'is-last': isLastCol
       },
       `is-${align}`
@@ -141,8 +162,14 @@ const cellConfigs = computed(() => {
     } else {
       style['grid-row'] = `${rowIndex + 1}`
     }
-    if (isFixed && left) {
+    if (fixedPos === 'left' && left) {
       style['left'] = left
+    } else if (fixedPos === 'right' && isDef(table.value) && isFunction(table.value.getFixedRight)) {
+      const endColIdx = childrenCount > 0 ? Math.min(childrenCount - 1, colIdx + span.colspan - 1) : colIdx
+      const right = table.value.getFixedRight(endColIdx)
+      if (right) {
+        style['right'] = right
+      }
     }
 
     configs.push({

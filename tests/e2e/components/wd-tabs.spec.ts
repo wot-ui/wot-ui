@@ -126,3 +126,24 @@ test('Chromium 连续触摸按相邻数字名称切换并保留禁用和边界�
     await cdp.detach()
   }
 })
+
+test('sticky + animated 反复切换不撑宽 tabs', async ({ page }) => {
+  const item = demoItem(page, t('nian-xing-bu-ju-qie-huan-dong-hua'))
+  const tabs = item.locator('.wd-tabs')
+  await expect(tabs).toBeVisible()
+  const width = () => tabs.evaluate((el) => el.getBoundingClientRect().width)
+  const initialWidth = await width()
+  expect(initialWidth).toBeGreaterThan(0)
+
+  const nav = item.locator('.wd-tabs__nav-item')
+  await expect(nav).toHaveCount(8)
+  for (const index of [1, 2, 3, 4, 5, 6, 7, 0]) {
+    await nav.nth(index).click()
+    await expect(nav.nth(index)).toHaveClass(/is-active/)
+    await expect(item.locator('.wd-tab').nth(index)).toContainText(t('nei-rong') + (index + 1))
+    expect(Math.abs((await width()) - initialWidth)).toBeLessThanOrEqual(1)
+  }
+  // 回到起点后再检查一次，覆盖异步测量及动画结束后的宽度。
+  await expect(item.locator('.wd-tabs__body')).toHaveCSS('left', '0px')
+  expect(Math.abs((await width()) - initialWidth)).toBeLessThanOrEqual(1)
+})

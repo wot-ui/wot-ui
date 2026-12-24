@@ -124,6 +124,9 @@ export default {
   textarea: {
     placeholder: 'กรุณาใส่ข้อมูล...'
   },
+  table: {
+    emptyText: 'ไม่มีข้อมูล'
+  },
   tableCol: {
     indexLabel: 'หมายเลขซีเรียล'
   },
@@ -142,5 +145,8 @@ export default {
   slideVerify: {
     text: 'เลื่อนไปทางขวาเพื่อตรวจสอบ',
     successText: 'ตรวจสอบสำเร็จ'
+  },
+  treeSelect: {
+    empty: 'ไม่มีข้อมูล'
   }
 }

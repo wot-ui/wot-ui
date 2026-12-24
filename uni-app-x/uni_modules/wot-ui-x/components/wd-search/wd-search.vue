@@ -1,5 +1,8 @@
 <template>
   <view :class="['wd-search', rootClass]" :style="rootStyle">
+    <!-- #ifdef WEB -->
+    <WotStyleResolver v-if="observeBlockMargin" :properties="[blockMarginProperty]" @resolved="onBlockMarginResolved" />
+    <!-- #endif -->
     <WotStyleResolver
       v-if="resolveSearchIcon"
       :key="searchIconRevision"
@@ -84,7 +87,7 @@ defineOptions({
 const props = defineProps(searchProps)
 const emit = defineEmits(['update:modelValue', 'change', 'clear', 'search', 'focus', 'blur', 'cancel', 'click'])
 
-const { tokens } = useGlobalConfig()
+const { config, tokens, customStyle: providerCustomStyle } = useGlobalConfig()
 const theme = useComponentTheme(searchTheme)
 
 /** 旧版使用 pause(100) 隐藏 cover，再用 pause()（约 33ms）完成聚焦。 */
@@ -195,8 +198,39 @@ const rootStyle = computed(() => {
   }
   return styleToString(style) + props.customStyle
 })
+
+const blockMarginProperty = '--wot-search-block-margin-right'
+const cssBlockMargin = theme.enabled('block-margin-right')
+// 自定义属性区分大小写。仅筛选同名声明，重复值及 !important 沿用公共解析规则。
+function readBlockMargin(style: string) {
+  const declarations = style.split(';').filter((entry) => entry.slice(0, entry.indexOf(':')).trim() === blockMarginProperty)
+  return getStyleValue(declarations.join(';'), blockMarginProperty)
+}
+const customBlockMargin = computed(() => readBlockMargin(props.customStyle) ?? readBlockMargin(providerCustomStyle.value))
+const useDefaultMargin = computed(
+  () =>
+    props.hideCancel &&
+    config.value.themeVars.searchBlockMarginRight === undefined &&
+    config.value.themeConfig[config.value.theme].searchBlockMarginRight === undefined &&
+    customBlockMargin.value === undefined
+)
+const inheritedMargin = ref('')
+// #ifdef WEB
+// Provider 发布全量默认值。只在需要区分默认值与中间容器覆盖时读取继承结果，实际尺寸仍由 CSS 计算。
+const observeBlockMargin = computed(() => useDefaultMargin.value && cssBlockMargin.value)
+watch(observeBlockMargin, () => {
+  inheritedMargin.value = ''
+})
+function onBlockMarginResolved(values: Record<string, string>) {
+  inheritedMargin.value = values[blockMarginProperty] || ''
+}
+// #endif
+const hideBlockMargin = computed(
+  () => useDefaultMargin.value && (!inheritedMargin.value || inheritedMargin.value === tokens.value['search-block-margin-right'])
+)
 const blockTokenClasses = computed(() => {
-  const classes = [theme.class('block-radius').value, theme.class('block-margin-right').value]
+  const classes = [theme.class('block-radius').value]
+  classes.push(hideBlockMargin.value ? 'wd-search__block--without-cancel' : theme.class('block-margin-right').value)
   if (variant.value === 'light') {
     classes.push(theme.class('block-light-bg').value)
   } else if (variant.value === 'plain') {
@@ -208,9 +242,13 @@ const blockTokenClasses = computed(() => {
   return classes
 })
 const blockStyle = computed(() => {
-  const style: Record<string, string> = {
-    ...theme.style('block-radius').value,
-    ...theme.style('block-margin-right').value
+  const style: Record<string, string> = { ...theme.style('block-radius').value }
+  if (!hideBlockMargin.value) {
+    Object.assign(style, theme.style('block-margin-right').value)
+    // CSS 路径保留声明所在的作用域。具体值回退平台不能在子节点重放祖先的 var()。
+    if (!cssBlockMargin.value && customBlockMargin.value && !/var\s*\(/i.test(customBlockMargin.value)) {
+      style['margin-right'] = customBlockMargin.value
+    }
   }
   if (variant.value === 'light') {
     Object.assign(style, theme.style('block-light-bg').value)

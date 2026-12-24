@@ -6,10 +6,11 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { createRequire } from 'node:module'
 import ts from 'typescript'
+import { checkAcceptanceEvidence, checkStylePropertyEvidence } from '../theme/css-token-evidence'
 export { verifyEvidence, checkAcceptanceEvidence } from '../theme/css-token-evidence'
 import { readBackgroundTokens, type BackgroundToken } from '../theme/component-css-tokens'
 import { prepareGeneratedAssetVerification } from '../theme/generate-assets'
-import { readThemeStyleTable, type ThemeStyleCandidate } from '../theme/theme-style-assets'
+import { checkThemeStyleEvidence, readThemeStyleTable, type ThemeStyleAcceptance, type ThemeStyleCandidate } from '../theme/theme-style-assets'
 import { analyseThemeSchema } from '../theme/theme-schema'
 import { expectedDirectories, listComponentDirectories } from '../quality/component-inventory'
 import { classicTabsAdditions, normalizeThemeBaseline, withClassicTabsDefaults } from '../theme/theme-baseline'
@@ -54,7 +55,7 @@ function digest(entries: Record<string, string>) {
     .digest('hex')
 }
 
-/** 将已验收模块绑定到发版标签；目录顺序不参与摘要。 */
+/** 将发行模块绑定到发版标签；目录顺序不参与摘要。 */
 export function moduleDigest(directory: string): string {
   return digest(manifest(directory))
 }
@@ -231,12 +232,8 @@ export function checkPreviewIdentity(production: Record<string, string>, preview
   sameEntries({ ...preview, ...Object.fromEntries(allowed.map((name) => [name, production[name]])) }, production, '候选预览与生产源码不一致')
 }
 
-export function checkRollout(root: string, includeRelease: boolean, candidateFile?: string) {
-  const x = path.join(root, 'uni-app-x')
-  const work = path.join(x, 'unpackage/css-rollout')
-  const mod = path.join(x, 'uni_modules/wot-ui-x')
+function readLocalBaseline(work: string) {
   const baselineDir = path.join(work, 'baseline')
-  const previewDir = path.join(work, 'preview-module')
   const baselineFile = path.join(work, 'baseline.json')
   assert.equal(fs.existsSync(baselineDir), fs.existsSync(baselineFile), '本地改造前快照不完整')
   let baseline: Pick<Runtime, 'resolveTheme'> | null = null
@@ -248,13 +245,36 @@ export function checkRollout(root: string, includeRelease: boolean, candidateFil
     for (const mode of ['light', 'dark'] as const) assert.equal(digest(snapshot.resolveTheme(mode)), before[mode], '本地快照主题摘要不符：' + mode)
     baseline = { resolveTheme: (mode) => withClassicTabsDefaults(snapshot.resolveTheme(mode)) }
   }
+  return baseline
+}
+
+export function checkRollout(root: string, includeRelease: boolean, candidateFile?: string, mode: 'repository' | 'local-evidence' = 'repository') {
+  const x = path.join(root, 'uni-app-x')
+  const work = path.join(x, 'unpackage/css-rollout')
+  const mod = path.join(x, 'uni_modules/wot-ui-x')
+  const previewDir = path.join(work, 'preview-module')
+  const baseline = mode === 'local-evidence' ? readLocalBaseline(work) : null
   const directories = listComponentDirectories(path.join(mod, 'components'))
   assert.deepEqual(directories, expectedDirectories, '组件目录与当前组件台账不一致')
   const rows = readBackgroundTokens(path.join(mod, 'components'))
-  // 该入口同时校验新报告摘要、平台、真实节点、编译后 SCSS 的多/少
-  // 消费及公开表。旧 TS helper 的 AST 仅保留为历史测试工具，不再批准新路径。
-  const compiledStyles = verifyGenerated(mod, root)
   const acceptance = JSON.parse(read(path.join(root, 'scripts/wot-ui-x/theme/css-token-acceptance.json'))) as Record<string, string[]>
+  const accepted = readThemeStyleTable<ThemeStyleAcceptance>(
+    JSON.parse(read(path.join(root, 'scripts/wot-ui-x/theme/theme-style-acceptance.json'))),
+    rows,
+    false
+  ).entries
+  // 只有主动复核才读取历史报告或比较验收时的源码摘要。发版始终使用仓库中的准入清单。
+  if (mode === 'local-evidence') {
+    const evidence = path.join(x, 'verification')
+    checkThemeStyleEvidence(accepted, mod, evidence, rows)
+    checkAcceptanceEvidence(evidence, acceptance)
+    checkStylePropertyEvidence(
+      evidence,
+      acceptance,
+      rows.filter((row) => !row.consumers)
+    )
+  }
+  const compiledStyles = verifyGenerated(mod, root)
   const backgroundAccepted = sorted(Object.values(acceptance).flat())
   assert.deepEqual(backgroundAccepted, sorted(new Set(backgroundAccepted)), '重复批准')
   assert.equal(
@@ -294,12 +314,12 @@ export function checkRollout(root: string, includeRelease: boolean, candidateFil
   }
   if (includeRelease)
     sameEntries(manifest(path.join(x, 'unpackage/release/uni_modules/wot-ui-x')), productionManifest, '独立发行制品与生产模块不一致')
-  const accepted = JSON.parse(read(path.join(root, 'scripts/wot-ui-x/theme/theme-style-acceptance.json'))).entries
   return {
     candidates: candidates.length,
     approvedScssUses: accepted.length,
     legacyBackgrounds: backgroundAccepted.length,
-    verifiedRelease: includeRelease
+    verifiedRelease: includeRelease,
+    checkedLocalEvidence: mode === 'local-evidence'
   }
 }
 
@@ -310,7 +330,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
     checkRollout(
       path.resolve(__dirname, '../../..'),
       process.argv.includes('--release'),
-      option === -1 ? undefined : path.resolve(process.argv[option + 1])
+      option === -1 ? undefined : path.resolve(process.argv[option + 1]),
+      process.argv.includes('--evidence') ? 'local-evidence' : 'repository'
     )
   )
 }

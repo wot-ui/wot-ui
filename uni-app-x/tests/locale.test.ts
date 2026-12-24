@@ -57,6 +57,17 @@ describe('Wot UI X Locale', () => {
     expect(monday.value).toBe('Monday')
   })
 
+  it('忽略未定义的局部覆盖，但保留显式空文案和格式化函数', () => {
+    Locale.use('wot-override-test', { example: { preserve: 'old', clear: 'old', format: (value: number) => String(value) } })
+    const override = { example: { preserve: undefined, clear: '' } } as unknown as NonNullable<ReturnType<typeof Locale.messages>>
+    Locale.add({ 'wot-override-test': override })
+
+    const { translate } = useTranslate('example')
+    expect(translate('preserve')).toBe('old')
+    expect(translate('clear')).toBe('')
+    expect(translate('format', 12)).toBe('12')
+  })
+
   it('注册当前缺失的语言及文案时刷新响应式读取', () => {
     const { translate } = useTranslate('input')
     const placeholder = computed(() => translate('placeholder'))

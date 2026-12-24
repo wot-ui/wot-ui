@@ -13,12 +13,14 @@
       <view class="wd-table__horizontal-content" :style="horizontalContentStyle">
         <!-- 固定表头只在纵向滚动区外，横向随同一容器自然滚动。 -->
         <view v-if="props.showHeader && props.fixedHeader" class="wd-table__header-scroll" :style="headerScrollStyle">
-          <wd-table-header
+          <wot-table-header
             :columns="columns"
             :index-prop="indexProp"
             :content-width="contentWidth"
             :scroll-left="scrollLeft"
+            :max-scroll-left="maxScrollLeft"
             :has-horizontal-offset="hasHorizontalOffset"
+            :has-right-horizontal-offset="hasRightHorizontalOffset"
             :height="headerHeight"
             :border="props.border"
             :stripe="props.stripe"
@@ -36,13 +38,15 @@
             :style="vscrollStyle"
             @scroll="handleVerticalScroll"
           >
-            <wd-table-header
+            <wot-table-header
               v-if="props.showHeader && !props.fixedHeader"
               :columns="columns"
               :index-prop="indexProp"
               :content-width="contentWidth"
               :scroll-left="scrollLeft"
+              :max-scroll-left="maxScrollLeft"
               :has-horizontal-offset="hasHorizontalOffset"
+              :has-right-horizontal-offset="hasRightHorizontalOffset"
               :height="headerHeight"
               :border="props.border"
               :stripe="props.stripe"
@@ -67,13 +71,15 @@
             </view>
           </scroll-view>
           <template v-else>
-            <wd-table-header
+            <wot-table-header
               v-if="props.showHeader && !props.fixedHeader"
               :columns="columns"
               :index-prop="indexProp"
               :content-width="contentWidth"
               :scroll-left="scrollLeft"
+              :max-scroll-left="maxScrollLeft"
               :has-horizontal-offset="hasHorizontalOffset"
+              :has-right-horizontal-offset="hasRightHorizontalOffset"
               :height="headerHeight"
               :border="props.border"
               :stripe="props.stripe"
@@ -100,6 +106,11 @@
         </view>
       </view>
     </scroll-view>
+    <view v-if="isEmpty" class="wd-table__empty" :style="emptyStyle">
+      <slot name="empty">
+        <text class="wd-table__empty-text" :style="emptyTextStyle">{{ resolvedEmptyText }}</text>
+      </slot>
+    </view>
   </view>
 </template>
 
@@ -107,7 +118,7 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { onShow, onResize } from '@dcloudio/uni-app'
 import WdTableColumn from '../wd-table-column/wd-table-column.vue'
-import WdTableHeader from './header.vue'
+import WotTableHeader from './header.vue'
 import { tableProps, type SortDirection, type TableColumnData, type TableIndexConfig, type TableSortColumn } from './types'
 import {
   cumulativeOffsets,
@@ -138,6 +149,7 @@ import { readVNodeOrder } from './order-vnode'
 // #endif
 
 const { translate } = useTranslate('tableCol')
+const { translate: translateTable } = useTranslate('table')
 
 defineOptions({ name: 'wd-table', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 
@@ -164,7 +176,12 @@ const viewportWidth = ref(windowWidth.value)
 const measuredHeights = ref<number[]>([])
 const scrollLeft = ref(0)
 const hasHorizontalOffset = ref(false)
+const hasRightHorizontalOffset = ref(false)
 const fixedScroll = createFixedScrollSync()
+let nativeFixedScroll = false
+// #ifdef APP
+nativeFixedScroll = true
+// #endif
 const scrollTop = ref(0)
 // 原生位置指令独立于滚动事件，避免把手势位置逐帧回写给 scroll-view。
 const scrollTopTarget = ref(0)
@@ -229,6 +246,9 @@ const bodyHeight = computed(() => rowHeights.value.reduce((sum, height) => sum +
 const layout = computed(() => resolveTableColumns(orderedData.value, viewportWidth.value, windowWidth.value, sortDirections))
 const columns = computed(() => layout.value.columns)
 const contentWidth = computed(() => layout.value.contentWidth)
+const maxScrollLeft = computed(() => Math.max(0, contentWidth.value - viewportWidth.value))
+const isEmpty = computed(() => props.showEmpty && data.value.length === 0)
+const resolvedEmptyText = computed(() => props.emptyText || translateTable('emptyText'))
 const columnById = computed(() => new Map(columns.value.map((column) => [column.id, column])))
 const headerHeight = computed(() => {
   if (!props.showHeader) return 0
@@ -246,7 +266,11 @@ const heightPx = computed(() => resolveLength(props.height, 0, windowWidth.value
 const bodyViewport = computed(() => {
   if (!hasVertical.value) return bodyHeight.value
   const available = heightPx.value
-  if (available === null) return 400
+  if (available === null) {
+    // 非像素高度（如 height="100%"）在空数据时不可撑出 400px 空白表体，避免把空态推到下方。
+    if (data.value.length === 0) return props.fixedHeader && props.showHeader ? 0 : headerHeight.value
+    return 400
+  }
   if (props.fixedHeader && props.showHeader) {
     return Math.min(Math.max(0, available - headerHeight.value), bodyHeight.value)
   }
@@ -317,6 +341,18 @@ const indexTextStyle = computed(() =>
     'line-height': tokens.value['table-cell-line-height']
   })
 )
+const emptyStyle = computed(() =>
+  styleToString({
+    'background-color': componentBackground(tokens.value, 'table-bg')
+  })
+)
+const emptyTextStyle = computed(() =>
+  styleToString({
+    color: tokens.value['text-secondary'],
+    'font-size': tokens.value['table-cell-font-size'],
+    'line-height': tokens.value['table-cell-line-height']
+  })
+)
 
 /** 成员变化和属性变化分开通知；滚动/测高更新不会重复查询顺序。 */
 const stopMembership = registry.collection.subscribe(() => {
@@ -340,7 +376,9 @@ provide(tableKey, {
     rowHeights,
     bodyHeight,
     scrollLeft,
+    maxScrollLeft,
     hasHorizontalOffset,
+    hasRightHorizontalOffset,
     fixedScroll,
     getSpan,
     getSortDirection,
@@ -463,6 +501,11 @@ function getSpan(rowIndex: number, columnIndex: number) {
   )
 }
 
+function updateRightHorizontalOffset(currentScrollLeft?: number) {
+  const left = currentScrollLeft ?? (nativeFixedScroll ? fixedScroll.getOffset() : scrollLeft.value)
+  hasRightHorizontalOffset.value = maxScrollLeft.value > 1 && left < maxScrollLeft.value - 1
+}
+
 function handleHorizontalScroll(event: any) {
   lastScrollAt = Date.now()
   const value = Number(event?.detail?.scrollLeft)
@@ -474,6 +517,7 @@ function handleHorizontalScroll(event: any) {
   if (Math.abs(value - scrollLeft.value) > 0.1) scrollLeft.value = value
   // #endif
   hasHorizontalOffset.value = value > 0
+  updateRightHorizontalOffset(value)
 }
 
 function handleVerticalScroll(event: any) {
@@ -596,6 +640,16 @@ function measureViewport() {
   }
 }
 
+watch(
+  maxScrollLeft,
+  () => {
+    updateRightHorizontalOffset()
+    // #ifdef APP
+    if (fixedScroll.getOffset() > 0) fixedScroll.update(fixedScroll.getOffset())
+    // #endif
+  },
+  { immediate: true }
+)
 watch(
   () => data.value.length,
   () => {

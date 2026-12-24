@@ -18,7 +18,7 @@ $select-picker-footer-padding: var(--wot-select-picker-footer-padding, $padding-
 // 确认区域上边框颜色
 $select-picker-footer-border-color: var(--wot-select-picker-footer-border-color, $border-light) !default;
 // 选项内边距
-$select-picker-item-padding: var(--wot-select-picker-item-padding, $padding-extra-loose $padding-zero) !default;
+$select-picker-item-padding: var(--wot-select-picker-item-padding, $padding-extra-loose $select-picker-wrapper-padding-horizontal) !default;
 
 @include b(select-picker) {
   @include e(loading) {
@@ -43,7 +43,6 @@ $select-picker-item-padding: var(--wot-select-picker-item-padding, $padding-extr
   }
 
   @include e(wrapper) {
-    padding: 0 $select-picker-wrapper-padding-horizontal;
     position: relative;
     height: $select-picker-wrapper-max-height;
     box-sizing: border-box;
@@ -61,7 +60,9 @@ $select-picker-item-padding: var(--wot-select-picker-item-padding, $padding-extr
     color: $select-picker-text-active-color;
   }
 
-  @include e(checkbox-item,radio-item) {
+  // 把内边距放在处理点击的控件上。外层行保留滚动定位，分组保留加载态。
+  @include edeep(option) {
+    box-sizing: border-box;
     padding: $select-picker-item-padding;
   }
 

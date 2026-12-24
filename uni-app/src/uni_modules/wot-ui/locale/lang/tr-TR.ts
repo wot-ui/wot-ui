@@ -129,6 +129,9 @@ export default {
   textarea: {
     placeholder: 'Lütfen girin...'
   },
+  table: {
+    emptyText: 'Veri yok'
+  },
   tableCol: {
     indexLabel: 'Sıra No'
   },
@@ -147,5 +150,8 @@ export default {
   slideVerify: {
     text: 'Doğrulamak için sağa kaydırın',
     successText: 'Doğrulama başarılı'
+  },
+  treeSelect: {
+    empty: 'Veri yok'
   }
 }

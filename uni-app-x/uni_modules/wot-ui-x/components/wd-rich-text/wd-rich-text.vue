@@ -1,7 +1,7 @@
 <template>
   <view :class="['wd-rich-text', { 'is-selectable': props.selectable }, props.customClass]" :style="rootStyle">
     <template v-for="node in compiled.nodes" :key="`${revision}-${node.id}`">
-      <wd-rich-text-node :node="node" />
+      <wot-rich-text-node :node="node" />
     </template>
     <slot v-if="!compiled.nodes.length" />
   </view>
@@ -10,7 +10,7 @@
 <script setup lang="ts">
 import { onHide } from '@dcloudio/uni-app'
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUnmounted, provide, ref, shallowRef, watch } from 'vue'
-import WdRichTextNode from './render/wd-rich-text-node.vue'
+import WotRichTextNode from './render/wot-rich-text-node.vue'
 import { RichTextParseError } from './limits'
 import { getPlainText, parseHtml } from './parser'
 import { canPreviewImage, resolveResourceUrl } from './resource'

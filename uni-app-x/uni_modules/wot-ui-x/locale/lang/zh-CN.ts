@@ -128,6 +128,9 @@ export default {
   textarea: {
     placeholder: '请输入...'
   },
+  table: {
+    emptyText: '暂无数据'
+  },
   tableCol: {
     indexLabel: '序号'
   },
@@ -146,5 +149,8 @@ export default {
   slideVerify: {
     text: '向右滑动验证',
     successText: '验证通过'
+  },
+  treeSelect: {
+    empty: '暂无数据'
   }
 }

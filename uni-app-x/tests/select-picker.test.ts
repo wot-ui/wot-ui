@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WdSelectPicker from '../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
@@ -9,7 +9,7 @@ import WdSearch from '../uni_modules/wot-ui-x/components/wd-search/wd-search.vue
 import WdButton from '../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import { providePagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
-import type { SelectPickerExpose, SelectPickerValue } from '../uni_modules/wot-ui-x/components/wd-select-picker/types'
+import type { SelectPickerBeforeConfirm, SelectPickerExpose, SelectPickerValue } from '../uni_modules/wot-ui-x/components/wd-select-picker/types'
 
 enableAutoUnmount(afterEach)
 const rendersFullList =
@@ -31,7 +31,7 @@ const settle = async () => {
   for (let index = 0; index < 12; index++) await nextTick()
 }
 const mountPicker = (props: Record<string, unknown> = {}) =>
-  mount(WdSelectPicker, { props: { modelValue: [], columns, visible: true, ...props }, global, attachTo: document.body })
+  mount(WdSelectPicker, { props: { columns, visible: true, ...props }, global, attachTo: document.body })
 const api = (wrapper: VueWrapper<any>) => wrapper.vm as unknown as SelectPickerExpose
 const submit = async (wrapper: VueWrapper<any>) => {
   wrapper.findComponent(WdButton).vm.$emit('click')
@@ -55,6 +55,139 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   document.body.innerHTML = ''
+})
+
+describe('SelectPicker 可选 modelValue 契约（Vue/jsdom）', () => {
+  it('公开 props 可省略 modelValue，运行时不转换为 false、不警告缺少必填值', async () => {
+    const props: InstanceType<typeof WdSelectPicker>['$props'] = {}
+    const wrapper = mount(WdSelectPicker, { props, global })
+    await settle()
+    expect(wrapper.props('modelValue')).toBeUndefined()
+    expect(vi.mocked(console.warn).mock.calls.some(([message]) => String(message).includes('Missing required prop: "modelValue"'))).toBe(false)
+    expectTypeOf<undefined>().toMatchTypeOf<Parameters<SelectPickerBeforeConfirm>[0]>()
+  })
+
+  it('radio 未选择直接确认提交 undefined 和缺失项结构', async () => {
+    const wrapper = mountPicker({ type: 'radio', scrollIntoView: false })
+    await settle()
+    expect(wrapper.findAllComponents(WdRadio).every((radio) => !radio.classes().includes('is-checked'))).toBe(true)
+    await submit(wrapper)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[undefined]])
+    expect(wrapper.emitted('confirm')).toEqual([[{ value: undefined, selectedItems: { value: undefined, label: '' } }]])
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+  })
+
+  it.each(['sync', 'async'])('%s radio beforeConfirm 收到 undefined，允许后按自定义 key 返回缺失项', async (mode) => {
+    const beforeConfirm = vi.fn((value: Parameters<SelectPickerBeforeConfirm>[0]) =>
+      mode === 'async' ? Promise.resolve(value === undefined) : value === undefined
+    )
+    const wrapper = mountPicker({ type: 'radio', modelValue: undefined, valueKey: 'id', labelKey: 'text', columns: [], beforeConfirm })
+    await settle()
+    await submit(wrapper)
+    expect(beforeConfirm).toHaveBeenCalledTimes(1)
+    expect(beforeConfirm).toHaveBeenCalledWith(undefined)
+    expect(wrapper.emitted('confirm')).toEqual([[{ value: undefined, selectedItems: { id: undefined, text: '' } }]])
+  })
+
+  it.each(['sync', 'async'])('%s beforeConfirm 拦截未选中的 radio 时不提交、不关闭', async (mode) => {
+    const beforeConfirm = vi.fn((value: Parameters<SelectPickerBeforeConfirm>[0]) =>
+      mode === 'async' ? Promise.resolve(value !== undefined) : value !== undefined
+    )
+    const wrapper = mountPicker({ type: 'radio', beforeConfirm })
+    await settle()
+    await submit(wrapper)
+    expect(beforeConfirm).toHaveBeenCalledTimes(1)
+    expect(beforeConfirm).toHaveBeenCalledWith(undefined)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(wrapper.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+  })
+
+  it.each([
+    { label: 'undefined', modelValue: undefined },
+    { label: '空数组', modelValue: [] }
+  ])('checkbox 空值 $label 确认时拦截和提交均为 []', async ({ modelValue }) => {
+    const beforeConfirm = vi.fn(() => true)
+    const wrapper = mountPicker({ modelValue, beforeConfirm })
+    await settle()
+    await submit(wrapper)
+    expect(beforeConfirm).toHaveBeenCalledTimes(1)
+    expect(beforeConfirm).toHaveBeenCalledWith([])
+    expect(wrapper.emitted('update:modelValue')).toEqual([[[]]])
+    expect(wrapper.emitted('confirm')).toEqual([[{ value: [], selectedItems: [] }]])
+  })
+
+  it.each(['radio', 'checkbox'] as const)('%s 未绑定值时取消不提交，重新打开恢复空值', async (type) => {
+    const wrapper = mountPicker({ type })
+    await settle()
+    if (type === 'radio') await wrapper.findAllComponents(WdRadio)[0].trigger('click')
+    else await wrapper.findAllComponents(WdCheckbox)[0].trigger('click')
+    expect(wrapper.emitted('change')).toHaveLength(1)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    api(wrapper).close()
+    await settle()
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    api(wrapper).open()
+    await settle()
+    await submit(wrapper)
+    const expected = type === 'radio' ? [[undefined]] : [[[]]]
+    expect(wrapper.emitted('update:modelValue')).toEqual(expected)
+  })
+
+  it.each(['radio', 'checkbox'] as const)('%s 空值异步校验期间取消，旧校验通过也不提交', async (type) => {
+    const pending = deferred()
+    const beforeConfirm = vi.fn(() => pending.promise)
+    const wrapper = mountPicker({ type, beforeConfirm })
+    await settle()
+    await submit(wrapper)
+    expect(beforeConfirm).toHaveBeenCalledWith(type === 'radio' ? undefined : [])
+    api(wrapper).close()
+    pending.resolve(true)
+    await settle()
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('radio 外部赋值区分 undefined、空字符串及同形不同类型，重置后可空确认', async () => {
+    const wrapper = mountPicker({ type: 'radio', scrollIntoView: false })
+    await settle()
+    for (const modelValue of ['', undefined, 0, '0', false, 'false', undefined]) {
+      await wrapper.setProps({ modelValue })
+      await settle()
+      await submit(wrapper)
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([modelValue])
+      api(wrapper).open()
+      await settle()
+    }
+  })
+
+  it('checkbox 外部赋值区分空数组、边界、元素类型并可重置为 undefined', async () => {
+    const wrapper = mountPicker({ scrollIntoView: false })
+    await settle()
+    for (const modelValue of [[''], [], ['a|b'], ['a', 'b'], [1], ['1'], [false], ['false'], undefined]) {
+      await wrapper.setProps({ modelValue })
+      await settle()
+      await submit(wrapper)
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([modelValue ?? []])
+      api(wrapper).open()
+      await settle()
+    }
+  })
+
+  it.each([0, false, ''])('radio 合法值 %j 确认保留类型及原选项', async (modelValue) => {
+    const option = { value: modelValue, label: '合法选项', extra: '保留' }
+    const beforeConfirm = vi.fn(() => true)
+    const wrapper = mountPicker({ type: 'radio', modelValue, columns: [option], beforeConfirm })
+    await settle()
+    await submit(wrapper)
+    expect(beforeConfirm).toHaveBeenCalledTimes(1)
+    expect(beforeConfirm).toHaveBeenCalledWith(modelValue)
+    expect(wrapper.emitted('confirm')).toEqual([[{ value: modelValue, selectedItems: option }]])
+  })
 })
 
 describe('SelectPicker 真实子组件组合契约（Vue/jsdom，不证明目标渲染）', () => {

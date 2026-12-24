@@ -26,3 +26,11 @@ test('选择相邻行取消保留原值，确认后提交新值', async ({ page 
   await expect(page.locator('.wd-overlay:visible')).toHaveCount(0)
   await expect(cell.locator('.wd-cell__value')).toHaveText(t('xuanXiang_2-0'))
 })
+
+test('底部占位仅应用在弹层，选择器内容不重复留白', async ({ page }) => {
+  await demoItem(page, t('dan-lie-xuan-xiang')).locator('.wd-cell').click()
+  const popup = page.locator('.wd-picker__popup:visible')
+  await popup.evaluate((node) => node.style.setProperty('--window-bottom', '57px'))
+  await expect(popup).toHaveCSS('padding-bottom', '57px')
+  await expect(popup.locator('.wd-picker__wraper')).toHaveCSS('padding-bottom', '0px')
+})

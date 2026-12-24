@@ -1,8 +1,8 @@
 import type { ComponentInternalInstance, VNode } from 'vue'
 
 /**
- * 非 App 的 VDOM 排序候选。只读取已经渲染的树，不调用插槽函数或使用实例创建顺序。
- * subTree 属于 Vue 内部结构；此依赖必须隔离，不能进入 App Vapor 编译依赖。
+ * 使用 VDOM 的目标端排序候选。只读取已经渲染的树，不调用插槽函数或使用实例创建顺序。
+ * subTree 属于 Vue 内部结构；此依赖必须隔离，不能进入 App 或 Web Vapor 编译依赖。
  */
 export function readVNodeOrder(instance: ComponentInternalInstance | null): string[] | null {
   if (!instance?.subTree) return null

@@ -80,7 +80,7 @@ describe('基础渲染与空状态', () => {
   it('静态段落整体交给原生 rich-text，不生成递归渲染实例', () => {
     const wrapper = mount(WdRichText, { global, props: { content: staticContent } })
     expect(wrapper.findAll('.wd-rich-text__static').length).toBe(1)
-    expect(wrapper.findAllComponents({ name: 'wd-rich-text-node' }).length).toBe(1)
+    expect(wrapper.findAllComponents({ name: 'wot-rich-text-node' }).length).toBe(1)
     expect(expose(wrapper).getText()).toContain('第一段静态文字。')
   })
   it('交互段落展开为文字片段，链接文字与前后文保持同一段', () => {

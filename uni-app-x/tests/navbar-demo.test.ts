@@ -102,9 +102,9 @@ describe('Navbar 正式 Demo 页面（jsdom 只验证结构与交互逻辑，不
 
     expect(wrapper.find('.wd-toast__msg').exists()).toBe(false)
     await navbars[3].find('.wd-navbar__right').trigger('click')
-    await flush(10)
+    // App 的透明度随动画帧变化，单独刷新 Vue 微任务不会推进入场动画。
+    await vi.waitFor(() => expect(toastShown(wrapper)).toBe(true))
     expect(wrapper.find('.wd-toast__msg').text()).toBe('按钮')
-    expect(toastShown(wrapper)).toBe(true)
     expect(navigateBack).toHaveBeenCalledTimes(1)
   })
 

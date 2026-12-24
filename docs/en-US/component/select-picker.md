@@ -36,6 +36,16 @@ Set `type="radio"` to enable single selection mode. In this case, the value type
 <wd-select-picker type="radio" v-model="value" v-model:visible="show" :columns="columns" />
 ```
 
+### No Initial Value
+
+You can omit `modelValue`, pass `undefined`, or bind an uninitialized `ref`. Its default is `undefined`; options with values of `false`, `0`, or an empty string are not selected automatically.
+
+```html
+<wd-select-picker type="radio" v-model:visible="show" :columns="columns" />
+```
+
+When confirmed without a selection, `radio` passes `undefined` to `before-confirm` and emits `value: undefined` with `selectedItems: { value: undefined, label: '' }` (using the configured `value-key` and `label-key`). For `checkbox`, an empty value becomes `[]`; the hook receives `[]`, and both `value` and `selectedItems` in the confirmation event are empty arrays. Canceling does not update `v-model` or emit `confirm`. Reopening restores the external value.
+
 ## Component States
 
 ### Disabled Options
@@ -99,16 +109,17 @@ function handleChange({ value }: { value: string[] }) {
 
 ### Pre-confirmation Validation
 
-Set `before-confirm` to perform synchronous or asynchronous validation before clicking the confirm button. Returns `false` or `Promise<false>` to prevent closing the popup.
+Set `before-confirm` to perform synchronous or asynchronous validation before confirmation. The function receives one argument: the current value, which is `undefined` for an unselected radio picker or an empty array for an unselected checkbox picker. Returning `false` or `Promise<false>` prevents submission and keeps the popup open.
 
 ```html
 <wd-select-picker v-model="value" v-model:visible="show" :columns="columns" :before-confirm="beforeConfirm" />
 ```
 
 ```ts
-const beforeConfirm = (value: string[]) => {
+const beforeConfirm = (value: string | number | boolean | (string | number | boolean)[] | undefined) => {
+  if (value === undefined) return false
   return new Promise<boolean>((resolve) => {
-    if (value.length > 0) {
+    if (Array.isArray(value) && value.length > 0) {
       resolve(false)
     } else {
       resolve(true)
@@ -129,7 +140,7 @@ In `radio` mode, you can hide the confirm button with `:show-confirm="false"` to
 
 | Parameter | Description | Type | Default Value |
 | --- | --- | --- | --- |
-| v-model | Selected item, array when `checkbox`, `string`, `number`, or `boolean` when `radio` | `string \| number \| boolean \| (string \| number \| boolean)[]` | - |
+| v-model | Optional. An array for `checkbox`, or a scalar for `radio`; an unselected radio value is `undefined` | `string \| number \| boolean \| (string \| number \| boolean)[] \| undefined` | `undefined` |
 | visible / v-model:visible | Controls popup display state | `boolean` | `false` |
 | title | Popup title | `string` | `'Selector'` |
 | checked-color | Radio or checkbox selected color | `string` | - |
@@ -144,7 +155,7 @@ In `radio` mode, you can hide the confirm button with `:show-confirm="false"` to
 | value-key | The key for the value field in option objects | `string` | `'value'` |
 | label-key | The key for the display text field in option objects | `string` | `'label'` |
 | confirm-button-text | Confirm button text | `string` | `'Confirm'` |
-| before-confirm | Pre-confirmation validation function, receives current selected value, returns `boolean` or `Promise<boolean>` | `function` | - |
+| before-confirm | Receives the current value (`undefined` for an unselected radio picker) and returns `boolean` or `Promise<boolean>` | `function` | - |
 | z-index | Popup z-index | `number` | `15` |
 | safe-area-inset-bottom | Whether to adapt to bottom safe area | `boolean` | `true` |
 | filterable | Whether to support local search | `boolean` | `false` |
@@ -170,7 +181,7 @@ In `radio` mode, you can hide the confirm button with `:show-confirm="false"` to
 | --- | --- | --- |
 | change | Triggered when options inside the selector change | `{ value }` |
 | cancel | Triggered when clicking close button or mask to close | - |
-| confirm | Triggered when clicking confirm | `{ value, selectedItems }` |
+| confirm | Emitted after confirmation. An unselected radio value is `undefined`; an empty checkbox value is `[]` | `{ value, selectedItems }` |
 | open | Triggered when popup opens | - |
 | close | Triggered when popup closes | - |
 

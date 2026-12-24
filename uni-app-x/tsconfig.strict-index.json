@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": false
+  },
+  "include": [],
+  "files": [
+    "uni_modules/wot-ui-x/components/wd-cell-group/order.ts",
+    "uni_modules/wot-ui-x/locale/index.ts",
+    "uni_modules/wot-ui-x/styles/theme.ts"
+  ]
+}

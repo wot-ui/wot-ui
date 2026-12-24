@@ -1,8 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import path from 'node:path'
+import { compile } from 'sass'
+import { provideGlobalConfig } from '../uni_modules/wot-ui-x/composables/use-global-config'
+import * as themeStyle from '../uni_modules/wot-ui-x/styles/theme-style'
+import { isThemeStyleEnabled } from '../uni_modules/wot-ui-x/styles/theme-style'
+import { searchTheme } from '../uni_modules/wot-ui-x/components/wd-search/theme.generated'
+import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import WdSearch from '../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
 
+const marginRole = searchTheme['block-margin-right']
+const cssMargin = isThemeStyleEnabled(marginRole.token, marginRole.consumer, marginRole.property, marginRole.selector)
 enableAutoUnmount(afterEach)
 afterEach(() => {
   vi.clearAllTimers()
@@ -172,6 +181,177 @@ describe('Search 基础渲染、受控值与事件契约（jsdom 契约测试，
     expect(hidden.classes()).toContain('is-without-cancel')
     expect(hidden.find('.slot-suffix').exists()).toBe(false)
     expect(hidden.find('.slot-input-suffix').exists()).toBe(true)
+  })
+
+  it.each(['filled', 'light', 'plain'] as const)('hideCancel 在 %s 模式清零间距，恢复时继续消费主题', async (variant) => {
+    const style = document.createElement('style')
+    style.textContent = compile(path.resolve(process.cwd(), 'uni_modules/wot-ui-x/components/wd-search/index.scss'), {
+      logger: { warn() {}, debug() {} }
+    }).css
+    document.head.appendChild(style)
+    const hidden = ref(false)
+    const Host = defineComponent({
+      setup() {
+        provideGlobalConfig(() => ({}))
+        return () => h(WdSearch, { variant, hideCancel: hidden.value })
+      }
+    })
+    const host = mount(Host, { attachTo: document.body })
+    const wrapper = host.getComponent(WdSearch)
+    const block = () => wrapper.get<HTMLElement>('.wd-search__block')
+    const role = searchTheme['block-margin-right']
+    const cssEnabled = isThemeStyleEnabled(role.token, role.consumer, role.property, role.selector)
+    try {
+      if (cssEnabled) {
+        expect(block().classes()).toContain('wd-search__block--margin-right')
+        expect(block().element.style.marginRight).toBe('')
+      } else {
+        expect(block().element.style.marginRight).toBe('6px')
+      }
+      hidden.value = true
+      await nextTick()
+      expect(wrapper.find('.wd-search__cancel').exists()).toBe(false)
+      expect(block().classes()).toContain('wd-search__block--without-cancel')
+      expect(block().classes()).not.toContain('wd-search__block--margin-right')
+      expect(block().element.style.marginRight).toBe('')
+      expect(getComputedStyle(block().element).marginRight).toBe('0px')
+      hidden.value = false
+      await nextTick()
+      expect(wrapper.find('.wd-search__cancel').exists()).toBe(true)
+      expect(block().classes()).not.toContain('wd-search__block--without-cancel')
+      if (cssEnabled) expect(block().classes()).toContain('wd-search__block--margin-right')
+      else expect(block().element.style.marginRight).toBe('6px')
+    } finally {
+      host.unmount()
+      style.remove()
+    }
+  })
+
+  it.each(['themeVars', 'themeConfig'] as const)('hideCancel 保留 %s 的显式间距覆盖并响应移除', async (source) => {
+    const configured = ref(true)
+    const hidden = ref(true)
+    const Host = defineComponent({
+      setup() {
+        provideGlobalConfig(() => {
+          const overrides = configured.value ? { searchBlockMarginRight: '13px' } : {}
+          return source === 'themeVars' ? { themeVars: overrides } : { themeConfig: { light: overrides, dark: overrides } }
+        })
+        return () => h(WdSearch, { hideCancel: hidden.value })
+      }
+    })
+    const host = mount(Host)
+    const block = host.get('.wd-search__block')
+    expect(block.classes()).toContain('wd-search__block--margin-right')
+    expect(block.classes()).not.toContain('wd-search__block--without-cancel')
+    configured.value = false
+    await nextTick()
+    expect(block.classes()).toContain('wd-search__block--without-cancel')
+    hidden.value = false
+    await nextTick()
+    expect(block.classes()).not.toContain('wd-search__block--without-cancel')
+    expect(block.classes()).toContain('wd-search__block--margin-right')
+  })
+
+  it.each(['provider', 'component'] as const)('hideCancel 保留 %s customStyle 的 CSS 变量覆盖并响应移除', async (source) => {
+    const customStyle = ref('--wot-search-block-margin-right:13px;')
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            WdConfigProvider,
+            { customStyle: source === 'provider' ? customStyle.value : '' },
+            { default: () => h(WdSearch, { hideCancel: true, customStyle: source === 'component' ? customStyle.value : '' }) }
+          )
+      }
+    })
+    const host = mount(Host)
+    const block = host.get('.wd-search__block')
+    const styledRoot = source === 'provider' ? host.getComponent(WdConfigProvider) : host.getComponent(WdSearch)
+    expect((styledRoot.element as HTMLElement).style.getPropertyValue('--wot-search-block-margin-right')).toBe('13px')
+    expect((block.element as HTMLElement).style.marginRight).toBe(cssMargin ? '' : '13px')
+    expect(block.classes()).toContain('wd-search__block--margin-right')
+    expect(block.classes()).not.toContain('wd-search__block--without-cancel')
+    customStyle.value = 'margin-top:13px;'
+    await nextTick()
+    expect(block.classes()).toContain('wd-search__block--without-cancel')
+    expect(block.classes()).not.toContain('wd-search__block--margin-right')
+    customStyle.value = '--wot-search-block-margin-right:;'
+    await nextTick()
+    expect(block.classes()).toContain('wd-search__block--without-cancel')
+    customStyle.value = '--WOT-search-block-margin-right:13px;'
+    await nextTick()
+    expect(block.classes()).toContain('wd-search__block--without-cancel')
+    expect((block.element as HTMLElement).style.marginRight).toBe('')
+    customStyle.value = '--wot-search-block-margin-right:13px;--WOT-search-block-margin-right:17px;'
+    await nextTick()
+    expect((block.element as HTMLElement).style.marginRight).toBe(cssMargin ? '' : '13px')
+    expect(block.classes()).toContain('wd-search__block--margin-right')
+    customStyle.value = '--wot-search-block-margin-right:17px;'
+    await nextTick()
+    expect((styledRoot.element as HTMLElement).style.getPropertyValue('--wot-search-block-margin-right')).toBe('17px')
+    expect((block.element as HTMLElement).style.marginRight).toBe(cssMargin ? '' : '17px')
+    expect(block.classes()).toContain('wd-search__block--margin-right')
+    expect(block.classes()).not.toContain('wd-search__block--without-cancel')
+    customStyle.value = ''
+    await nextTick()
+    expect(block.classes()).toContain('wd-search__block--without-cancel')
+  })
+
+  it('组件重复声明优先保留 important，已启用 CSS 的平台由原节点解析', () => {
+    const wrapper = mount(WdSearch, {
+      props: { hideCancel: true, customStyle: '--wot-search-block-margin-right:13px !important;--wot-search-block-margin-right:14px;' }
+    })
+    const block = wrapper.get<HTMLElement>('.wd-search__block')
+    expect(block.classes()).toContain('wd-search__block--margin-right')
+    expect(block.element.style.marginRight).toBe(cssMargin ? '' : '13px')
+  })
+
+  it('Provider 上的 var 表达式不应移到子节点重新解析', () => {
+    const host = mount(WdConfigProvider, {
+      props: { customStyle: '--gap:13px;--wot-search-block-margin-right:var(--gap);' },
+      slots: { default: () => h(WdSearch, { customStyle: '--gap:17px;' }) }
+    })
+    const block = host.get<HTMLElement>('.wd-search__block')
+    expect(block.element.style.marginRight).toBe(cssMargin ? '' : '6px')
+  })
+
+  it.runIf(process.env.WOT_X_TEST_PLATFORM === 'h5')('Web 中间容器改变继承间距时恢复 CSS 消费，撤销后再次清零', async () => {
+    // 测试预处理未指定 VUE3_VAPOR，显式模拟已准入的 Web VDOM 间距路径。
+    const enabled = vi.spyOn(themeStyle, 'isThemeStyleEnabled').mockImplementation((token) => token === 'search-block-margin-right')
+    const resolver = defineComponent({ name: 'MarginResolver', emits: ['resolved'], render: () => h('view') })
+    try {
+      const wrapper = mount(WdSearch, { props: { hideCancel: true }, global: { stubs: { WotStyleResolver: resolver } } })
+      const block = wrapper.get<HTMLElement>('.wd-search__block')
+      const probe = wrapper.getComponent(resolver)
+      for (const margin of ['13px', '19px', '6px', '']) {
+        probe.vm.$emit('resolved', { '--wot-search-block-margin-right': margin })
+        await nextTick()
+        expect(block.classes().includes('wd-search__block--without-cancel')).toBe(margin === '6px' || !margin)
+      }
+    } finally {
+      enabled.mockRestore()
+    }
+  })
+
+  it('嵌套 Provider 重新发布默认主题时不继承外层 customStyle 的显式覆盖标记', () => {
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            WdConfigProvider,
+            { customStyle: '--wot-search-block-margin-right:13px;' },
+            {
+              default: () => [
+                h(WdSearch, { hideCancel: true, customClass: 'outer-search' }),
+                h(WdConfigProvider, {}, { default: () => h(WdSearch, { hideCancel: true, customClass: 'inner-search' }) })
+              ]
+            }
+          )
+      }
+    })
+    const host = mount(Host)
+    expect(host.get('.outer-search .wd-search__block').classes()).toContain('wd-search__block--margin-right')
+    expect(host.get('.inner-search .wd-search__block').classes()).toContain('wd-search__block--without-cancel')
   })
 
   it('三个 variant 使用显式 class，plain 的边框由真实 block 节点承载', () => {

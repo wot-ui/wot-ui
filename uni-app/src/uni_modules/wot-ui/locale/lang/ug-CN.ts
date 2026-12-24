@@ -128,6 +128,9 @@ export default {
   textarea: {
     placeholder: 'كىرگۈزۈڭ...'
   },
+  table: {
+    emptyText: 'سانلىق مەلۇمات يوق'
+  },
   tableCol: {
     indexLabel: 'تەرتىپ نومۇرى'
   },
@@ -146,5 +149,8 @@ export default {
   slideVerify: {
     text: 'دەلىللەش ئۈچۈن ئوڭغا سۈرۈڭ',
     successText: 'دەلىللەش مۇۋەپپەقىيەتلىك بولدى'
+  },
+  treeSelect: {
+    empty: 'سانلىق مەلۇمات يوق'
   }
 }

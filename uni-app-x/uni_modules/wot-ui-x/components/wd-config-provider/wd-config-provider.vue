@@ -11,13 +11,16 @@ import { provideGlobalConfig } from '../../composables/use-global-config'
 
 defineOptions({ name: 'wd-config-provider', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(configProviderProps)
-const { componentDeclarations: declarations, themeStyle: styleText } = provideGlobalConfig(() => ({
-  theme: props.theme,
-  themeConfig: props.themeConfig,
-  themeVars: props.themeVars,
-  button: props.button,
-  tag: props.tag
-}))
+const { componentDeclarations: declarations, themeStyle: styleText } = provideGlobalConfig(
+  () => ({
+    theme: props.theme,
+    themeConfig: props.themeConfig,
+    themeVars: props.themeVars,
+    button: props.button,
+    tag: props.tag
+  }),
+  () => props.customStyle
+)
 const providerStyle = computed(() => {
   // #ifdef WEB
   // 复用已解析声明，避免默认配置更新时 Web 容器重新解析整段主题样式。

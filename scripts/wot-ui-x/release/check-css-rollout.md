@@ -1,6 +1,6 @@
 # X 主题样式发布检查
 
-在仓库根目录运行。先只读核对生成资产，再生成独立发行制品并校验。UI 验收沿用单独登记的平台实测证据。
+在仓库根目录运行。先只读核对生成资产，再生成独立发行制品并校验。默认命令只依赖仓库内容，在干净检出中即可运行。
 
 ```sh
 pnpm check:release:x
@@ -15,9 +15,21 @@ pnpm exec esno scripts/wot-ui-x/release/check-css-rollout.ts --release --css-can
 
 不传 `--css-candidates` 只核对生产模块，忽略磁盘上可能陈旧的预览目录。传入时，核对 `unpackage/css-rollout/preview-module` 的源码与生产一致；只允许两个生成的 Sass/TS 开关和构建清单不同。旧 `tokens.generated.ts`、组件、Schema、公开文档都不能借候选模式变化。两个模块分别从 Schema 和准入重新生成内存结果并逐文件比较；候选清单改变、生成物过期、混入其它会话源码或将候选当生产制品都会失败。预览不进入发行目录。
 
-## 新架构检查
+## 独立复核平台证据
 
-`uni-app-x/tasks/` 用于本地任务与历史记录。主题定义和默认值的回归基线位于 `scripts/wot-ui-x/theme/fixtures/`，本地验收证据继续沿用原路径。
+`pnpm check:release:x` 保留准入清单、角色索引摘要、SCSS 编译、公开支持表、浅深色基准和制品一致性校验。历史报告中的 `sourceSHA256` 记录当时的源码，日常发版不会重绑它。输出 `checkedLocalEvidence: false` 表示本次未复核原始报告。标签中的 `Wot-X-SHA256` 由实际发行模块计算。
+
+`pnpm check:x-support` 检查组件、平台声明、仓库相对路径及必填元数据。新增或扩大 CSS 准入仍需要真实平台验收。在保有验收资料的工作树运行以下命令。
+
+```sh
+pnpm check:x-evidence
+```
+
+该命令先检查主题报告与当前源码的绑定、原始制品、旧背景取样以及可选的改造前快照，再核对支持矩阵引用的文件。报告缺失、摘要过期、快照残缺或证据无效都会失败。可单独运行 `pnpm check:x-support --evidence` 核对支持矩阵的文件。不要为发版自动重绑或补造证据。
+
+## 仓库内容检查
+
+主题定义和默认值沿用仓库内的冻结基准，默认忽略 `unpackage/css-rollout/baseline` 和 `baseline.json`。
 
 - 发布时按当前组件台账逐项核对公开组件、子组件和内部组件目录。历史七批清单位于 `scripts/wot-ui-x/replay/fixtures/theme-batches.json`，供批次重放使用。
 - X 自有 Schema 的默认值和生成产物一致；浅/深主题各校验 1544 个键，其中 1522 个历史键保留改前摘要，22 个 Tabs 新键逐项核对经典版默认值和依赖。Provider 必须完整发布最终组件变量，不能漏项、重复、发布基础/语义或输出变量引用；不再使用“省略已开放变量”的旧 Provider 断言。
@@ -26,7 +38,7 @@ pnpm exec esno scripts/wot-ui-x/release/check-css-rollout.ts --release --css-can
 - `css-variables.md` 通过同一生成器核对。历史内联范围与新 SCSS 的真实节点、属性和 renderer 分别展示；候选不进入支持表。
 - `--release` 对照当前生产模块与独立 `unpackage/release/uni_modules/wot-ui-x` 的全部文件摘要。
 
-### 大批量矩阵准入
+## 大批量矩阵准入与证据复核
 
 同一平台可以生成 `kind: scss-theme-acceptance-matrix` 的平台级报告，避免把 800 多个消费项复制成逐 use 的重复截图清单。报告仍逐项列出 `token/consumer/property/selector/node/state/template/via/outputs`，并绑定：
 
@@ -64,7 +76,7 @@ pnpm exec esno scripts/wot-ui-x/replay/replay-css-migration-audit.ts \
 
 旧 51 背景入口保留，不继续扩大旧 helper 名单。名单摘要取自本轮开工前的 `tasks/2026-11-10-precompiled-theme/original.tar.gz`：提取 `styles/tokens.generated.ts` 的 `componentCssTokenNames`，按名称排序并对紧凑 JSON 数组计算 SHA-256，结果为 `42f9ea966e6e0b6fadbfa1e9ae679e3b4a69b9f432d22a88b4784419d081ad5b`。删项、换项或扩张均失败。
 
-旧背景证据继续校验 `css-token-acceptance.json` 及其报告，旧通用样式历史表保留为历史证据。每个背景在组件中必须还有旧 `componentBackground` 调用或新的真实编译 SCSS 声明；运行期背景开关和具体默认回退另行逐项核对。新 SCSS 声明存在只用于确认迁移入口未丢失，是否开放仍由新准入决定。
+独立证据复核继续校验 `css-token-acceptance.json` 及其报告，旧通用样式历史表保留为历史证据。每个背景在组件中必须还有旧 `componentBackground` 调用或新的真实编译 SCSS 声明；运行期背景开关和具体默认回退另行逐项核对。新 SCSS 声明存在只用于确认迁移入口未丢失，是否开放仍由新准入决定。
 
 旧 `backgroundCalls` AST 工具及测试保留用于历史回归，不再要求新样式通过 TS helper 才算消费，也不再借它批准新节点。尚未迁移组件的普通 helper 元数据在各自批次重新复核。本轮探查全量旧 AST 时，CalendarView `year/year.vue` 的普通调用出现旧 scope/键不一致；不修改其公共行为，不以旧非背景 scope 作为新 CSS 准入依据，交第 04 批核对。背景入口本身的检查通过。
 

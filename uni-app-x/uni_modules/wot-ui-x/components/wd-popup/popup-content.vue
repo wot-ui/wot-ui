@@ -48,6 +48,9 @@
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+// #ifdef APP-ANDROID
+import { onMounted } from 'vue'
+// #endif
 import { popupProps, type PopupType } from './types'
 import type { TransitionName } from '../wd-transition/types'
 import WdOverlay from '../wd-overlay/wd-overlay.vue'
@@ -84,6 +87,12 @@ const animations: Record<PopupType, TransitionName> = {
   left: 'slide-left'
 }
 const transitionName = computed(() => props.transition || animations[props.position])
+// #ifdef APP-ANDROID
+const wrapperMounted = ref(false)
+onMounted(() => {
+  wrapperMounted.value = true
+})
+// #endif
 const wrapperStyle = computed(() => {
   const vertical = props.position === 'top' ? 'flex-start' : props.position === 'bottom' ? 'flex-end' : 'center'
   const horizontal = props.position === 'left' ? 'flex-start' : props.position === 'right' ? 'flex-end' : 'center'
@@ -96,9 +105,13 @@ const wrapperStyle = computed(() => {
     right: 'left:auto;'
   }
   // App 将 fixed 节点提升到页面根层；实际定位容器必须持有层级，不能只依赖 RootPortal 祖先。
-  return `z-index:${props.zIndex};justify-content:${vertical};align-items:${horizontal};pointer-events:${visible.value ? 'auto' : 'none'};${
+  let style = `z-index:${props.zIndex};justify-content:${vertical};align-items:${horizontal};pointer-events:${visible.value ? 'auto' : 'none'};${
     props.modal ? '' : bounds[props.position]
   }${!visible.value && props.hideWhenClose ? 'display:none;' : ''}`
+  // #ifdef APP-ANDROID
+  style = `position:${wrapperMounted.value ? 'fixed' : 'absolute'};${style}`
+  // #endif
+  return style
 })
 const corners: Record<PopupType, string[]> = {
   center: ['top-left', 'top-right', 'bottom-left', 'bottom-right'],

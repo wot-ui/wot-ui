@@ -80,6 +80,16 @@ onUnload(dispose)
 </script>
 ```
 
+### No Initial Value
+
+You can omit `modelValue`, pass `undefined`, or bind an uninitialized `ref`. The default is `undefined`. Values of `0`, `false`, and an empty string remain distinct valid option values and are not selected automatically when no value is provided.
+
+```html
+<wd-select-picker type="radio" v-model:visible="visible" :columns="columns" />
+```
+
+When confirmed without a selection, a radio picker passes `undefined` to `before-confirm` and emits `value: undefined` with `selectedItems: { value: undefined, label: '' }`, using the configured `value-key` and `label-key`. An empty checkbox value becomes `[]`; the hook receives `[]`, and both `value` and `selectedItems` in the confirmation event are `[]`. Canceling does not update `v-model` or emit `confirm`. Reopening restores the external value.
+
 ## Component States
 
 ### Disabled Options
@@ -141,12 +151,12 @@ When `title` is empty, the component uses locale `selectPicker.title` (`Select` 
 ### Pre-confirmation Validation
 
 ```ts
-const beforeConfirm = (value: string | number | boolean | (string | number | boolean)[]) => {
-  return !Array.isArray(value) || !value.includes('103')
+const beforeConfirm = (value: string | number | boolean | (string | number | boolean)[] | undefined) => {
+  return value !== undefined && (!Array.isArray(value) || !value.includes('103'))
 }
 ```
 
-The selection is not submitted when the hook returns `false`, rejects the promise, or throws an error, and the popup remains open.
+The hook receives one argument: the current value, which is `undefined` for an unselected radio picker and `[]` for an empty checkbox picker. This example rejects an unselected radio value and a checkbox selection containing `'103'`. The selection is not submitted when the hook returns `false`, rejects the promise, or throws an error, and the popup remains open.
 
 ### Single-selection Auto-complete
 
@@ -166,7 +176,7 @@ When the confirm button is hidden, a single-selection result is submitted immedi
 
 | Parameter | Description | Type | Default Value |
 | --- | --- | --- | --- |
-| model-value / v-model | Array for multiple selection, or a string, number, or boolean for single selection | `SelectPickerValue` | Required |
+| model-value / v-model | Optional. An array for multiple selection, or a string, number, boolean, or unselected `undefined` for single selection | `SelectPickerValue` | `undefined` |
 | visible / v-model:visible | Popup visibility | `boolean` | `false` |
 | title | Popup title. Uses the current locale when empty | `string` | Current locale (`Select` in English) |
 | checked-color | Radio or checkbox selected color | `string` | - |
@@ -180,7 +190,7 @@ When the confirm button is hidden, a single-selection result is submitted immedi
 | value-key | Option value field name | `string` | `'value'` |
 | label-key | Option label field name | `string` | `'label'` |
 | confirm-button-text | Confirm button text. Uses locale `selectPicker.confirm` when empty | `string` | Current locale (`Ok` in English) |
-| before-confirm | Validation before confirmation | `SelectPickerBeforeConfirm` | - |
+| before-confirm | Validation before confirmation. An unselected radio argument is `undefined` | `SelectPickerBeforeConfirm` | - |
 | z-index | Popup z-index | `number` | `15` |
 | safe-area-inset-bottom | Whether to preserve the bottom safe area | `boolean` | `true` |
 | filterable | Whether local search is supported | `boolean` | `false` |
@@ -214,7 +224,7 @@ When the parent changes `visible` directly, the picker only synchronizes its vis
 | update:modelValue | Emitted after confirmation to update the selected value | `SelectPickerValue` |
 | update:visible | Emitted when the component requests a visibility change | `boolean` |
 | change | Emitted when the selection inside the popup changes | `{ value }` |
-| confirm | Emitted after the selection is confirmed | `{ value, selectedItems }` |
+| confirm | Emitted after confirmation. An unselected radio value is `undefined`; an empty checkbox value is `[]` | `{ value, selectedItems }` |
 | cancel | Emitted when `close()` or a cancellation action such as clicking the mask closes the popup | - |
 | open | Emitted when `open()` opens the popup | - |
 | close | Emitted when the component closes the popup after confirmation or cancellation | - |

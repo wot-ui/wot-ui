@@ -124,6 +124,9 @@ export default {
   textarea: {
     placeholder: 'Veuillez entrer des informations...'
   },
+  table: {
+    emptyText: 'Aucune donnée'
+  },
   tableCol: {
     indexLabel: 'Indice'
   },
@@ -142,5 +145,8 @@ export default {
   slideVerify: {
     text: 'Faites glisser vers la droite pour vérifier',
     successText: 'Vérification réussie'
+  },
+  treeSelect: {
+    empty: 'Aucune donnée'
   }
 }

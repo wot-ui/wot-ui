@@ -2,7 +2,7 @@
 
 A grid-based password input component, suitable for payment passwords, SMS verification codes, and other scenarios. Usually used in conjunction with the [Keyboard](./keyboard.md) component.
 
-`wd-password-input` is only responsible for displaying input values, cursor, and prompt information, and does not directly handle input logic. Usually `focused` is bound to the keyboard visibility state, and the keyboard is opened in the `focus` event.
+By default, `wd-keyboard` handles entry while `wd-password-input` displays the value, cursor and hints. Enable `native-input` to use the system keyboard or paste verification codes.
 
 ## Component Type
 
@@ -97,6 +97,22 @@ Combined with `wd-keyboard`'s `random-key-order` capability, security in numeric
 <wd-keyboard v-model="value" v-model:visible="showKeyboard" :maxlength="6" random-key-order />
 ```
 
+### Native Input
+
+With `native-input` enabled, a transparent input over the cells accepts system keyboard input. It converts full-width digits, removes other characters and limits the result to `length` digits. When a paste event exposes clipboard text, the component appends its digits to the current value. Otherwise it uses the value returned by the platform input.
+
+On H5, `autocomplete="one-time-code"` requests code suggestions where supported. The `mask` prop controls the cells only. The cursor follows native focus. Avoid binding `wd-keyboard` at the same time.
+
+```html
+<wd-password-input v-model="value" native-input :mask="false" :length="6" />
+```
+
+```typescript
+import { ref } from 'vue'
+
+const value = ref('')
+```
+
 ## Attributes
 
 | Parameter | Description | Type | Default Value |
@@ -107,7 +123,8 @@ Combined with `wd-keyboard`'s `random-key-order` capability, security in numeric
 | error-info | Error prompt below input box | `string` | `''` |
 | gutter | Spacing between input box grids, default unit is `px` | `number \| string` | `0` |
 | length | Password length | `number` | `6` |
-| focused | Whether in focused state; cursor is displayed when focused, usually linked with keyboard visibility state | `boolean` | `true` |
+| focused | Whether in focused state; cursor is displayed when focused, usually linked with keyboard visibility state. When `native-input` is enabled, the cursor follows native input focus instead | `boolean` | `true` |
+| native-input ^(2.6.0) | Enable system keyboard and paste input | `boolean` | `false` |
 | custom-class | Custom class name for root node | `string` | `''` |
 | custom-style | Custom style for root node | `string` | `''` |
 
@@ -115,7 +132,8 @@ Combined with `wd-keyboard`'s `random-key-order` capability, security in numeric
 
 | Event Name | Description | Parameters |
 | --- | --- | --- |
-| focus | Triggered when clicking password input box | `event: Event` |
+| focus | Triggered when the password input is clicked. When `native-input` is enabled, triggered when the native input receives focus | `event: Event` |
+| update:modelValue ^(2.6.0) | Emitted when the native input value changes | `value: string` |
 
 ## External Style Classes
 

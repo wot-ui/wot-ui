@@ -81,3 +81,27 @@
   box-sizing: border-box;
   padding: 0px $padding-loose;
 }
+
+.page-table__action-link {
+  color: $primary-6;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}
+
+.page-table__empty-actions {
+  display: flex;
+  flex-direction: row;
+  margin-bottom: $spacing-main;
+}
+
+.page-table__custom-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.page-table__custom-empty-text {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+  line-height: $typography-body-line-height-size-main;
+}

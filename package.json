@@ -1,6 +1,6 @@
 {
   "name": "wot-ui",
-  "version": "2.5.1",
+  "version": "2.6.0",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -85,6 +85,7 @@
     "type-check:x": "pnpm --dir uni-app-x run type-check",
     "type-check:x:demo": "pnpm --dir uni-app-x run type-check:demo",
     "type-check:x:tests": "pnpm --dir uni-app-x run type-check:tests",
+    "check:x-evidence": "esno scripts/wot-ui-x/release/check-css-rollout.ts --evidence && esno scripts/wot-ui-x/quality/support-matrix.ts --evidence",
     "check:x-support": "pnpm --dir uni-app-x run check:support",
     "check:docs:x": "esno scripts/wot-ui-x/quality/check-docs-coverage.ts",
     "test:x": "pnpm --dir uni-app-x run test",

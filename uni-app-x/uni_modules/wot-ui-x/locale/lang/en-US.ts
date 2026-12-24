@@ -124,6 +124,9 @@ export default {
   textarea: {
     placeholder: 'Please input information...'
   },
+  table: {
+    emptyText: 'No data'
+  },
   tableCol: {
     indexLabel: 'index'
   },
@@ -142,5 +145,8 @@ export default {
   slideVerify: {
     text: 'Slide right to verify',
     successText: 'Verification passed'
+  },
+  treeSelect: {
+    empty: 'No data'
   }
 }

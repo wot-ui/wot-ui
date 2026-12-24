@@ -24,6 +24,7 @@
         :scroll-y="!loading"
         :scroll-top="scrollTop"
         :scroll-with-animation="true"
+        @scroll="handleScroll"
       >
         <!-- 多选 -->
         <view v-if="type === 'checkbox' && isArray(selectList)" class="wd-select-picker__checkbox" id="wd-checkbox-group">
@@ -38,7 +39,12 @@
             @change="handleChange"
           >
             <view v-for="(item, index) in filterColumns" :key="item[valueKey]" :id="'check' + index" class="wd-select-picker__checkbox-item">
-              <wd-checkbox :name="item[valueKey]" :disabled="item.disabled" custom-label-class="wd-select-picker__checkbox-label">
+              <wd-checkbox
+                :name="item[valueKey]"
+                :disabled="item.disabled"
+                custom-class="wd-select-picker__option"
+                custom-label-class="wd-select-picker__checkbox-label"
+              >
                 <block v-if="showHighlightText">
                   <block v-for="text in item[labelKey]" :key="text.label">
                     <text v-if="text.type === 'active'" class="wd-select-picker__text-active">{{ text.label }}</text>
@@ -64,7 +70,12 @@
             @change="handleChange"
           >
             <view v-for="(item, index) in filterColumns" :key="index" :id="'radio' + index" class="wd-select-picker__radio-item">
-              <wd-radio :value="item[valueKey]" :disabled="item.disabled" custom-label-class="wd-select-picker__radio-label">
+              <wd-radio
+                :value="item[valueKey]"
+                :disabled="item.disabled"
+                custom-class="wd-select-picker__option"
+                custom-label-class="wd-select-picker__radio-label"
+              >
                 <block v-if="showHighlightText">
                   <block v-for="text in item[labelKey]" :key="text.label">
                     <text :class="`${text.type === 'active' ? 'wd-select-picker__text-active' : ''}`">{{ text.label }}</text>
@@ -111,7 +122,7 @@ import wdButton from '../wd-button/wd-button.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 import wdSearch from '../wd-search/wd-search.vue'
 
-import { getCurrentInstance, onBeforeMount, ref, watch, nextTick, computed } from 'vue'
+import { getCurrentInstance, onBeforeMount, onBeforeUnmount, ref, watch, nextTick, computed } from 'vue'
 import { getRect, isArray, isDef, isFunction, pause } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
@@ -123,15 +134,22 @@ const props = defineProps(selectPickerProps)
 const emit = defineEmits(['change', 'cancel', 'confirm', 'update:modelValue', 'open', 'close', 'update:visible'])
 
 const pickerShow = ref<boolean>(false)
-const selectList = ref<Array<number | boolean | string> | number | boolean | string>([])
+const selectList = ref<Array<number | boolean | string> | number | boolean | string | undefined>([])
 const isConfirm = ref<boolean>(false)
-const lastSelectList = ref<Array<number | boolean | string> | number | boolean | string>([])
+const lastSelectList = ref<Array<number | boolean | string> | number | boolean | string | undefined>([])
 const filterVal = ref<string>('')
 const filterColumns = ref<Array<Record<string, any>>>([])
 const scrollTop = ref<number>(0) // 滚动位置
+let confirmationVersion = 0
+let scrollVersion = 0
+let isResettingScrollTop = false
+
+function invalidateScroll() {
+  scrollVersion++
+}
 
 const valueItemMap = computed(() => {
-  const map = new Map<string | number | boolean, Record<string, any>>()
+  const map = new Map<string | number | boolean | undefined, Record<string, any>>()
   const { columns, valueKey } = props
   columns.forEach((item) => {
     map.set(item[valueKey], item)
@@ -143,31 +161,28 @@ const showHighlightText = computed(() => {
   return props.filterable && !!filterVal.value
 })
 
-function getModelValueWatchKey(value: string | number | boolean | (string | number | boolean)[]) {
-  if (props.type === 'checkbox') {
-    return isArray(value) ? value.join('|') : ''
-  }
-  return isDef(value) ? String(value) : ''
+function getModelValueWatchKey(value: string | number | boolean | (string | number | boolean)[] | undefined) {
+  if (!isDef(value)) return 'undefined'
+  if (isArray(value)) return `array:${JSON.stringify(value.map((item) => [typeof item, String(item)]))}`
+  return `${typeof value}:${String(value)}`
 }
 
 function getColumnsWatchKey(columns: Record<string, any>[]) {
   const { valueKey, labelKey } = props
-  return columns
-    .map((item) => {
-      const value = isDef(item[valueKey]) ? String(item[valueKey]) : ''
-      const label = isDef(item[labelKey]) ? String(item[labelKey]) : ''
-      return `${value}|${label}|${item.disabled ? '1' : '0'}`
-    })
-    .join('||')
+  return JSON.stringify(columns.map((item) => [getModelValueWatchKey(item[valueKey]), String(item[labelKey] ?? ''), !!item.disabled]))
 }
 
 watch(
-  () => getModelValueWatchKey(props.modelValue),
-  () => {
-    const newValue = props.modelValue
-    if (newValue === selectList.value) return
-    selectList.value = valueFormat(newValue)
-    lastSelectList.value = valueFormat(newValue)
+  [() => props.type, () => getModelValueWatchKey(props.modelValue)],
+  ([type], [previousType]) => {
+    invalidateScroll()
+    const nextValue = valueFormat(props.modelValue)
+    // change 后父级可能回写正在校验的选项。仅模式或草稿实际改变时废弃本次确认。
+    if (type !== previousType || getModelValueWatchKey(nextValue) !== getModelValueWatchKey(selectList.value)) {
+      confirmationVersion++
+    }
+    lastSelectList.value = nextValue
+    selectList.value = nextValue
   },
   {
     immediate: true
@@ -177,6 +192,7 @@ watch(
 watch(
   () => getColumnsWatchKey(props.columns),
   () => {
+    invalidateScroll()
     const newValue = props.columns
     if (props.filterable && filterVal.value) {
       formatFilterColumns(newValue, filterVal.value)
@@ -192,10 +208,27 @@ watch(
 watch(
   () => props.visible,
   (val) => {
+    invalidateScroll()
+    restoreExternalValue()
+    if (val) isConfirm.value = false
     pickerShow.value = val
   },
   {
     immediate: true
+  }
+)
+
+watch(
+  () => props.loading,
+  (val) => {
+    if (val) invalidateScroll()
+  }
+)
+
+watch(
+  () => props.scrollIntoView,
+  (val) => {
+    if (!val) invalidateScroll()
   }
 )
 
@@ -204,9 +237,20 @@ onBeforeMount(() => {
   filterColumns.value = props.columns
 })
 
+onBeforeUnmount(() => {
+  confirmationVersion++
+  invalidateScroll()
+})
+
 const { proxy } = getCurrentInstance() as any
 
-async function setScrollIntoView() {
+function handleScroll() {
+  if (!isResettingScrollTop) {
+    invalidateScroll()
+  }
+}
+
+function getScrollTarget() {
   let wraperSelector: string = ''
   let targetSelectorPrefix: string = ''
   let selectedValue: string | number | boolean | undefined
@@ -220,30 +264,81 @@ async function setScrollIntoView() {
     selectedValue = selectList.value[0]
   }
   const targetIndex = filterColumns.value.findIndex((item) => item[props.valueKey] === selectedValue)
-  if (wraperSelector && targetSelectorPrefix && targetIndex >= 0) {
-    const targetSelector = `${targetSelectorPrefix}${targetIndex}`
-    await pause(2000 / 30)
-    const [scrollView, wraper, target] = await Promise.all([
-      getRect('.wd-select-picker__wrapper', false, proxy),
-      getRect(wraperSelector, false, proxy),
-      getRect(targetSelector, false, proxy)
-    ])
+  if (!wraperSelector || !targetSelectorPrefix || targetIndex < 0) {
+    return null
+  }
+  return {
+    wraperSelector,
+    targetSelector: `${targetSelectorPrefix}${targetIndex}`,
+    selectedValue
+  }
+}
 
-    if (isDef(wraper) && isDef(scrollView) && isDef(target)) {
-      const isVisible = target.bottom! > scrollView.top! && target.top! < scrollView.bottom!
-      if (!isVisible) {
-        scrollTop.value = -1
-        nextTick(() => {
-          scrollTop.value = Math.max(0, target.top! - wraper.top! - scrollView.height! / 2)
-        })
+async function setScrollIntoView() {
+  const version = ++scrollVersion
+  const initialTarget = getScrollTarget()
+  if (!initialTarget || !pickerShow.value || props.loading) {
+    return
+  }
+
+  const isScrollTaskValid = () => {
+    if (version !== scrollVersion || !pickerShow.value || props.loading) {
+      return false
+    }
+    const currentTarget = getScrollTarget()
+    return (
+      currentTarget !== null &&
+      currentTarget.wraperSelector === initialTarget.wraperSelector &&
+      currentTarget.targetSelector === initialTarget.targetSelector &&
+      currentTarget.selectedValue === initialTarget.selectedValue
+    )
+  }
+
+  await pause(2000 / 30)
+  if (!isScrollTaskValid()) {
+    return
+  }
+
+  let rects: [UniApp.NodeInfo, UniApp.NodeInfo, UniApp.NodeInfo]
+  try {
+    rects = await Promise.all([
+      getRect('.wd-select-picker__wrapper', false, proxy),
+      getRect(initialTarget.wraperSelector, false, proxy),
+      getRect(initialTarget.targetSelector, false, proxy)
+    ])
+  } catch {
+    return
+  }
+
+  if (!isScrollTaskValid()) {
+    return
+  }
+
+  const [scrollView, wraper, target] = rects
+  if (isDef(wraper) && isDef(scrollView) && isDef(target)) {
+    const isVisible = target.bottom! > scrollView.top! && target.top! < scrollView.bottom!
+    if (!isVisible) {
+      const nextScrollTop = Math.max(0, target.top! - wraper.top! - scrollView.height! / 2)
+      if (scrollTop.value === nextScrollTop) {
+        isResettingScrollTop = true
+        try {
+          scrollTop.value = -1
+          await nextTick()
+        } finally {
+          isResettingScrollTop = false
+        }
+        if (!isScrollTaskValid()) {
+          return
+        }
       }
+      scrollTop.value = nextScrollTop
     }
   }
 }
 
 function noop() {}
 
-function getSelectedItem(value: string | number | boolean) {
+function getSelectedItem(value: string | number | boolean | undefined) {
   const { valueKey, labelKey } = props
   const selected = valueItemMap.value.get(value)
 
@@ -257,11 +352,13 @@ function getSelectedItem(value: string | number | boolean) {
   }
 }
 
-function valueFormat(value: string | number | boolean | (string | number | boolean)[]) {
-  return props.type === 'checkbox' ? (isArray(value) ? value : []) : value
+function valueFormat(value: string | number | boolean | (string | number | boolean)[] | undefined) {
+  return props.type === 'checkbox' ? (isArray(value) ? [...value] : []) : value
 }
 
 function handleChange({ value }: { value: string | number | boolean | (string | number | boolean)[] }) {
+  confirmationVersion++
+  invalidateScroll()
   selectList.value = value
   emit('change', { value })
   if (props.type === 'radio' && !props.showConfirm) {
@@ -270,26 +367,37 @@ function handleChange({ value }: { value: string | number | boolean | (string | 
 }
 
 function close() {
+  confirmationVersion++
+  invalidateScroll()
   pickerShow.value = false
   emit('update:visible', false)
-  // 未确定选项时，数据还原复位
-  if (!isConfirm.value) {
-    selectList.value = valueFormat(lastSelectList.value)
-  }
+  if (!isConfirm.value) restoreExternalValue()
   emit('cancel')
   emit('close')
 }
 
 function open() {
-  selectList.value = valueFormat(props.modelValue)
+  invalidateScroll()
+  restoreExternalValue()
   pickerShow.value = true
   emit('update:visible', true)
   isConfirm.value = false
   emit('open')
 }
 
+function restoreExternalValue() {
+  confirmationVersion++
+  invalidateScroll()
+  selectList.value = valueFormat(props.modelValue)
+}
+
 function onConfirm() {
+  const version = ++confirmationVersion
+  if (pickerShow.value !== true) {
+    return
+  }
   if (props.loading) {
+    invalidateScroll()
     pickerShow.value = false
     emit('update:visible', false)
     emit('confirm')
@@ -299,12 +407,13 @@ function onConfirm() {
   callInterceptor(props.beforeConfirm, {
     args: [selectList.value],
     done: () => {
-      handleConfirm()
+      if (version === confirmationVersion) handleConfirm()
     }
   })
 }
 
 function handleConfirm() {
+  invalidateScroll()
   isConfirm.value = true
   pickerShow.value = false
   emit('update:visible', false)
@@ -315,7 +424,7 @@ function handleConfirm() {
       return getSelectedItem(item)
     })
   } else {
-    selectedItems = getSelectedItem(lastSelectList.value as string | number | boolean)
+    selectedItems = getSelectedItem(lastSelectList.value as string | number | boolean | undefined)
   }
   emit('update:modelValue', lastSelectList.value)
   emit('confirm', {
@@ -341,6 +450,7 @@ function getFilterText(label: string, filterVal: string): Array<{ type: 'active'
 }
 
 function handleFilterChange({ value }: { value: string }) {
+  invalidateScroll()
   filterVal.value = value
   if (value === '') {
     filterColumns.value = props.columns

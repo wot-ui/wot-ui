@@ -1,7 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
-import { checkAcceptanceEvidence, checkStylePropertyEvidence } from './css-token-evidence'
 import { resolveLegacyBackgrounds } from './component-css-tokens'
 import { readCurrentStyleTokens } from './current-style-tokens'
 import { compileThemeSchema, generatedThemeHeader, legacyThemeExpression } from './compile-theme-schema'
@@ -9,7 +8,6 @@ import { analyseThemeSchema, parseThemeSchema } from './theme-schema'
 import { formatGeneratedTypescript, writeGeneratedAssets } from './write-generated-assets'
 import { checkCompiledThemeStyles } from './compile-theme-style-consumption'
 import {
-  checkThemeStyleEvidence,
   compileThemeStyleAssets,
   themeStylePublicTable,
   readThemeStyleTable,
@@ -27,7 +25,7 @@ function readModuleSchema(moduleSource: string) {
   return { schemaSource, directories, analysed }
 }
 
-/** 只读取 X 模块的自有输入及验收记录，不执行旧库导入。 */
+/** 仅消费仓库中的模块和准入清单。原始平台报告由 check:x-evidence 独立复核。 */
 export function prepareGeneratedAssets(
   moduleSource: string,
   projectRoot = root,
@@ -52,14 +50,12 @@ export function prepareGeneratedAssetVerification(
   const keys = Object.keys(schema.tokens).sort()
   const definitions = Object.fromEntries(keys.map((key) => [key, legacyThemeExpression(schema.tokens[key].value)]))
   const rows = readCurrentStyleTokens(moduleSource, schema, path.join(projectRoot, 'scripts/wot-ui-x/theme'), preview)
-  const evidence = path.join(projectRoot, 'uni-app-x/verification')
   const acceptanceFile =
     preview && process.env.WOT_X_PREVIEW_ACCEPTANCE
       ? path.resolve(process.env.WOT_X_PREVIEW_ACCEPTANCE)
       : path.join(projectRoot, 'scripts/wot-ui-x/theme/theme-style-acceptance.json')
   const themeAcceptance = readThemeStyleTable<ThemeStyleAcceptance>(parseThemeSchema(fs.readFileSync(acceptanceFile, 'utf8')), rows, false)
   const themeCandidates = readThemeStyleTable<ThemeStyleCandidate>({ version: 1, entries: candidates }, schema, true)
-  checkThemeStyleEvidence(themeAcceptance.entries, moduleSource, evidence, rows)
   Object.assign(outputs, compileThemeStyleAssets(analysed, rows, themeAcceptance.entries, themeCandidates.entries))
   const compiledStyles = checkCompiledThemeStyles(
     moduleSource,
@@ -73,13 +69,7 @@ export function prepareGeneratedAssetVerification(
   const acceptance: Record<string, string[]> = JSON.parse(
     fs.readFileSync(path.join(projectRoot, 'scripts/wot-ui-x/theme/css-token-acceptance.json'), 'utf8')
   )
-  checkAcceptanceEvidence(evidence, acceptance)
   const { enabledNames, publicRows } = resolveLegacyBackgrounds(rows, Object.values(acceptance).flat())
-  checkStylePropertyEvidence(
-    evidence,
-    acceptance,
-    rows.filter((row) => !row.consumers)
-  )
   // 候选只开启显式列出的新 SCSS 落点；过渡期旧背景入口保持现有生产范围。
   outputs['css-variables.md'] = themeStylePublicTable(rows, themeAcceptance.entries, publicRows)
   const modes = Object.fromEntries(

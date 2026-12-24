@@ -159,6 +159,7 @@ let mounted = false
 let destroyed = false
 let visible = true
 let initializing = false
+let retryAfterReady = false
 let pendingRender = false
 let windowResizeBound = false
 let resizeTimer: ReturnType<typeof setTimeout> | null = null
@@ -238,7 +239,13 @@ onBeforeUnmount(() => {
 
 /** 支付宝等平台要求 canvas 就绪后再取上下文；已初始化时不重复创建。 */
 function handleCanvasReady() {
-  if (!destroyed) void ensureSurface()
+  if (destroyed) return
+  // 如果 ready 早于第一次获取的失败回调，保留一次重新获取机会。
+  if (initializing) {
+    retryAfterReady = true
+    return
+  }
+  void ensureSurface()
 }
 
 async function ensureSurface() {
@@ -264,7 +271,12 @@ async function ensureSurface() {
   } catch {
     // 上下文缺失/节点未就绪/超时：保持透明，等待 @ready 或下一次 props 变化重试。
   } finally {
-    if (token === lifecycle) initializing = false
+    if (token === lifecycle) {
+      initializing = false
+      const shouldRetry = retryAfterReady
+      retryAfterReady = false
+      if (shouldRetry && !surface && !destroyed) void ensureSurface()
+    }
   }
 }
 

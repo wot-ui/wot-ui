@@ -70,6 +70,9 @@ test('公开表保留历史内联范围，SCSS 仅展示批准的真实节点、
   assert.equal(empty.split('\n').filter((line) => line.startsWith('| `--wot-')).length, 1)
   const { targets: _targets, ...use } = candidate
   const entry: ThemeStyleAcceptance = { ...use, target: 'ios-vapor', report: 'actual.json', sourceSHA256: 'a'.repeat(64) }
+  for (const report of ['/outside.json', '../outside.json', 'dir//report.json']) {
+    assert.throws(() => readThemeStyleTable({ version: 1, entries: [{ ...entry, report }] }, [row], false), /缺少报告/)
+  }
   const table = themeStylePublicTable([row], [entry], [])
   assert.match(table, /button\.root.*wd-button\.vue \/ view \.wd-button--primary.*background-color.*ios \/ app-vapor.*actual\.json/)
   assert.doesNotMatch(table, /h5 \/ web-vdom|android \/ app-vapor/)

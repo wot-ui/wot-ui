@@ -124,6 +124,9 @@ export default {
   textarea: {
     placeholder: '入力してください...'
   },
+  table: {
+    emptyText: 'データがありません'
+  },
   tableCol: {
     indexLabel: '索引'
   },
@@ -142,5 +145,8 @@ export default {
   slideVerify: {
     text: '右にスライドして確認',
     successText: '検証成功'
+  },
+  treeSelect: {
+    empty: 'データがありません'
   }
 }

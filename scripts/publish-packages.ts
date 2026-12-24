@@ -18,7 +18,7 @@ export function releaseChannel(tag: string, version: string) {
 
 export function verifyModule(directory: string, annotation: string) {
   const lines = annotation.split(/\r?\n/).filter((line) => line.startsWith('Wot-X-SHA256:'))
-  assert.deepEqual(lines, ['Wot-X-SHA256: ' + moduleDigest(directory)], 'X 发行模块与标签中的验收摘要不一致')
+  assert.deepEqual(lines, ['Wot-X-SHA256: ' + moduleDigest(directory)], 'X 发行模块与标签中的制品摘要不一致')
   return checkPackage(directory)
 }
 
@@ -91,7 +91,7 @@ async function main() {
     assert.equal(names.length, 0)
     const ref = 'refs/tags/' + tag
     const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8' }).trim()
-    assert.equal(git('cat-file', '-t', ref), 'tag', '发版需要带有 X 验收摘要的附注标签')
+    assert.equal(git('cat-file', '-t', ref), 'tag', '发版需要带有 X 制品摘要的附注标签')
     assert.equal(git('rev-parse', ref + '^{}'), git('rev-parse', 'HEAD'), '检出提交与标签不一致')
     verifyModule(xSource, git('for-each-ref', '--format=%(contents)', ref))
     fs.mkdirSync(destination, { recursive: true })

@@ -1,5 +1,5 @@
 import type { ComponentPublicInstance, ExtractPropTypes, PropType } from 'vue'
-import { baseProps, makeArrayProp, makeBooleanProp, makeNumberProp, makeRequiredProp, makeStringProp } from '../../common/props'
+import { baseProps, makeArrayProp, makeBooleanProp, makeNumberProp, makeStringProp } from '../../common/props'
 
 export type SelectPickerType = 'checkbox' | 'radio'
 
@@ -21,8 +21,11 @@ export const selectPickerProps = {
   loadingColor: makeStringProp('#4D80F0'),
   /** 点击遮罩是否关闭 */
   closeOnClickModal: makeBooleanProp(true),
-  /** 选中项，`type`类型为`checkbox`时，类型为 array；`type`为`radio` 时 ，类型为 number / boolean / string */
-  modelValue: makeRequiredProp([String, Number, Boolean, Array] as PropType<string | number | boolean | (string | number | boolean)[]>),
+  /** 选中项，可省略或传 undefined，默认 undefined；checkbox 使用数组，radio 使用 number / boolean / string。 */
+  modelValue: {
+    type: [String, Number, Boolean, Array] as PropType<string | number | boolean | (string | number | boolean)[] | undefined>,
+    default: undefined
+  },
   /** 选择器数据，一维数组 */
   columns: makeArrayProp<Record<string, any>>(),
   /** 单复选选择器类型 */
@@ -60,7 +63,7 @@ export const selectPickerProps = {
 }
 export type SelectPickerProps = ExtractPropTypes<typeof selectPickerProps>
 
-export type SelectPickerBeforeConfirm = (value: string | number | boolean | (string | number | boolean)[]) => boolean | Promise<boolean>
+export type SelectPickerBeforeConfirm = (value: string | number | boolean | (string | number | boolean)[] | undefined) => boolean | Promise<boolean>
 
 export type SelectPickerExpose = {
   // 打开picker弹框

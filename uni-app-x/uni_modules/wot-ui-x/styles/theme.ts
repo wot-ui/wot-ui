@@ -44,7 +44,7 @@ export function componentStyleToken(tokens: ResolvedTheme, name: ComponentCssTok
 /** 保留具体值的四方向顺序；变量交给原生 CSS 简写解析，不能在逻辑层拆空格。 */
 export function componentBoxSides(value: string, property: 'padding' | 'margin'): Record<string, string> {
   if (value.startsWith('var(')) return { [property]: value }
-  const [top, right = top, bottom = top, left = right] = value.trim().split(/\s+/)
+  const [top = '', right = top, bottom = top, left = right] = value.trim().split(/\s+/)
   return {
     [property + '-top']: top,
     [property + '-bottom']: bottom,

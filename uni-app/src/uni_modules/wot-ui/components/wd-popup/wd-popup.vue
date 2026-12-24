@@ -79,7 +79,7 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { computed, onBeforeMount, ref } from 'vue'
+import { computed } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import wdOverlay from '../wd-overlay/wd-overlay.vue'
 import wdTransition from '../wd-transition/wd-transition.vue'
@@ -126,33 +126,30 @@ const transitionName = computed<TransitionName | TransitionName[]>(() => {
   return 'slide-up'
 })
 
-const safeBottom = ref<number>(0)
+const safeBottom = computed(() => {
+  if (!props.safeAreaInsetBottom) return 0
+  const { safeArea, screenHeight, safeAreaInsets } = getSystemInfo()
+  // #ifdef MP-WEIXIN
+  if (safeArea && safeArea.bottom != null) return Math.max(0, screenHeight - safeArea.bottom)
+  // #endif
+  return safeAreaInsets?.bottom ?? 0
+})
 
 const style = computed(() => {
-  return `z-index:${props.zIndex}; padding-bottom: ${safeBottom.value}px;${props.customStyle}`
+  let safeAreaStyle = `padding-bottom: ${safeBottom.value}px;`
+  // #ifdef H5
+  // H5 的页面占位可能已包含安全区，取较大值避免重复留白。旧浏览器仍使用系统值。
+  if (props.safeAreaInsetBottom && props.position === 'bottom') {
+    safeAreaStyle += 'padding-bottom: max(var(--window-bottom, 0px), env(safe-area-inset-bottom, 0px));'
+  }
+  // #endif
+  return `z-index:${props.zIndex}; ${safeAreaStyle}${props.customStyle}`
 })
 
 const rootClass = computed(() => {
   return `wd-popup wd-popup--${props.position} ${!props.transition && props.position === 'center' ? 'is-deep' : ''} ${
     props.round ? 'is-round' : ''
   } ${props.customClass || ''}`
-})
-
-onBeforeMount(() => {
-  if (props.safeAreaInsetBottom) {
-    const { safeArea, screenHeight, safeAreaInsets } = getSystemInfo()
-
-    if (safeArea) {
-      // #ifdef MP-WEIXIN
-      safeBottom.value = screenHeight - (safeArea!.bottom || 0)
-      // #endif
-      // #ifndef MP-WEIXIN
-      safeBottom.value = safeAreaInsets ? safeAreaInsets.bottom : 0
-      // #endif
-    } else {
-      safeBottom.value = 0
-    }
-  }
 })
 
 function handleClickModal() {
