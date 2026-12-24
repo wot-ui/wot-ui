@@ -109,7 +109,7 @@ describe('Table 原生行点击与虚拟滚动', () => {
     console.log('table virtual device gesture', JSON.stringify({ start, end, size, info, pageSize }))
     if (process.env.UNI_OS_NAME === 'android') {
       async function range() {
-        const rendered = await page.$('.wd-table__value')
+        const rendered = await page.$$('.wd-table__value')
         expect(rendered.length).toBeLessThan(100)
         const texts = await Promise.all(rendered.map(cell => cell.text()))
         const rows = texts.filter(text => /^row-\d+$/.test(text)).map(text => Number(text.slice(4)))
