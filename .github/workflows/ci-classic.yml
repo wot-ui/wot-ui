@@ -1,0 +1,133 @@
+name: CI (Classic)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      # 经典版组件源码、演示页与子工程配置
+      - 'uni-app/**'
+      # 经典版单元测试与辅助配置（排除独立的 Playwright E2E）
+      - 'tests/**'
+      - '!tests/e2e/**'
+      # 共享编译插件、根目录构建脚本与被 type-check 覆盖的主题包
+      - 'vite-plugins/**'
+      - 'scripts/**/*.ts'
+      - 'packages/vitepress-theme/**'
+      # 共享测试、类型、代码规范与依赖锁文件
+      - 'vitest.config.ts'
+      - 'tsconfig.json'
+      - '.eslintrc*'
+      - '.eslintignore'
+      - '.prettierrc*'
+      - '.npmrc'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/ci-classic.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'uni-app/**'
+      - 'tests/**'
+      - '!tests/e2e/**'
+      - 'vite-plugins/**'
+      - 'scripts/**/*.ts'
+      - 'packages/vitepress-theme/**'
+      - 'vitest.config.ts'
+      - 'tsconfig.json'
+      - '.eslintrc*'
+      - '.eslintignore'
+      - '.prettierrc*'
+      - '.npmrc'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/ci-classic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-classic-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static:
+    name: Classic Lint & Type Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 只读 ESLint 检查（不使用 --fix）
+      - name: Lint classic source
+        run: pnpm exec eslint --ext .js,.vue,.ts uni-app/src
+
+      - name: Type check classic and vitepress theme tests
+        run: pnpm type-check
+
+  unit-h5:
+    name: Classic Unit (h5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Classic H5 unit tests
+        run: pnpm test:h5 --run
+
+  unit-mp-weixin:
+    name: Classic Unit (mp-weixin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Classic WeChat Mini Program unit tests
+        run: pnpm test:mp-weixin --run

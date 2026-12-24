@@ -1,0 +1,155 @@
+name: CI (uni-app x)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      # uni-app x 组件源码、测试、演示页、支持矩阵与子工程配置
+      - 'uni-app-x/**'
+      # X 主题、质量与发版校验脚本
+      - 'scripts/wot-ui-x/**'
+      # component-inventory.ts 与 check:docs:x / check:x-support 依赖的目录清单，以及被 X 集成测试与支持矩阵直接读取的 Classic 组件与共享夹具
+      - 'uni-app/src/config/component-catalog.ts'
+      - 'uni-app/src/uni_modules/wot-ui/components/**'
+      - 'tests/fixtures/**'
+      # 仅纳入 check:docs:x 实际校验的文档分组（排除普通指南与非 X 文档）
+      - 'docs/component/**'
+      - 'docs/x/**'
+      - 'docs/en-US/x/**'
+      # 共享代码规范与依赖锁文件
+      - '.eslintrc*'
+      - '.eslintignore'
+      - '.prettierrc*'
+      - '.npmrc'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/ci-x.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'uni-app-x/**'
+      - 'scripts/wot-ui-x/**'
+      - 'uni-app/src/config/component-catalog.ts'
+      - 'uni-app/src/uni_modules/wot-ui/components/**'
+      - 'tests/fixtures/**'
+      - 'docs/component/**'
+      - 'docs/x/**'
+      - 'docs/en-US/x/**'
+      - '.eslintrc*'
+      - '.eslintignore'
+      - '.prettierrc*'
+      - '.npmrc'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/ci-x.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-x-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  static-and-gates:
+    name: X Lint, Types & Theme/Docs Gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # 只读 ESLint 检查（uni-app-x/package.json 中 lint 脚本不含 --fix）
+      - name: Lint uni-app-x and scripts
+        run: pnpm --dir uni-app-x run lint
+
+      - name: Type check uni-app-x module, demo, and tests
+        run: |
+          pnpm type-check:x
+          pnpm type-check:x:demo
+          pnpm type-check:x:tests
+
+      - name: Check X theme roles
+        run: pnpm build:x-roles:check
+
+      - name: Check X generated theme assets and Sass compilation
+        run: pnpm exec esno scripts/wot-ui-x/theme/generate-assets.ts --check-theme-schema
+
+      - name: Test X theme role generator
+        run: pnpm test:x-theme-roles
+
+      - name: Verify X support matrix and docs coverage
+        run: |
+          pnpm check:x-support
+          pnpm check:docs:x
+
+  unit-h5:
+    name: X Unit (h5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run X H5/Web conditional unit tests
+        env:
+          WOT_X_TEST_PLATFORM: h5
+        run: pnpm test:x
+
+  unit-mp-weixin:
+    name: X Unit (mp-weixin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run X WeChat Mini Program conditional unit tests
+        env:
+          WOT_X_TEST_PLATFORM: mp-weixin
+        run: pnpm test:x
