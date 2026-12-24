@@ -4,7 +4,8 @@
 @font-face {
   font-family: 'wd-icons-x';
   /* #ifdef APP || WEB || H5 */
-  src: url('../../static/wd-icons.ttf') format('truetype');
+  // App static 专有目录避免小程序无条件复制；Web 编译器按此显式引用打包字体。
+  src: url('../../static/app/wd-icons.ttf') format('truetype');
   /* #endif */
   /* #ifndef APP || WEB || H5 */
   src: url('https://at.alicdn.com/t/c/font_5024693_esasb18zrbp.ttf?t=1773909649753') format('truetype');
