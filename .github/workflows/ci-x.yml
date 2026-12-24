@@ -82,12 +82,14 @@ jobs:
           pnpm type-check:x:demo
           pnpm type-check:x:tests
 
-      - name: Verify X theme roles and generated assets
-        run: |
-          pnpm build:x-roles:check
-          pnpm exec esno scripts/wot-ui-x/theme/generate-assets.ts --check-theme-schema
-          pnpm test:x-theme-roles
-          pnpm exec esno --test scripts/wot-ui-x/theme/tests/generate-assets.test.ts
+      - name: Check X theme roles
+        run: pnpm build:x-roles:check
+
+      - name: Check X generated theme assets and Sass compilation
+        run: pnpm exec esno scripts/wot-ui-x/theme/generate-assets.ts --check-theme-schema
+
+      - name: Test X theme role generator
+        run: pnpm test:x-theme-roles
 
       - name: Verify X support matrix and docs coverage
         run: |

@@ -11,7 +11,7 @@ on:
       - '!tests/e2e/**'
       # 共享编译插件、根目录构建脚本与被 type-check 覆盖的主题包
       - 'vite-plugins/**'
-      - 'scripts/*.ts'
+      - 'scripts/**/*.ts'
       - 'packages/vitepress-theme/**'
       # 共享测试、类型、代码规范与依赖锁文件
       - 'vitest.config.ts'
@@ -31,7 +31,7 @@ on:
       - 'tests/**'
       - '!tests/e2e/**'
       - 'vite-plugins/**'
-      - 'scripts/*.ts'
+      - 'scripts/**/*.ts'
       - 'packages/vitepress-theme/**'
       - 'vitest.config.ts'
       - 'tsconfig.json'
