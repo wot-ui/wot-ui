@@ -5,6 +5,7 @@ import { resolveLegacyBackgrounds } from './component-css-tokens'
 import { readCurrentStyleTokens } from './current-style-tokens'
 import { compileThemeSchema, generatedThemeHeader, legacyThemeExpression } from './compile-theme-schema'
 import { analyseThemeSchema, parseThemeSchema } from './theme-schema'
+import { compileWebThemeAssets } from './compile-web-theme'
 import { formatGeneratedTypescript, writeGeneratedAssets } from './write-generated-assets'
 import { checkCompiledThemeStyles } from './compile-theme-style-consumption'
 import {
@@ -46,7 +47,7 @@ export function prepareGeneratedAssetVerification(
   if (!preview && candidates.length) throw new Error('SCSS 候选只能在隔离预览中启用')
   const { schemaSource, directories, analysed } = readModuleSchema(moduleSource)
   const { schema } = analysed
-  const outputs = compileThemeSchema(schema, directories)
+  const outputs = { ...compileThemeSchema(schema, directories), ...compileWebThemeAssets(schema, directories) }
   const keys = Object.keys(schema.tokens).sort()
   const definitions = Object.fromEntries(keys.map((key) => [key, legacyThemeExpression(schema.tokens[key].value)]))
   const rows = readCurrentStyleTokens(moduleSource, schema, path.join(projectRoot, 'scripts/wot-ui-x/theme'), preview)
