@@ -1,0 +1,105 @@
+name: Verify X H5 Baseline (Temporary Isolated Branch)
+
+on:
+  push:
+    branches:
+      - 'verify/x-h5-baseline-check'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-x-h5-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  targeted-and-static:
+    name: Targeted Notify/Fab/Popup (H5 & MP) + Lint & Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and type-check X tests
+        run: |
+          pnpm --dir uni-app-x run lint
+          pnpm type-check:x:tests
+
+      - name: Targeted H5 (notify-demo, fab, popup)
+        env:
+          WOT_X_TEST_PLATFORM: h5
+        run: pnpm --dir uni-app-x exec vitest run --config vitest.config.ts tests/notify-demo.test.ts tests/fab.test.ts tests/popup.test.ts
+
+      - name: Targeted MP-Weixin (notify-demo, fab, popup)
+        env:
+          WOT_X_TEST_PLATFORM: mp-weixin
+        run: pnpm --dir uni-app-x exec vitest run --config vitest.config.ts tests/notify-demo.test.ts tests/fab.test.ts tests/popup.test.ts
+
+  full-h5:
+    name: Full X Unit (h5)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run full X H5 unit tests
+        env:
+          WOT_X_TEST_PLATFORM: h5
+        run: pnpm test:x
+
+  full-mp-weixin:
+    name: Full X Unit (mp-weixin)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run full X MP-Weixin unit tests
+        env:
+          WOT_X_TEST_PLATFORM: mp-weixin
+        run: pnpm test:x
