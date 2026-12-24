@@ -514,6 +514,44 @@ describe.skipIf(!isAndroidTest)('Android JPEG 交付', () => {
     expect(files.files.size).toBe(0)
   })
 
+  it('中间 PNG 清理期间取消也会拒绝交付并清理目标 JPEG', async () => {
+    const base = createFakeFileSystem()
+    let cancelled = false
+    let finishSourceUnlink: (() => void) | undefined
+    const fs = {
+      ...base.fs,
+      unlink(request: { filePath: string; success?: (result: object) => void; fail?: (error: { errMsg: string }) => void }) {
+        if (request.filePath.endsWith('.png')) {
+          base.calls.push(`unlink:${request.filePath}`)
+          base.files.delete(request.filePath)
+          finishSourceUnlink = () => request.success?.({})
+          return
+        }
+        base.fs.unlink(request)
+      }
+    }
+    installUni({
+      platform: 'app-android',
+      files: { ...base, fs },
+      compressImage: (request: { success?: (result: { tempFilePath: string }) => void }) => {
+        base.files.set(output, toBase64(createJpegBytes(64, 32)))
+        request.success?.({ tempFilePath: output })
+      }
+    })
+
+    const promise = imgCropperExport.deliverAndroidImageJpeg(pngDataUrl(64, 32), {
+      expected,
+      quality: 0.8,
+      isCancelled: () => cancelled
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(finishSourceUnlink).toBeTruthy()
+    cancelled = true
+    finishSourceUnlink?.()
+    await expect(promise).rejects.toMatchObject({ code: 'cancelled' })
+    expect(base.files.size).toBe(0)
+  })
+
   it('compressImage 原地覆盖同路径返回真实 JPEG 时保留结果；返回原 PNG 时失败并清理', async () => {
     const okFiles = createFakeFileSystem()
     installUni({

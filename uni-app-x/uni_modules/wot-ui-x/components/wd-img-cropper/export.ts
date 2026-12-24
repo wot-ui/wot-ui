@@ -365,7 +365,9 @@ export async function deliverAndroidImageJpeg(
     isCancelled
   })
   let jpegPath = ''
+  let fileInfo: ImgCropperImageInfo | null = null
   let deliveredPath = ''
+  let sourceRemoved = false
   try {
     ensureActive(isCancelled)
     const quality = Math.min(100, Math.max(1, Math.round(normalizeQuality(options.quality) * 100)))
@@ -409,18 +411,24 @@ export async function deliverAndroidImageJpeg(
       }
     })
     ensureActive(isCancelled)
-    const fileInfo = await readFileInfo(fs, jpegPath)
+    fileInfo = await readFileInfo(fs, jpegPath)
     assertImageInfo(fileInfo, expectedJpeg)
     ensureActive(isCancelled)
+    // 先清理中间 PNG 再做最终取消校验，避免清理等待期间取消时遗留未交付的 JPEG。
+    if (source.value && source.value !== jpegPath) {
+      await removeFileQuietly(fs, source.value)
+      sourceRemoved = true
+    }
+    ensureActive(isCancelled)
     deliveredPath = jpegPath
-    return { value: jpegPath, info: fileInfo }
   } catch (error) {
     if (jpegPath && jpegPath !== source.value) await removeFileQuietly(fs, jpegPath)
     if (error instanceof ImgCropperExportError) throw error
     throw new ImgCropperExportError('temp-file-failed', 'JPEG 编码失败', error)
   } finally {
-    if (source.value && source.value !== deliveredPath) await removeFileQuietly(fs, source.value)
+    if (!sourceRemoved && source.value && source.value !== deliveredPath) await removeFileQuietly(fs, source.value)
   }
+  return { value: deliveredPath, info: fileInfo }
 }
 // #endif
 
