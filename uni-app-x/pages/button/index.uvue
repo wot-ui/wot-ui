@@ -200,6 +200,11 @@
           <wd-button icon="download" size="large" custom-style="margin-right:10px;margin-bottom:10px;">下载</wd-button>
           <wd-button icon="settings" size="large" custom-style="margin-right:10px;margin-bottom:10px;">设置</wd-button>
         </demo-group-item>
+        <demo-group-item title="图标位置">
+          <wd-button icon="arrow-left" custom-style="margin-right:10px;margin-bottom:10px;">上一步</wd-button>
+          <wd-button icon="arrow-right" icon-placement="end" custom-style="margin-right:10px;margin-bottom:10px;">下一步</wd-button>
+          <wd-button icon-placement="end" loading custom-style="margin-right:10px;margin-bottom:10px;">加载中</wd-button>
+        </demo-group-item>
       </demo-group>
 
       <demo-group title="布局能力">

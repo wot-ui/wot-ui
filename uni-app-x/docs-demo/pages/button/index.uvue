@@ -60,6 +60,11 @@
         <demo-group-item title="图文按钮">
           <wd-button custom-class="page-button__item" icon="download" text="下载" />
         </demo-group-item>
+        <demo-group-item title="图标位置">
+          <wd-button custom-class="page-button__item" icon="arrow-left" text="上一步" />
+          <wd-button custom-class="page-button__item" icon="arrow-right" icon-placement="end" text="下一步" />
+          <wd-button custom-class="page-button__item" icon-placement="end" loading text="加载中" />
+        </demo-group-item>
         <demo-group-item title="默认插槽">
           <wd-button custom-class="page-button__item" icon="settings">设置</wd-button>
         </demo-group-item>

@@ -141,6 +141,16 @@ Combine `icon` with content to display an icon and text button; combine with `cl
 <wd-button class-prefix="fish" icon="kehuishouwu">Recyclable</wd-button>
 ```
 
+### Icon Placement ^($LOWEST_VERSION$)
+
+Set `icon-placement` to control the placement of the icon and loading indicator. Optional values are `'start'` and `'end'`, defaulting to `'start'`.
+
+```html
+<wd-button icon="arrow-left">Previous Step</wd-button>
+<wd-button icon="arrow-right" icon-placement="end">Next Step</wd-button>
+<wd-button icon-placement="end" loading>Loading</wd-button>
+```
+
 ## Layout Capability
 
 ### Block Button
@@ -165,6 +175,7 @@ Set the `block` property.
 | loading | Loading button | boolean | false |
 | text | Button text | string | - |
 | icon | Icon class name | string | - |
+| icon-placement ^($LOWEST_VERSION$) | Set the placement of the button icon component, optional values are `start`, `end` | string | start |
 | class-prefix | Class prefix for custom icons (see Icon component) | string | wd-icon |
 | css-icon | CSS icon (see Icon component) | `boolean \| string` | false |
 | loading-props | Loading configuration | `Partial<LoadingProps>` | - |

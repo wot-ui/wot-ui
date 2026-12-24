@@ -147,6 +147,16 @@ demoUrl: /x/demo/index.html#/pages/button/index
 <wd-button icon="settings">设置</wd-button>
 ```
 
+### 图标位置 ^($LOWEST_VERSION$)
+
+设置 `icon-placement` 控制图标与加载指示器的位置，可选值为 `'start'`、`'end'`，默认为 `'start'`。
+
+```html
+<wd-button icon="arrow-left" text="上一步" />
+<wd-button icon="arrow-right" icon-placement="end" text="下一步" />
+<wd-button icon-placement="end" loading text="加载中" />
+```
+
 ### 默认插槽
 
 默认插槽优先于 `text` 显示按钮内容。
@@ -201,7 +211,8 @@ function toggleSlotText() {
 | block                  | 是否撑满父容器                                                         | `boolean`               | `false`                         |
 | hairline               | 带边框变体是否使用 0.5px 边框                                          | `boolean`               | `false`                         |
 | text                   | 按钮文本，默认插槽优先                                                 | `string`                | `''`                            |
-| icon                   | 前置图标名称或图片路径                                                 | `string`                | `''`                            |
+| icon                   | 图标名称或图片路径                                                     | `string`                | `''`                            |
+| icon-placement ^($LOWEST_VERSION$) | 设置按钮图标组件的位置，可选值为 `start`、`end`                        | `ButtonIconPlacement`   | `'start'`                       |
 | open-type              | 原生开放能力，详见下方 `ButtonOpenType`                                | `ButtonOpenType`        | -                               |
 | form-type              | 原生表单提交或重置动作                                                 | `ButtonFormType`        | -                               |
 | lang                   | 微信用户信息语言，可选值为 `zh_CN`、`zh_TW`、`en`                      | `ButtonLang`            | -                               |

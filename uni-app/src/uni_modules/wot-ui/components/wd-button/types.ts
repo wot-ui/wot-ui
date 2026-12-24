@@ -18,6 +18,11 @@ export type ButtonVariant = 'base' | 'plain' | 'dashed' | 'soft' | 'subtle' | 't
  */
 export type ButtonSize = 'mini' | 'small' | 'medium' | 'large'
 /**
+ * 按钮图标位置
+ * 可选值: 'start' | 'end'
+ */
+export type ButtonIconPlacement = 'start' | 'end'
+/**
  * 语言
  * 可选值: 'zh_CN' | 'zh_TW' | 'en'
  */
@@ -108,6 +113,13 @@ export const buttonProps = {
    * 图标类名
    */
   icon: String,
+  /**
+   * 按钮图标位置
+   * 类型: ButtonIconPlacement
+   * 可选值: 'start' | 'end'
+   * 默认值: 'start'
+   */
+  iconPlacement: makeStringProp<ButtonIconPlacement>('start'),
   /**
    * 类名前缀，用于使用自定义图标，用法参考 Icon 组件
    * 默认值: 'wd-icon'

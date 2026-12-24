@@ -1,4 +1,13 @@
-export type { ButtonProps, ButtonType, ButtonSize, ButtonVariant, ButtonOpenType, ButtonFormType, ButtonLang } from './components/wd-button/types'
+export type {
+  ButtonProps,
+  ButtonType,
+  ButtonSize,
+  ButtonVariant,
+  ButtonIconPlacement,
+  ButtonOpenType,
+  ButtonFormType,
+  ButtonLang
+} from './components/wd-button/types'
 export type { IconProps } from './components/wd-icon/types'
 export type { LoadingProps, LoadingType, LoadingDirection } from './components/wd-loading/types'
 export type { ConfigProviderProps, ConfigProviderThemeVars, Theme, ButtonConfig, TagConfig } from './components/wd-config-provider/types'
