@@ -4,7 +4,7 @@
 
 ## 范围
 
-- 每条消息必须有唯一稳定 `id`、`type` 和当前实测 `height`；重复 ID、空/空白字符串 ID、非有限数值 ID 和缺少 ID 的匿名前插都会抛错。`1` 与 `'1'` 是不同 ID。generation 达到 `Number.MAX_SAFE_INTEGER` 时拒绝继续递增而非回绕。
+- 每条消息必须有唯一稳定 `id`、`type` 和当前实测 `height`；重复 ID、空/空白字符串 ID、非有限数值 ID 和缺少 ID 的匿名前插都会抛错。`1` 与 `'1'` 是不同 ID。generation 达到 `Number.MAX_SAFE_INTEGER` 时不抛错保留旧流：带取消效果返回 `generationExhausted: true` 的失效状态，拒绝该次数据替换和后续全部事件；宿主必须采用返回状态并重建实例，旧、新流 token 均不再被接受。
 - `following` 模式下 append、流式批处理、消息高度变化和有效视口变化生成回底命令。`paused` 模式保留阅读位置、累计新消息数，并在 prepend 或锚点上方高度变化时按稳定 ID 和像素偏移恢复锚点。
 - 用户滚动事件必须明确标为 user；程序滚动回执必须携带当前 token 和 generation。用户输入、数据替换、会话切换和新滚动请求会取消旧命令；停止流或切换 generation 后拒收迟到 chunk。
 - `scroll-view-mvp` 契约要求适配层提供动态高度、稳定 key、item type、滚动来源和带 token 的程序滚动回执。它表示可视窗口策略，不含固定行高假设。

@@ -81,8 +81,9 @@ describe('BubbleList state machine prototype', () => {
 
     const appended = machine.dispatch({ type: 'append', items: [item('e', 90)] })
     expect(appended.state.scrollTop).toBe(390)
-    expect(scrollEffect(appended)?.type).toBe('scroll')
-    if (scrollEffect(appended)?.type === 'scroll') expect(scrollEffect(appended).command.reason).toBe('append')
+    const appendedEffect = scrollEffect(appended)
+    expect(appendedEffect?.type).toBe('scroll')
+    if (appendedEffect?.type === 'scroll') expect(appendedEffect.command.reason).toBe('append')
   })
 
   it('keeps dynamic card growth pinned only while following', () => {
@@ -327,16 +328,64 @@ describe('BubbleList state machine prototype', () => {
     expect(oldCommit.ignored).toBe(true)
   })
 
-  it('fails closed instead of wrapping generation at the safe integer limit', () => {
-    const exhausted = {
-      ...createBubbleListState({ sessionId: 's1', items: [item('a', 100)], viewportHeight: 100 }),
-      generation: Number.MAX_SAFE_INTEGER
+  it('returns an invalidated state and cancels effects instead of retaining an active stream at generation exhaustion', () => {
+    const max = Number.MAX_SAFE_INTEGER
+    const initial = {
+      ...createBubbleListState({ sessionId: 's1', items: [item('stream', 100)], viewportHeight: 100 }),
+      generation: max
     }
-    expect(() => reduceBubbleListState(exhausted, { type: 'clear' })).toThrow(RangeError)
-    expect(() => reduceBubbleListState(exhausted, { type: 'session-start', sessionId: 's2', items: [item('b', 100)] })).toThrow(
-      'BubbleList generation limit reached'
-    )
-    expect(exhausted.generation).toBe(Number.MAX_SAFE_INTEGER)
+    const active = reduceBubbleListState(initial, { type: 'stream-start', messageId: 'stream', generation: max })
+    expect(active.ignored).toBe(false)
+    const pending = reduceBubbleListState(active.state, { type: 'resume-follow' })
+    const command = scrollEffect(pending)
+    expect(command?.type).toBe('scroll')
+    if (command?.type !== 'scroll') return
+
+    const exhausted = reduceBubbleListState(pending.state, { type: 'clear' })
+    expect(exhausted.ignored).toBe(true)
+    expect(exhausted.reason).toBe('generation-exhausted')
+    expect(exhausted.state.generation).toBe(max)
+    expect(exhausted.state.generationExhausted).toBe(true)
+    expect(exhausted.state.streamingMessageId).toBeNull()
+    expect(exhausted.state.pendingScrollToken).toBeNull()
+    expect(exhausted.state.items.map((entry) => entry.id)).toEqual(['stream'])
+    expect(exhausted.effects).toEqual([{ type: 'cancel-scroll', token: command.command.token, generation: max, reason: 'data-changed' }])
+
+    const lateChunk = reduceBubbleListState(exhausted.state, {
+      type: 'stream-chunk',
+      messageId: 'stream',
+      generation: max,
+      patch: { content: 'late', height: 400 }
+    })
+    expect(lateChunk.ignored).toBe(true)
+    expect(lateChunk.reason).toBe('generation-exhausted')
+    expect(lateChunk.state.items[0].height).toBe(100)
+
+    const newStream = reduceBubbleListState(exhausted.state, { type: 'stream-start', messageId: 'stream', generation: max })
+    const sessionSwitch = reduceBubbleListState(exhausted.state, { type: 'session-start', sessionId: 's2', items: [item('fresh', 100)] })
+    expect(newStream.ignored).toBe(true)
+    expect(sessionSwitch.ignored).toBe(true)
+    expect(sessionSwitch.state.sessionId).toBe('s1')
+  })
+
+  it('invalidates active streaming and pending scroll when session-start reaches generation exhaustion', () => {
+    const max = Number.MAX_SAFE_INTEGER
+    const initial = {
+      ...createBubbleListState({ sessionId: 's1', items: [item('stream', 100)], viewportHeight: 100 }),
+      generation: max
+    }
+    const active = reduceBubbleListState(initial, { type: 'stream-start', messageId: 'stream', generation: max })
+    const pending = reduceBubbleListState(active.state, { type: 'resume-follow' })
+    const command = scrollEffect(pending)
+    expect(command?.type).toBe('scroll')
+    if (command?.type !== 'scroll') return
+
+    const switched = reduceBubbleListState(pending.state, { type: 'session-start', sessionId: 's2', items: [item('fresh', 100)] })
+    expect(switched.ignored).toBe(true)
+    expect(switched.state.generationExhausted).toBe(true)
+    expect(switched.state.streamingMessageId).toBeNull()
+    expect(switched.state.sessionId).toBe('s1')
+    expect(switched.effects).toEqual([{ type: 'cancel-scroll', token: command.command.token, generation: max, reason: 'data-changed' }])
   })
 
   it('rejects anonymous prepends, empty ids, and non-finite numeric ids', () => {

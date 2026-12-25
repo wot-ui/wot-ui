@@ -42,6 +42,7 @@ export type BubbleListEffect =
 export type BubbleListState = {
   sessionId: string
   generation: number
+  generationExhausted: boolean
   items: BubbleListItem[]
   followMode: BubbleListFollowMode
   scrollTop: number
@@ -217,13 +218,6 @@ function cancelPendingScroll(state: BubbleListState, effects: BubbleListEffect[]
   state.pendingScrollGeneration = null
 }
 
-function advanceGeneration(generation: number): number {
-  if (!Number.isSafeInteger(generation) || generation < 0 || generation >= Number.MAX_SAFE_INTEGER) {
-    throw new RangeError('BubbleList generation limit reached')
-  }
-  return generation + 1
-}
-
 function requestBottom(state: BubbleListState, effects: BubbleListEffect[], reason: BubbleListScrollReason, animated = false): void {
   cancelPendingScroll(state, effects, 'superseded')
   const top = getBottomScrollTop(state.items, state.viewportHeight, state.keyboardInset, state.safeAreaBottom)
@@ -246,10 +240,15 @@ function requestBottom(state: BubbleListState, effects: BubbleListEffect[], reas
   })
 }
 
-function invalidateData(state: BubbleListState, effects: BubbleListEffect[]): void {
+function invalidateData(state: BubbleListState, effects: BubbleListEffect[]): boolean {
   cancelPendingScroll(state, effects, 'data-changed')
-  state.generation = advanceGeneration(state.generation)
   state.streamingMessageId = null
+  if (!Number.isSafeInteger(state.generation) || state.generation < 0 || state.generation >= Number.MAX_SAFE_INTEGER) {
+    state.generationExhausted = true
+    return false
+  }
+  state.generation += 1
+  return true
 }
 
 function appendItems(state: BubbleListState, effects: BubbleListEffect[], items: readonly BubbleListItem[]): void {
@@ -341,6 +340,7 @@ export function createBubbleListState(options: {
   const state: BubbleListState = {
     sessionId: options.sessionId,
     generation: 0,
+    generationExhausted: false,
     items,
     followMode: 'following',
     scrollTop: 0,
@@ -358,14 +358,14 @@ export function createBubbleListState(options: {
 }
 
 export function reduceBubbleListState(state: BubbleListState, event: BubbleListEvent): BubbleListTransition {
+  if (state.generationExhausted) return ignored(state, 'generation-exhausted')
   const next = cloneState(state)
   const effects: BubbleListEffect[] = []
 
   switch (event.type) {
     case 'session-start': {
-      cancelPendingScroll(next, effects, 'data-changed')
+      if (!invalidateData(next, effects)) return { state: next, effects, ignored: true, reason: 'generation-exhausted' }
       next.sessionId = event.sessionId
-      next.generation = advanceGeneration(next.generation)
       next.items = normalizeItems(event.items ?? [])
       next.followMode = 'following'
       next.scrollTop = 0
@@ -392,14 +392,14 @@ export function reduceBubbleListState(state: BubbleListState, event: BubbleListE
     }
     case 'reorder': {
       const anchor = readAnchor(next.items, next.scrollTop)
-      invalidateData(next, effects)
+      if (!invalidateData(next, effects)) return { state: next, effects, ignored: true, reason: 'generation-exhausted' }
       next.items = normalizeItems(event.items)
       if (next.followMode === 'following') requestBottom(next, effects, 'reorder')
       else next.scrollTop = preserveAnchor(next, anchor, next.scrollTop)
       return { state: next, effects, ignored: false }
     }
     case 'clear':
-      invalidateData(next, effects)
+      if (!invalidateData(next, effects)) return { state: next, effects, ignored: true, reason: 'generation-exhausted' }
       next.items = []
       next.followMode = 'following'
       next.scrollTop = 0
