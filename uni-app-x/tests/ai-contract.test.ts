@@ -11,23 +11,74 @@ import {
 import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 
 describe('AI series shared contract (uni-app x)', () => {
-  it('preserves numeric zero and resolves stable keys safely', () => {
-    expect(resolveAiEntityKey({ id: 0 }, 2)).toBe(0)
-    expect(resolveAiEntityKey({ id: 'conv-1' }, 0)).toBe('conv-1')
-    expect(resolveAiEntityKey({ id: '' }, 3)).toBe(3)
-    expect(resolveAiEntityKey({ id: Number.NaN }, 4)).toBe(4)
-    expect(resolveAiEntityKey({ key: 'k-8' }, 1, (item) => item.key)).toBe('k-8')
+  it('namespaces business ids and fallback indexes for stable dynamic lists', () => {
+    expect(resolveAiEntityKey({ id: 0 }, 3)).toBe('business:number:0')
+    expect(resolveAiEntityKey({ id: 1 }, 0)).toBe('business:number:1')
+    expect(resolveAiEntityKey({ id: 'conv-1' }, 0)).toBe('business:string:conv-1')
+    expect(resolveAiEntityKey({ id: '1' }, 2)).toBe('business:string:1')
+    expect(resolveAiEntityKey({ id: '' }, 3)).toBe('fallback:index:3')
+    expect(resolveAiEntityKey({ id: '   ' }, 4)).toBe('fallback:index:4')
+    expect(resolveAiEntityKey({ id: Number.NaN }, 4)).toBe('fallback:index:4')
+    expect(resolveAiEntityKey({ id: Number.POSITIVE_INFINITY }, 5)).toBe('fallback:index:5')
+    expect(resolveAiEntityKey({ id: null }, 6)).toBe('fallback:index:6')
+    expect(resolveAiEntityKey({ key: 'k-8' }, 1, (item) => item.key)).toBe('business:string:k-8')
+    expect(resolveAiEntityKey({ key: 0 }, 1, (item) => item.key)).toBe('business:number:0')
+    expect(resolveAiEntityKey({}, 1)).toBe('fallback:index:1')
+    expect(resolveAiEntityKey('plain', 9)).toBe('fallback:index:9')
+    expect(resolveAiEntityKey({ id: 'fallback:index:1' }, 1)).toBe('business:string:fallback:index:1')
+    expect(resolveAiEntityKey({ id: 1 }, 0) === resolveAiEntityKey({}, 1)).toBe(false)
+    expect(resolveAiEntityKey({ id: 1 }, 0)).toBe(resolveAiEntityKey({ id: 1 }, 8))
+
+    const keyed = (items: { id: string }[]) => items.map((item, index) => ({ id: item.id, key: resolveAiEntityKey(item, index, 'id') }))
+    const initial = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
+    const base = keyed(initial)
+    const baseKeys = base.map((item) => item.key)
+    expect(keyed([{ id: 'z' }, ...initial]).slice(1)).toEqual(base)
+    expect(keyed([{ id: 'a' }, { id: 'c' }]).map((item) => item.key)).toEqual([baseKeys[0], baseKeys[2]])
+    const reordered = keyed([{ id: 'c' }, { id: 'a' }, { id: 'b' }])
+    expect(reordered.map((item) => item.key)).toEqual([baseKeys[2], baseKeys[0], baseKeys[1]])
+    expect([0, 1].map((index) => resolveAiEntityKey({}, index))).toEqual(['fallback:index:0', 'fallback:index:1'])
+    expect([0, 1, 2].map((index) => resolveAiEntityKey({}, index)).slice(1)).toEqual(['fallback:index:1', 'fallback:index:2'])
   })
 
-  it('rejects stale streaming callbacks after invalidation', () => {
+  it('fails closed at generation limits without wrapping or stale current', () => {
     const guard = createAiGenerationGuard()
     const streamGeneration = guard.next()
+    expect(guard.current()).toBe(streamGeneration)
     expect(guard.isCurrent(streamGeneration)).toBe(true)
-    guard.invalidate()
-    expect(guard.isCurrent(streamGeneration)).toBe(false)
     const nextGeneration = guard.next()
-    expect(nextGeneration).toBeGreaterThan(streamGeneration)
     expect(guard.isCurrent(nextGeneration)).toBe(true)
+    expect(guard.isCurrent(Number.NaN)).toBe(false)
+    expect(guard.invalidate()).toBe(streamGeneration + 2)
+    expect(guard.isCurrent(streamGeneration)).toBe(false)
+    expect(guard.isCurrent(nextGeneration)).toBe(false)
+    expect(guard.current()).toBe(streamGeneration + 2)
+
+    const nearLimit = createAiGenerationGuard(Number.MAX_SAFE_INTEGER - 2)
+    expect(nearLimit.current()).toBe(Number.MAX_SAFE_INTEGER - 2)
+    expect(nearLimit.next()).toBe(Number.MAX_SAFE_INTEGER - 1)
+    expect(nearLimit.invalidate()).toBe(Number.MAX_SAFE_INTEGER)
+    expect(nearLimit.isCurrent(Number.MAX_SAFE_INTEGER - 2)).toBe(false)
+    expect(nearLimit.isCurrent(Number.MAX_SAFE_INTEGER - 1)).toBe(false)
+    expect(nearLimit.isCurrent(Number.MAX_SAFE_INTEGER)).toBe(true)
+    expect(() => nearLimit.invalidate()).toThrow(RangeError)
+    expect(nearLimit.current()).toBeNull()
+    expect(nearLimit.isCurrent(Number.MAX_SAFE_INTEGER)).toBe(false)
+    expect(nearLimit.isCurrent(0)).toBe(false)
+    expect(() => nearLimit.next()).toThrow(RangeError)
+    expect(nearLimit.current()).toBeNull()
+
+    const maxInitial = createAiGenerationGuard(Number.MAX_SAFE_INTEGER)
+    expect(maxInitial.current()).toBe(Number.MAX_SAFE_INTEGER)
+    expect(maxInitial.isCurrent(Number.MAX_SAFE_INTEGER)).toBe(true)
+    expect(() => maxInitial.next()).toThrow(RangeError)
+    expect(maxInitial.current()).toBeNull()
+    expect(maxInitial.isCurrent(Number.MAX_SAFE_INTEGER)).toBe(false)
+    expect(maxInitial.isCurrent(0)).toBe(false)
+
+    for (const invalid of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => createAiGenerationGuard(invalid)).toThrow(RangeError)
+    }
   })
 
   it('keeps keyboard, selection, and URL behavior aligned with Classic', () => {
@@ -49,12 +100,67 @@ describe('AI series shared contract (uni-app x)', () => {
     }
   })
 
-  it('honestly marks unsupported native file selection', () => {
-    expect(normalizeAiAttachmentCapabilities('h5').fileDegraded).toBe(false)
-    expect(normalizeAiAttachmentCapabilities('mp-weixin').fileDegraded).toBe(false)
-    expect(normalizeAiAttachmentCapabilities('app-android').fileDegraded).toBe(true)
-    expect(normalizeAiAttachmentCapabilities('app-ios').fileDegraded).toBe(true)
-    expect(normalizeAiAttachmentCapabilities('app-harmony').fileDegraded).toBe(true)
+  it('rejects C0 and C1 control characters and keeps ordinary Unicode paths', () => {
+    for (let code = 0; code <= 0x1f; code++) {
+      expect(sanitizeAiUrl(`/a${String.fromCharCode(code)}b`)).toEqual({ safe: false, url: '', reason: 'blocked-protocol' })
+    }
+    for (let code = 0x7f; code <= 0x9f; code++) {
+      expect(sanitizeAiUrl(`/a${String.fromCharCode(code)}b`)).toEqual({ safe: false, url: '', reason: 'blocked-protocol' })
+    }
+    expect(sanitizeAiUrl('/a\u00a0b')).toEqual({ safe: true, url: '/a\u00a0b' })
+  })
+
+  it('keeps benign query entities and rejects decoded scheme, control, and protocol-relative forms', () => {
+    for (const url of [
+      '/p?x=1&colonies=2',
+      '/p?x=1&amp;colonies=2',
+      '/p?x=1&amp;amp;colonies=2',
+      '/p?x=1&#38;colonies=2',
+      '/p?x=1&constructor;y=2',
+      '/p?x=1&toString;y=2',
+      'https://wot-ui.cn/?a=1&amp;b=2'
+    ]) {
+      expect(sanitizeAiUrl(url)).toEqual({ safe: true, url })
+    }
+    for (const url of [
+      'javascript&colon;alert(1)',
+      'javascript&amp;colon;alert(1)',
+      'javascript&amp;amp;colon;alert(1)',
+      'javascript&#58;alert(1)',
+      'javascript&#58alert(1)',
+      '&#x6a;avascript:alert(1)',
+      'java&#115;cript:alert(1)',
+      'java&#9;script:alert(1)',
+      'java&Tab;script:alert(1)',
+      '&#x2f;&#x2f;evil.example/a',
+      '&sol;&sol;evil.example/a'
+    ]) {
+      expect(sanitizeAiUrl(url).safe).toBe(false)
+    }
+    expect(sanitizeAiUrl('&#x2f;&#x2f;cdn.example/a.png', { allowProtocolRelative: true })).toEqual({
+      safe: true,
+      url: '&#x2f;&#x2f;cdn.example/a.png'
+    })
+  })
+
+  it('reports X route capabilities without claiming runtime permission', () => {
+    const common = { basis: 'conservative-route-default' as const, permission: 'runtime-managed' as const, runtimeVerified: false }
+    for (const platform of ['h5', 'mp-weixin', 'app-android', 'app-ios', 'app-harmony'] as const) {
+      expect(normalizeAiAttachmentCapabilities(platform)).toEqual({
+        album: true,
+        camera: true,
+        file: true,
+        fileDegraded: false,
+        ...common
+      })
+    }
+    expect(normalizeAiAttachmentCapabilities('mp-alipay')).toEqual({
+      album: true,
+      camera: true,
+      file: false,
+      fileDegraded: true,
+      ...common
+    })
   })
 
   it('maps every design token to resolved single-layer values in both themes', () => {
