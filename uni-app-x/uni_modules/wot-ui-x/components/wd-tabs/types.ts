@@ -33,7 +33,7 @@ export const tabsProps = {
   /** 内容面板切换动画时长，单位 ms。 */
   duration: { type: Number, default: 300 },
   /**
-   * 激活标题颜色，不改变指示线；指示线固定使用主题 tabsNavLineBg。
+   * 激活标题颜色。
    * 默认值: 主题 tabsNavColorActive
    */
   color: { type: String, default: '' },
@@ -42,6 +42,8 @@ export const tabsProps = {
    * 默认值: 主题 tabsNavColor
    */
   inactiveColor: { type: String, default: '' },
+  /** 激活指示线颜色，留空时跟随主题 tabsNavLineBg。 */
+  lineColor: { type: String, default: '' },
   /** 指示线形态，默认 normal；text 跟随文字，underline 跟随标签宽度，dot 为圆点。 */
   lineTheme: { type: String as PropType<TabsLineTheme>, default: 'normal' },
   /** 指示线宽度，优先于形态默认值；数字和无单位字符串按 px。 */

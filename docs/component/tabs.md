@@ -106,8 +106,10 @@ const numericTab = ref(-1)
 
 通过 `line-theme` 调整底部条表现，支持 `normal`、`text`、`underline`、`dot`。
 
+用 `color` 设置激活标题颜色，用 `inactive-color` 设置非激活标题颜色。用 `line-color` 单独设置当前 Tabs 的激活指示线颜色。不传或设为 `''` 时，指示线跟随当前主题，包括 `wd-config-provider` 中配置的 `tabsNavLineBg`。
+
 ```html
-<wd-tabs v-model="tabLineTheme.normal" line-theme="normal">
+<wd-tabs v-model="tabLineTheme.normal" line-theme="normal" color="#ee0a24" inactive-color="#646566" line-color="#9333ea">
   <wd-tab v-for="item in 4" :key="item" :title="`normal ${item}`">
     <view class="content">内容{{ item }}</view>
   </wd-tab>
@@ -221,6 +223,7 @@ function handlePopupShow() {
 | sticky | 是否开启粘性布局 | `boolean` | `false` |
 | offset-top | 吸顶偏移量 | `number` | `0` |
 | swipeable | 是否开启手势滑动 | `boolean` | `false` |
+| line-color ^($LOWEST_VERSION$) | 激活指示线颜色，留空时跟随主题 | `string` | `''` |
 | line-theme | 底部条样式，可选值为 `normal`、`text`、`underline`、`dot` | `TabsLineTheme` | `normal` |
 | line-width | 底部条宽度 | `number | string` | - |
 | line-height | 底部条高度 | `number | string` | - |

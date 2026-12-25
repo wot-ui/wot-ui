@@ -1,10 +1,11 @@
 import type { TabsChange, TabsExpose, TabsProps } from '../uni_modules/wot-ui-x/components/wd-tabs/types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, onMounted, ref } from 'vue'
+import { defineComponent, h, nextTick, onMounted, reactive, ref } from 'vue'
 import WdTabs from '../uni_modules/wot-ui-x/components/wd-tabs/wd-tabs.vue'
 import WdTab from '../uni_modules/wot-ui-x/components/wd-tab/wd-tab.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import { themeStyleEnabled } from '../uni_modules/wot-ui-x/styles/generated/theme-style.generated'
 import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 import { createTabRegistry, type TabsOrderError } from '../uni_modules/wot-ui-x/components/wd-tabs/registry'
 import { readElementOrder } from '../uni_modules/wot-ui-x/components/wd-tabs/order'
@@ -1126,7 +1127,56 @@ describe('Tabs 初始化/外部值规范化与颜色语义', () => {
     expect(update).not.toHaveBeenCalled()
     expect(vi.getTimerCount()).toBe(0)
   })
-  it('color 只改变激活文字，指示线固定读主题令牌；ConfigProvider 可改线色', async () => {
+  it('line-color 只覆盖当前指示线，切换和清空保留位置、动画及标题颜色', async () => {
+    const options = reactive({ lineColor: '#9333ea', color: '#ff0000', inactiveColor: '#666666', lineWidth: 32, lineHeight: 5 })
+    const f = fixture([{ key: 'A' }, { key: 'B', disabled: true }, { key: 'C' }], 0, options)
+    await settle()
+    const tabs = f.tabs()
+    const line = tabs.get<HTMLElement>('.wd-tabs__line').element
+    const titles = tabs.findAll<HTMLElement>('.wd-tabs__title')
+    expect(line.style.backgroundColor).toBe(cssRgb('#9333ea'))
+    expect(titles[0].element.style.color).toBe(cssRgb('#ff0000'))
+    expect(titles[2].element.style.color).toBe(cssRgb('#666666'))
+    const items = tabs.findAll('.wd-tabs__nav-item')
+    await items[1].trigger('click')
+    await settle()
+    expect(tabs.emitted('disabled')).toEqual([[{ index: 1, name: 1 }]])
+    expect(tabs.emitted('change')).toBeUndefined()
+    options.lineColor = '#112233'
+    await settle()
+    expect(line.style.backgroundColor).toBe(cssRgb('#112233'))
+    await items[2].trigger('click')
+    await settle()
+    expect(tabs.emitted('click')).toEqual([[{ index: 2, name: 2 }]])
+    expect(tabs.emitted('change')).toEqual([[{ index: 2, name: 2 }]])
+    expect(tabs.emitted('update:modelValue')).toEqual([[2]])
+    expect(tabs.findAll('.wd-tabs__line')).toHaveLength(1)
+    expect(tabs.get('.wd-tabs__line').element).toBe(line)
+    expect(line.style.left).toBe('100px')
+    expect(line.style.backgroundColor).toBe(cssRgb('#112233'))
+    expect(line.style.transitionDuration).toBe('300ms')
+    options.lineColor = ''
+    await settle()
+    expect(line.style.backgroundColor).toBe(cssRgb(resolveTheme('light')['tabs-nav-line-bg']))
+    expect(line.style.width).toBe('32px')
+    expect(line.style.height).toBe('5px')
+    expect(line.style.left).toBe('100px')
+    expect(line.style.transitionDuration).toBe('300ms')
+    expect(tabs.emitted('change')).toHaveLength(1)
+  })
+  it('line-color 清空后把已由 SCSS 接管的颜色交回样式表', async () => {
+    const has = themeStyleEnabled.has.bind(themeStyleEnabled)
+    vi.spyOn(themeStyleEnabled, 'has').mockImplementation((key) => key === 'tabs.line|tabs-nav-line-bg|background-color|.wd-tabs__line' || has(key))
+    const wrapper = mount(WdTabs, { slots: { default: () => h(WdTab, { title: 'A' }) }, attachTo: document.body })
+    await settle()
+    const line = wrapper.get<HTMLElement>('.wd-tabs__line').element
+    expect(line.style.backgroundColor).toBe('')
+    await wrapper.setProps({ lineColor: '#9333ea' })
+    expect(line.style.backgroundColor).toBe(cssRgb('#9333ea'))
+    await wrapper.setProps({ lineColor: '' })
+    expect(line.style.backgroundColor).toBe('')
+  })
+  it('color 只改变激活文字，line-color 优先于 Provider，清空后恢复当前主题', async () => {
     const defaultLine = resolveTheme('light')['tabs-nav-line-bg']
     const activeColor = resolveTheme('light')['tabs-nav-color-active']
     const wrapper = mount(WdTabs, {
@@ -1143,23 +1193,27 @@ describe('Tabs 初始化/外部值规范化与颜色语义', () => {
     expect(line.style.backgroundColor).toBe(cssRgb(defaultLine))
     expect(line.style.backgroundColor).not.toBe(cssRgb('#ff0000'))
 
-    const themed = mount(
-      defineComponent({
-        setup: () => () =>
-          h(
-            WdConfigProvider,
-            { themeVars: { tabsNavLineBg: '#00a870' } },
-            {
-              default: () =>
-                h(WdTabs, { modelValue: 'A' }, { default: () => [h(WdTab, { name: 'A', title: 'A' }), h(WdTab, { name: 'B', title: 'B' })] })
-            }
-          )
-      }),
-      { attachTo: document.body }
-    )
+    const lineColor = ref('')
+    const themed = mount(WdConfigProvider, {
+      props: { themeVars: { tabsNavLineBg: '#00a870' } },
+      slots: { default: () => h(WdTabs, { lineColor: lineColor.value }, () => h(WdTab, { title: 'A' })) },
+      attachTo: document.body
+    })
     await settle()
-    expect((themed.get('.wd-tabs__line').element as HTMLElement).style.backgroundColor).toBe(cssRgb('#00a870'))
-    expect((themed.get('.wd-tabs__title').element as HTMLElement).style.color).toBe(cssRgb(activeColor))
+    const themedLine = themed.get<HTMLElement>('.wd-tabs__line').element
+    expect(themedLine.style.backgroundColor).toBe(cssRgb('#00a870'))
+    lineColor.value = '#9333ea'
+    await settle()
+    expect(themedLine.style.backgroundColor).toBe(cssRgb('#9333ea'))
+    expect(themed.get<HTMLElement>('.wd-tabs__title').element.style.color).toBe(cssRgb(activeColor))
+    expect(line.style.backgroundColor).toBe(cssRgb(defaultLine))
+    await themed.setProps({ theme: 'dark', themeVars: { tabsNavLineBg: '#112233' } })
+    expect(themedLine.style.backgroundColor).toBe(cssRgb('#9333ea'))
+    lineColor.value = ''
+    await settle()
+    expect(themedLine.style.backgroundColor).toBe(cssRgb('#112233'))
+    await themed.setProps({ themeVars: {} })
+    expect(themedLine.style.backgroundColor).toBe(cssRgb(resolveTheme('dark')['tabs-nav-line-bg']))
   })
 })
 
