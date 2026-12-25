@@ -202,6 +202,47 @@ describe('Bubble 状态、复制与重试', () => {
     }
   })
 
+  it('延迟点击或长按不能跨消息键往返、权限恢复和同键正文替换', async () => {
+    const wrapper = mount(WdBubble, {
+      attachTo: document.body,
+      props: { messageId: 0, role: 'user', content: '原文', copyable: true, retryable: true }
+    })
+    const capture = () => {
+      const triggers = ['.wd-bubble__action--copy', '.wd-bubble__action--retry', '.wd-bubble__body']
+      return triggers.map((selector) => {
+        const element = wrapper.get<HTMLElement>(selector).element
+        const event = new Event(selector.endsWith('body') ? 'longpress' : 'click')
+        Object.defineProperty(event, 'currentTarget', { value: { dataset: { ...element.dataset } } })
+        return () => element.dispatchEvent(event)
+      })
+    }
+    const previousMessage = capture()
+    await wrapper.setProps({ messageId: '0' })
+    await wrapper.setProps({ messageId: 0 })
+    previousMessage.forEach((fire) => fire())
+    const revoked = capture()
+    await wrapper.setProps({ copyable: false, retryable: false, selectable: true })
+    await wrapper.setProps({ copyable: true, retryable: true, selectable: false })
+    revoked.forEach((fire) => fire())
+    const pending = capture()
+    await wrapper.setProps({ status: 'pending' })
+    await wrapper.setProps({ status: 'done', content: '新消息' })
+    pending.forEach((fire) => fire())
+    const copy = wrapper.get<HTMLElement>('.wd-bubble__action--copy').element
+    copy.focus()
+    const previousText = capture()
+    await wrapper.setProps({ content: '最新正文' })
+    expect(document.activeElement).toBe(copy)
+    previousText.forEach((fire) => fire())
+    const current = capture()
+    await wrapper.setProps({ customClass: 'highlight' })
+    current.forEach((fire) => fire())
+    for (const name of ['copy', 'retry', 'longpress']) {
+      expect(wrapper.emitted(name)).toHaveLength(1)
+      expect(wrapper.emitted(name)![0][0]).toMatchObject({ messageId: 0, content: '最新正文' })
+    }
+  })
+
   it('延迟到达的点击重新校验忙碌、权限、可复制文本和正文可见性', async () => {
     const wrapper = mount(WdBubble, { props: { role: 'user', content: '原文', copyable: true, retryable: true } })
     const copy = wrapper.get('.wd-bubble__action--copy')
@@ -236,6 +277,11 @@ describe('Bubble 状态、复制与重试', () => {
     custom.value = true
     await nextTick()
     expect(bubble.find('.wd-bubble__action').exists()).toBe(false)
+    await copy.trigger('click')
+    await retry.trigger('click')
+    custom.value = false
+    await nextTick()
+    expect(bubble.find('.wd-bubble__action').exists()).toBe(true)
     await copy.trigger('click')
     await retry.trigger('click')
     expect(bubble.emitted('copy')).toBeUndefined()

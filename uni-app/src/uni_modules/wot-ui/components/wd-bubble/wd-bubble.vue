@@ -13,7 +13,13 @@
       />
     </view>
     <view :key="messageKey" :class="contentClass">
-      <view v-if="$slots.default || hasVisibleBody" :class="bodyClass" :data-bubble-key="messageKey" @longpress.stop="handleLongpress">
+      <view
+        v-if="$slots.default || hasVisibleBody"
+        :class="bodyClass"
+        :data-bubble-key="messageKey"
+        :data-bubble-version="actionVersion"
+        @longpress.stop="handleLongpress"
+      >
         <slot
           :message-id="messageId"
           :message-key="messageKey"
@@ -52,27 +58,31 @@
         >
           <button
             v-if="!$slots.actions && showCopy"
+            ref="copyButton"
             class="wd-bubble__action wd-bubble__action--copy"
             role="button"
             tabindex="0"
             :aria-label="copyLabel"
             :data-bubble-key="messageKey"
+            :data-bubble-version="actionVersion"
             hover-class="wd-bubble__action--pressed"
             @click.stop="handleAction('copy', $event)"
-            @keydown="handleKeydown('copy', $event)"
+            @keydown="onCopyKeydown"
           >
             <wd-icon name="copy" :size="iconSize" aria-hidden="true" />
           </button>
           <button
             v-if="!$slots.actions && showRetry"
+            ref="retryButton"
             class="wd-bubble__action wd-bubble__action--retry"
             role="button"
             tabindex="0"
             :aria-label="retryLabel"
             :data-bubble-key="messageKey"
+            :data-bubble-version="actionVersion"
             hover-class="wd-bubble__action--pressed"
             @click.stop="handleAction('retry', $event)"
-            @keydown="handleKeydown('retry', $event)"
+            @keydown="onRetryKeydown"
           >
             <wd-icon name="refresh" :size="iconSize" aria-hidden="true" />
           </button>
@@ -96,10 +106,10 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { computed, useSlots } from 'vue'
+import { computed, onBeforeUnmount, onBeforeUpdate, ref, useSlots, watch, type Ref } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
-import { resolveAiBubbleInteraction, resolveAiEntityKey } from '../../common/ai-contract'
+import { createAiGenerationGuard, resolveAiBubbleInteraction, resolveAiEntityKey } from '../../common/ai-contract'
 import { isH5 } from '../../common/util'
 import { useCurrentLang } from '../../locale'
 import { bubbleProps, type BubbleCopyPayload, type BubbleEventPayload } from './types'
@@ -128,6 +138,23 @@ const effectiveCopyText = computed(() => props.copyText || rawContent.value)
 const showCopy = computed(() => props.copyable && !showLoading.value && effectiveCopyText.value.trim().length > 0)
 const showRetry = computed(() => props.retryable && !showLoading.value)
 
+const actionGuard = createAiGenerationGuard()
+const actionVersion = ref(actionGuard.current())
+let actionContext = readActionContext()
+
+onBeforeUpdate(() => {
+  const next = readActionContext()
+  if (next.some((value, index) => value !== actionContext[index])) actionVersion.value = actionGuard.next()
+  actionContext = next
+})
+onBeforeUnmount(() => actionGuard.invalidate())
+
+type ActionButton = HTMLElement | { $el: HTMLElement } | null
+const copyButton = ref<ActionButton>(null)
+const retryButton = ref<ActionButton>(null)
+const onCopyKeydown = useActionKeydown(copyButton, 'copy')
+const onRetryKeydown = useActionKeydown(retryButton, 'retry')
+
 const rootClass = computed(() => ['wd-bubble', `wd-bubble--${props.role}`, `wd-bubble--${props.status}`, props.customClass])
 const avatarClass = computed(() => ['wd-bubble__avatar', `wd-bubble__avatar--${props.role}`])
 const contentClass = computed(() => ['wd-bubble__content', `wd-bubble__content--${props.role}`])
@@ -145,9 +172,24 @@ function createPayload(): BubbleEventPayload {
   }
 }
 
+function readActionContext() {
+  return [
+    messageKey.value,
+    props.role,
+    props.status,
+    rawContent.value,
+    effectiveCopyText.value,
+    showCopy.value,
+    showRetry.value,
+    interaction.value.allowLongpressMenu,
+    !!slots.default,
+    !!slots.actions
+  ]
+}
+
 function matchesMessage(event: unknown) {
-  const target = (event as { currentTarget?: { dataset?: { bubbleKey?: string } } })?.currentTarget
-  return target?.dataset?.bubbleKey === messageKey.value
+  const dataset = (event as { currentTarget?: { dataset?: { bubbleKey?: string; bubbleVersion?: string | number } } })?.currentTarget?.dataset
+  return dataset?.bubbleKey === messageKey.value && String(dataset.bubbleVersion) === String(actionGuard.current())
 }
 
 function handleAction(action: 'copy' | 'retry', event: unknown) {
@@ -156,11 +198,24 @@ function handleAction(action: 'copy' | 'retry', event: unknown) {
   if (action === 'retry' && showRetry.value) emit('retry', createPayload())
 }
 
-function handleKeydown(action: 'copy' | 'retry', event: KeyboardEvent) {
-  if (event.isComposing || (event.key !== 'Enter' && event.key !== ' ')) return
-  event.preventDefault()
-  event.stopPropagation()
-  if (!event.repeat) handleAction(action, event)
+function useActionKeydown(button: Ref<ActionButton>, action: 'copy' | 'retry') {
+  function onKeydown(event: KeyboardEvent) {
+    if (event.isComposing || event.keyCode === 229 || (event.key !== 'Enter' && event.key !== ' ')) return
+    event.preventDefault()
+    event.stopPropagation()
+    if (!event.repeat) handleAction(action, event)
+  }
+  if (!isH5) return onKeydown
+  watch(
+    button,
+    (target, _, onCleanup) => {
+      if (!target) return
+      const element = '$el' in target ? target.$el : target
+      element.addEventListener('keydown', onKeydown)
+      onCleanup(() => element.removeEventListener('keydown', onKeydown))
+    },
+    { flush: 'post' }
+  )
 }
 
 function handleLongpress(event: unknown) {

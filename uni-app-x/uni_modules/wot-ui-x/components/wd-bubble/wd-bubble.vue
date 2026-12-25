@@ -18,6 +18,7 @@
         :class="bodyClass"
         :style="bodyStyle"
         :data-bubble-key="messageKey"
+        :data-bubble-version="actionVersion"
         @longpress.stop="handleLongpress"
       >
         <slot
@@ -72,6 +73,7 @@
               tabindex="0"
               :aria-label="copyLabel"
               :data-bubble-key="messageKey"
+              :data-bubble-version="actionVersion"
               hover-class="none"
               @click.stop="handleAction('copy', $event)"
               @keydown="handleKeydown('copy', $event)"
@@ -90,6 +92,7 @@
               tabindex="0"
               :aria-label="retryLabel"
               :data-bubble-key="messageKey"
+              :data-bubble-version="actionVersion"
               hover-class="none"
               @click.stop="handleAction('retry', $event)"
               @keydown="handleKeydown('retry', $event)"
@@ -104,10 +107,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { computed, onBeforeUnmount, onBeforeUpdate, ref, useSlots } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import WdLoading from '../wd-loading/wd-loading.vue'
-import { resolveAiBubbleInteraction, resolveAiEntityKey, WOT_AI_DESIGN_TOKEN_MAP } from '../../common/ai-contract'
+import { createAiGenerationGuard, resolveAiBubbleInteraction, resolveAiEntityKey, WOT_AI_DESIGN_TOKEN_MAP } from '../../common/ai-contract'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { useCurrentLang } from '../../locale'
@@ -142,6 +145,17 @@ const hasVisibleBody = computed(() => hasContent.value || showStatus.value)
 const effectiveCopyText = computed(() => props.copyText || rawContent.value)
 const showCopy = computed(() => props.copyable && !showLoading.value && effectiveCopyText.value.trim().length > 0)
 const showRetry = computed(() => props.retryable && !showLoading.value)
+
+const actionGuard = createAiGenerationGuard()
+const actionVersion = ref(actionGuard.current())
+let actionContext = readActionContext()
+
+onBeforeUpdate(() => {
+  const next = readActionContext()
+  if (next.some((value, index) => value !== actionContext[index])) actionVersion.value = actionGuard.next()
+  actionContext = next
+})
+onBeforeUnmount(() => actionGuard.invalidate())
 
 const secondaryColor = computed(() => tokens.value[WOT_AI_DESIGN_TOKEN_MAP.textSecondary])
 const dangerColor = computed(() => tokens.value[WOT_AI_DESIGN_TOKEN_MAP.danger])
@@ -207,9 +221,24 @@ function createPayload(): BubbleEventPayload {
   }
 }
 
+function readActionContext() {
+  return [
+    messageKey.value,
+    props.role,
+    props.status,
+    rawContent.value,
+    effectiveCopyText.value,
+    showCopy.value,
+    showRetry.value,
+    interaction.value.allowLongpressMenu,
+    !!slots.default,
+    !!slots.actions
+  ]
+}
+
 function matchesMessage(event: unknown) {
-  const target = (event as { currentTarget?: { dataset?: { bubbleKey?: string } } })?.currentTarget
-  return target?.dataset?.bubbleKey === messageKey.value
+  const dataset = (event as { currentTarget?: { dataset?: { bubbleKey?: string; bubbleVersion?: string | number } } })?.currentTarget?.dataset
+  return dataset?.bubbleKey === messageKey.value && String(dataset.bubbleVersion) === String(actionGuard.current())
 }
 
 function handleAction(action: 'copy' | 'retry', event: unknown) {

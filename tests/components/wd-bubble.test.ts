@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { h, nextTick, ref } from 'vue'
+import { compile, defineComponent, h, nextTick, ref } from 'vue'
+import { compileScript, parse } from 'vue/compiler-sfc'
 import { compile as compileScss } from 'sass'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import WdBubble from '@/uni_modules/wot-ui/components/wd-bubble/wd-bubble.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 import WdLoading from '@/uni_modules/wot-ui/components/wd-loading/wd-loading.vue'
@@ -10,7 +14,49 @@ import type { BubbleSlotProps } from '@/uni_modules/wot-ui/components/wd-bubble/
 
 enableAutoUnmount(afterEach)
 
-const SCSS_PATH = resolve('uni-app/src/uni_modules/wot-ui/components/wd-bubble/index.scss')
+const BUBBLE_DIR = resolve('uni-app/src/uni_modules/wot-ui/components/wd-bubble')
+
+function mountH5Bubble() {
+  const require = createRequire(import.meta.url)
+  const h5Require = createRequire(require.resolve('@dcloudio/uni-h5/package.json'))
+  const runtime = readFileSync(h5Require.resolve('@dcloudio/uni-h5/dist/uni-h5.es.js'), 'utf8')
+  const normalizer = runtime.slice(runtime.indexOf('function wrapperH5WxsEvent('), runtime.indexOf('function normalizeClickEvent('))
+  const normalize = runInNewContext(`${normalizer}\n$nne`, {
+    Event,
+    KeyboardEvent,
+    TouchEvent,
+    CustomEvent,
+    HTMLElement,
+    extend: Object.assign,
+    normalizeTarget: h5Require('@dcloudio/uni-shared').normalizeTarget,
+    isBuiltInElement: (element: HTMLElement) => element.tagName.startsWith('UNI-')
+  }) as (event: KeyboardEvent) => [KeyboardEvent]
+  const { Button } = h5Require('@dcloudio/uni-h5')
+  const normalized: KeyboardEvent[] = []
+  const UniButton = defineComponent({
+    inheritAttrs: false,
+    setup(_, { attrs, slots }) {
+      function onKeydown(event: KeyboardEvent) {
+        const [wrapped] = normalize(event)
+        normalized.push(wrapped)
+        const handler = attrs.onKeydown as ((event: KeyboardEvent) => void) | undefined
+        handler?.(wrapped)
+      }
+      return () => h(Button, { ...attrs, onKeydown }, slots)
+    }
+  })
+  const { descriptor } = parse(readFileSync(resolve(BUBBLE_DIR, 'wd-bubble.vue'), 'utf8'))
+  const render = compile(descriptor.template!.content.replace(/(<\/?)button\b/g, '$1UniButton'), {
+    prefixIdentifiers: true,
+    bindingMetadata: compileScript(descriptor, { id: 'wd-bubble' }).bindings
+  })
+  const H5Bubble = Object.assign({}, WdBubble, { render })
+  const wrapper = mount(H5Bubble, {
+    props: { content: '原文', copyable: true, retryable: true },
+    global: { components: { UniButton } }
+  })
+  return { wrapper, normalized }
+}
 
 describe('WdBubble 角色、正文与空内容', () => {
   test('默认 assistant 渲染文章式正文、默认可选择且无背景类修饰', () => {
@@ -252,6 +298,36 @@ describe('WdBubble 状态呈现与受控更新', () => {
 })
 
 describe('WdBubble 复制、重试、插槽与外观覆盖', () => {
+  test.skipIf((process.env.UNI_PLATFORM || 'h5') !== 'h5')('锁定 uni-h5 的 uni-button 归一化后仍只激活一次，并清理原生监听', async () => {
+    const { wrapper, normalized } = mountH5Bubble()
+    await nextTick()
+    const press = (button: Element, options: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...options })
+      button.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const copy = wrapper.get('uni-button.wd-bubble__action--copy')
+    expect(copy.attributes('aria-label')).toBe('复制消息')
+    expect(press(copy.element, {})).toBe(true)
+    expect(press(copy.element, { repeat: true })).toBe(true)
+    press(copy.element, { isComposing: true })
+    expect(normalized.map((event) => [event.key, event.repeat, event.isComposing])).toEqual(Array(3).fill(['Enter', undefined, undefined]))
+    expect(wrapper.emitted('copy')).toHaveLength(1)
+    expect(press(copy.element, { keyCode: 229 })).toBe(false)
+    await copy.trigger('click')
+    expect(wrapper.emitted('copy')).toHaveLength(2)
+    await wrapper.setProps({ copyable: false })
+    expect(press(copy.element, {})).toBe(false)
+    await wrapper.setProps({ copyable: true })
+    expect(press(wrapper.get('.wd-bubble__action--copy').element, { key: ' ' })).toBe(true)
+    expect(wrapper.emitted('copy')).toHaveLength(3)
+    const retry = wrapper.get('.wd-bubble__action--retry').element
+    expect(press(retry, { key: ' ' })).toBe(true)
+    expect(wrapper.emitted('retry')).toHaveLength(1)
+    wrapper.unmount()
+    expect(press(retry, {})).toBe(false)
+  })
+
   test('具名按钮支持 Enter 和空格，忽略重复按键和其他按键', async () => {
     const wrapper = mount(WdBubble, { props: { content: '原文', copyable: true, retryable: true } })
     for (const [action, label, key] of [
@@ -293,6 +369,47 @@ describe('WdBubble 复制、重试、插槽与外观覆盖', () => {
     }
   })
 
+  test('微信延迟操作保留触发时的数据集，消息键或权限恢复后旧操作仍失效', async () => {
+    const wrapper = mount(WdBubble, {
+      attachTo: document.body,
+      props: { messageId: 0, role: 'user', content: '原文', copyable: true, retryable: true }
+    })
+    const capture = () => {
+      const triggers = ['.wd-bubble__action--copy', '.wd-bubble__action--retry', '.wd-bubble__body']
+      return triggers.map((selector) => {
+        const element = wrapper.get<HTMLElement>(selector).element
+        const event = new Event(selector.endsWith('body') ? 'longpress' : 'click')
+        Object.defineProperty(event, 'currentTarget', { value: { dataset: { ...element.dataset } } })
+        return () => element.dispatchEvent(event)
+      })
+    }
+    const previousMessage = capture()
+    await wrapper.setProps({ messageId: '0' })
+    await wrapper.setProps({ messageId: 0 })
+    previousMessage.forEach((fire) => fire())
+    const revoked = capture()
+    await wrapper.setProps({ copyable: false, retryable: false, selectable: true })
+    await wrapper.setProps({ copyable: true, retryable: true, selectable: false })
+    revoked.forEach((fire) => fire())
+    const pending = capture()
+    await wrapper.setProps({ status: 'pending' })
+    await wrapper.setProps({ status: 'done', content: '新消息' })
+    pending.forEach((fire) => fire())
+    const copy = wrapper.get<HTMLElement>('.wd-bubble__action--copy').element
+    copy.focus()
+    const previousText = capture()
+    await wrapper.setProps({ content: '最新正文' })
+    expect(document.activeElement).toBe(copy)
+    previousText.forEach((fire) => fire())
+    const current = capture()
+    await wrapper.setProps({ customClass: 'highlight' })
+    current.forEach((fire) => fire())
+    for (const name of ['copy', 'retry', 'longpress']) {
+      expect(wrapper.emitted(name)).toHaveLength(1)
+      expect(wrapper.emitted(name)![0][0]).toMatchObject({ messageId: 0, content: '最新正文' })
+    }
+  })
+
   test('延迟到达的点击重新校验忙碌、权限、可复制文本和正文可见性', async () => {
     const wrapper = mount(WdBubble, { props: { role: 'user', content: '原文', copyable: true, retryable: true } })
     const copy = wrapper.get('.wd-bubble__action--copy')
@@ -327,6 +444,11 @@ describe('WdBubble 复制、重试、插槽与外观覆盖', () => {
     custom.value = true
     await nextTick()
     expect(bubble.find('.wd-bubble__action').exists()).toBe(false)
+    await copy.trigger('click')
+    await retry.trigger('click')
+    custom.value = false
+    await nextTick()
+    expect(bubble.find('.wd-bubble__action').exists()).toBe(true)
     await copy.trigger('click')
     await retry.trigger('click')
     expect(bubble.emitted('copy')).toBeUndefined()
@@ -428,7 +550,7 @@ describe('WdBubble 复制、重试、插槽与外观覆盖', () => {
   })
 
   test('SCSS 编译产物使用 Wot 主题变量，用户气泡填充、助手无背景并在深色变量下可切换', () => {
-    const { css } = compileScss(SCSS_PATH)
+    const { css } = compileScss(resolve(BUBBLE_DIR, 'index.scss'))
     expect(css).toContain('.wd-bubble__body--user')
     expect(css).toContain('background-color: var(--wot-bubble-user-bg, var(--wot-filled-content')
     expect(css).toContain('color: var(--wot-bubble-user-color, var(--wot-text-main')
