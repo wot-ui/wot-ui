@@ -1,0 +1,102 @@
+@use '../../styles/bem' as *;
+
+@include b(bubble) {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+
+  @include m(user) {
+    flex-direction: row-reverse;
+  }
+
+  @include m(system) {
+    align-items: center;
+    justify-content: center;
+  }
+
+  @include e(avatar) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+  }
+
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0px;
+
+    @include m(user) {
+      align-items: flex-end;
+    }
+
+    @include m(system) {
+      flex-grow: 0;
+      align-items: center;
+      max-width: 86%;
+    }
+  }
+
+  @include e(body) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    max-width: 100%;
+
+    @include m(user) {
+      align-self: flex-end;
+      max-width: 82%;
+    }
+
+    @include m(assistant) {
+      width: 100%;
+    }
+
+    @include m(system) {
+      align-self: center;
+    }
+  }
+
+  /* #ifdef WEB || H5 */
+  @include e(text) {
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: none;
+
+    @include m(selectable) {
+      user-select: text;
+    }
+  }
+  /* #endif */
+
+  @include e(status) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  @include e(actions) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+
+    @include m(user) {
+      justify-content: flex-end;
+    }
+  }
+
+  @include e(action) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+
+    @include m(pressed) {
+      opacity: 0.6;
+    }
+  }
+}

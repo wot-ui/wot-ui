@@ -1,0 +1,106 @@
+<template>
+  <scroll-view direction="vertical" class="page-bubble">
+    <demo-group title="组件类型">
+      <demo-group-item title="基本使用">
+        <view class="page-bubble__stack">
+          <wd-bubble role="system" content="09:30" />
+          <view class="page-bubble__message">
+            <wd-bubble :message-id="0" role="user" content="徒步一天，要带些什么？" @longpress="onLongpress" />
+          </view>
+          <view class="page-bubble__message">
+            <wd-bubble message-id="answer" :content="answer" copyable @copy="onCopy" />
+          </view>
+          <text class="page-bubble__hint">{{ feedback || '长按问题或点复制图标，此处只展示事件。' }}</text>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="组件状态">
+      <demo-group-item title="手动切换状态，点击重试回到 pending">
+        <view class="page-bubble__stack">
+          <wd-bubble message-id="draft" :status="status" :content="draft" :retryable="status === 'error'" @retry="status = 'pending'" />
+          <view class="page-bubble__controls">
+            <view v-for="item in states" :key="item" class="page-bubble__control">
+              <wd-button size="small" :variant="status === item ? 'base' : 'plain'" :text="item" @click="status = item" />
+            </view>
+          </view>
+        </view>
+      </demo-group-item>
+    </demo-group>
+
+    <demo-group title="内容形态">
+      <demo-group-item title="自定义插槽">
+        <wd-bubble message-id="note" content="徒步提示：提前告诉朋友你的预计返程时间。">
+          <template #avatar><wd-avatar text="AI" size="small" /></template>
+          <template #default="{ content, selectable }">
+            <text class="page-bubble__note" :selectable="selectable" :user-select="selectable">{{ content }}</text>
+          </template>
+          <template #actions="{ content }">
+            <text class="page-bubble__hint">{{ content.length }} 字</text>
+          </template>
+        </wd-bubble>
+      </demo-group-item>
+    </demo-group>
+  </scroll-view>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import WdAvatar from '../../uni_modules/wot-ui-x/components/wd-avatar/wd-avatar.vue'
+import WdBubble from '../../uni_modules/wot-ui-x/components/wd-bubble/wd-bubble.vue'
+import WdButton from '../../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
+import type { BubbleCopyPayload, BubbleEventPayload, BubbleStatus } from '../../uni_modules/wot-ui-x/components/wd-bubble/types'
+
+const first = '带上水、干粮和轻便的雨衣。'
+const answer = `${first}\n出发前，记得下载沿途的离线地图。`
+const states: BubbleStatus[] = ['idle', 'pending', 'streaming', 'done', 'stopped', 'error']
+const status = ref<BubbleStatus>('streaming')
+const draft = computed(() => {
+  if (status.value === 'pending' || status.value === 'error') return ''
+  return status.value === 'done' ? answer : first
+})
+const feedback = ref('')
+
+function onLongpress(payload: BubbleEventPayload) {
+  feedback.value = `longpress · ${payload.messageKey}`
+}
+
+function onCopy(payload: BubbleCopyPayload) {
+  feedback.value = `copy · ${payload.text}`
+}
+</script>
+
+<style lang="scss">
+@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+
+.page-bubble {
+  flex: 1;
+  background-color: $filled-bottom;
+}
+.page-bubble__stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.page-bubble__message {
+  margin-top: $spacing-loose;
+}
+.page-bubble__controls {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.page-bubble__control {
+  margin-top: $spacing-tight;
+  margin-right: $spacing-tight;
+}
+.page-bubble__note {
+  color: $text-main;
+  font-size: $typography-body-size-extra-large;
+  font-weight: $font-weight-medium;
+}
+.page-bubble__hint {
+  color: $text-secondary;
+  font-size: $typography-body-size-main;
+}
+</style>
