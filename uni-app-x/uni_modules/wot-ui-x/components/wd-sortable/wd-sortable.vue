@@ -23,9 +23,9 @@
       @click="handleItemClick(entry)"
     >
       <view class="wd-sortable__content">
-        <!-- 支付宝按下标复用行时，原生 slot 的回退文本可能保留重排前的内容。 -->
+        <!-- #ifdef MP-WEIXIN -->
         <slot
-          v-if="slots.item"
+          v-if="hasItemSlotContent(entry)"
           name="item"
           :item="entry.item"
           :index="entry.index"
@@ -33,7 +33,20 @@
           :dragging="activeIndex === entry.index"
           :disabled="props.disabled"
         />
-        <text v-else class="wd-sortable__label" :style="labelStyle">{{ resolveSortableItemLabel(entry.item, entry.rawKey) }}</text>
+        <SortableDefaultItem v-else :key="entry.renderKey" :label="resolveSortableItemLabel(entry.item, entry.rawKey)" :label-style="labelStyle" />
+        <!-- #endif -->
+        <!-- #ifndef MP-WEIXIN -->
+        <slot
+          name="item"
+          :item="entry.item"
+          :index="entry.index"
+          :visual-index="getVisualIndex(entry.index)"
+          :dragging="activeIndex === entry.index"
+          :disabled="props.disabled"
+        >
+          <SortableDefaultItem :key="entry.renderKey" :label="resolveSortableItemLabel(entry.item, entry.rawKey)" :label-style="labelStyle" />
+        </slot>
+        <!-- #endif -->
       </view>
 
       <view
@@ -84,10 +97,17 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { computed } from 'vue'
+// #ifdef MP-WEIXIN
+import { useSlots } from 'vue'
+// #endif
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { resolveSortableItemLabel } from './engine'
+// #ifdef MP-WEIXIN
+import { hasRenderableSlotContent } from './slot-content'
+// #endif
+import SortableDefaultItem from './sortable-default-item.vue'
 import {
   sortableProps,
   type SortableCancelPayload,
@@ -109,7 +129,9 @@ defineOptions({
 })
 
 const props = defineProps(sortableProps)
+// #ifdef MP-WEIXIN
 const slots = useSlots()
+// #endif
 
 const emit = defineEmits<{
   'update:modelValue': [value: SortableItem[]]
@@ -193,6 +215,21 @@ function getItemLoopKey(entry: SortableEntry): string | number {
   // #endif
   return key
 }
+
+// #ifdef MP-WEIXIN
+function hasItemSlotContent(entry: SortableEntry): boolean {
+  if (!slots.item) return false
+  return hasRenderableSlotContent(
+    slots.item({
+      item: entry.item,
+      index: entry.index,
+      visualIndex: getVisualIndex(entry.index),
+      dragging: activeIndex.value === entry.index,
+      disabled: props.disabled
+    })
+  )
+}
+// #endif
 
 function getItemStyle(index: number) {
   const active = activeIndex.value === index

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { Fragment, createCommentVNode, defineComponent, h, nextTick, ref } from 'vue'
 import WdSortable from '../uni_modules/wot-ui-x/components/wd-sortable/wd-sortable.vue'
 import {
   clampSortableDragY,
@@ -235,6 +235,50 @@ describe('WdSortable (uni-app-x) component', () => {
       // On MP, slot-index alignment guarantees clean data-sortable-key & transform with no stale dragging state
       expect(reorderedItems[2].attributes('style')).toContain('translateY(120px)')
     }
+  })
+
+  it('falls back per row when one item slot is empty and keeps mixed content aligned after reorder', async () => {
+    const items = ref(makeItems())
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(
+            WdSortable,
+            {
+              modelValue: items.value,
+              'onUpdate:modelValue': (next: Record<string, any>[]) => {
+                items.value = next as TestItem[]
+              },
+              itemKey: 'id',
+              itemHeight: 50,
+              gap: 0
+            },
+            {
+              item: ({ item }: { item: TestItem }) =>
+                item.id === 'a' ? h('text', { class: 'custom-item' }, `Custom ${item.id}`) : h(Fragment, [createCommentVNode('v-if')])
+            }
+          )
+      }
+    })
+
+    const wrapper = mount(Host)
+    const assertMixedRows = () => {
+      const itemA = wrapper.find('.wd-sortable__item[data-sortable-key="a"]')
+      const itemB = wrapper.find('.wd-sortable__item[data-sortable-key="b"]')
+      expect(itemA.find('.custom-item').text()).toBe('Custom a')
+      expect(itemA.find('.wd-sortable__label').exists()).toBe(false)
+      expect(itemB.find('.custom-item').exists()).toBe(false)
+      expect(itemB.find('.wd-sortable__label').text()).toBe('Item B')
+    }
+
+    assertMixedRows()
+    const itemA = wrapper.find('.wd-sortable__item[data-sortable-key="a"]')
+    await itemA.trigger('touchstart', touchPayload(10))
+    await itemA.trigger('touchmove', touchPayload(105))
+    await itemA.trigger('touchend')
+    await nextTick()
+    expect(items.value.map((item) => item.id)).toEqual(['b', 'c', 'a', 'd'])
+    assertMixedRows()
   })
 
   it('guards sync cancel in drag-start, body multitouch during handle drag, stale ignoreClick, and disabled scroll classes', async () => {
