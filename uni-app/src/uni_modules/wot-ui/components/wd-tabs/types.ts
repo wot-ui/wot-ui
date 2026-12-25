@@ -93,13 +93,19 @@ export const tabsProps = {
    */
   lineHeight: numericProp,
   /**
-   * 颜色
+   * 激活指示线颜色，留空时跟随主题
+   * 类型: string
+   * 默认值: ''
+   */
+  lineColor: makeStringProp(''),
+  /**
+   * 激活标题颜色
    * 类型: string
    * 默认值: ''
    */
   color: makeStringProp(''),
   /**
-   * 非活动状态颜色
+   * 非激活标题颜色
    * 类型: string
    * 默认值: ''
    */

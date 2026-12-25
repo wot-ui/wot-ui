@@ -205,15 +205,16 @@ await scrollTabs.value?.scrollIntoView()
 </wd-tabs>
 ```
 
-### 标题颜色
+### 标题和指示线颜色
 
-通过 `color` 设置激活标题颜色，通过 `inactive-color` 设置非激活标题颜色。
+用 `color` 设置激活标题颜色，用 `inactive-color` 设置非激活标题颜色。用 `line-color` 单独设置当前 Tabs 的激活指示线颜色。不传或设为 `''` 时，指示线跟随当前主题，包括 `wd-config-provider` 中配置的 `tabsNavLineBg`。
 
 ```html
 <wd-tabs
   v-model="active"
   color="#ee0a24"
   inactive-color="#646566"
+  line-color="#9333ea"
 >
   <wd-tab title="标签一">内容一</wd-tab>
   <wd-tab title="标签二">内容二</wd-tab>
@@ -305,6 +306,7 @@ function handlePopupShow() {
 | duration | 面板切换动画时长，单位 ms | `number` | `300` |
 | color | 激活标题颜色 | `string` | 主题值 |
 | inactive-color | 非激活标题颜色 | `string` | 主题值 |
+| line-color ^($LOWEST_VERSION$) | 激活指示线颜色，留空时跟随主题 | `string` | `''` |
 | line-theme | 指示线形态，可选 `normal`、`text`、`underline`、`dot` | `TabsLineTheme` | `'normal'` |
 | line-width | 指示线宽度，数字和无单位字符串按 `px` 处理 | `number \| string` | 形态默认值 |
 | line-height | 指示线高度，数字和无单位字符串按 `px` 处理 | `number \| string` | 形态默认值 |

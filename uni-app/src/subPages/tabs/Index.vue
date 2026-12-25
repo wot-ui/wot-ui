@@ -76,7 +76,7 @@
       <demo-group-item no-padding :title="$t('di-bu-tiao-yang-shi')">
         <view v-for="theme in lineThemes" :key="theme" class="tabs-theme-item">
           <view class="tabs-theme-item__label">Theme: {{ theme }}</view>
-          <wd-tabs v-model="tabLineTheme[theme]" :line-theme="theme" @change="handleChange">
+          <wd-tabs v-model="tabLineTheme[theme]" :line-theme="theme" :line-color="theme === 'normal' ? '#9333ea' : ''" @change="handleChange">
             <block v-for="item in 4" :key="item">
               <wd-tab :title="`${theme} ${item}`">
                 <view class="page-tabs__content">{{ $t('nei-rong') }}{{ item }}</view>
