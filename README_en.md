@@ -67,7 +67,7 @@ For detailed instructions, see [Quick Start](https://wot-ui.cn/guide/quick-use.h
 
 Check out some excellent [examples](https://wot-ui.cn/guide/cases.html) here!
 
-We welcome contributions of excellent demos and cases. Feel free to submit your case in this [issue](https://github.com/wot-ui/wot-ui/issues/16).
+We welcome contributions of excellent demos and cases. Feel free to submit your case in this [issue](https://github.com/wot-ui/wot-ui/issues/222).
 
 ## Ecosystem
 
