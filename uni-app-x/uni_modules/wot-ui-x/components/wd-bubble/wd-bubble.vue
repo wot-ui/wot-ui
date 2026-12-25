@@ -247,8 +247,17 @@ function handleAction(action: 'copy' | 'retry', event: unknown) {
   if (action === 'retry' && showRetry.value) emit('retry', createPayload())
 }
 
-function handleKeydown(action: 'copy' | 'retry', event: KeyboardEvent) {
-  if (event.isComposing || (event.key !== 'Enter' && event.key !== ' ')) return
+interface BubbleKeyEvent {
+  key?: string
+  keyCode?: number
+  isComposing?: boolean
+  repeat?: boolean
+  preventDefault: () => void
+  stopPropagation: () => void
+}
+
+function handleKeydown(action: 'copy' | 'retry', event: BubbleKeyEvent) {
+  if (event.isComposing || event.keyCode === 229 || (event.key !== 'Enter' && event.key !== ' ')) return
   event.preventDefault()
   event.stopPropagation()
   if (!event.repeat) handleAction(action, event)

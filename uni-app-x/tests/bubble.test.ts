@@ -159,6 +159,18 @@ describe('Bubble 稳定 ID 与长按契约', () => {
 })
 
 describe('Bubble 状态、复制与重试', () => {
+  it.each([
+    ['copy', 'Enter'],
+    ['retry', ' ']
+  ])('isComposing 为 false 时仍将 keyCode 229 留给输入法，不触发 %s', (action, key) => {
+    const wrapper = mount(WdBubble, { props: { content: '原文', copyable: true, retryable: true } })
+    const button = wrapper.get(`button.wd-bubble__action--${action}`)
+    const event = new KeyboardEvent('keydown', { key, keyCode: 229, isComposing: false, bubbles: true, cancelable: true })
+    button.element.dispatchEvent(event)
+    expect(wrapper.emitted(action)).toBeUndefined()
+    expect(event.defaultPrevented).toBe(false)
+  })
+
   it('原生按钮与图标同层，有名称、可聚焦，Enter 和空格不重复触发', async () => {
     const wrapper = mount(WdBubble, { props: { content: '原文', copyable: true, retryable: true } })
     for (const [action, label, key] of [
