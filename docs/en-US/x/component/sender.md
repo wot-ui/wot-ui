@@ -4,7 +4,7 @@ A multiline message composer for uni-app x Vapor. **Wave 1 draft:** the public A
 
 ## Controlled input
 
-Each edit emits `update:modelValue` once, then `input` once, both with the raw string. Mounting and parent updates are silent. Empty and whitespace-only drafts cannot be submitted. Valid text retains spaces and line breaks. The parent decides when to clear the draft and when generation starts or ends.
+Each edit emits `update:modelValue` once, then `input` once, both with the raw string. Mounting and parent updates are silent. Empty and whitespace-only drafts cannot be submitted. Valid text retains spaces and line breaks. Keyboard and button actions in the same update cycle emit at most one `submit`. The parent decides when to clear the draft and when generation starts or ends.
 
 ```vue
 <template>
@@ -28,6 +28,8 @@ function submit({ value }: { value: string }) {
 
 During generation the primary button emits only `stop`, even with an empty draft. You can still edit the next draft and use the attachment and voice buttons. Disabled and read-only modes both block editing, submitting, stopping, attachments and voice.
 
+Sender's own `disabled` always takes precedence when `true`. Otherwise an explicit `FormItem.disabled` (including `false`) overrides `Form.disabled`. The `attachment` slot receives the effective disabled state.
+
 ## Attachment and voice
 
 ```vue
@@ -48,7 +50,7 @@ Sender does not pick or upload files, record audio, access the network, call a m
 
 The compact `wd-textarea` expands on focus and grows with the text. A vertical `scroll-view` handles overflow at `max-height`. On Web, Enter submits and Shift + Enter inserts a line break. IME selection, key repeats and a second `confirm` do not submit again. Other targets use `confirm` for the current controlled draft and ignore marked IME events.
 
-Sender passes `adjust-position=false` to the textarea. Only the focused instance handles keyboard avoidance. Each `keyboardheightchange` replaces the previous height. Web also measures the actual overlap when `visualViewport` is available. Following `computeAiKeyboardBottomInset`, keyboard height replaces the safe area rather than adding to it. Hiding the keyboard or blurring restores `safe-area-bottom`. **Do not reserve keyboard height or the bottom safe area twice.** Leave the prop at `0` if the host already handles the safe area.
+Sender passes `adjust-position=false` to the textarea. Only the focused instance handles keyboard avoidance. Outside Web, the current `focus` event supplies the initial keyboard height. Each `keyboardheightchange` replaces the previous height. Web also measures the actual overlap when `visualViewport` is available. Following `computeAiKeyboardBottomInset`, keyboard height replaces the safe area rather than adding to it. Hiding the keyboard or blurring restores `safe-area-bottom`. **Do not reserve keyboard height or the bottom safe area twice.** Leave the prop at `0` if the host already handles the safe area.
 
 ## Attributes
 

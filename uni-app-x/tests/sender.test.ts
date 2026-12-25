@@ -1,6 +1,8 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
+import { formKey } from '../uni_modules/wot-ui-x/components/wd-form/types'
+import { formItemDisabledKey } from '../uni_modules/wot-ui-x/components/wd-form-item/types'
 import WdSender from '../uni_modules/wot-ui-x/components/wd-sender/wd-sender.vue'
 import type { SenderSlotProps } from '../uni_modules/wot-ui-x/components/wd-sender/types'
 import WdTextarea from '../uni_modules/wot-ui-x/components/wd-textarea/wd-textarea.vue'
@@ -135,6 +137,71 @@ describe('Sender Vue 适配层交互', () => {
     for (const event of ['input', 'update:modelValue', 'submit', 'stop', 'attachment', 'voice']) expect(wrapper.emitted(event)).toBeUndefined()
   })
 
+  it('Form 禁用覆盖全部入口；FormItem false 可以解禁，但不能覆盖自身 disabled', async () => {
+    const disabled = ref<boolean>()
+    const wrapper = mount(WdSender, {
+      props: { modelValue: draft },
+      global: { ...global, provide: { [formKey]: ref({ props: { disabled: true } }), [formItemDisabledKey]: { disabled } } },
+      slots: { attachment: (scope: SenderSlotProps) => h('span', { class: 'custom' }, String(scope.disabled)) }
+    })
+    const input = wrapper.get('textarea').element
+    const field = wrapper.getComponent(WdTextarea)
+    expect(input.disabled).toBe(true)
+    field.vm.$emit('input', { value: '不可写' })
+    field.vm.$emit('confirm', { value: draft })
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    for (const button of wrapper.findAll('button')) button.element.dispatchEvent(new MouseEvent('click'))
+    await wrapper.setProps({ loading: true })
+    wrapper.get(primary).element.dispatchEvent(new MouseEvent('click'))
+    for (const event of ['input', 'update:modelValue', 'submit', 'stop', 'attachment', 'voice']) expect(wrapper.emitted(event)).toBeUndefined()
+    expect(wrapper.get('.custom').text()).toBe('true')
+    expect(wrapper.findAll('button:disabled')).toHaveLength(3)
+    disabled.value = false
+    await wrapper.setProps({ loading: false })
+    expect(input.disabled).toBe(false)
+    expect(wrapper.get('.custom').text()).toBe('false')
+    await wrapper.get(primary).trigger('click')
+    expect(wrapper.emitted('submit')).toEqual([[{ value: draft }]])
+    await wrapper.setProps({ disabled: true })
+    expect(wrapper.findAll('button:disabled')).toHaveLength(3)
+  })
+
+  it('同轮 Enter 或 confirm 与点击只发一次，下一轮可以再次提交', async () => {
+    const model = ref(draft)
+    const loading = ref(false)
+    const host = mount(
+      {
+        render: () =>
+          h(WdSender, {
+            modelValue: model.value,
+            loading: loading.value,
+            onSubmit: () => {
+              model.value = ''
+              loading.value = true
+            }
+          })
+      },
+      { global }
+    )
+    const sender = host.getComponent(WdSender)
+    const trigger = () =>
+      web
+        ? host.get('textarea').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+        : host.getComponent(WdTextarea).vm.$emit('confirm', { value: draft })
+    trigger()
+    trigger()
+    host.get(primary).element.dispatchEvent(new MouseEvent('click'))
+    await nextTick()
+    expect(sender.emitted('submit')).toEqual([[{ value: draft }]])
+    expect(sender.emitted('stop')).toBeUndefined()
+    expect(sender.props('loading')).toBe(true)
+    loading.value = false
+    model.value = draft
+    await nextTick()
+    trigger()
+    expect(sender.emitted('submit')).toHaveLength(2)
+  })
+
   it('生成中可继续输入，附件插槽独立于命中层，附件与语音只发意图', async () => {
     const wrapper = mount(WdSender, {
       global,
@@ -185,6 +252,26 @@ describe('Sender Vue 适配层交互', () => {
     expect(wrapper.emitted('blur')).toEqual([[{ value: draft }]])
     expect(wrapper.find('.wd-sender__composer--focused').exists()).toBe(false)
     expect(style.paddingBottom).toBe('24px')
+  })
+
+  it.skipIf(web)('键盘通知早于 focus 时只采用本次 focus 的高度，不重用失焦前的通知', async () => {
+    const wrapper = mount(WdSender, { global, props: { safeAreaBottom: 16 } })
+    const field = wrapper.getComponent(WdTextarea)
+    const style = (wrapper.element as HTMLElement).style
+    field.vm.$emit('keyboardheightchange', { height: 300 })
+    await nextTick()
+    expect(style.paddingBottom).toBe('16px')
+    field.vm.$emit('focus', { height: 300 })
+    await nextTick()
+    expect(style.paddingBottom).toBe('300px')
+    field.vm.$emit('keyboardheightchange', { height: 250 })
+    await nextTick()
+    expect(style.paddingBottom).toBe('250px')
+    field.vm.$emit('blur', {})
+    field.vm.$emit('keyboardheightchange', { height: 300 })
+    field.vm.$emit('focus', {})
+    await nextTick()
+    expect(style.paddingBottom).toBe('16px')
   })
 
   it.skipIf(web)('非 Web confirm 只提交当前受控草稿，过滤 IME 和过期值', async () => {

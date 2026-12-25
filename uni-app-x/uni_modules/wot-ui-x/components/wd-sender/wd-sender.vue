@@ -3,7 +3,7 @@
     <view :class="composerClass" :style="composerStyle" role="group" :aria-label="props.placeholder || '输入消息'">
       <view v-if="props.showAttachment" class="wd-sender__action-wrap" :style="hitAreaStyle">
         <view class="wd-sender__action" :style="actionStyle" aria-hidden="true">
-          <slot name="attachment" :disabled="props.disabled" :loading="props.loading" :readonly="isReadonly">
+          <slot name="attachment" :disabled="effectiveDisabled" :loading="props.loading" :readonly="isReadonly">
             <wd-icon class="wd-sender__action-icon" name="plus" :size="actionIconSize" :color="actionIconColor" />
           </slot>
         </view>
@@ -24,7 +24,7 @@
         <wd-textarea
           :model-value="textareaValue"
           :placeholder="props.placeholder"
-          :disabled="props.disabled"
+          :disabled="effectiveDisabled"
           :readonly="isReadonly"
           :compact="true"
           :auto-height="true"
@@ -83,6 +83,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import WdTextarea from '../wd-textarea/wd-textarea.vue'
+import { useFormDisabled } from '../wd-form/use-form-disabled'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import {
@@ -138,10 +139,12 @@ confirmType = 'send'
 const controlledValue = computed(() => normalizeSenderValue(props.modelValue))
 const textareaValue = ref(controlledValue.value)
 const inputGuard = createAiGenerationGuard()
+const effectiveDisabled = useFormDisabled(props)
 const isReadonly = computed(() => props.readonly || props.readOnly)
-const actionsBlocked = computed(() => props.disabled || isReadonly.value)
-const submitAllowed = computed(() => canSenderSubmit(controlledValue.value, props.disabled, isReadonly.value, props.loading))
-const stopAllowed = computed(() => canSenderStop(props.disabled, isReadonly.value, props.loading))
+const actionsBlocked = computed(() => effectiveDisabled.value || isReadonly.value)
+let submitting = false
+const submitAllowed = computed(() => canSenderSubmit(controlledValue.value, effectiveDisabled.value, isReadonly.value, props.loading))
+const stopAllowed = computed(() => canSenderStop(effectiveDisabled.value, isReadonly.value, props.loading))
 const primaryDisabled = computed(() => (props.loading ? !stopAllowed.value : !submitAllowed.value))
 const primaryLabel = computed(() => (props.loading ? '停止生成' : '发送消息'))
 const primaryIconName = computed(() => (props.loading ? 'stop' : 'arrow-up'))
@@ -154,7 +157,13 @@ const primaryIconColor = computed(() =>
 
 const bottomInset = computed(() => computeAiKeyboardBottomInset(keyboardHeight.value, props.safeAreaBottom))
 const rootClass = computed(() =>
-  ['wd-sender', props.disabled ? 'is-disabled' : '', isReadonly.value ? 'is-readonly' : '', props.loading ? 'is-loading' : '', props.customClass]
+  [
+    'wd-sender',
+    effectiveDisabled.value ? 'is-disabled' : '',
+    isReadonly.value ? 'is-readonly' : '',
+    props.loading ? 'is-loading' : '',
+    props.customClass
+  ]
     .filter(Boolean)
     .join(' ')
 )
@@ -170,7 +179,7 @@ const rootStyle = computed(
   () =>
     styleToString({
       'padding-bottom': `${bottomInset.value.totalBottomInset}px`,
-      ...(props.disabled ? { opacity: tokens.value['opacity-disabled'] } : {})
+      ...(effectiveDisabled.value ? { opacity: tokens.value['opacity-disabled'] } : {})
     }) + props.customStyle
 )
 const composerStyle = computed(() =>
@@ -270,12 +279,15 @@ function handleLineChange(detail: { height?: number }) {
 function handleTextareaConfirm(detail: unknown) {
   // #ifndef WEB
   if (isSenderImeComposing(detail) || readSenderDetailValue(detail, controlledValue.value) !== controlledValue.value) return
-  if (submitAllowed.value) emit('submit', { value: controlledValue.value })
+  trySubmit()
   // #endif
 }
 
 function handleTextareaFocus(detail: unknown) {
   if (actionsBlocked.value) return
+  // #ifndef WEB
+  keyboardHeight.value = resolveSenderKeyboardHeight(detail)
+  // #endif
   focused.value = true
   emit('focus', detail)
 }
@@ -301,12 +313,21 @@ function handleTextareaKeyboardHeightChange(detail: unknown) {
   emit('keyboardheightchange', detail)
 }
 
-function handlePrimaryClick() {
+function trySubmit() {
+  if (submitting || !submitAllowed.value) return
   // #ifdef WEB
-  if (composing && !props.loading) return
+  if (composing) return
   // #endif
+  submitting = true
+  emit('submit', { value: controlledValue.value })
+  nextTick(() => {
+    submitting = false
+  })
+}
+
+function handlePrimaryClick() {
   if (stopAllowed.value) emit('stop', { value: controlledValue.value })
-  else if (submitAllowed.value) emit('submit', { value: controlledValue.value })
+  else trySubmit()
 }
 
 function handleAttachmentClick() {
@@ -337,10 +358,10 @@ function handleComposition(event: Event) {
 
 function handleKeydown(event: KeyboardEvent) {
   if (composing) return
-  const action = resolveSenderEnterAction(event, controlledValue.value, props.disabled, isReadonly.value, props.loading)
+  const action = resolveSenderEnterAction(event, controlledValue.value, effectiveDisabled.value, isReadonly.value, props.loading)
   if (action === 'pass') return
   event.preventDefault()
-  if (action === 'submit') emit('submit', { value: controlledValue.value })
+  if (action === 'submit') trySubmit()
 }
 
 onMounted(() => {

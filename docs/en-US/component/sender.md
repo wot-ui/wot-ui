@@ -4,7 +4,9 @@ Edit a multiline draft and switch between sending and stopping generation. **Wav
 
 ## Controlled input
 
-Each edit emits `update:modelValue` once, followed by `input` once, both with the raw string. Mounting and parent updates are silent. Empty and whitespace-only drafts cannot be submitted. Valid text retains leading and trailing spaces and line breaks. The parent decides when to clear the draft and when generation starts or ends.
+Each current textarea input notification emits `update:modelValue` once, followed by `input` once, both with the raw string. Mounting and parent updates are silent. Empty and whitespace-only drafts cannot be submitted. Valid text retains leading and trailing spaces and line breaks. The parent decides when to clear the draft and when generation starts or ends.
+
+H5 may combine rapid edits into one input notification. If you press Enter or click Send before it arrives, Sender waits for the parent to accept the exact text in the same update cycle. It does not send the previous draft or unconfirmed text. A new edit, a rejected or replaced draft, starting generation or disabling input cancels the pending submission. Multiple triggers in one update cycle emit at most one `submit`.
 
 ```vue
 <template>
@@ -29,6 +31,8 @@ function submit({ value }: { value: string }) {
 
 While `loading`, the primary button emits only `stop`, even with an empty draft. Editing, attachment and voice remain available. Both disabled and read-only modes block editing, submitting, stopping, attachments and voice.
 
+Sender's own `disabled` always takes precedence when `true`. Otherwise an explicit `FormItem.disabled` (including `false`) overrides `Form.disabled`. The `attachment` slot receives the effective disabled state.
+
 ## Attachment and voice
 
 ```vue
@@ -47,7 +51,7 @@ Sender does not pick or upload files, record audio, access the network, call a m
 
 The compact `wd-textarea` expands on focus and grows with the text, scrolling internally at `max-height`. On H5, Enter submits and Shift + Enter inserts a line break. IME selection, key repeats and a second `confirm` do not submit again. Other targets use `confirm` for the current controlled draft and ignore marked IME events.
 
-Sender disables native `adjust-position`. Only the focused instance handles keyboard avoidance. Each `keyboardheightchange` replaces the previous height. H5 also measures the actual overlap when `visualViewport` is available. Following `computeAiKeyboardBottomInset`, the keyboard replaces the safe area rather than adding to it. Hiding the keyboard or blurring restores `safe-area-bottom`. **Do not reserve keyboard height or the bottom safe area twice.** Leave the prop at `0` if the host already handles the safe area.
+Sender disables native `adjust-position`. Only the focused instance handles keyboard avoidance. Outside H5, the current `focus` event supplies the initial keyboard height. Each `keyboardheightchange` replaces the previous height. H5 also measures actual overlap when `visualViewport` is available and ignores a delayed `blur` if the textarea has regained focus. Following `computeAiKeyboardBottomInset`, the keyboard replaces the safe area rather than adding to it. Hiding the keyboard or blurring restores `safe-area-bottom`. **Do not reserve keyboard height or the bottom safe area twice.** Leave the prop at `0` if the host already handles the safe area.
 
 ## Attributes
 

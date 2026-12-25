@@ -4,7 +4,9 @@
 
 ## 受控输入
 
-输入时依次触发一次 `update:modelValue` 和一次 `input`，均保留原文。初始化和父级赋值不触发这两个事件。空串或纯空白不能提交；有效内容的首尾空格和换行不会被裁掉。发送后是否清空、何时进入或退出生成状态均由父级决定。
+每次有效的文本域输入通知依次触发一次 `update:modelValue` 和一次 `input`，均保留原文。初始化和父级赋值不触发这两个事件。空串或纯空白不能提交；有效内容的首尾空格和换行不会被裁掉。发送后是否清空、何时进入或退出生成状态均由父级决定。
+
+H5 文本域可能合并快速输入。若在最新编辑通知到达前按 Enter 或点击发送，Sender 会等父级在本轮更新中回填相同原文，不直接发送旧草稿或未确认的输入。继续编辑、父级拒绝或替换草稿、进入生成或禁用状态都会取消这次发送。同一轮更新内多次触发最多发送一次。
 
 ```vue
 <template>
@@ -29,6 +31,8 @@ function submit({ value }: { value: string }) {
 
 `loading` 时主按钮只触发 `stop`，即使草稿为空也可停止。此时仍可编辑下一条草稿、点击附件或语音。禁用或只读时禁止编辑、发送、停止、附件和语音操作。
 
+Sender 自身 `disabled` 为 `true` 时始终禁用；否则优先使用显式设置的 `FormItem.disabled`（包括 `false`），未设置时继承 `Form.disabled`。附件插槽的 `disabled` 反映最终禁用状态。
+
 ## 附件和语音
 
 ```vue
@@ -47,7 +51,7 @@ function submit({ value }: { value: string }) {
 
 输入区使用紧凑的 `wd-textarea`，聚焦时外框扩高，内容随行数增长，达到 `max-height` 后在内部滚动。H5 使用 Enter 发送、Shift + Enter 换行，不把输入法选词或长按重复键当作发送，也不重复处理 `confirm`。非 H5 使用与当前受控值一致的 `confirm`，过滤带输入法标记的事件。
 
-组件关闭原生 `adjust-position`，只给聚焦实例计算避让。`keyboardheightchange` 的高度替换旧值，H5 有 `visualViewport` 时还按实际视口重叠更新。按 `computeAiKeyboardBottomInset` 契约，键盘显示时只保留键盘高度，收起或失焦时恢复 `safe-area-bottom`。**不要在外层再加一份键盘高度或底部安全区**；若页面已处理安全区，保持默认值 `0`。
+组件关闭原生 `adjust-position`，只给聚焦实例计算避让。非 H5 以本次 `focus` 携带的键盘高度为初值，后续 `keyboardheightchange` 替换旧值。H5 有 `visualViewport` 时还按实际视口重叠更新；文本域重新聚焦后会忽略上一次迟到的 `blur`。按 `computeAiKeyboardBottomInset` 契约，键盘显示时只保留键盘高度，收起或失焦时恢复 `safe-area-bottom`。**不要在外层再加一份键盘高度或底部安全区**；若页面已处理安全区，保持默认值 `0`。
 
 ## Attributes
 

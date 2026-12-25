@@ -1,6 +1,8 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
+import { FORM_KEY } from '@/uni_modules/wot-ui/components/wd-form/types'
+import { FORM_ITEM_DISABLED_KEY } from '@/uni_modules/wot-ui/components/wd-form-item/types'
 import WdSender from '@/uni_modules/wot-ui/components/wd-sender/wd-sender.vue'
 import WdTextarea from '@/uni_modules/wot-ui/components/wd-textarea/wd-textarea.vue'
 import type { SenderSlotProps } from '@/uni_modules/wot-ui/components/wd-sender/types'
@@ -18,6 +20,7 @@ import {
 const initialGlobals = ['visualViewport', 'innerHeight'].map((name) => ({ name, descriptor: Object.getOwnPropertyDescriptor(window, name) }))
 enableAutoUnmount(afterEach)
 afterEach(() => {
+  vi.useRealTimers()
   for (const { name, descriptor } of initialGlobals) {
     if (descriptor) Object.defineProperty(window, name, descriptor)
     else Reflect.deleteProperty(window, name)
@@ -28,6 +31,16 @@ const primary = '[data-sender-action="primary"]'
 const attachment = '[data-sender-action="attachment"]'
 const voice = '[data-sender-action="voice"]'
 const draft = '  帮我整理\n今天的笔记 📝  '
+
+function nativeEdit(input: HTMLTextAreaElement, value: string) {
+  input.value = value
+  input.addEventListener('input', (event) => event.stopImmediatePropagation(), { capture: true, once: true })
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
+function pressEnter(input: HTMLTextAreaElement) {
+  return input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+}
 
 describe('Sender 输入与键盘规则', () => {
   it('保留原文，数字高度使用 px，无效值回退', () => {
@@ -136,6 +149,64 @@ describe('WdSender', () => {
     for (const event of ['input', 'update:modelValue', 'submit', 'stop', 'attachment', 'voice']) expect(wrapper.emitted(event)).toBeUndefined()
   })
 
+  it('Form 禁用覆盖全部入口；FormItem false 可以解禁，但不能覆盖自身 disabled', async () => {
+    const disabled = ref<boolean>()
+    const wrapper = mount(WdSender, {
+      props: { modelValue: draft },
+      global: { provide: { [FORM_KEY]: { props: { disabled: true } }, [FORM_ITEM_DISABLED_KEY]: { disabled } } },
+      slots: { attachment: (scope: SenderSlotProps) => h('span', String(scope.disabled)) }
+    })
+    const field = wrapper.getComponent(WdTextarea)
+    expect(wrapper.get('textarea').element.disabled).toBe(true)
+    field.vm.$emit('input', { value: '不可写' })
+    field.vm.$emit('confirm', { value: draft })
+    pressEnter(wrapper.get('textarea').element)
+    for (const button of wrapper.findAll('button')) button.element.dispatchEvent(new MouseEvent('click'))
+    await wrapper.setProps({ loading: true })
+    wrapper.get(primary).element.dispatchEvent(new MouseEvent('click'))
+    for (const event of ['input', 'update:modelValue', 'submit', 'stop', 'attachment', 'voice']) expect(wrapper.emitted(event)).toBeUndefined()
+    expect(wrapper.get(attachment).text()).toBe('true')
+    expect(wrapper.findAll('button:disabled')).toHaveLength(3)
+    disabled.value = false
+    await wrapper.setProps({ loading: false })
+    expect(wrapper.get('textarea').element.disabled).toBe(false)
+    expect(wrapper.get(attachment).text()).toBe('false')
+    await wrapper.get(primary).trigger('click')
+    expect(wrapper.emitted('submit')).toEqual([[{ value: draft }]])
+    await wrapper.setProps({ disabled: true })
+    expect(wrapper.findAll('button:disabled')).toHaveLength(3)
+  })
+
+  it('同轮 Enter 或 confirm 与点击只发一次，下一轮可以再次提交', async () => {
+    const model = ref(draft)
+    const loading = ref(false)
+    const host = mount({
+      render: () =>
+        h(WdSender, {
+          modelValue: model.value,
+          loading: loading.value,
+          onSubmit: () => {
+            model.value = ''
+            loading.value = true
+          }
+        })
+    })
+    const sender = host.getComponent(WdSender)
+    const trigger = () => (isH5 ? pressEnter(host.get('textarea').element) : host.getComponent(WdTextarea).vm.$emit('confirm', { value: draft }))
+    trigger()
+    trigger()
+    host.get(primary).element.dispatchEvent(new MouseEvent('click'))
+    await nextTick()
+    expect(sender.emitted('submit')).toEqual([[{ value: draft }]])
+    expect(sender.emitted('stop')).toBeUndefined()
+    expect(sender.props('loading')).toBe(true)
+    loading.value = false
+    model.value = draft
+    await nextTick()
+    trigger()
+    expect(sender.emitted('submit')).toHaveLength(2)
+  })
+
   it('附件插槽只替换图标，生成中仍能输入和表达附件、语音意图', async () => {
     const wrapper = mount(WdSender, {
       props: { loading: true },
@@ -184,6 +255,145 @@ describe('WdSender', () => {
     expect(wrapper.emitted('blur')).toEqual([[{ value: draft }]])
     expect(wrapper.find('.wd-sender__composer--focused').exists()).toBe(false)
     expect(style.paddingBottom).toBe('24px')
+  })
+
+  it.skipIf(isH5)('键盘通知早于 focus 时只采用本次 focus 的高度，不重用失焦前的通知', async () => {
+    const wrapper = mount(WdSender, { props: { safeAreaBottom: 16 } })
+    const field = wrapper.getComponent(WdTextarea)
+    const style = (wrapper.element as HTMLElement).style
+    field.vm.$emit('keyboardheightchange', { height: 300 })
+    await nextTick()
+    expect(style.paddingBottom).toBe('16px')
+    field.vm.$emit('focus', { height: 300 })
+    await nextTick()
+    expect(style.paddingBottom).toBe('300px')
+    field.vm.$emit('keyboardheightchange', { height: 250 })
+    await nextTick()
+    expect(style.paddingBottom).toBe('250px')
+    field.vm.$emit('blur', {})
+    field.vm.$emit('keyboardheightchange', { height: 300 })
+    field.vm.$emit('focus', {})
+    await nextTick()
+    expect(style.paddingBottom).toBe('16px')
+  })
+
+  it.skipIf(!isH5).each([
+    ['ab', 'Enter'],
+    ['ab', 'click'],
+    ['', 'Enter'],
+    ['  ', 'Enter']
+  ])('H5 节流期间编辑为 %j 后触发 %s，等待受控回填再决定是否提交', async (value, action) => {
+    vi.useFakeTimers()
+    const model = ref('')
+    const host = mount({
+      render: () =>
+        h(WdSender, {
+          modelValue: model.value,
+          'onUpdate:modelValue': (text: string) => {
+            model.value = text
+          },
+          onSubmit: () => {
+            model.value = ''
+          }
+        })
+    })
+    const sender = host.getComponent(WdSender)
+    const field = host.getComponent(WdTextarea)
+    const input = host.get('textarea').element
+    input.value = 'a'
+    input.dispatchEvent(new CustomEvent('input', { detail: { value: 'a' } }))
+    await vi.advanceTimersByTimeAsync(20)
+    nativeEdit(input, value)
+    setTimeout(() => field.vm.$emit('input', { value }), 80)
+    await vi.advanceTimersByTimeAsync(21)
+    expect(host.get(primary).element.hasAttribute('disabled')).toBe(!value.trim())
+    if (action === 'Enter') expect(pressEnter(input)).toBe(false)
+    else await host.get(primary).trigger('click')
+    expect(sender.emitted('submit')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(60)
+    expect(sender.emitted('update:modelValue')).toEqual([['a'], [value]])
+    expect(sender.emitted('input')).toEqual([['a'], [value]])
+    expect(sender.emitted('submit')).toEqual(value.trim() ? [[{ value }]] : undefined)
+    expect(model.value).toBe(value.trim() ? '' : value)
+  })
+
+  it.skipIf(!isH5)('H5 迟到回调不能恢复已被父级清空的草稿，也不能提交被拒绝或替换的编辑', async () => {
+    const wrapper = mount(WdSender, { props: { modelValue: 'a' } })
+    const field = wrapper.getComponent(WdTextarea)
+    const input = wrapper.get('textarea').element
+    nativeEdit(input, 'ab')
+    pressEnter(input)
+    await wrapper.setProps({ modelValue: '' })
+    field.vm.$emit('input', { value: 'ab' })
+    await flushPromises()
+    expect(wrapper.emitted('input')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(field.props('modelValue')).toBe('')
+    await wrapper.setProps({ modelValue: 'a' })
+    nativeEdit(input, 'ac')
+    pressEnter(input)
+    field.vm.$emit('input', { value: 'ac' })
+    await flushPromises()
+    expect(field.props('modelValue')).toBe('a')
+    nativeEdit(input, 'ad')
+    pressEnter(input)
+    nativeEdit(input, 'ade')
+    field.vm.$emit('input', { value: 'ad' })
+    field.vm.$emit('input', { value: 'ade' })
+    await wrapper.setProps({ modelValue: 'ade' })
+    await nextTick()
+    expect(wrapper.emitted('input')).toEqual([['ac'], ['ade']])
+    expect(wrapper.emitted('submit')).toBeUndefined()
+  })
+
+  it.skipIf(!isH5)('H5 等待回填时进入生成或禁用会取消发送，恢复后允许新的提交', async () => {
+    const wrapper = mount(WdSender, { props: { modelValue: 'a' } })
+    const field = wrapper.getComponent(WdTextarea)
+    const input = wrapper.get('textarea').element
+    nativeEdit(input, 'ab')
+    pressEnter(input)
+    await wrapper.setProps({ loading: true })
+    await wrapper.setProps({ loading: false })
+    field.vm.$emit('input', { value: 'ab' })
+    await wrapper.setProps({ modelValue: 'ab' })
+    await nextTick()
+    nativeEdit(input, 'abc')
+    pressEnter(input)
+    await wrapper.setProps({ disabled: true })
+    field.vm.$emit('input', { value: 'abc' })
+    await flushPromises()
+    await wrapper.setProps({ disabled: false })
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    expect(wrapper.emitted('input')).toEqual([['ab']])
+    expect(field.props('modelValue')).toBe('ab')
+    pressEnter(input)
+    expect(wrapper.emitted('submit')).toEqual([[{ value: 'ab' }]])
+  })
+
+  it.skipIf(!isH5)('H5 快速回焦后忽略 Textarea 150ms 迟到 blur，保留 IME 与键盘高度', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdSender, { props: { modelValue: draft, safeAreaBottom: 16 }, attachTo: document.body })
+    const input = wrapper.get('textarea').element
+    const field = wrapper.getComponent(WdTextarea)
+    HTMLElement.prototype.focus.call(input)
+    HTMLElement.prototype.blur.call(input)
+    await vi.advanceTimersByTimeAsync(25)
+    HTMLElement.prototype.focus.call(input)
+    field.vm.$emit('keyboardheightchange', { height: 300 })
+    input.dispatchEvent(new Event('compositionstart', { bubbles: true }))
+    await vi.advanceTimersByTimeAsync(130)
+    expect(document.activeElement).toBe(input)
+    expect(field.emitted('blur')).toHaveLength(1)
+    await wrapper.get(primary).trigger('click')
+    expect.soft(wrapper.emitted('submit')).toBeUndefined()
+    expect.soft(pressEnter(input)).toBe(true)
+    expect.soft(wrapper.emitted('blur')).toBeUndefined()
+    expect.soft((wrapper.element as HTMLElement).style.paddingBottom).toBe('300px')
+    input.dispatchEvent(new Event('compositionend', { bubbles: true }))
+    HTMLElement.prototype.blur.call(input)
+    await vi.advanceTimersByTimeAsync(150)
+    expect(wrapper.emitted('blur')).toHaveLength(1)
+    expect((wrapper.element as HTMLElement).style.paddingBottom).toBe('16px')
   })
 
   it.skipIf(!isH5)('Enter 仅发送一次，忽略 confirm、连按和输入法；Shift 换行，按按钮不抢焦点', async () => {

@@ -4,7 +4,7 @@
 
 ## 受控输入
 
-每次编辑依次触发一次 `update:modelValue` 和一次 `input`，传递原文。初始化和父级赋值不会触发这两个事件。空串或纯空白不可发送；有效内容的空格、换行原样保留。由父级决定是否清空草稿以及何时开始、结束生成。
+每次编辑依次触发一次 `update:modelValue` 和一次 `input`，传递原文。初始化和父级赋值不会触发这两个事件。空串或纯空白不可发送；有效内容的空格、换行原样保留。同一轮更新内，键盘和按钮多次触发最多发送一次。由父级决定是否清空草稿以及何时开始、结束生成。
 
 ```vue
 <template>
@@ -28,6 +28,8 @@ function submit({ value }: { value: string }) {
 
 生成时主按钮只触发 `stop`，空草稿也可停止。此时仍可编辑下一条草稿、使用附件和语音入口。禁用或只读时禁止编辑、发送、停止、附件和语音操作。
 
+Sender 自身 `disabled` 为 `true` 时始终禁用；否则优先使用显式设置的 `FormItem.disabled`（包括 `false`），未设置时继承 `Form.disabled`。附件插槽的 `disabled` 反映最终禁用状态。
+
 ## 附件和语音
 
 ```vue
@@ -48,7 +50,7 @@ Sender 不选择文件、不上传、不录音、不联网，也不调用模型�
 
 紧凑的 `wd-textarea` 聚焦时外框扩高，内容随行数增长，达到 `max-height` 后在纵向 `scroll-view` 内滚动。Web 使用 Enter 发送、Shift + Enter 换行，过滤输入法选词和长按重复键，不再重复处理 `confirm`。其他目标使用与当前受控值一致的 `confirm`，忽略带输入法标记的事件。
 
-组件向文本域传入 `adjust-position=false`，仅聚焦实例计算避让。`keyboardheightchange` 高度替换旧值，Web 存在 `visualViewport` 时还按实际视口重叠更新。遵循 `computeAiKeyboardBottomInset` 契约，键盘显示时只保留键盘高度，收起或失焦时恢复 `safe-area-bottom`。**不要在外层重复预留键盘高度或底部安全区**；页面已处理安全区时保留默认值 `0`。
+组件向文本域传入 `adjust-position=false`，仅聚焦实例计算避让。非 Web 以本次 `focus` 携带的键盘高度为初值，后续 `keyboardheightchange` 替换旧值。Web 存在 `visualViewport` 时还按实际视口重叠更新。遵循 `computeAiKeyboardBottomInset` 契约，键盘显示时只保留键盘高度，收起或失焦时恢复 `safe-area-bottom`。**不要在外层重复预留键盘高度或底部安全区**；页面已处理安全区时保留默认值 `0`。
 
 ## Attributes
 

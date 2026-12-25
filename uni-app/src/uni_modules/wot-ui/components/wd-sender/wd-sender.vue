@@ -10,7 +10,7 @@
         @mousedown="handleActionMouseDown"
         @click="handleAttachmentClick"
       >
-        <slot name="attachment" :disabled="disabled" :loading="loading" :readonly="isReadonly">
+        <slot name="attachment" :disabled="effectiveDisabled" :loading="loading" :readonly="isReadonly">
           <wd-icon name="plus" custom-class="wd-sender__action-icon" aria-hidden="true" />
         </slot>
       </button>
@@ -19,7 +19,7 @@
         <wd-textarea
           :model-value="textareaValue"
           :placeholder="placeholder"
-          :disabled="disabled"
+          :disabled="effectiveDisabled"
           :readonly="isReadonly"
           compact
           auto-height
@@ -82,6 +82,7 @@ export default {
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import wdTextarea from '../wd-textarea/wd-textarea.vue'
+import { useFormDisabled } from '../../composables/useFormDisabled'
 import {
   computeAiKeyboardBottomInset,
   createAiGenerationGuard,
@@ -127,10 +128,21 @@ confirmType = 'send'
 const controlledValue = computed(() => normalizeSenderValue(props.modelValue))
 const textareaValue = ref(controlledValue.value)
 const inputGuard = createAiGenerationGuard()
+const effectiveDisabled = useFormDisabled(props)
 const isReadonly = computed(() => props.readonly || props.readOnly)
-const actionsBlocked = computed(() => props.disabled || isReadonly.value)
-const submitAllowed = computed(() => canSenderSubmit(controlledValue.value, props.disabled, isReadonly.value, props.loading))
-const stopAllowed = computed(() => canSenderStop(props.disabled, isReadonly.value, props.loading))
+const actionsBlocked = computed(() => effectiveDisabled.value || isReadonly.value)
+let submitting = false
+// #ifdef H5
+const pendingEdit = ref<{ text: string; submit: boolean; stale: boolean } | null>(null)
+// #endif
+const submitCandidate = computed(() => {
+  // #ifdef H5
+  if (pendingEdit.value) return pendingEdit.value.stale ? '' : pendingEdit.value.text
+  // #endif
+  return controlledValue.value
+})
+const submitAllowed = computed(() => canSenderSubmit(submitCandidate.value, effectiveDisabled.value, isReadonly.value, props.loading))
+const stopAllowed = computed(() => canSenderStop(effectiveDisabled.value, isReadonly.value, props.loading))
 const primaryDisabled = computed(() => (props.loading ? !stopAllowed.value : !submitAllowed.value))
 const primaryLabel = computed(() => (props.loading ? '停止生成' : '发送消息'))
 const primaryIconName = computed(() => (props.loading ? 'stop' : 'arrow-up'))
@@ -139,7 +151,13 @@ const primaryStateClass = computed(() =>
 )
 const bottomInset = computed(() => computeAiKeyboardBottomInset(keyboardHeight.value, props.safeAreaBottom))
 const rootClass = computed(() =>
-  ['wd-sender', props.disabled ? 'is-disabled' : '', isReadonly.value ? 'is-readonly' : '', props.loading ? 'is-loading' : '', props.customClass]
+  [
+    'wd-sender',
+    effectiveDisabled.value ? 'is-disabled' : '',
+    isReadonly.value ? 'is-readonly' : '',
+    props.loading ? 'is-loading' : '',
+    props.customClass
+  ]
     .filter(Boolean)
     .join(' ')
 )
@@ -148,10 +166,17 @@ const rootStyle = computed(() => `padding-bottom:${bottomInset.value.totalBottom
 const inputAreaStyle = computed(() => `max-height:${normalizeSenderMaxHeight(props.maxHeight)};`)
 
 watch(actionsBlocked, (blocked) => {
-  if (blocked) resetFocus()
+  if (!blocked) return
+  // #ifdef H5
+  if (pendingEdit.value) pendingEdit.value.stale = true
+  // #endif
+  resetFocus()
 })
 
 watch(controlledValue, (value) => {
+  // #ifdef H5
+  if (pendingEdit.value && value !== textareaValue.value) pendingEdit.value.stale = true
+  // #endif
   inputGuard.invalidate()
   textareaValue.value = value
   if (!value) scrollTop.value = 0
@@ -186,14 +211,28 @@ function resolveSenderTargetPlatform(): AiTargetPlatform {
 }
 
 function handleTextareaInput(detail: unknown) {
-  if (actionsBlocked.value) return
   const value = readSenderDetailValue(detail, controlledValue.value)
+  let stale = false
+  // #ifdef H5
+  const edit = pendingEdit.value
+  if (edit && edit.text !== value) return
+  stale = !!edit?.stale
+  if (edit && !edit.submit && value === controlledValue.value) pendingEdit.value = null
+  // #endif
+  if (actionsBlocked.value && !stale) return
   const generation = inputGuard.next()
   textareaValue.value = value
-  emit('update:modelValue', value)
-  emit('input', value)
+  if (!stale) {
+    emit('update:modelValue', value)
+    emit('input', value)
+  }
   nextTick(() => {
     if (inputGuard.isCurrent(generation)) textareaValue.value = controlledValue.value
+    // #ifdef H5
+    if (!edit || pendingEdit.value !== edit) return
+    pendingEdit.value = null
+    if (!edit.stale && edit.submit && value === controlledValue.value) trySubmit()
+    // #endif
   })
 }
 
@@ -204,12 +243,15 @@ function handleLineChange(detail: { height?: number }) {
 function handleTextareaConfirm(detail: unknown) {
   // #ifndef H5
   if (isSenderImeComposing(detail) || readSenderDetailValue(detail, controlledValue.value) !== controlledValue.value) return
-  if (submitAllowed.value) emit('submit', { value: controlledValue.value })
+  trySubmit()
   // #endif
 }
 
 function handleTextareaFocus(detail: unknown) {
   if (actionsBlocked.value) return
+  // #ifndef H5
+  keyboardHeight.value = resolveSenderKeyboardHeight(detail)
+  // #endif
   focused.value = true
   emit('focus', detail)
 }
@@ -223,6 +265,10 @@ function resetFocus() {
 }
 
 function handleTextareaBlur(detail: unknown) {
+  // #ifdef H5
+  const field = inputElement?.querySelector('textarea')
+  if (field && field.ownerDocument.activeElement === field) return
+  // #endif
   resetFocus()
   emit('blur', detail)
 }
@@ -235,12 +281,25 @@ function handleTextareaKeyboardHeightChange(detail: unknown) {
   emit('keyboardheightchange', detail)
 }
 
-function handlePrimaryClick() {
+function trySubmit() {
+  if (submitting || !submitAllowed.value) return
   // #ifdef H5
-  if (composing && !props.loading) return
+  if (composing) return
+  if (pendingEdit.value) {
+    pendingEdit.value.submit = true
+    return
+  }
   // #endif
+  submitting = true
+  emit('submit', { value: controlledValue.value })
+  nextTick(() => {
+    submitting = false
+  })
+}
+
+function handlePrimaryClick() {
   if (stopAllowed.value) emit('stop', { value: controlledValue.value })
-  else if (submitAllowed.value) emit('submit', { value: controlledValue.value })
+  else trySubmit()
 }
 
 function handleAttachmentClick() {
@@ -265,30 +324,54 @@ const viewportGuard = createAiGenerationGuard()
 let inputElement: HTMLElement | null = null
 let composing = false
 
+watch(
+  () => props.loading,
+  (loading) => {
+    if (loading && pendingEdit.value) pendingEdit.value.submit = false
+  }
+)
+
+function captureNativeEdit(event: Event) {
+  if (composing || actionsBlocked.value || !(event.target instanceof HTMLTextAreaElement)) return
+  pendingEdit.value = { text: event.target.value, submit: false, stale: false }
+}
+
 function handleComposition(event: Event) {
-  composing = event.type === 'compositionstart'
+  if (!(event.target instanceof HTMLTextAreaElement)) return
+  if (event.type === 'compositionstart') {
+    if (pendingEdit.value) pendingEdit.value.submit = false
+    composing = true
+  } else if (composing) {
+    composing = false
+    captureNativeEdit(event)
+  }
 }
 
 function handleKeydown(event: KeyboardEvent) {
   if (composing) return
-  const action = resolveSenderEnterAction(event, controlledValue.value, props.disabled, isReadonly.value, props.loading)
+  const action = resolveSenderEnterAction(event, submitCandidate.value, effectiveDisabled.value, isReadonly.value, props.loading)
   if (action === 'pass') return
   event.preventDefault()
-  if (action === 'submit') emit('submit', { value: controlledValue.value })
+  if (action === 'submit') trySubmit()
 }
 
 onMounted(() => {
   const target = inputAreaRef.value
   inputElement = target && '$el' in target ? target.$el : target
+  inputElement?.addEventListener('input', captureNativeEdit, true)
   inputElement?.addEventListener('keydown', handleKeydown, true)
   inputElement?.addEventListener('compositionstart', handleComposition, true)
   inputElement?.addEventListener('compositionend', handleComposition, true)
+  inputElement?.addEventListener('blur', handleComposition, true)
 })
 
 onBeforeUnmount(() => {
+  pendingEdit.value = null
+  inputElement?.removeEventListener('input', captureNativeEdit, true)
   inputElement?.removeEventListener('keydown', handleKeydown, true)
   inputElement?.removeEventListener('compositionstart', handleComposition, true)
   inputElement?.removeEventListener('compositionend', handleComposition, true)
+  inputElement?.removeEventListener('blur', handleComposition, true)
 })
 
 watch(focused, (active, previous, onCleanup) => {
