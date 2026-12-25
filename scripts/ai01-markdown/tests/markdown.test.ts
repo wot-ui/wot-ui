@@ -217,6 +217,46 @@ test('stop, retry, rollback and replacement invalidate every stale callback', ()
   assert.equal(stream.append(replacement, '!'), false)
 })
 
+test('exhausted generations fail closed without rollback or replacing an active stream', () => {
+  const stream = new MarkdownStream()
+  const internals = stream as unknown as { generation: number }
+  internals.generation = Number.MAX_SAFE_INTEGER - 2
+  const previous = stream.start('# next')
+  const last = stream.start('last')
+  assert.equal(previous, Number.MAX_SAFE_INTEGER - 1)
+  assert.equal(last, Number.MAX_SAFE_INTEGER)
+  assert.equal(stream.finish(last)!.content, '<p>last</p>')
+  assert.equal(stream.append(previous, 'stale'), false)
+  assert.equal(internals.generation, Number.MAX_SAFE_INTEGER)
+  assert.throws(() => stream.start('overflow'), RangeError)
+  assert.equal(stream.append(last, 'stale'), false)
+  assert.equal(stream.preview(last), null)
+  assert.equal(stream.finish(last), null)
+  assert.equal(stream.stop(last), false)
+  assert.equal(stream.replace(last, 'stale'), null)
+  assert.throws(() => stream.start('retry'), RangeError)
+  const stream2 = new MarkdownStream()
+  ;(stream2 as unknown as { generation: number }).generation = Number.MAX_SAFE_INTEGER
+  assert.throws(() => stream2.start('overflow'), RangeError)
+  assert.throws(() => stream2.start(), RangeError)
+  assert.equal(stream2.append(Number.MAX_SAFE_INTEGER, 'stale'), false)
+  assert.equal(stream2.preview(Number.MAX_SAFE_INTEGER), null)
+  assert.equal(stream2.finish(Number.MAX_SAFE_INTEGER), null)
+  assert.equal(stream2.stop(Number.MAX_SAFE_INTEGER), false)
+
+  const live = new MarkdownStream()
+  ;(live as unknown as { generation: number }).generation = Number.MAX_SAFE_INTEGER - 1
+  const token = live.start('live')
+  assert.equal(token, Number.MAX_SAFE_INTEGER)
+  assert.throws(() => live.start('overflow'), RangeError)
+  assert.equal(live.append(token, 'stale'), false)
+  assert.equal(live.preview(token), null)
+  assert.equal(live.finish(token), null)
+  assert.equal(live.stop(token), false)
+  assert.equal(live.replace(token, 'stale'), null)
+  assert.throws(() => live.start('never'), RangeError)
+})
+
 test('bounded plain-text fallback never retains partial actions or splits a pair', () => {
   assert.deepEqual(xLimits, richTextLimits)
   const huge = 'x'.repeat(lineLimit - 1) + '🙂'.repeat(40000)

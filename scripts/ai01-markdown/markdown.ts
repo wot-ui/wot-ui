@@ -48,8 +48,15 @@ export class MarkdownStream {
   private chunks: string[] = []
   private length = 0
   private next = 0
+  private exhausted = false
 
   start(source = '') {
+    if (this.exhausted || !Number.isSafeInteger(this.generation + 1)) {
+      this.exhausted = true
+      this.active = false
+      this.chunks = []
+      throw new RangeError('Markdown generation limit reached')
+    }
     this.generation++
     this.active = true
     this.chunks = []
@@ -60,7 +67,7 @@ export class MarkdownStream {
   }
 
   private current(token: number) {
-    return this.active && token === this.generation
+    return !this.exhausted && this.active && token === this.generation
   }
 
   replace(token: number, source: string) {
