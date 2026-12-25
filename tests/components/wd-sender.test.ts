@@ -46,25 +46,58 @@ const delayedTextarea = defineComponent({
   props: { modelValue: String, ignoreCompositionEvent: { type: Boolean, default: true } },
   emits: ['input'],
   setup(props, { emit }) {
-    const field = ref<HTMLTextAreaElement>()
+    const renderedValue = ref(props.modelValue ?? '')
     let writeback: ReturnType<typeof setTimeout>
+    let trailingInput: ReturnType<typeof setTimeout>
+    let nextInputAt = 0
     watch(
       () => props.modelValue,
       (value) => {
         clearTimeout(writeback)
         writeback = setTimeout(() => {
-          if (field.value) field.value.value = value ?? ''
+          renderedValue.value = value ?? ''
         }, 100)
       }
     )
     function forwardInput(event: Event) {
+      const value = (event.target as HTMLTextAreaElement).value
+      renderedValue.value = value
       if (props.ignoreCompositionEvent && (event as InputEvent).isComposing) return
       clearTimeout(writeback)
-      emit('input', { value: field.value?.value })
+      clearTimeout(trailingInput)
+      const now = Date.now()
+      const report = () => {
+        nextInputAt = now + 100
+        emit('input', { value })
+      }
+      if (now < nextInputAt) trailingInput = setTimeout(report, nextInputAt - now)
+      else report()
     }
-    return () => h('textarea', { ref: field, onInput: forwardInput, onCompositionend: forwardInput })
+    return () => h('textarea', { value: renderedValue.value, onInput: forwardInput, onCompositionend: forwardInput })
   }
 })
+
+function mountDelayedSender(modelValue = 'ab') {
+  vi.useFakeTimers()
+  const wrapper = mount(WdSender, {
+    attachTo: document.body,
+    props: {
+      modelValue,
+      placeholder: '输入',
+      'onUpdate:modelValue': (value: string) => {
+        void wrapper.setProps({ modelValue: value })
+      }
+    },
+    global: { stubs: { WdTextarea: delayedTextarea } }
+  })
+  const input = wrapper.get('textarea').element
+  HTMLElement.prototype.focus.call(input)
+  function insert(text: string, isComposing = false) {
+    input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end')
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing }))
+  }
+  return { wrapper, input, insert }
+}
 
 describe('Sender 输入与键盘规则', () => {
   it('保留原文，数字高度使用 px，无效值回退', () => {
@@ -343,47 +376,108 @@ describe('WdSender', () => {
   })
 
   it.skipIf(!isH5).each([
-    { accepted: '', text: 'c', ime: false },
-    { accepted: '', text: 'abc', ime: false },
-    { accepted: '', text: '拼', ime: true },
-    { accepted: 'ab', text: 'c', ime: false },
-    { accepted: '替换', text: 'c', ime: false }
-  ])('H5 父级确认 $accepted 后 30ms 输入 $text，不被延迟回写覆盖或拼回旧稿', async ({ accepted, text, ime }) => {
-    vi.useFakeTimers()
-    const wrapper = mount(WdSender, {
-      props: {
-        modelValue: 'ab',
-        'onUpdate:modelValue': (value: string) => {
-          void wrapper.setProps({ modelValue: value })
-        }
-      },
-      global: { stubs: { WdTextarea: delayedTextarea } }
-    })
-    const input = wrapper.get('textarea').element
-    input.value = 'ab'
+    { accepted: '', change: 'placeholder', delay: 30 },
+    { accepted: '', change: 'placeholder', delay: 120 },
+    { accepted: '', change: 'class', delay: 30 },
+    { accepted: '', change: 'customClass', delay: 30 },
+    { accepted: '', change: 'disabled', delay: 30 },
+    { accepted: '', change: 'readonly', delay: 30 },
+    { accepted: '', change: 'readOnly', delay: 30 },
+    { accepted: '', change: 'placeholder', delay: 30, text: 'abc' },
+    { accepted: 'ab', change: 'placeholder', delay: 30 },
+    { accepted: '替换', change: 'placeholder', delay: 30 }
+  ])('H5 父级确认 $accepted 后 15ms 更新 $change，$delay ms 时从受控值继续输入', async ({ accepted, change, delay, text = 'c' }) => {
+    const { wrapper, input, insert } = mountDelayedSender()
     pressEnter(input)
     await nextTick()
     expect(wrapper.emitted('submit')).toEqual([[{ value: 'ab' }]])
     expect(input.value).toBe('ab')
     await wrapper.setProps({ modelValue: accepted, loading: true })
-    await vi.advanceTimersByTimeAsync(30)
+    await vi.advanceTimersByTimeAsync(15)
     expect(input.value).toBe(accepted)
-    if (ime) input.dispatchEvent(new Event('compositionstart', { bubbles: true }))
-    input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end')
-    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: ime }))
-    if (ime) {
-      await vi.advanceTimersByTimeAsync(100)
-      expect(input.value).toBe(text)
-      expect(wrapper.emitted('input')).toBeUndefined()
-      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
-      input.dispatchEvent(new Event('compositionend', { bubbles: true }))
-    }
+    const blocked = ['disabled', 'readonly', 'readOnly'].includes(change)
+    await wrapper.setProps({ [change]: blocked ? true : 'next' })
+    await vi.advanceTimersByTimeAsync(5)
+    if (blocked) await wrapper.setProps({ [change]: false })
+    await vi.advanceTimersByTimeAsync(delay - 20)
+    expect(wrapper.get('textarea').element).toBe(input)
+    expect(input.value).toBe(accepted)
+    insert(text)
     await vi.advanceTimersByTimeAsync(250)
     expect(wrapper.props('modelValue')).toBe(accepted + text)
     expect(input.value).toBe(accepted + text)
     expect(wrapper.emitted('input')).toEqual([[accepted + text]])
     expect(wrapper.emitted('update:modelValue')).toEqual([[accepted + text]])
     expect(wrapper.emitted('submit')).toHaveLength(1)
+  })
+
+  it.skipIf(!isH5)('H5 点击等待节流确认，清空后连续编辑和更新占位文案不覆盖新输入', async () => {
+    const { wrapper, input, insert } = mountDelayedSender('')
+    insert('a')
+    await vi.advanceTimersByTimeAsync(20)
+    insert('b')
+    await vi.advanceTimersByTimeAsync(21)
+    await wrapper.get(primary).trigger('click')
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(59)
+    expect(wrapper.emitted('submit')).toEqual([[{ value: 'ab' }]])
+    await wrapper.setProps({ modelValue: '', loading: true })
+    await vi.advanceTimersByTimeAsync(15)
+    await wrapper.setProps({ placeholder: '下一条' })
+    await vi.advanceTimersByTimeAsync(15)
+    insert('c')
+    for (const letter of ['d', 'e', 'f']) {
+      await vi.advanceTimersByTimeAsync(10)
+      insert(letter)
+      await wrapper.setProps({ placeholder: `正在生成 ${letter}` })
+    }
+    expect([input.value, wrapper.props('modelValue')]).toEqual(['cdef', 'c'])
+    await vi.advanceTimersByTimeAsync(220)
+    expect([input.value, wrapper.props('modelValue')]).toEqual(['cdef', 'cdef'])
+    expect(wrapper.emitted('input')).toEqual([['a'], ['ab'], ['c'], ['cdef']])
+    expect(wrapper.emitted('update:modelValue')).toEqual(wrapper.emitted('input'))
+    expect(wrapper.emitted('submit')).toHaveLength(1)
+  })
+
+  it.skipIf(!isH5).each([
+    { end: 3, direction: 'backward', expected: 'WcZ' },
+    { end: 1, direction: 'none', expected: 'WcXYZ' }
+  ] as const)('H5 外部替换后更新占位文案，保留选区 [1,$end] 和方向 $direction', async ({ end, direction, expected }) => {
+    const { wrapper, input, insert } = mountDelayedSender()
+    await wrapper.setProps({ modelValue: 'WXYZ' })
+    input.setSelectionRange(1, end, direction)
+    await vi.advanceTimersByTimeAsync(15)
+    await wrapper.setProps({ placeholder: '下一条' })
+    await vi.advanceTimersByTimeAsync(15)
+    expect(document.activeElement).toBe(input)
+    expect([input.value, input.selectionStart, input.selectionEnd, input.selectionDirection]).toEqual(['WXYZ', 1, end, direction])
+    insert('c')
+    await vi.advanceTimersByTimeAsync(150)
+    expect([input.value, wrapper.props('modelValue')]).toEqual([expected, expected])
+    expect(wrapper.emitted('input')).toEqual([[expected]])
+  })
+
+  it.skipIf(!isH5).each(['前', '后'])('H5 合成期首次输入%s更新占位文案，不拼回旧稿或上报中间值', async (timing) => {
+    const { wrapper, input, insert } = mountDelayedSender()
+    await wrapper.setProps({ modelValue: '', loading: true })
+    await vi.advanceTimersByTimeAsync(10)
+    input.dispatchEvent(new Event('compositionstart', { bubbles: true }))
+    if (timing === '后') insert('拼', true)
+    await vi.advanceTimersByTimeAsync(5)
+    await wrapper.setProps({ placeholder: '下一条' })
+    await vi.advanceTimersByTimeAsync(15)
+    expect(input.placeholder).toBe('输入')
+    if (timing === '前') insert('拼', true)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(input.value).toBe('拼')
+    expect(wrapper.emitted('input')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    input.dispatchEvent(new Event('compositionend', { bubbles: true }))
+    await vi.advanceTimersByTimeAsync(150)
+    expect(input.placeholder).toBe('下一条')
+    expect([input.value, wrapper.props('modelValue')]).toEqual(['拼', '拼'])
+    expect(wrapper.emitted('input')).toEqual([['拼']])
+    expect(wrapper.emitted('update:modelValue')).toEqual([['拼']])
   })
 
   it.skipIf(!isH5)('H5 迟到回调不能恢复已被父级清空的草稿，也不能提交被拒绝或替换的编辑', async () => {
@@ -415,7 +509,7 @@ describe('WdSender', () => {
     expect(wrapper.emitted('submit')).toBeUndefined()
   })
 
-  it.skipIf(!isH5)('H5 等待回填时进入生成或禁用会取消发送，恢复后允许新的提交', async () => {
+  it.skipIf(!isH5).each([false, true])('H5 生成或禁用取消待发送意图，回填前已解除禁用：%s', async (reenabled) => {
     const wrapper = mount(WdSender, { props: { modelValue: 'a' } })
     const field = wrapper.getComponent(WdTextarea)
     const input = wrapper.get('textarea').element
@@ -429,9 +523,10 @@ describe('WdSender', () => {
     nativeEdit(input, 'abc')
     pressEnter(input)
     await wrapper.setProps({ disabled: true })
+    if (reenabled) await wrapper.setProps({ disabled: false, placeholder: '下一条' })
     field.vm.$emit('input', { value: 'abc' })
     await flushPromises()
-    await wrapper.setProps({ disabled: false })
+    if (!reenabled) await wrapper.setProps({ disabled: false })
     expect(wrapper.emitted('submit')).toBeUndefined()
     expect(wrapper.emitted('input')).toEqual([['ab']])
     expect(field.props('modelValue')).toBe('ab')

@@ -18,7 +18,7 @@
       <scroll-view ref="inputAreaRef" class="wd-sender__input" :style="inputAreaStyle" scroll-y :scroll-top="scrollTop">
         <wd-textarea
           :model-value="textareaValue"
-          :placeholder="placeholder"
+          :placeholder="textareaPlaceholder"
           :disabled="effectiveDisabled"
           :readonly="isReadonly"
           compact
@@ -80,7 +80,7 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, watch } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import wdTextarea from '../wd-textarea/wd-textarea.vue'
 import { isH5 } from '../../common/util'
@@ -136,7 +136,14 @@ const actionsBlocked = computed(() => effectiveDisabled.value || isReadonly.valu
 let submitting = false
 // #ifdef H5
 const pendingEdit = ref<{ text: string; submit: boolean; stale: boolean } | null>(null)
+const composition = ref<{ placeholder: string } | null>(null)
 // #endif
+const textareaPlaceholder = computed(() => {
+  // #ifdef H5
+  if (composition.value) return composition.value.placeholder
+  // #endif
+  return props.placeholder
+})
 const submitCandidate = computed(() => {
   // #ifdef H5
   if (pendingEdit.value) return pendingEdit.value.stale ? '' : pendingEdit.value.text
@@ -216,7 +223,7 @@ function handleTextareaInput(detail: unknown) {
   const value = readSenderDetailValue(detail, controlledValue.value)
   let stale = false
   // #ifdef H5
-  if (composing) return
+  if (composition.value) return
   const edit = pendingEdit.value
   if (edit && edit.text !== value) return
   stale = !!edit?.stale
@@ -266,7 +273,7 @@ function resetFocus() {
   focused.value = false
   keyboardHeight.value = 0
   // #ifdef H5
-  composing = false
+  composition.value = null
   // #endif
 }
 
@@ -292,7 +299,7 @@ function handleTextareaKeyboardHeightChange(detail: unknown) {
 function trySubmit() {
   if (submitting || !submitAllowed.value) return
   // #ifdef H5
-  if (composing) return
+  if (composition.value) return
   if (pendingEdit.value) {
     pendingEdit.value.submit = true
     return
@@ -332,9 +339,26 @@ const viewportGuard = createAiGenerationGuard()
 const blurGuard = createAiGenerationGuard()
 const pendingBlurs: number[] = []
 let inputElement: HTMLElement | null = null
-let composing = false
+let fieldSnapshot: ReturnType<typeof captureControlledField> = null
 
 watch(textareaValue, syncControlledField, { flush: 'post' })
+
+onBeforeUpdate(() => {
+  fieldSnapshot = captureControlledField()
+})
+
+onUpdated(() => {
+  const snapshot = fieldSnapshot
+  fieldSnapshot = null
+  if (!snapshot || !canSyncControlledField(snapshot.value)) return
+  const { field, value, wasFocused, start, end, direction } = snapshot
+  if (field !== inputElement?.querySelector('textarea')) return
+  if (field.value !== value) syncControlledField(value)
+  if (!wasFocused || field.ownerDocument.activeElement !== field || field.value !== value) return
+  if (field.selectionStart !== start || field.selectionEnd !== end || field.selectionDirection !== direction) {
+    field.setSelectionRange(start, end, direction)
+  }
+})
 
 watch(
   () => props.loading,
@@ -343,14 +367,31 @@ watch(
   }
 )
 
+function canSyncControlledField(value: string) {
+  return !composition.value && value === controlledValue.value && (!pendingEdit.value || pendingEdit.value.stale)
+}
+
+function captureControlledField() {
+  const field = inputElement?.querySelector('textarea')
+  if (!field || !canSyncControlledField(field.value)) return null
+  return {
+    field,
+    value: field.value,
+    wasFocused: field.ownerDocument.activeElement === field,
+    start: field.selectionStart,
+    end: field.selectionEnd,
+    direction: field.selectionDirection
+  }
+}
+
 function syncControlledField(value: string) {
-  if (composing || value !== controlledValue.value || (pendingEdit.value && !pendingEdit.value.stale)) return
+  if (!canSyncControlledField(value)) return
   const field = inputElement?.querySelector('textarea')
   if (field && field.value !== value) field.value = value
 }
 
 function captureNativeEdit(event: Event) {
-  if (composing || actionsBlocked.value || !(event.target instanceof HTMLTextAreaElement)) return
+  if (composition.value || actionsBlocked.value || !(event.target instanceof HTMLTextAreaElement)) return
   pendingEdit.value = { text: event.target.value, submit: false, stale: false }
 }
 
@@ -359,15 +400,15 @@ function captureCompositionOrBlur(event: Event) {
   if (event.type === 'blur') pendingBlurs.push(blurGuard.next())
   if (event.type === 'compositionstart') {
     if (pendingEdit.value) pendingEdit.value.submit = false
-    composing = true
-  } else if (composing) {
-    composing = false
+    if (!composition.value) composition.value = { placeholder: props.placeholder }
+  } else if (composition.value) {
+    composition.value = null
     captureNativeEdit(event)
   }
 }
 
 function handleKeydown(event: KeyboardEvent) {
-  if (composing) return
+  if (composition.value) return
   const action = resolveSenderEnterAction(event, submitCandidate.value, effectiveDisabled.value, isReadonly.value, props.loading)
   if (action === 'pass') return
   event.preventDefault()
@@ -385,6 +426,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  fieldSnapshot = null
   pendingEdit.value = null
   blurGuard.invalidate()
   inputElement?.removeEventListener('input', captureNativeEdit, true)
