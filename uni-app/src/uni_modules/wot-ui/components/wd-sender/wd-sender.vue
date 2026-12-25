@@ -350,10 +350,9 @@ onBeforeUpdate(() => {
 onUpdated(() => {
   const snapshot = fieldSnapshot
   fieldSnapshot = null
-  if (!snapshot || !canSyncControlledField(snapshot.value)) return
+  if (!snapshot) return
   const { field, value, wasFocused, start, end, direction } = snapshot
-  if (field !== inputElement?.querySelector('textarea')) return
-  if (field.value !== value) syncControlledField(value)
+  if (syncControlledField(value) !== field) return
   if (!wasFocused || field.ownerDocument.activeElement !== field || field.value !== value) return
   if (field.selectionStart !== start || field.selectionEnd !== end || field.selectionDirection !== direction) {
     field.setSelectionRange(start, end, direction)
@@ -388,6 +387,7 @@ function syncControlledField(value: string) {
   if (!canSyncControlledField(value)) return
   const field = inputElement?.querySelector('textarea')
   if (field && field.value !== value) field.value = value
+  return field
 }
 
 function captureNativeEdit(event: Event) {

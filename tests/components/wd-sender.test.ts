@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { runInNewContext } from 'node:vm'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref, watch } from 'vue'
+import * as Vue from 'vue'
 import { FORM_KEY } from '@/uni_modules/wot-ui/components/wd-form/types'
 import { FORM_ITEM_DISABLED_KEY } from '@/uni_modules/wot-ui/components/wd-form-item/types'
 import WdSender from '@/uni_modules/wot-ui/components/wd-sender/wd-sender.vue'
@@ -17,6 +20,7 @@ import {
   resolveSenderKeyboardHeight
 } from '@/uni_modules/wot-ui/components/wd-sender/engine'
 
+const { defineComponent, h, nextTick, ref, watch } = Vue
 const initialGlobals = ['visualViewport', 'innerHeight'].map((name) => ({ name, descriptor: Object.getOwnPropertyDescriptor(window, name) }))
 enableAutoUnmount(afterEach)
 afterEach(() => {
@@ -77,8 +81,52 @@ const delayedTextarea = defineComponent({
   }
 })
 
-function mountDelayedSender(modelValue = 'ab') {
+function createUniH5Textarea(vendor: string, fromImage: boolean): Vue.Component {
+  const filename = createRequire(import.meta.url).resolve('@dcloudio/uni-h5/dist/uni-h5.es.js')
+  const source = readFileSync(filename, 'utf8')
+  const { debounce, LINEFEED } = createRequire(filename)('@dcloudio/uni-shared')
+  function section(start: string, end: string) {
+    const first = source.indexOf(start)
+    const last = source.indexOf(end, first)
+    if (first < 0 || last < 0) throw new Error(`无法从 uni-h5 提取 ${start}，请核对锁定版本`)
+    return source.slice(first, last)
+  }
+  const runtime = [
+    section('function throttle(', 'const passiveOptions$1'),
+    section('function getValueString(', 'const props$q ='),
+    section('const props$h =', 'const index$g ='),
+    'index$h'
+  ].join('\n')
+  const noop = () => {}
+  return runInNewContext(runtime, {
+    ...Vue,
+    Date,
+    setTimeout,
+    clearTimeout,
+    debounce,
+    LINEFEED,
+    navigator: { vendor },
+    CSS: { supports: (feature: string) => fromImage && feature === 'image-orientation:from-image' },
+    extend: Object.assign,
+    isFunction: (value: unknown) => typeof value === 'function',
+    props$u: {},
+    emit$1: [],
+    defineBuiltInComponent: defineComponent,
+    ResizeSensor: () => null,
+    useCustomEvent: (_root: unknown, emit: (name: string, detail: unknown) => void) => {
+      return (name: string, _event: Event, detail: unknown) => emit(name, detail)
+    },
+    useScopedAttrs: () => ({ state: { attrs: {} } }),
+    useFormField: noop,
+    useUserAction: noop,
+    useKeyboard$1: noop,
+    UniViewJSBridgeSubscribe: noop
+  })
+}
+
+function mountDelayedSender(modelValue = 'ab', platform?: { vendor: string; fromImage: boolean }) {
   vi.useFakeTimers()
+  const textarea = platform ? createUniH5Textarea(platform.vendor, platform.fromImage) : delayedTextarea
   const wrapper = mount(WdSender, {
     attachTo: document.body,
     props: {
@@ -88,13 +136,14 @@ function mountDelayedSender(modelValue = 'ab') {
         void wrapper.setProps({ modelValue: value })
       }
     },
-    global: { stubs: { WdTextarea: delayedTextarea } }
+    global: { stubs: { WdTextarea: textarea } }
   })
   const input = wrapper.get('textarea').element
   HTMLElement.prototype.focus.call(input)
   function insert(text: string, isComposing = false) {
-    input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end')
-    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing }))
+    const field = wrapper.get('textarea').element
+    field.setRangeText(text, field.selectionStart, field.selectionEnd, 'end')
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing }))
   }
   return { wrapper, input, insert }
 }
@@ -408,6 +457,46 @@ describe('WdSender', () => {
     expect(input.value).toBe(accepted + text)
     expect(wrapper.emitted('input')).toEqual([[accepted + text]])
     expect(wrapper.emitted('update:modelValue')).toEqual([[accepted + text]])
+    expect(wrapper.emitted('submit')).toHaveLength(1)
+  })
+
+  it.skipIf(!isH5).each([
+    { vendor: 'Apple Computer, Inc.', fromImage: true, replaced: true, accepted: '' },
+    { vendor: 'Apple Computer, Inc.', fromImage: true, replaced: true, accepted: 'WXYZ' },
+    { vendor: 'Apple Computer, Inc.', fromImage: false, replaced: false, accepted: '' },
+    { vendor: 'Google Inc.', fromImage: true, replaced: false, accepted: '' }
+  ])('uni-h5 $vendor from-image=$fromImage 禁用再启用不恢复旧稿，父级回填 $accepted', async ({ vendor, fromImage, replaced, accepted }) => {
+    const { wrapper, input, insert } = mountDelayedSender('', { vendor, fromImage })
+    await nextTick()
+    insert('a')
+    await vi.advanceTimersByTimeAsync(20)
+    insert('b')
+    await vi.advanceTimersByTimeAsync(21)
+    pressEnter(input)
+    expect(wrapper.emitted('submit')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(59)
+    expect(wrapper.emitted('submit')).toEqual([[{ value: 'ab' }]])
+    await wrapper.setProps({ modelValue: accepted, loading: true })
+    if (accepted) input.setSelectionRange(1, 3, 'backward')
+    await vi.advanceTimersByTimeAsync(15)
+    await wrapper.setProps({ disabled: true })
+    const disabled = wrapper.get('textarea').element
+    expect(disabled !== input).toBe(replaced)
+    expect(disabled.readOnly).toBe(replaced)
+    expect(disabled.value).toBe(accepted)
+    await vi.advanceTimersByTimeAsync(5)
+    await wrapper.setProps({ disabled: false })
+    const enabled = wrapper.get('textarea').element
+    expect(enabled !== disabled).toBe(replaced)
+    expect(enabled.value).toBe(accepted)
+    if (replaced) expect(document.activeElement).not.toBe(enabled)
+    HTMLElement.prototype.focus.call(enabled)
+    await vi.advanceTimersByTimeAsync(10)
+    insert('c')
+    await vi.advanceTimersByTimeAsync(220)
+    expect([enabled.value, wrapper.props('modelValue')]).toEqual([accepted + 'c', accepted + 'c'])
+    expect(wrapper.emitted('input')).toEqual([['a'], ['ab'], [accepted + 'c']])
+    expect(wrapper.emitted('update:modelValue')).toEqual(wrapper.emitted('input'))
     expect(wrapper.emitted('submit')).toHaveLength(1)
   })
 
