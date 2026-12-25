@@ -6,19 +6,25 @@
         :message-id="props.messageId"
         :message-key="messageKey"
         :role="props.role"
-        :content="props.content"
+        :content="rawContent"
         :status="props.status"
         :selectable="interaction.selectable"
         :allow-longpress-menu="interaction.allowLongpressMenu"
       />
     </view>
-    <view :class="contentClass">
-      <view v-if="slots.default || hasVisibleBody" :class="bodyClass" :style="bodyStyle" @longpress.stop="handleLongpress">
+    <view :key="messageKey" :class="contentClass">
+      <view
+        v-if="slots.default || hasVisibleBody"
+        :class="bodyClass"
+        :style="bodyStyle"
+        :data-bubble-key="messageKey"
+        @longpress.stop="handleLongpress"
+      >
         <slot
           :message-id="props.messageId"
           :message-key="messageKey"
           :role="props.role"
-          :content="props.content"
+          :content="rawContent"
           :status="props.status"
           :selectable="interaction.selectable"
           :allow-longpress-menu="interaction.allowLongpressMenu"
@@ -31,7 +37,7 @@
             :selectable="interaction.selectable"
             :user-select="interaction.selectable"
           >
-            {{ props.content }}
+            {{ rawContent }}
           </text>
         </slot>
         <view
@@ -50,28 +56,46 @@
           :message-id="props.messageId"
           :message-key="messageKey"
           :role="props.role"
-          :content="props.content"
+          :content="rawContent"
           :status="props.status"
           :selectable="interaction.selectable"
           :allow-longpress-menu="interaction.allowLongpressMenu"
         >
-          <view
-            v-if="!slots.actions && showCopy"
-            class="wd-bubble__action wd-bubble__action--copy"
-            :style="actionStyle"
-            hover-class="wd-bubble__action--pressed"
-            @click.stop="handleCopy"
-          >
-            <wd-icon name="copy" :size="iconSize" :color="secondaryColor" />
+          <view v-if="!slots.actions && showCopy" class="wd-bubble__action-wrap" hover-class="wd-bubble__action-wrap--pressed">
+            <view class="wd-bubble__action-visual" aria-hidden="true">
+              <wd-icon name="copy" :size="iconSize" :color="secondaryColor" />
+            </view>
+            <button
+              class="wd-bubble__action wd-bubble__action--copy"
+              :style="actionStyle"
+              role="button"
+              tabindex="0"
+              :aria-label="copyLabel"
+              :data-bubble-key="messageKey"
+              hover-class="none"
+              @click.stop="handleAction('copy', $event)"
+              @keydown="handleKeydown('copy', $event)"
+            >
+              {{ copyLabel }}
+            </button>
           </view>
-          <view
-            v-if="!slots.actions && showRetry"
-            class="wd-bubble__action wd-bubble__action--retry"
-            :style="actionStyle"
-            hover-class="wd-bubble__action--pressed"
-            @click.stop="handleRetry"
-          >
-            <wd-icon name="refresh" :size="iconSize" :color="secondaryColor" />
+          <view v-if="!slots.actions && showRetry" class="wd-bubble__action-wrap" hover-class="wd-bubble__action-wrap--pressed">
+            <view class="wd-bubble__action-visual" aria-hidden="true">
+              <wd-icon name="refresh" :size="iconSize" :color="secondaryColor" />
+            </view>
+            <button
+              class="wd-bubble__action wd-bubble__action--retry"
+              :style="actionStyle"
+              role="button"
+              tabindex="0"
+              :aria-label="retryLabel"
+              :data-bubble-key="messageKey"
+              hover-class="none"
+              @click.stop="handleAction('retry', $event)"
+              @keydown="handleKeydown('retry', $event)"
+            >
+              {{ retryLabel }}
+            </button>
           </view>
         </slot>
       </view>
@@ -86,6 +110,7 @@ import WdLoading from '../wd-loading/wd-loading.vue'
 import { resolveAiBubbleInteraction, resolveAiEntityKey, WOT_AI_DESIGN_TOKEN_MAP } from '../../common/ai-contract'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
+import { useCurrentLang } from '../../locale'
 import { bubbleProps, type BubbleCopyPayload, type BubbleEventPayload } from './types'
 
 defineOptions({
@@ -103,14 +128,18 @@ const emit = defineEmits<{
 
 const slots = useSlots()
 const { tokens } = useGlobalConfig()
+const lang = useCurrentLang()
+const copyLabel = computed(() => (lang.value.startsWith('zh') ? '复制消息' : 'Copy message'))
+const retryLabel = computed(() => (lang.value.startsWith('zh') ? '重试' : 'Retry'))
 
-const interaction = computed(() => resolveAiBubbleInteraction(props.role, props.selectable))
+const interaction = computed(() => resolveAiBubbleInteraction(props.role, props.selectable ?? undefined))
 const messageKey = computed(() => resolveAiEntityKey({ id: props.messageId }, 0))
-const hasContent = computed(() => props.content.trim().length > 0)
+const rawContent = computed(() => props.content ?? '')
+const hasContent = computed(() => rawContent.value.trim().length > 0)
 const showLoading = computed(() => props.status === 'pending' || props.status === 'streaming')
 const showStatus = computed(() => showLoading.value || props.status === 'error' || props.status === 'stopped')
 const hasVisibleBody = computed(() => hasContent.value || showStatus.value)
-const effectiveCopyText = computed(() => props.copyText || props.content)
+const effectiveCopyText = computed(() => props.copyText || rawContent.value)
 const showCopy = computed(() => props.copyable && !showLoading.value && effectiveCopyText.value.trim().length > 0)
 const showRetry = computed(() => props.retryable && !showLoading.value)
 
@@ -134,7 +163,11 @@ const actionStyle = computed(() =>
   styleToString({
     width: tokens.value['n-32'],
     height: tokens.value['n-32'],
-    'border-radius': tokens.value[WOT_AI_DESIGN_TOKEN_MAP.radiusFull]
+    'border-radius': tokens.value[WOT_AI_DESIGN_TOKEN_MAP.radiusFull],
+    'background-color': 'transparent',
+    'border-color': 'transparent',
+    'border-width': '0px',
+    color: 'transparent'
   })
 )
 
@@ -169,21 +202,31 @@ function createPayload(): BubbleEventPayload {
     messageId: props.messageId,
     messageKey: messageKey.value,
     role: props.role,
-    content: props.content,
+    content: rawContent.value,
     status: props.status
   }
 }
 
-function handleCopy() {
-  emit('copy', { ...createPayload(), text: effectiveCopyText.value })
+function matchesMessage(event: unknown) {
+  const target = (event as { currentTarget?: { dataset?: { bubbleKey?: string } } })?.currentTarget
+  return target?.dataset?.bubbleKey === messageKey.value
 }
 
-function handleRetry() {
-  emit('retry', createPayload())
+function handleAction(action: 'copy' | 'retry', event: unknown) {
+  if (!matchesMessage(event) || slots.actions || (!slots.default && !hasVisibleBody.value)) return
+  if (action === 'copy' && showCopy.value) emit('copy', { ...createPayload(), text: effectiveCopyText.value })
+  if (action === 'retry' && showRetry.value) emit('retry', createPayload())
+}
+
+function handleKeydown(action: 'copy' | 'retry', event: KeyboardEvent) {
+  if (event.isComposing || (event.key !== 'Enter' && event.key !== ' ')) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (!event.repeat) handleAction(action, event)
 }
 
 function handleLongpress(event: unknown) {
-  if (!interaction.value.allowLongpressMenu) return
+  if (!matchesMessage(event) || !interaction.value.allowLongpressMenu || (!slots.default && !hasContent.value)) return
   emit('longpress', createPayload(), event)
 }
 </script>

@@ -64,11 +64,13 @@ const status = ref<'error' | 'pending'>('error')
 
 | 事件名称 | 说明 | 参数 |
 | --- | --- | --- |
-| copy | 点击内置复制图标 | `payload: BubbleCopyPayload` |
-| retry | 点击内置重试图标 | `payload: BubbleEventPayload` |
+| copy | 激活内置复制按钮 | `payload: BubbleCopyPayload` |
+| retry | 激活内置重试按钮 | `payload: BubbleEventPayload` |
 | longpress | 长按不可选择的正文 | `payload: BubbleEventPayload, event: unknown` |
 
 `BubbleEventPayload` 是触发时的 `{ messageId, messageKey, role, content, status }` 快照。`BubbleCopyPayload` 额外包含 `text: string`。长按的第二个参数是原始平台事件。
+
+H5 可用 Tab 聚焦按钮，再按 Enter 或空格触发。组件会忽略消息键已变化或操作已不可用的延迟事件。仅有状态图标、没有文字或默认插槽时，不触发正文长按。
 
 `messageId` 保留原值；`messageKey` 区分数字 `0`（`business:number:0`）和字符串 `'0'`（`business:string:0`）。未传、空白字符串或非有限数字均回退到 `fallback:index:0`。动态列表应给每条消息传入唯一、稳定的业务 ID，并在外层绑定稳定的 `:key`，不能使用单条气泡的回退键。
 

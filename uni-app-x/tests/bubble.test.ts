@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import WdBubble from '../uni_modules/wot-ui-x/components/wd-bubble/wd-bubble.vue'
 import WdIcon from '../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
 import WdLoading from '../uni_modules/wot-ui-x/components/wd-loading/wd-loading.vue'
@@ -159,6 +159,101 @@ describe('Bubble 稳定 ID 与长按契约', () => {
 })
 
 describe('Bubble 状态、复制与重试', () => {
+  it('原生按钮与图标同层，有名称、可聚焦，Enter 和空格不重复触发', async () => {
+    const wrapper = mount(WdBubble, { props: { content: '原文', copyable: true, retryable: true } })
+    for (const [action, label, key] of [
+      ['copy', '复制消息', 'Enter'],
+      ['retry', '重试', ' ']
+    ]) {
+      const button = wrapper.get(`button.wd-bubble__action--${action}`)
+      expect(button.attributes('aria-label')).toBe(label)
+      expect(button.attributes('tabindex')).toBe('0')
+      expect(button.attributes('role')).toBe('button')
+      expect(button.element.children).toHaveLength(0)
+      expect(button.text()).toBe(label)
+      expect(button.element.previousElementSibling?.getAttribute('aria-hidden')).toBe('true')
+      await button.trigger('keydown', { key: 'Tab' })
+      await button.trigger('keydown', { key, isComposing: true })
+      await button.trigger('keydown', { key, repeat: true })
+      const activate = new KeyboardEvent('keydown', { key, cancelable: true })
+      button.element.dispatchEvent(activate)
+      expect(activate.defaultPrevented).toBe(true)
+      expect(wrapper.emitted(action)).toHaveLength(1)
+    }
+  })
+
+  it('数字 0 切换到字符串 0 后拒绝旧点击和长按，当前节点仍能触发', async () => {
+    const wrapper = mount(WdBubble, { props: { messageId: 0, role: 'user', content: '旧', copyable: true, retryable: true } })
+    const triggers = ['.wd-bubble__action--copy', '.wd-bubble__action--retry', '.wd-bubble__body']
+    const previous = triggers.map((selector) => wrapper.get(selector))
+    await wrapper.setProps({ messageId: '0', content: '新' })
+    for (const [index, name] of ['copy', 'retry', 'longpress'].entries()) {
+      const type = name === 'longpress' ? 'longpress' : 'click'
+      await previous[index].trigger(type)
+      expect(wrapper.emitted(name)).toBeUndefined()
+      const current = wrapper.get(triggers[index])
+      expect(current.attributes('data-bubble-key')).toBe('business:string:0')
+      current.element.setAttribute('data-bubble-key', 'business:number:0')
+      await current.trigger(type)
+      expect(wrapper.emitted(name)).toBeUndefined()
+      current.element.setAttribute('data-bubble-key', 'business:string:0')
+      await current.trigger(type)
+      expect(wrapper.emitted(name)![0][0]).toMatchObject({ messageId: '0', content: '新' })
+    }
+  })
+
+  it('延迟到达的点击重新校验忙碌、权限、可复制文本和正文可见性', async () => {
+    const wrapper = mount(WdBubble, { props: { role: 'user', content: '原文', copyable: true, retryable: true } })
+    const copy = wrapper.get('.wd-bubble__action--copy')
+    const retry = wrapper.get('.wd-bubble__action--retry')
+    const body = wrapper.get('.wd-bubble__body')
+    await wrapper.setProps({ status: 'pending', content: '' })
+    await copy.trigger('click')
+    await retry.trigger('click')
+    await body.trigger('longpress')
+    await wrapper.setProps({ status: 'streaming', content: '片段' })
+    await copy.trigger('click')
+    await retry.trigger('click')
+    await wrapper.setProps({ status: 'done', copyable: false, retryable: false, selectable: true })
+    await copy.trigger('click')
+    await retry.trigger('click')
+    await body.trigger('longpress')
+    await wrapper.setProps({ copyable: true, retryable: true, copyText: '   ' })
+    await copy.trigger('click')
+    await wrapper.setProps({ content: '', copyText: '外部文字', selectable: false })
+    await copy.trigger('click')
+    await retry.trigger('click')
+    await body.trigger('longpress')
+    for (const name of ['copy', 'retry', 'longpress']) expect(wrapper.emitted(name)).toBeUndefined()
+  })
+
+  it('actions 插槽接管后不响应延迟到达的内置操作', async () => {
+    const custom = ref(false)
+    const parent = mount(() => h(WdBubble, { content: '原文', copyable: true, retryable: true }, custom.value ? { actions: () => h('view') } : {}))
+    const bubble = parent.getComponent(WdBubble)
+    const copy = bubble.get('.wd-bubble__action--copy')
+    const retry = bubble.get('.wd-bubble__action--retry')
+    custom.value = true
+    await nextTick()
+    expect(bubble.find('.wd-bubble__action').exists()).toBe(false)
+    await copy.trigger('click')
+    await retry.trigger('click')
+    expect(bubble.emitted('copy')).toBeUndefined()
+    expect(bubble.emitted('retry')).toBeUndefined()
+  })
+
+  it('null 正文按空串处理，X 不转义字面反斜杠', async () => {
+    const wrapper = mount(WdBubble, { props: { content: null as unknown as string, copyable: true, retryable: true, status: 'error' } })
+    expect(wrapper.find('.wd-bubble__action--copy').exists()).toBe(false)
+    await wrapper.get('.wd-bubble__action--retry').trigger('click')
+    expect(wrapper.emitted('retry')![0][0]).toMatchObject({ content: '' })
+    const content = 'C:\\new\\note.txt\n\\\\host\\share\\'
+    await wrapper.setProps({ content })
+    expect(wrapper.get('.wd-bubble__text').element.textContent).toBe(content)
+    await wrapper.get('.wd-bubble__action--copy').trigger('click')
+    expect(wrapper.emitted('copy')![0][0]).toMatchObject({ content, text: content })
+  })
+
   it('复用实例时按最新角色、正文和业务 ID 发事件，旧快照不变', async () => {
     const wrapper = mount(WdBubble, { props: { role: 'user', messageId: 0, content: '问题', copyable: true } })
     await wrapper.get('.wd-bubble__body').trigger('longpress')

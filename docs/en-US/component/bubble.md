@@ -64,11 +64,13 @@ const status = ref<'error' | 'pending'>('error')
 
 | Event | Description | Parameters |
 | --- | --- | --- |
-| copy | Tap the built-in copy icon | `payload: BubbleCopyPayload` |
-| retry | Tap the built-in retry icon | `payload: BubbleEventPayload` |
+| copy | Activate the built-in copy button | `payload: BubbleCopyPayload` |
+| retry | Activate the built-in retry button | `payload: BubbleEventPayload` |
 | longpress | Long press a non-selectable message body | `payload: BubbleEventPayload, event: unknown` |
 
 `BubbleEventPayload` captures `{ messageId, messageKey, role, content, status }` at the time of the event. `BubbleCopyPayload` adds `text: string`. The second `longpress` argument is the original platform event.
+
+On H5, use Tab to focus a button and Enter or Space to activate it. Bubble ignores delayed events if the message key has changed or the action is no longer available. A status indicator alone does not trigger `longpress` without text or a default slot.
 
 `messageId` retains its original value. `messageKey` distinguishes the number `0` (`business:number:0`) from the string `'0'` (`business:string:0`). Missing IDs, blank strings and non-finite numbers fall back to `fallback:index:0`. In dynamic lists, pass a stable, unique ID for each message and bind a stable outer `:key`. Do not use the single-bubble fallback as a list key.
 

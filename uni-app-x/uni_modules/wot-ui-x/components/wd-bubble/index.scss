@@ -89,14 +89,46 @@
     }
   }
 
-  @include e(action) {
+  @include e(action-wrap) {
+    position: relative;
     display: flex;
     flex-direction: row;
-    align-items: center;
-    justify-content: center;
+    flex-shrink: 0;
 
     @include m(pressed) {
       opacity: 0.6;
     }
   }
+
+  @include e(action-visual) {
+    position: absolute;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @include e(action) {
+    position: relative;
+    z-index: 1;
+    margin: 0px;
+    padding: 0px;
+    overflow: hidden;
+  }
 }
+
+/* #ifdef WEB || MP-WEIXIN */
+.wd-bubble__action::after {
+  border: none;
+}
+/* #endif */
+
+/* #ifdef WEB */
+.wd-bubble__action:focus-visible {
+  outline: auto;
+}
+/* #endif */

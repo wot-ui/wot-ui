@@ -151,10 +151,26 @@ $bubble-action-radius: var(--wot-bubble-action-radius, $radius-full) !default;
     flex-direction: row;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
     width: $bubble-action-size;
     height: $bubble-action-size;
+    margin: 0;
+    padding: 0;
     color: $bubble-action-color;
+    background-color: transparent;
+    border: none;
     border-radius: $bubble-action-radius;
+    line-height: 1;
+
+    &::after {
+      border: none;
+    }
+
+    /* #ifdef H5 */
+    &:focus-visible {
+      outline: $n-2 solid $primary-6;
+    }
+    /* #endif */
 
     @include m(pressed) {
       opacity: 0.6;

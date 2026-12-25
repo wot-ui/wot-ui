@@ -6,19 +6,19 @@
         :message-id="messageId"
         :message-key="messageKey"
         :role="role"
-        :content="content"
+        :content="rawContent"
         :status="status"
         :selectable="interaction.selectable"
         :allow-longpress-menu="interaction.allowLongpressMenu"
       />
     </view>
-    <view :class="contentClass">
-      <view v-if="$slots.default || hasVisibleBody" :class="bodyClass" @longpress.stop="handleLongpress">
+    <view :key="messageKey" :class="contentClass">
+      <view v-if="$slots.default || hasVisibleBody" :class="bodyClass" :data-bubble-key="messageKey" @longpress.stop="handleLongpress">
         <slot
           :message-id="messageId"
           :message-key="messageKey"
           :role="role"
-          :content="content"
+          :content="rawContent"
           :status="status"
           :selectable="interaction.selectable"
           :allow-longpress-menu="interaction.allowLongpressMenu"
@@ -30,13 +30,13 @@
             :selectable="interaction.selectable"
             :user-select="interaction.selectable"
           >
-            {{ content }}
+            {{ displayContent }}
           </text>
         </slot>
         <view v-if="showStatus" :class="[statusClass, $slots.default || hasContent ? 'wd-bubble__status--attached' : '']">
-          <wd-loading v-if="showLoading" type="dots" :size="16" inherit-color />
-          <wd-icon v-else-if="status === 'error'" name="close-circle" :size="16" />
-          <wd-icon v-else name="stop" :size="16" />
+          <wd-loading v-if="showLoading" type="dots" :size="iconSize" inherit-color />
+          <wd-icon v-else-if="status === 'error'" name="close-circle" :size="iconSize" />
+          <wd-icon v-else name="stop" :size="iconSize" />
         </view>
       </view>
       <view v-if="$slots.actions || (($slots.default || hasVisibleBody) && (showCopy || showRetry))" :class="actionsClass">
@@ -45,27 +45,37 @@
           :message-id="messageId"
           :message-key="messageKey"
           :role="role"
-          :content="content"
+          :content="rawContent"
           :status="status"
           :selectable="interaction.selectable"
           :allow-longpress-menu="interaction.allowLongpressMenu"
         >
-          <view
+          <button
             v-if="!$slots.actions && showCopy"
             class="wd-bubble__action wd-bubble__action--copy"
+            role="button"
+            tabindex="0"
+            :aria-label="copyLabel"
+            :data-bubble-key="messageKey"
             hover-class="wd-bubble__action--pressed"
-            @click.stop="handleCopy"
+            @click.stop="handleAction('copy', $event)"
+            @keydown="handleKeydown('copy', $event)"
           >
-            <wd-icon name="copy" :size="16" />
-          </view>
-          <view
+            <wd-icon name="copy" :size="iconSize" aria-hidden="true" />
+          </button>
+          <button
             v-if="!$slots.actions && showRetry"
             class="wd-bubble__action wd-bubble__action--retry"
+            role="button"
+            tabindex="0"
+            :aria-label="retryLabel"
+            :data-bubble-key="messageKey"
             hover-class="wd-bubble__action--pressed"
-            @click.stop="handleRetry"
+            @click.stop="handleAction('retry', $event)"
+            @keydown="handleKeydown('retry', $event)"
           >
-            <wd-icon name="refresh" :size="16" />
-          </view>
+            <wd-icon name="refresh" :size="iconSize" aria-hidden="true" />
+          </button>
         </slot>
       </view>
     </view>
@@ -86,10 +96,12 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 import { resolveAiBubbleInteraction, resolveAiEntityKey } from '../../common/ai-contract'
+import { isH5 } from '../../common/util'
+import { useCurrentLang } from '../../locale'
 import { bubbleProps, type BubbleCopyPayload, type BubbleEventPayload } from './types'
 
 const props = defineProps(bubbleProps)
@@ -99,13 +111,20 @@ const emit = defineEmits<{
   longpress: [payload: BubbleEventPayload, event: unknown]
 }>()
 
-const interaction = computed(() => resolveAiBubbleInteraction(props.role, props.selectable))
+const slots = useSlots()
+const lang = useCurrentLang()
+const copyLabel = computed(() => (lang.value.startsWith('zh') ? '复制消息' : 'Copy message'))
+const retryLabel = computed(() => (lang.value.startsWith('zh') ? '重试' : 'Retry'))
+const iconSize = 'var(--wot-n-16, 16px)'
+const interaction = computed(() => resolveAiBubbleInteraction(props.role, props.selectable ?? undefined))
 const messageKey = computed(() => resolveAiEntityKey({ id: props.messageId }, 0))
-const hasContent = computed(() => props.content.trim().length > 0)
+const rawContent = computed(() => props.content ?? '')
+const displayContent = computed(() => (isH5 ? rawContent.value.replace(/\\/g, '\\\\') : rawContent.value))
+const hasContent = computed(() => rawContent.value.trim().length > 0)
 const showLoading = computed(() => props.status === 'pending' || props.status === 'streaming')
 const showStatus = computed(() => showLoading.value || props.status === 'error' || props.status === 'stopped')
 const hasVisibleBody = computed(() => hasContent.value || showStatus.value)
-const effectiveCopyText = computed(() => props.copyText || props.content)
+const effectiveCopyText = computed(() => props.copyText || rawContent.value)
 const showCopy = computed(() => props.copyable && !showLoading.value && effectiveCopyText.value.trim().length > 0)
 const showRetry = computed(() => props.retryable && !showLoading.value)
 
@@ -121,21 +140,31 @@ function createPayload(): BubbleEventPayload {
     messageId: props.messageId,
     messageKey: messageKey.value,
     role: props.role,
-    content: props.content,
+    content: rawContent.value,
     status: props.status
   }
 }
 
-function handleCopy() {
-  emit('copy', { ...createPayload(), text: effectiveCopyText.value })
+function matchesMessage(event: unknown) {
+  const target = (event as { currentTarget?: { dataset?: { bubbleKey?: string } } })?.currentTarget
+  return target?.dataset?.bubbleKey === messageKey.value
 }
 
-function handleRetry() {
-  emit('retry', createPayload())
+function handleAction(action: 'copy' | 'retry', event: unknown) {
+  if (!matchesMessage(event) || slots.actions || (!slots.default && !hasVisibleBody.value)) return
+  if (action === 'copy' && showCopy.value) emit('copy', { ...createPayload(), text: effectiveCopyText.value })
+  if (action === 'retry' && showRetry.value) emit('retry', createPayload())
+}
+
+function handleKeydown(action: 'copy' | 'retry', event: KeyboardEvent) {
+  if (event.isComposing || (event.key !== 'Enter' && event.key !== ' ')) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (!event.repeat) handleAction(action, event)
 }
 
 function handleLongpress(event: unknown) {
-  if (!interaction.value.allowLongpressMenu) return
+  if (!matchesMessage(event) || !interaction.value.allowLongpressMenu || (!slots.default && !hasContent.value)) return
   emit('longpress', createPayload(), event)
 }
 </script>
