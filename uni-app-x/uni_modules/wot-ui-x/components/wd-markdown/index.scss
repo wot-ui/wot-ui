@@ -1,0 +1,39 @@
+@use '../../styles/bem' as *;
+
+@include b(markdown) {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+
+  @include e(block) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  @include e(code) {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  @include e(bar) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  @include e(copy) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  @include e(language) {
+    flex-shrink: 1;
+  }
+}
