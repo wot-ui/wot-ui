@@ -56,7 +56,17 @@ test('地址通过公共契约与 RichText 双重校验', () => {
   for (const url of ['mailto:a@example.com', 'tel:123', '#here', '/help', 'https://example.com/(v)', 'a'.repeat(2048)]) {
     expect(html(`[go](${url})`)).toContain(`href="${url}"`)
   }
+  expect(html('[go](/a&amp;amp;b)')).toContain('href="/a&amp;amp;b"')
+  expect(html('[go](/a&amp;amp;b)')).not.toContain('href="/a&amp;amp;amp;b"')
+  expect(html('[go](&amp;#x6a;avascript:alert(1))')).not.toMatch(/<a /)
   expect(html('![a](tel:123) [go][doc]\n\n[doc]: /a(')).not.toMatch(/<a |<img /)
+})
+
+test('跨空行 HTML 注释保持纯文本，不激活其中的 Markdown', () => {
+  const source = '<!--\n\n[go](/go)\n-->'
+  expect(html(source)).not.toMatch(/<a /)
+  expect(html(source)).toContain('&lt;!--')
+  expect(html(source)).toContain('[go](/go)')
 })
 
 test('迟到定义只在换行或结束时激活，逐单元回放和一次性解析一致', () => {
@@ -155,6 +165,10 @@ test('输入、行、节点、输出、表格和图片按整篇限额，超限�
   expect(preview(full + 'x', true).reason).toBe('INPUT_LIMIT')
   expect(preview(exact + '!', false).reason).toBe('OUTPUT_LIMIT')
   expect(preview('x'.repeat(8192), false).reason).toBeUndefined()
+  const fence = '```'
+  const codeBlocks = Array.from({ length: 100 }, () => `${fence}\n${'x'.repeat(1000)}\n${fence}`).join('\n')
+  expect(codeBlocks.length).toBeGreaterThan(100000)
+  expect(preview(codeBlocks, false).reason).toBeUndefined()
   expect(preview('- a\n'.repeat(4999), false).reason).toBeUndefined()
   expect(preview('- a\n'.repeat(5000), false).reason).toBe('NODE_LIMIT')
   expect(preview('a|'.repeat(33) + '\n' + '-|'.repeat(33), false).reason).toBe('OUTPUT_LIMIT')

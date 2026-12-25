@@ -1,5 +1,6 @@
 import { sanitizeAiUrl } from '../../common/ai-contract'
 import { richTextLimits, RichTextParseError } from '../wd-rich-text/limits'
+import { decodeEntities } from '../wd-rich-text/parser'
 import { resolveResourceUrl, sanitizeUrl } from '../wd-rich-text/resource'
 
 export function referenceKey(label: string): string {
@@ -13,13 +14,18 @@ function escape(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 }
 
-function destination(value: string, image: boolean): string {
+function sanitizeDestination(value: string, image: boolean): string {
   if (!value || value.length > 2048 || /[\s"'<>\\]/.test(value) || !sanitizeAiUrl(value).safe) return ''
   if (closeDestination(value + ')', 0) !== value.length) return ''
   const head = value.split(/[/?#]/, 1)[0]
   if (/[%&]/.test(head) || (head.includes(':') && !/^[a-z][a-z\d+.-]*:/i.test(value))) return ''
   if (/^https?:/i.test(value) && !/^https?:\/\/[^/?#]+/i.test(value)) return ''
   return image ? resolveResourceUrl(value) : sanitizeUrl(value)
+}
+
+function destination(value: string, image: boolean): string {
+  const decoded = decodeEntities(value)
+  return sanitizeDestination(decoded, image)
 }
 
 function closeDestination(line: string, start: number): number {
@@ -35,7 +41,6 @@ function closeDestination(line: string, start: number): number {
 export class Content {
   html = ''
   private count = 0
-  private reservedSize = 0
   images = 0
   private depth = 0
   readonly references = new Map<string, string>()
@@ -44,16 +49,14 @@ export class Content {
     return richTextLimits.nodes - this.count
   }
 
-  reserve(fragmentSize: number, nodes: number) {
+  reserveNodes(nodes: number) {
     this.count += nodes
-    this.reservedSize += fragmentSize
     if (this.count > richTextLimits.nodes) throw new RichTextParseError('NODE_LIMIT', 'Markdown nodes')
-    if (this.html.length + this.reservedSize > richTextLimits.input) throw new RichTextParseError('OUTPUT_LIMIT', 'RichText input')
   }
 
   private write(fragment: string, node = true) {
     if (node && ++this.count > richTextLimits.nodes) throw new RichTextParseError('NODE_LIMIT', 'Markdown nodes')
-    if (this.html.length + this.reservedSize + fragment.length > richTextLimits.input) throw new RichTextParseError('OUTPUT_LIMIT', 'RichText input')
+    if (this.html.length + fragment.length > richTextLimits.input) throw new RichTextParseError('OUTPUT_LIMIT', 'RichText input')
     this.html += fragment
   }
 

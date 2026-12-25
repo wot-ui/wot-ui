@@ -21,7 +21,12 @@ function sections(source: string, output: Content): Section[] {
     const line = lines[index]
     const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
     const definition = /^ {0,3}\[([^[\]]{1,999})\]:[ \t]*(\S+)[ \t]*$/.exec(line)
-    if (!line.trim()) flush()
+    if (/^ {0,3}<!--/.test(line)) {
+      flush()
+      const start = index
+      while (index + 1 < lines.length && !/-->/.test(lines[index])) index++
+      parts.push({ kind: 'literal', text: lines.slice(start, index + 1).join('\n') })
+    } else if (!line.trim()) flush()
     else if (fence && !(fence[1][0] === '`' && fence[2].includes('`'))) {
       flush()
       const language = fence[2].trim().split(/\s+/, 1)[0]

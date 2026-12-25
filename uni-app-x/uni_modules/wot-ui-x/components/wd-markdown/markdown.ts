@@ -53,9 +53,8 @@ export function parseMarkdown(source: string, theme: RichTextTheme, highlighter?
         blocks.push(block)
       } else {
         const tokens = highlight(block.text, block.language, result.remainingNodes + 1, block.closed ? highlighter : undefined)
-        const escaped = block.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
-        const nodes = 2 + (block.text ? tokens.length : 0)
-        result.output.reserve(`<pre><code>${escaped}</code></pre>`.length, nodes)
+        const nodes = block.text ? tokens.length : 0
+        result.output.reserveNodes(nodes)
         result.remainingNodes -= nodes
         size += JSON.stringify(tokens).length
         blocks.push({ ...block, tokens })
