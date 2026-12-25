@@ -23,19 +23,6 @@
       @click="handleItemClick(entry)"
     >
       <view class="wd-sortable__content">
-        <!-- #ifdef MP-WEIXIN -->
-        <slot
-          v-if="hasItemSlotContent(entry)"
-          name="item"
-          :item="entry.item"
-          :index="entry.index"
-          :visual-index="getVisualIndex(entry.index)"
-          :dragging="activeIndex === entry.index"
-          :disabled="props.disabled"
-        />
-        <SortableDefaultItem v-else :key="entry.renderKey" :label="resolveSortableItemLabel(entry.item, entry.rawKey)" :label-style="labelStyle" />
-        <!-- #endif -->
-        <!-- #ifndef MP-WEIXIN -->
         <slot
           name="item"
           :item="entry.item"
@@ -46,7 +33,6 @@
         >
           <SortableDefaultItem :key="entry.renderKey" :label="resolveSortableItemLabel(entry.item, entry.rawKey)" :label-style="labelStyle" />
         </slot>
-        <!-- #endif -->
       </view>
 
       <view
@@ -98,15 +84,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-// #ifdef MP-WEIXIN
-import { useSlots } from 'vue'
-// #endif
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { resolveSortableItemLabel } from './engine'
-// #ifdef MP-WEIXIN
-import { hasRenderableSlotContent } from './slot-content'
-// #endif
 import SortableDefaultItem from './sortable-default-item.vue'
 import {
   sortableProps,
@@ -129,9 +109,6 @@ defineOptions({
 })
 
 const props = defineProps(sortableProps)
-// #ifdef MP-WEIXIN
-const slots = useSlots()
-// #endif
 
 const emit = defineEmits<{
   'update:modelValue': [value: SortableItem[]]
@@ -215,21 +192,6 @@ function getItemLoopKey(entry: SortableEntry): string | number {
   // #endif
   return key
 }
-
-// #ifdef MP-WEIXIN
-function hasItemSlotContent(entry: SortableEntry): boolean {
-  if (!slots.item) return false
-  return hasRenderableSlotContent(
-    slots.item({
-      item: entry.item,
-      index: entry.index,
-      visualIndex: getVisualIndex(entry.index),
-      dragging: activeIndex.value === entry.index,
-      disabled: props.disabled
-    })
-  )
-}
-// #endif
 
 function getItemStyle(index: number) {
   const active = activeIndex.value === index

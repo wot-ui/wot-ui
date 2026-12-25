@@ -12,3 +12,11 @@ const props = defineProps<{
   labelStyle: string
 }>()
 </script>
+
+<style lang="scss">
+.wd-sortable__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>
