@@ -140,6 +140,12 @@ function normalizeItem(item: BubbleListItem): BubbleListItem {
   if (typeof item.id !== 'string' && typeof item.id !== 'number') {
     throw new TypeError('BubbleList item id must be a string or number')
   }
+  if (typeof item.id === 'number' && !Number.isFinite(item.id)) {
+    throw new TypeError('BubbleList item id must be finite')
+  }
+  if (typeof item.id === 'string' && !item.id.trim()) {
+    throw new TypeError('BubbleList item id must be non-empty')
+  }
   if (typeof item.type !== 'string' && typeof item.type !== 'number') {
     throw new TypeError('BubbleList item type must be a string or number')
   }
@@ -211,6 +217,13 @@ function cancelPendingScroll(state: BubbleListState, effects: BubbleListEffect[]
   state.pendingScrollGeneration = null
 }
 
+function advanceGeneration(generation: number): number {
+  if (!Number.isSafeInteger(generation) || generation < 0 || generation >= Number.MAX_SAFE_INTEGER) {
+    throw new RangeError('BubbleList generation limit reached')
+  }
+  return generation + 1
+}
+
 function requestBottom(state: BubbleListState, effects: BubbleListEffect[], reason: BubbleListScrollReason, animated = false): void {
   cancelPendingScroll(state, effects, 'superseded')
   const top = getBottomScrollTop(state.items, state.viewportHeight, state.keyboardInset, state.safeAreaBottom)
@@ -235,7 +248,7 @@ function requestBottom(state: BubbleListState, effects: BubbleListEffect[], reas
 
 function invalidateData(state: BubbleListState, effects: BubbleListEffect[]): void {
   cancelPendingScroll(state, effects, 'data-changed')
-  state.generation += 1
+  state.generation = advanceGeneration(state.generation)
   state.streamingMessageId = null
 }
 
@@ -352,7 +365,7 @@ export function reduceBubbleListState(state: BubbleListState, event: BubbleListE
     case 'session-start': {
       cancelPendingScroll(next, effects, 'data-changed')
       next.sessionId = event.sessionId
-      next.generation += 1
+      next.generation = advanceGeneration(next.generation)
       next.items = normalizeItems(event.items ?? [])
       next.followMode = 'following'
       next.scrollTop = 0

@@ -326,4 +326,28 @@ describe('BubbleList state machine prototype', () => {
     })
     expect(oldCommit.ignored).toBe(true)
   })
+
+  it('fails closed instead of wrapping generation at the safe integer limit', () => {
+    const exhausted = {
+      ...createBubbleListState({ sessionId: 's1', items: [item('a', 100)], viewportHeight: 100 }),
+      generation: Number.MAX_SAFE_INTEGER
+    }
+    expect(() => reduceBubbleListState(exhausted, { type: 'clear' })).toThrow(RangeError)
+    expect(() => reduceBubbleListState(exhausted, { type: 'session-start', sessionId: 's2', items: [item('b', 100)] })).toThrow(
+      'BubbleList generation limit reached'
+    )
+    expect(exhausted.generation).toBe(Number.MAX_SAFE_INTEGER)
+  })
+
+  it('rejects anonymous prepends, empty ids, and non-finite numeric ids', () => {
+    const state = createBubbleListState({ sessionId: 's1', items: [item('known', 100)], viewportHeight: 100 })
+    const anonymous = { type: 'message', height: 100 } as unknown as BubbleListItem
+    expect(() => reduceBubbleListState(state, { type: 'prepend-history', items: [anonymous] })).toThrow(
+      'BubbleList item id must be a string or number'
+    )
+    expect(() => reduceBubbleListState(state, { type: 'prepend-history', items: [item('  ', 100)] })).toThrow('BubbleList item id must be non-empty')
+    expect(() => createBubbleListState({ sessionId: 's1', items: [item('', 100)] })).toThrow('non-empty')
+    expect(() => createBubbleListState({ sessionId: 's1', items: [{ id: Number.NaN, type: 'message', height: 100 }] })).toThrow('must be finite')
+    expect(state.items.map((entry) => entry.id)).toEqual(['known'])
+  })
 })
