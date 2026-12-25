@@ -1,0 +1,179 @@
+@use '../../styles/mixin/mixin.scss' as *;
+@use '../../styles/variable.scss' as *;
+
+$bubble-user-bg: var(--wot-bubble-user-bg, $filled-content) !default;
+$bubble-system-bg: var(--wot-bubble-system-bg, $filled-content) !default;
+$bubble-user-color: var(--wot-bubble-user-color, $text-main) !default;
+$bubble-assistant-color: var(--wot-bubble-assistant-color, $text-main) !default;
+$bubble-system-color: var(--wot-bubble-system-color, $text-secondary) !default;
+$bubble-action-color: var(--wot-bubble-action-color, $text-secondary) !default;
+$bubble-danger-color: var(--wot-bubble-danger-color, $danger-main) !default;
+$bubble-loading-color: var(--wot-bubble-loading-color, $primary-6) !default;
+$bubble-body-font-size: var(--wot-bubble-body-font-size, $typography-body-size-extra-large) !default;
+$bubble-body-line-height: var(--wot-bubble-body-line-height, $typography-body-line-height-size-extra-large) !default;
+$bubble-system-font-size: var(--wot-bubble-system-font-size, $typography-body-size-main) !default;
+$bubble-system-line-height: var(--wot-bubble-system-line-height, $typography-body-line-height-size-main) !default;
+$bubble-user-radius: var(--wot-bubble-user-radius, $radius-super-large) !default;
+$bubble-system-radius: var(--wot-bubble-system-radius, $radius-large) !default;
+$bubble-user-padding: var(--wot-bubble-user-padding, $padding-main $padding-extra-loose) !default;
+$bubble-system-padding: var(--wot-bubble-system-padding, $spacing-tight $padding-loose) !default;
+$bubble-avatar-gap: var(--wot-bubble-avatar-gap, $spacing-tight) !default;
+$bubble-status-gap: var(--wot-bubble-status-gap, $n-4) !default;
+$bubble-actions-gap: var(--wot-bubble-actions-gap, $n-4) !default;
+$bubble-action-size: var(--wot-bubble-action-size, $n-32) !default;
+$bubble-action-radius: var(--wot-bubble-action-radius, $radius-full) !default;
+
+@include b(bubble) {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+
+  @include m(user) {
+    flex-direction: row-reverse;
+  }
+
+  @include m(system) {
+    align-items: center;
+    justify-content: center;
+  }
+
+  @include e(avatar) {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-right: $bubble-avatar-gap;
+
+    @include m(user) {
+      margin-right: 0;
+      margin-left: $bubble-avatar-gap;
+    }
+  }
+
+  @include e(content) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+
+    @include m(user) {
+      align-items: flex-end;
+    }
+
+    @include m(system) {
+      flex-grow: 0;
+      align-items: center;
+      max-width: 86%;
+    }
+  }
+
+  @include e(body) {
+    box-sizing: border-box;
+    max-width: 100%;
+    color: $bubble-assistant-color;
+    font-size: $bubble-body-font-size;
+    line-height: $bubble-body-line-height;
+
+    @include m(user) {
+      align-self: flex-end;
+      max-width: 82%;
+      padding: $bubble-user-padding;
+      color: $bubble-user-color;
+      background-color: $bubble-user-bg;
+      border-radius: $bubble-user-radius;
+    }
+
+    @include m(assistant) {
+      width: 100%;
+      padding: 0;
+      color: $bubble-assistant-color;
+      background-color: transparent;
+      border-radius: 0;
+    }
+
+    @include m(system) {
+      align-self: center;
+      padding: $bubble-system-padding;
+      color: $bubble-system-color;
+      font-size: $bubble-system-font-size;
+      line-height: $bubble-system-line-height;
+      background-color: $bubble-system-bg;
+      border-radius: $bubble-system-radius;
+      text-align: center;
+    }
+  }
+
+  @include e(text) {
+    white-space: pre-wrap;
+    word-break: break-word;
+    user-select: none;
+
+    @include m(selectable) {
+      user-select: text;
+    }
+  }
+
+  @include e(status) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    color: $bubble-action-color;
+
+    @include m(attached) {
+      margin-top: $bubble-status-gap;
+    }
+
+    @include m(pending, streaming) {
+      color: $bubble-loading-color;
+    }
+
+    @include m(error) {
+      color: $bubble-danger-color;
+    }
+  }
+
+  @include e(actions) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    margin-top: $bubble-actions-gap;
+
+    @include m(user) {
+      justify-content: flex-end;
+    }
+  }
+
+  @include e(action) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: $bubble-action-size;
+    height: $bubble-action-size;
+    margin: 0;
+    padding: 0;
+    color: $bubble-action-color;
+    background-color: transparent;
+    border: none;
+    border-radius: $bubble-action-radius;
+    line-height: 1;
+
+    &::after {
+      border: none;
+    }
+
+    /* #ifdef H5 */
+    &:focus-visible {
+      outline: $n-2 solid $primary-6;
+    }
+    /* #endif */
+
+    @include m(pressed) {
+      opacity: 0.6;
+    }
+  }
+}
