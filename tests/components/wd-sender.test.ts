@@ -1,6 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, watch } from 'vue'
 import { FORM_KEY } from '@/uni_modules/wot-ui/components/wd-form/types'
 import { FORM_ITEM_DISABLED_KEY } from '@/uni_modules/wot-ui/components/wd-form-item/types'
 import WdSender from '@/uni_modules/wot-ui/components/wd-sender/wd-sender.vue'
@@ -41,6 +41,30 @@ function nativeEdit(input: HTMLTextAreaElement, value: string) {
 function pressEnter(input: HTMLTextAreaElement) {
   return input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
 }
+
+const delayedTextarea = defineComponent({
+  props: { modelValue: String, ignoreCompositionEvent: { type: Boolean, default: true } },
+  emits: ['input'],
+  setup(props, { emit }) {
+    const field = ref<HTMLTextAreaElement>()
+    let writeback: ReturnType<typeof setTimeout>
+    watch(
+      () => props.modelValue,
+      (value) => {
+        clearTimeout(writeback)
+        writeback = setTimeout(() => {
+          if (field.value) field.value.value = value ?? ''
+        }, 100)
+      }
+    )
+    function forwardInput(event: Event) {
+      if (props.ignoreCompositionEvent && (event as InputEvent).isComposing) return
+      clearTimeout(writeback)
+      emit('input', { value: field.value?.value })
+    }
+    return () => h('textarea', { ref: field, onInput: forwardInput, onCompositionend: forwardInput })
+  }
+})
 
 describe('Sender 输入与键盘规则', () => {
   it('保留原文，数字高度使用 px，无效值回退', () => {
@@ -96,6 +120,7 @@ describe('WdSender', () => {
     const field = wrapper.getComponent(WdTextarea)
     expect(field.props()).toMatchObject({ modelValue: '', compact: true, autoHeight: true, adjustPosition: false })
     expect(field.props('confirmType')).toBe(isH5 ? undefined : 'send')
+    expect(field.props('ignoreCompositionEvent')).toBe(!isH5)
     expect((wrapper.get('.wd-sender__input').element as HTMLElement).style.maxHeight).toBe('120px')
     expect(wrapper.get(primary).attributes('disabled')).toBeDefined()
     expect(wrapper.get(primary).attributes('aria-label')).toBe('发送消息')
@@ -317,6 +342,50 @@ describe('WdSender', () => {
     expect(model.value).toBe(value.trim() ? '' : value)
   })
 
+  it.skipIf(!isH5).each([
+    { accepted: '', text: 'c', ime: false },
+    { accepted: '', text: 'abc', ime: false },
+    { accepted: '', text: '拼', ime: true },
+    { accepted: 'ab', text: 'c', ime: false },
+    { accepted: '替换', text: 'c', ime: false }
+  ])('H5 父级确认 $accepted 后 30ms 输入 $text，不被延迟回写覆盖或拼回旧稿', async ({ accepted, text, ime }) => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdSender, {
+      props: {
+        modelValue: 'ab',
+        'onUpdate:modelValue': (value: string) => {
+          void wrapper.setProps({ modelValue: value })
+        }
+      },
+      global: { stubs: { WdTextarea: delayedTextarea } }
+    })
+    const input = wrapper.get('textarea').element
+    input.value = 'ab'
+    pressEnter(input)
+    await nextTick()
+    expect(wrapper.emitted('submit')).toEqual([[{ value: 'ab' }]])
+    expect(input.value).toBe('ab')
+    await wrapper.setProps({ modelValue: accepted, loading: true })
+    await vi.advanceTimersByTimeAsync(30)
+    expect(input.value).toBe(accepted)
+    if (ime) input.dispatchEvent(new Event('compositionstart', { bubbles: true }))
+    input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end')
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: ime }))
+    if (ime) {
+      await vi.advanceTimersByTimeAsync(100)
+      expect(input.value).toBe(text)
+      expect(wrapper.emitted('input')).toBeUndefined()
+      expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+      input.dispatchEvent(new Event('compositionend', { bubbles: true }))
+    }
+    await vi.advanceTimersByTimeAsync(250)
+    expect(wrapper.props('modelValue')).toBe(accepted + text)
+    expect(input.value).toBe(accepted + text)
+    expect(wrapper.emitted('input')).toEqual([[accepted + text]])
+    expect(wrapper.emitted('update:modelValue')).toEqual([[accepted + text]])
+    expect(wrapper.emitted('submit')).toHaveLength(1)
+  })
+
   it.skipIf(!isH5)('H5 迟到回调不能恢复已被父级清空的草稿，也不能提交被拒绝或替换的编辑', async () => {
     const wrapper = mount(WdSender, { props: { modelValue: 'a' } })
     const field = wrapper.getComponent(WdTextarea)
@@ -394,6 +463,29 @@ describe('WdSender', () => {
     await vi.advanceTimersByTimeAsync(150)
     expect(wrapper.emitted('blur')).toHaveLength(1)
     expect((wrapper.element as HTMLElement).style.paddingBottom).toBe('16px')
+  })
+
+  it.skipIf(!isH5)('H5 回焦后再次失焦，只在最后一代 blur 到达时恢复安全区', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdSender, { props: { safeAreaBottom: 16 }, attachTo: document.body })
+    const input = wrapper.get('textarea').element
+    const field = wrapper.getComponent(WdTextarea)
+    const style = (wrapper.element as HTMLElement).style
+    HTMLElement.prototype.focus.call(input)
+    HTMLElement.prototype.blur.call(input)
+    await vi.advanceTimersByTimeAsync(25)
+    HTMLElement.prototype.focus.call(input)
+    field.vm.$emit('keyboardheightchange', { height: 300 })
+    await vi.advanceTimersByTimeAsync(35)
+    HTMLElement.prototype.blur.call(input)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(field.emitted('blur')).toHaveLength(1)
+    expect(wrapper.emitted('blur')).toBeUndefined()
+    expect(style.paddingBottom).toBe('300px')
+    await vi.advanceTimersByTimeAsync(50)
+    expect(field.emitted('blur')).toHaveLength(2)
+    expect(wrapper.emitted('blur')).toEqual(field.emitted('blur')?.slice(1))
+    expect(style.paddingBottom).toBe('16px')
   })
 
   it.skipIf(!isH5)('Enter 仅发送一次，忽略 confirm、连按和输入法；Shift 换行，按按钮不抢焦点', async () => {

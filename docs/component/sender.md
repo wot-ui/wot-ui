@@ -8,6 +8,8 @@
 
 H5 文本域可能合并快速输入。若在最新编辑通知到达前按 Enter 或点击发送，Sender 会等父级在本轮更新中回填相同原文，不直接发送旧草稿或未确认的输入。继续编辑、父级拒绝或替换草稿、进入生成或禁用状态都会取消这次发送。同一轮更新内多次触发最多发送一次。
 
+H5 上，父级确认清空或替换草稿后，可以立即从新值继续输入，无需等待生成结束。输入法合成中的临时文本不会触发 `update:modelValue` 或 `input`。
+
 ```vue
 <template>
   <wd-sender v-model="draft" :loading="loading" placeholder="今天想聊什么？" @submit="submit" @stop="loading = false" />
@@ -51,7 +53,7 @@ Sender 自身 `disabled` 为 `true` 时始终禁用；否则优先使用显式�
 
 输入区使用紧凑的 `wd-textarea`，聚焦时外框扩高，内容随行数增长，达到 `max-height` 后在内部滚动。H5 使用 Enter 发送、Shift + Enter 换行，不把输入法选词或长按重复键当作发送，也不重复处理 `confirm`。非 H5 使用与当前受控值一致的 `confirm`，过滤带输入法标记的事件。
 
-组件关闭原生 `adjust-position`，只给聚焦实例计算避让。非 H5 以本次 `focus` 携带的键盘高度为初值，后续 `keyboardheightchange` 替换旧值。H5 有 `visualViewport` 时还按实际视口重叠更新；文本域重新聚焦后会忽略上一次迟到的 `blur`。按 `computeAiKeyboardBottomInset` 契约，键盘显示时只保留键盘高度，收起或失焦时恢复 `safe-area-bottom`。**不要在外层再加一份键盘高度或底部安全区**；若页面已处理安全区，保持默认值 `0`。
+组件关闭原生 `adjust-position`，只给聚焦实例计算避让。非 H5 以本次 `focus` 携带的键盘高度为初值，后续 `keyboardheightchange` 替换旧值。H5 有 `visualViewport` 时还按实际视口重叠更新；快速回焦又失焦时，只转发最后一次 `blur`，旧通知不会提前重置键盘高度。按 `computeAiKeyboardBottomInset` 契约，键盘显示时只保留键盘高度，收起或失焦时恢复 `safe-area-bottom`。**不要在外层再加一份键盘高度或底部安全区**；若页面已处理安全区，保持默认值 `0`。
 
 ## Attributes
 

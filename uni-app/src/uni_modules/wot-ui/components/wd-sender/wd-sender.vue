@@ -27,6 +27,7 @@
           :adjust-position="false"
           :show-confirm-bar="false"
           :hold-keyboard="true"
+          :ignore-composition-event="!isH5"
           custom-class="wd-sender__textarea"
           custom-textarea-class="wd-sender__textarea-inner"
           @input="handleTextareaInput"
@@ -82,6 +83,7 @@ export default {
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import wdTextarea from '../wd-textarea/wd-textarea.vue'
+import { isH5 } from '../../common/util'
 import { useFormDisabled } from '../../composables/useFormDisabled'
 import {
   computeAiKeyboardBottomInset,
@@ -214,6 +216,7 @@ function handleTextareaInput(detail: unknown) {
   const value = readSenderDetailValue(detail, controlledValue.value)
   let stale = false
   // #ifdef H5
+  if (composing) return
   const edit = pendingEdit.value
   if (edit && edit.text !== value) return
   stale = !!edit?.stale
@@ -249,6 +252,9 @@ function handleTextareaConfirm(detail: unknown) {
 
 function handleTextareaFocus(detail: unknown) {
   if (actionsBlocked.value) return
+  // #ifdef H5
+  blurGuard.invalidate()
+  // #endif
   // #ifndef H5
   keyboardHeight.value = resolveSenderKeyboardHeight(detail)
   // #endif
@@ -266,6 +272,8 @@ function resetFocus() {
 
 function handleTextareaBlur(detail: unknown) {
   // #ifdef H5
+  const generation = pendingBlurs.shift()
+  if (generation !== undefined && !blurGuard.isCurrent(generation)) return
   const field = inputElement?.querySelector('textarea')
   if (field && field.ownerDocument.activeElement === field) return
   // #endif
@@ -321,8 +329,12 @@ function handleActionMouseDown(event: Event) {
 // #ifdef H5
 const inputAreaRef = ref<HTMLElement | { $el: HTMLElement } | null>(null)
 const viewportGuard = createAiGenerationGuard()
+const blurGuard = createAiGenerationGuard()
+const pendingBlurs: number[] = []
 let inputElement: HTMLElement | null = null
 let composing = false
+
+watch(textareaValue, syncControlledField, { flush: 'post' })
 
 watch(
   () => props.loading,
@@ -331,13 +343,20 @@ watch(
   }
 )
 
+function syncControlledField(value: string) {
+  if (composing || value !== controlledValue.value || (pendingEdit.value && !pendingEdit.value.stale)) return
+  const field = inputElement?.querySelector('textarea')
+  if (field && field.value !== value) field.value = value
+}
+
 function captureNativeEdit(event: Event) {
   if (composing || actionsBlocked.value || !(event.target instanceof HTMLTextAreaElement)) return
   pendingEdit.value = { text: event.target.value, submit: false, stale: false }
 }
 
-function handleComposition(event: Event) {
+function captureCompositionOrBlur(event: Event) {
   if (!(event.target instanceof HTMLTextAreaElement)) return
+  if (event.type === 'blur') pendingBlurs.push(blurGuard.next())
   if (event.type === 'compositionstart') {
     if (pendingEdit.value) pendingEdit.value.submit = false
     composing = true
@@ -360,18 +379,19 @@ onMounted(() => {
   inputElement = target && '$el' in target ? target.$el : target
   inputElement?.addEventListener('input', captureNativeEdit, true)
   inputElement?.addEventListener('keydown', handleKeydown, true)
-  inputElement?.addEventListener('compositionstart', handleComposition, true)
-  inputElement?.addEventListener('compositionend', handleComposition, true)
-  inputElement?.addEventListener('blur', handleComposition, true)
+  inputElement?.addEventListener('compositionstart', captureCompositionOrBlur, true)
+  inputElement?.addEventListener('compositionend', captureCompositionOrBlur, true)
+  inputElement?.addEventListener('blur', captureCompositionOrBlur, true)
 })
 
 onBeforeUnmount(() => {
   pendingEdit.value = null
+  blurGuard.invalidate()
   inputElement?.removeEventListener('input', captureNativeEdit, true)
   inputElement?.removeEventListener('keydown', handleKeydown, true)
-  inputElement?.removeEventListener('compositionstart', handleComposition, true)
-  inputElement?.removeEventListener('compositionend', handleComposition, true)
-  inputElement?.removeEventListener('blur', handleComposition, true)
+  inputElement?.removeEventListener('compositionstart', captureCompositionOrBlur, true)
+  inputElement?.removeEventListener('compositionend', captureCompositionOrBlur, true)
+  inputElement?.removeEventListener('blur', captureCompositionOrBlur, true)
 })
 
 watch(focused, (active, previous, onCleanup) => {
