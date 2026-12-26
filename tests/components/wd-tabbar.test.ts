@@ -4,7 +4,7 @@ import WdTabbarItem from '@/uni_modules/wot-ui/components/wd-tabbar-item/wd-tabb
 import WdBadge from '@/uni_modules/wot-ui/components/wd-badge/wd-badge.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 import { describe, expect, test, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { nextTick, ref } from 'vue'
 
 const globalComponents = {
   WdTabbarItem,
@@ -38,6 +38,48 @@ describe('WdTabbar beforeChange', () => {
     }
     return { wrapper, beforeChange, errorHandler, click, expectChanges }
   }
+
+  test.each([
+    { mode: '原值回写', target: 2, expected: 2, values: [1, 2] },
+    { mode: '转换类型', target: 2, expected: '1', values: [1] },
+    { mode: '稍后外部更新', target: 2, expected: 1, values: [1] },
+    { mode: '重复点击同一项', target: 1, expected: 1, values: [1] }
+  ])('同一轮内先同步放行再异步确认，$mode', async ({ mode, target, expected, values }) => {
+    const active = ref<number | string>(0)
+    const pending = deferred()
+    const beforeChange = vi.fn((): boolean | Promise<boolean> => pending.promise).mockReturnValueOnce(true)
+    function update(value: number) {
+      if (mode !== '稍后外部更新') {
+        active.value = mode === '转换类型' ? String(value) : value
+      }
+    }
+    const wrapper = mount({
+      components: { WdTabbar, WdTabbarItem },
+      setup: () => ({ active, beforeChange, update }),
+      template: `
+        <wd-tabbar :model-value="active" @update:model-value="update" :before-change="beforeChange">
+          <wd-tabbar-item :name="0" title="A" />
+          <wd-tabbar-item :name="1" title="B" />
+          <wd-tabbar-item :name="2" title="C" />
+        </wd-tabbar>
+      `
+    })
+    const items = wrapper.findAll('.wd-tabbar-item')
+    await Promise.all([items[1].trigger('click'), items[target].trigger('click')])
+    expect(beforeChange.mock.calls).toEqual([[1], [target]])
+    if (mode === '稍后外部更新') {
+      active.value = 1
+      await nextTick()
+    }
+    pending.resolve(true)
+    await flushPromises()
+
+    const parent = wrapper.findComponent(WdTabbar)
+    expect(active.value).toBe(expected)
+    expect(parent.emitted('update:modelValue')).toEqual(values.map((value) => [value]))
+    expect(parent.emitted('change')).toEqual(values.map((value) => [{ value }]))
+    wrapper.unmount()
+  })
 
   test.each([true, false])('只提交最后一次点击，旧请求先完成为 %s', async (olderFirst) => {
     const { beforeChange, click, expectChanges } = mountTabbar()
