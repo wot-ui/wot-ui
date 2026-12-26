@@ -143,6 +143,17 @@ describe('WdTabbar beforeChange', () => {
     expectChanges()
   })
 
+  test('父级在同一轮更新中改值又恢复，子组件未收到变化时保留待确认的切换', async () => {
+    const { wrapper, beforeChange, click, expectChanges } = mountTabbar()
+    const pending = deferred()
+    beforeChange.mockReturnValueOnce(pending.promise)
+    await click(1)
+    await Promise.all([wrapper.setProps({ modelValue: 1 }), wrapper.setProps({ modelValue: 0 })])
+    pending.resolve(true)
+    await flushPromises()
+    expectChanges(1)
+  })
+
   test('父级更新选中值后即使切回原值，也忽略旧确认', async () => {
     const { wrapper, beforeChange, click, expectChanges } = mountTabbar()
     const first = deferred()
