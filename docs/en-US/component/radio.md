@@ -31,6 +31,15 @@ Set `type="button"` to switch to button-style radio.
 </wd-radio-group>
 ```
 
+Buttons share a row by default or when `direction="horizontal"`. Set `direction="vertical"` to give each button a full row. An individual `wd-radio` can override the group direction.
+
+```html
+<wd-radio-group v-model="value" type="button" direction="vertical">
+  <wd-radio :value="1">Option One</wd-radio>
+  <wd-radio :value="2">Option Two</wd-radio>
+</wd-radio-group>
+```
+
 ## Component States
 
 ### Disabled
@@ -175,7 +184,7 @@ Set `direction="horizontal"` to arrange radios in the same row.
 | disabled | Whether to disable the entire group of radios | `boolean` | `false` |
 | readonly | Whether read-only | `boolean` | `false` |
 | placement | Icon position, optional values are `left`, `right` | `string` | `left` |
-| direction | Layout direction, optional values are `horizontal`, `vertical` | `string` | `vertical` |
+| direction | Layout direction, optional values are `horizontal`, `vertical` | `string` | `horizontal` for `button`, `vertical` for other types |
 | allow-uncheck | Whether to allow unchecking the currently selected value | `boolean` | `false` |
 | custom-class | Root node custom class name | `string` | `''` |
 | custom-style | Root node custom style | `string` | `''` |
@@ -197,7 +206,7 @@ Set `direction="horizontal"` to arrange radios in the same row.
 | disabled | Whether to disable the current radio option | `boolean` | Inherited from `wd-radio-group` |
 | readonly | Whether read-only | `boolean` | Inherited from `wd-radio-group` |
 | placement | Icon position, optional values are `left`, `right` | `string` | Inherited from `wd-radio-group` |
-| direction | Layout direction, optional values are `horizontal`, `vertical` | `string` | Inherited from `wd-radio-group` |
+| direction | Layout direction, optional values are `horizontal`, `vertical` | `string` | Inherits the group direction if set, otherwise follows the item type |
 | custom-label-class | Custom text node class name | `string` | - |
 | custom-class | Root node custom class name | `string` | `''` |
 | custom-style | Root node custom style | `string` | `''` |

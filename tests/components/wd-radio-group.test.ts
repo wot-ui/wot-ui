@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import WdRadioGroup from '@/uni_modules/wot-ui/components/wd-radio-group/wd-radio-group.vue'
 import WdRadio from '@/uni_modules/wot-ui/components/wd-radio/wd-radio.vue'
 import { describe, test, expect, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 
 describe('单选框组组件', () => {
   // 测试基本渲染
@@ -179,5 +179,67 @@ describe('单选框组组件', () => {
     // 点击第二个选项（未禁用）应该可以改变选中状态
     await radios[1].trigger('click')
     expect(wrapper.vm.value).toBe('2')
+  })
+})
+
+describe('按钮单选框排列方向', () => {
+  test('未指定方向时按每一项的实际类型布局，切换组类型后重新计算', async () => {
+    const wrapper = mount(WdRadioGroup, {
+      props: { type: 'button' },
+      slots: {
+        default: () => [
+          h(WdRadio, { value: 1 }),
+          h(WdRadio, { value: 2, type: 'square' }),
+          h(WdRadio, { value: 3, type: 'dot' }),
+          h(WdRadio, { value: 4, type: 'button' })
+        ]
+      }
+    })
+    const vertical = () => wrapper.findAllComponents(WdRadio).map((item) => item.classes().includes('wd-radio--vertical'))
+    expect(vertical()).toEqual([false, true, true, false])
+    await wrapper.setProps({ type: 'circle' })
+    expect(vertical()).toEqual([true, true, true, false])
+    await wrapper.setProps({ direction: 'vertical' })
+    expect(vertical()).toEqual([true, true, true, true])
+    await wrapper.setProps({ direction: 'horizontal' })
+    expect(vertical()).toEqual([false, false, false, false])
+  })
+
+  test('组方向动态切换，子项方向优先，选择与禁用行为不变', async () => {
+    const wrapper = mount(WdRadioGroup, {
+      props: { type: 'button', modelValue: 1 },
+      slots: {
+        default: () => [
+          h(WdRadio, { value: 1 }, () => '一'),
+          h(WdRadio, { value: 2, direction: 'horizontal' }, () => '二'),
+          h(WdRadio, { value: 3, direction: 'vertical', disabled: true }, () => '三')
+        ]
+      }
+    })
+    const radios = wrapper.findAllComponents(WdRadio)
+    const vertical = () => radios.map((item) => item.classes().includes('wd-radio--vertical'))
+    expect(vertical()).toEqual([false, false, true])
+    await wrapper.setProps({ direction: 'vertical' })
+    expect(vertical()).toEqual([true, false, true])
+    expect(radios[0].classes()).toContain('is-button')
+    expect(radios[0].classes()).toContain('is-checked')
+    await radios[2].trigger('click')
+    expect(wrapper.emitted('change')).toBeUndefined()
+    await wrapper.setProps({ modelValue: 2 })
+    await radios[0].trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[1]])
+    expect(wrapper.emitted('change')).toEqual([[{ value: 1 }]])
+    await wrapper.setProps({ direction: 'horizontal' })
+    expect(vertical()).toEqual([false, false, true])
+    await wrapper.setProps({ direction: 'vertical' })
+    await wrapper.setProps({ direction: undefined })
+    expect(vertical()).toEqual([false, false, true])
+  })
+
+  test('独立按钮支持显式纵排和恢复默认横排', async () => {
+    const wrapper = mount(WdRadio, { props: { value: 1, type: 'button', direction: 'vertical' } })
+    expect(wrapper.classes()).toContain('wd-radio--vertical')
+    await wrapper.setProps({ direction: undefined })
+    expect(wrapper.classes()).not.toContain('wd-radio--vertical')
   })
 })

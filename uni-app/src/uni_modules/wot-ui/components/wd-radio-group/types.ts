@@ -7,7 +7,7 @@
  * @FilePath: /wot-ui/src/uni_modules/wot-ui/components/wd-radio-group/types.ts
  * 记得注释
  */
-import { type ExtractPropTypes, type InjectionKey } from 'vue'
+import { type ExtractPropTypes, type InjectionKey, type PropType } from 'vue'
 import type { RadioDirection, RadioPlacement, RadioType } from '../wd-radio/types'
 import { baseProps, makeBooleanProp, makeStringProp } from '../../common/props'
 
@@ -50,9 +50,9 @@ export const radioGroupProps = {
   /**
    * 布局方向
    * 可选值: 'horizontal' | 'vertical'
-   * 默认值: vertical
+   * 默认值: 未指定时按子项实际类型决定，button 横排，其他类型纵排
    */
-  direction: makeStringProp<RadioDirection>('vertical'),
+  direction: String as PropType<RadioDirection>,
   /**
    * 是否允许取消选中
    * 默认值: false

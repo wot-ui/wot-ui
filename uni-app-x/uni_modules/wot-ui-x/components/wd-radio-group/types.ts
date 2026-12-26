@@ -44,9 +44,9 @@ export const radioGroupProps = {
   /**
    * 排列方向；horizontal 时子项与相邻项同排，vertical 时子项占整行。
    * 可选值: 'horizontal' | 'vertical'
-   * 默认值: 'vertical'
+   * 默认值: 未指定时按子项实际类型决定，button 横排，其他类型纵排
    */
-  direction: { type: String as PropType<RadioDirection>, default: 'vertical' },
+  direction: String as PropType<RadioDirection>,
   /**
    * 是否允许再次点击已选中项取消选中；取消时输出 null。
    * 默认值: false

@@ -1,6 +1,6 @@
 <template>
   <view
-    :class="`wd-radio wd-radio--${placementValue}  ${isButton ? 'is-button' : 'wd-radio--' + directionValue} ${isChecked ? 'is-checked' : ''} ${
+    :class="`wd-radio wd-radio--${placementValue} ${layoutClass} ${isChecked ? 'is-checked' : ''} ${
       disabledValue ? 'is-disabled' : ''
     } ${customClass}`"
     :style="customStyle"
@@ -42,7 +42,7 @@ import { computed, watch } from 'vue'
 import { useParent } from '../../composables/useParent'
 import { useFormDisabled } from '../../composables/useFormDisabled'
 import { RADIO_GROUP_KEY } from '../wd-radio-group/types'
-import { type RadioDirection, type RadioPlacement, radioProps, type RadioType } from './types'
+import { type RadioPlacement, radioProps, type RadioType } from './types'
 import { getPropByPath, isDef } from '../../common/util'
 
 const props = defineProps(radioProps)
@@ -125,12 +125,10 @@ const disabledValue = computed(() => {
   }
 })
 
-const directionValue = computed(() => {
-  if (isDef(props.direction)) {
-    return props.direction
-  } else {
-    return getPropByPath(radioGroup.value, 'props.direction') as RadioDirection
-  }
+const layoutClass = computed(() => {
+  const direction = props.direction || radioGroup.value?.props.direction
+  if (isButton.value) return direction === 'vertical' ? 'is-button wd-radio--vertical' : 'is-button'
+  return `wd-radio--${direction || 'vertical'}`
 })
 
 const placementValue = computed<RadioPlacement>(() => {
