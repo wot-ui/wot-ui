@@ -38,7 +38,9 @@ Set `is-dot` to display a dot badge; set `badge` or `badge-props` to display a n
 
 Set `disabled` to disable an item. Tapping an enabled item calls `before-change` with its value. The hook returns a `boolean` or a `Promise<boolean>`. Tapping the selected item also calls the hook and emits `change` if approved.
 
-While confirmation is pending, only the latest tap on an enabled item can take effect. Earlier requests stay canceled even if the latest confirmation returns `false` or its Promise rejects. Changing the `v-model` value in the parent also invalidates pending confirmations.
+While confirmation is pending, only the latest tap on an enabled item can take effect. Earlier requests stay canceled even if the latest confirmation returns `false` or its Promise rejects.
+
+An external change to `v-model` cancels any pending switch. If the parent accepts the previous switch’s value unchanged in the same update cycle, a later tap can still take effect.
 
 ```html
 <wd-sidebar v-model="active" :before-change="beforeChange">

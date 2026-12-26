@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import WdSidebar from '@/uni_modules/wot-ui/components/wd-sidebar/wd-sidebar.vue'
 import WdSidebarItem from '@/uni_modules/wot-ui/components/wd-sidebar-item/wd-sidebar-item.vue'
 import { describe, expect, test, vi } from 'vitest'
+import { nextTick, ref } from 'vue'
 
 function deferred() {
   let resolve!: (value: boolean) => void
@@ -36,6 +37,48 @@ describe('Sidebar 异步切换', () => {
     }
     return { wrapper, beforeChange, click, expectSelection }
   }
+
+  test.each([
+    { mode: '原值回写', target: 2, expected: 2, values: [1, 2] },
+    { mode: '转换类型', target: 2, expected: '1', values: [1] },
+    { mode: '稍后外部更新', target: 2, expected: 1, values: [1] },
+    { mode: '重复点击同一项', target: 1, expected: 1, values: [1, 1] }
+  ])('同一轮内先同步放行再异步确认，$mode', async ({ mode, target, expected, values }) => {
+    const active = ref<number | string>(0)
+    const pending = deferred()
+    const beforeChange = vi.fn((): boolean | Promise<boolean> => pending.promise).mockReturnValueOnce(true)
+    function update(value: number) {
+      if (mode !== '稍后外部更新') {
+        active.value = mode === '转换类型' ? String(value) : value
+      }
+    }
+    const wrapper = mount({
+      components: { WdSidebar, WdSidebarItem },
+      setup: () => ({ active, beforeChange, update }),
+      template: `
+        <wd-sidebar :model-value="active" @update:model-value="update" :before-change="beforeChange">
+          <wd-sidebar-item :value="0" label="A" />
+          <wd-sidebar-item :value="1" label="B" />
+          <wd-sidebar-item :value="2" label="C" />
+        </wd-sidebar>
+      `
+    })
+    const items = wrapper.findAll('.wd-sidebar-item')
+    await Promise.all([items[1].trigger('click'), items[target].trigger('click')])
+    expect(beforeChange.mock.calls).toEqual([[1], [target]])
+    if (mode === '稍后外部更新') {
+      active.value = 1
+      await nextTick()
+    }
+    pending.resolve(true)
+    await flushPromises()
+
+    const parent = wrapper.findComponent(WdSidebar)
+    expect(active.value).toBe(expected)
+    expect(parent.emitted('update:modelValue')).toEqual(values.map((value) => [value]))
+    expect(parent.emitted('change')).toEqual(values.map((value) => [{ value, label: value === 1 ? 'B' : 'C' }]))
+    wrapper.unmount()
+  })
 
   test.each(['先', '后'])('旧请求%s完成时只提交最新点击', async (order) => {
     const { beforeChange, click, expectSelection } = mountSidebar()

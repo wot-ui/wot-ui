@@ -38,7 +38,9 @@ const active = ref(0)
 
 设置 `disabled` 可禁用选项。点击可用项时，`before-change` 接收目标值并返回 `boolean` 或 `Promise<boolean>`。点击已选项也会调用该钩子，确认通过后仍会触发 `change`。
 
-等待确认时，只有最后一次点击可用项的结果生效。即使这次确认返回 `false` 或 Promise 被拒绝，也不会恢复之前的切换。父组件更新 `v-model` 的值后，之前的确认结果会被忽略。
+等待确认时，只有最后一次点击可用项的结果生效。即使这次确认返回 `false` 或 Promise 被拒绝，也不会恢复之前的切换。
+
+父组件主动更改 `v-model` 的值会取消待确认的切换。如果父组件只是在同一轮更新中原样接收上一次切换提交的值，后续点击的确认仍然有效。
 
 ```html
 <wd-sidebar v-model="active" :before-change="beforeChange">

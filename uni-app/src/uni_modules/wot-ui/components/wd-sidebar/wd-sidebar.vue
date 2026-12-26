@@ -19,7 +19,7 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { watch } from 'vue'
+import { nextTick, watch } from 'vue'
 import { callInterceptor } from '../../common/interceptor'
 import { useChildren } from '../../composables/useChildren'
 import { SIDEBAR_KEY, sidebarProps } from './types'
@@ -31,10 +31,15 @@ const { linkChildren } = useChildren(SIDEBAR_KEY)
 linkChildren({ props, setChange })
 
 let requestId = 0
+let pendingUpdate: { value: number | string } | undefined
 watch(
   () => props.modelValue,
-  () => {
-    requestId++
+  (value) => {
+    // 同一轮内上次提交的原值回写，不应取消随后发起的异步确认。
+    if (pendingUpdate?.value !== value) {
+      requestId++
+    }
+    pendingUpdate = undefined
   },
   { flush: 'sync' }
 )
@@ -63,7 +68,15 @@ function setChange(value: number | string, label: string) {
  * @param label 目标值标题
  */
 function updateValue(value: number | string, label: string) {
+  const update = { value }
+  pendingUpdate = update
   emit('update:modelValue', value)
+  // 父级未接收本次更新时，后续同值变更仍按外部更新处理。
+  nextTick(() => {
+    if (pendingUpdate === update) {
+      pendingUpdate = undefined
+    }
+  })
   emit('change', { value, label })
 }
 </script>
