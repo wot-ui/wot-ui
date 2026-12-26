@@ -1,7 +1,8 @@
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import { provideGlobalConfig } from '../uni_modules/wot-ui-x/composables/use-global-config'
 import WdSlideVerify from '../uni_modules/wot-ui-x/components/wd-slide-verify/wd-slide-verify.vue'
 import WdIcon from '../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
 
@@ -298,6 +299,44 @@ describe('测量与拖动几何', () => {
     await wrapper.setProps({ disabled: false })
     await dragTo(wrapper, 260)
     expect(wrapper.emitted('success')).toHaveLength(1)
+  })
+
+  it('拖动提示独立使用当前主题值，不借用常态或成功态的 CSS 开关', async () => {
+    const color = ref('#123456')
+    const slideText = ref('滑动中')
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          provideGlobalConfig(() => ({
+            themeVars: {
+              slideVerifyTextColor: '#112233',
+              slideVerifySuccessTextColor: color.value,
+              slideVerifyTextFontSize: '17px',
+              slideVerifyTextLineHeight: '23px'
+            }
+          }))
+          return () => h(WdSlideVerify, { slideText: slideText.value })
+        }
+      })
+    )
+    wrappers.push(wrapper)
+    await flush()
+    const label = () => wrapper.get<HTMLElement>('.wd-slide-verify__text-inner')
+    await touchStart(wrapper)
+    expect(label().element.style.color).toBe('rgb(17, 34, 51)')
+    expect(label().element.style.fontSize).toBe('17px')
+    expect(label().element.style.lineHeight).toBe('23px')
+    expect(label().classes()).not.toContain('wd-slide-verify__text-inner--color')
+    await touchMove(wrapper, 240)
+    expect(label().element.style.color).toBe('rgb(18, 52, 86)')
+    expect(label().classes()).not.toContain('wd-slide-verify__track-text-inner--color')
+    color.value = '#abcdef'
+    slideText.value = ''
+    await nextTick()
+    expect(label().text()).toBe('向右滑动验证')
+    expect(label().element.style.color).toBe('rgb(171, 205, 239)')
+    await button(wrapper).trigger('touchcancel')
+    expect(label().classes()).not.toContain('wd-slide-verify__text-inner--dragging')
   })
 
   it('容差边界：tolerance 10 时 250 成功、249 失败', async () => {

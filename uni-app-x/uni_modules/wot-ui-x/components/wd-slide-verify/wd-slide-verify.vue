@@ -242,24 +242,31 @@ const promptStyle = computed(() => {
     : styleToString({ overflow: 'hidden', left: formatSlideVerifyPx(currentPosition.value + boxSize.value) })
 })
 
-const promptColorRole = computed(() => (isPromptOnTrack.value ? 'success-text-color' : 'text-color'))
-const promptClasses = computed(() =>
-  [
+// 拖动提示尚无独立的 CSS 准入，使用当前主题具体值，不复用常态或已通过节点的开关。
+const promptClasses = computed(() => {
+  if (isDragging.value) return ['wd-slide-verify__text-inner', 'wd-slide-verify__text-inner--dragging']
+  return [
     'wd-slide-verify__text-inner',
-    isDragging.value ? 'wd-slide-verify__text-inner--dragging' : '',
-    theme.class(promptColorRole.value).value,
+    theme.class('text-color').value,
     theme.class('text-font-size').value,
     theme.class('text-line-height').value
   ].filter(Boolean)
-)
+})
 
-const promptTextStyle = computed(() =>
-  styleToString({
-    ...theme.style(promptColorRole.value).value,
+const promptTextStyle = computed(() => {
+  if (isDragging.value) {
+    return styleToString({
+      color: theme.use(isPromptOnTrack.value ? 'success-text-color' : 'text-color').value,
+      'font-size': theme.use('text-font-size').value,
+      'line-height': theme.use('text-line-height').value
+    })
+  }
+  return styleToString({
+    ...theme.style('text-color').value,
     ...theme.style('text-font-size').value,
     ...theme.style('text-line-height').value
   })
-)
+})
 
 const trackTextStyle = computed(() =>
   styleToString({
