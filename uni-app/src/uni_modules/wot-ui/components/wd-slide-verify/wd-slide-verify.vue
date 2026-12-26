@@ -19,7 +19,7 @@
         @touchstart.prevent="onTouchStart"
         @touchmove.prevent="onTouchMove"
         @touchend="onTouchEnd"
-        @touchcancel="cancelDrag"
+        @touchcancel="onTouchCancel"
       >
         <slot v-if="isPass" name="success-icon">
           <wd-icon
@@ -56,7 +56,6 @@ export default {
 import { ref, computed, watch, onMounted, onBeforeUnmount, getCurrentInstance, type CSSProperties } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import { slideVerifyProps, type SlideVerifyEmits, type SlideVerifyExpose } from './types'
-import { useTouch } from '../../composables/useTouch'
 import { useTranslate } from '../../composables/useTranslate'
 import { objToStyle, isDef, getRect, uuid } from '../../common/util'
 
@@ -67,7 +66,8 @@ const slideVerifyId = ref<string>(`wd-slide-verify-${uuid()}`)
 
 const { proxy } = getCurrentInstance()!
 
-const touch = useTouch()
+let activeIdentifier: number | null = null
+let startX = 0
 const { translate } = useTranslate('slideVerify')
 
 const slideVerifyText = computed(() => {
@@ -172,8 +172,11 @@ const isDisabled = computed(() => props.disabled || isPass.value)
 const onTouchStart = (event: TouchEvent): void => {
   if (isDisabled.value || isDragging.value) return
 
+  const point = event.changedTouches?.[0] ?? event.touches?.[0]
+  if (!point || !Number.isFinite(point.clientX)) return
   clearResetTimer()
-  touch.touchStart(event)
+  activeIdentifier = Number.isFinite(point.identifier) ? point.identifier : null
+  startX = point.clientX
   startPosition.value = currentPosition.value
   isDragging.value = true
 }
@@ -181,14 +184,41 @@ const onTouchStart = (event: TouchEvent): void => {
 const onTouchMove = (event: TouchEvent): void => {
   if (isDisabled.value || !isDragging.value) return
 
-  touch.touchMove(event)
-  updatePosition(startPosition.value + touch.deltaX.value)
+  const points = event.touches?.length ? event.touches : event.changedTouches
+  for (let i = 0; i < points?.length; i++) {
+    const point = points[i]
+    if (!Number.isFinite(point.clientX)) continue
+    if (activeIdentifier !== null && point.identifier !== activeIdentifier) continue
+    updatePosition(startPosition.value + (point.clientX - startX))
+    break
+  }
 }
 // 控制回弹
 const timer = ref<ReturnType<typeof setTimeout> | null>(null)
 
-const onTouchEnd = (): void => {
-  if (isDisabled.value || !isDragging.value) return
+// 迟到的旧触点事件可能不带剩余触点列表，优先按本次变化的 identifier 判断。
+function isActiveTouchReleased(event: TouchEvent): boolean {
+  if (activeIdentifier === null) return true
+  let hasIdentifier = false
+  for (let i = 0; i < event.changedTouches?.length; i++) {
+    const id = event.changedTouches[i].identifier
+    if (id === activeIdentifier) return true
+    if (Number.isFinite(id)) hasIdentifier = true
+  }
+  if (hasIdentifier) return false
+  for (let i = 0; i < event.touches?.length; i++) {
+    if (event.touches[i].identifier === activeIdentifier) return false
+  }
+  return true
+}
+
+function onTouchCancel(event: TouchEvent) {
+  if (isDragging.value && isActiveTouchReleased(event)) cancelDrag()
+}
+
+const onTouchEnd = (event: TouchEvent): void => {
+  if (isDisabled.value || !isDragging.value || !isActiveTouchReleased(event)) return
+  activeIdentifier = null
   isDragging.value = false
 
   if (isComplete.value) {
@@ -227,6 +257,7 @@ onBeforeUnmount(clearResetTimer)
  * 重置验证组件到初始状态
  */
 function reset() {
+  activeIdentifier = null
   clearResetTimer()
   isResetting.value = true
   currentPosition.value = 0

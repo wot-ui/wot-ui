@@ -238,14 +238,15 @@ const isPromptOnTrack = computed(() => isDragging.value && currentPosition.value
 const promptStyle = computed(() => {
   if (!isDragging.value) return ''
   return isPromptOnTrack.value
-    ? styleToString({ 'z-index': '1', right: formatSlideVerifyPx(maxPosition.value + boxSize.value - currentPosition.value) })
-    : styleToString({ left: formatSlideVerifyPx(currentPosition.value + boxSize.value) })
+    ? styleToString({ overflow: 'hidden', 'z-index': '1', right: formatSlideVerifyPx(maxPosition.value + boxSize.value - currentPosition.value) })
+    : styleToString({ overflow: 'hidden', left: formatSlideVerifyPx(currentPosition.value + boxSize.value) })
 })
 
 const promptColorRole = computed(() => (isPromptOnTrack.value ? 'success-text-color' : 'text-color'))
 const promptClasses = computed(() =>
   [
     'wd-slide-verify__text-inner',
+    isDragging.value ? 'wd-slide-verify__text-inner--dragging' : '',
     theme.class(promptColorRole.value).value,
     theme.class('text-font-size').value,
     theme.class('text-line-height').value
@@ -477,7 +478,7 @@ function finishDrag(cancelled: boolean) {
 function handleTouchStart(event: unknown) {
   if (isDisabled.value || isDragging.value) return
   const touchEvent = event as SlideVerifyTouchEvent | null | undefined
-  const point = readSlideVerifyTouchPoint(touchEvent, null)
+  const point = readSlideVerifyTouchPoint(touchEvent, null, true)
   if (!point) return
   stopSlideVerifyTouch(touchEvent)
   // 挂载时布局尚未完成会导致首次测量为 0；手势开始时补一次测量，本次仍按无效尺寸失败，
@@ -510,8 +511,9 @@ function handleTouchEnd(event: unknown) {
   finishDrag(false)
 }
 
-function handleTouchCancel() {
+function handleTouchCancel(event: unknown) {
   if (!isDragging.value) return
+  if (!isSlideVerifyTouchReleased(event as SlideVerifyTouchEvent | null | undefined, activeIdentifier.value)) return
   finishDrag(true)
 }
 

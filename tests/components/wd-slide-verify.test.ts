@@ -309,3 +309,77 @@ describe('wd-slide-verify', () => {
     expect(wrapper.classes()).not.toContain('is-success')
   })
 })
+
+describe('滑动验证的触点归属', () => {
+  function finger(identifier: number, clientX: number) {
+    return { identifier, clientX, clientY: 12 }
+  }
+
+  test.each(['touchend', 'touchcancel'])('第二指 %s 不会结束发起手指的拖动', async (action) => {
+    const wrapper = mount(WdSlideVerify, { props: { slideText: '正在验证' } })
+    await flushPromises()
+    const slider = wrapper.get('.wd-slide-verify__button')
+    const first = finger(0, 10)
+    const middle = finger(0, 120)
+    const other = finger(5, 126)
+    const end = finger(0, 270)
+    await slider.trigger('touchstart', { touches: [first], changedTouches: [first] })
+    await slider.trigger('touchmove', { touches: [middle] })
+    await slider.trigger('touchstart', { touches: [middle, other], changedTouches: [other] })
+    await slider.trigger('touchmove', { touches: [finger(5, 279), middle], changedTouches: [finger(5, 279)] })
+    expect((wrapper.get('.wd-slide-verify__track').element as HTMLElement).style.width).toBe('150px')
+    await slider.trigger('touchmove', { touches: [end, other], changedTouches: [end] })
+    await slider.trigger(action, { touches: [end], changedTouches: [other] })
+    expect(wrapper.classes()).toContain('is-dragging')
+    expect(wrapper.get('.wd-slide-verify__text').text()).toBe('正在验证')
+    expect(wrapper.emitted('fail')).toBeUndefined()
+    expect(wrapper.emitted('success')).toBeUndefined()
+    await slider.trigger('touchend', { touches: [], changedTouches: [end] })
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  test.each(['disabled', 'reset'])('%s 后新一轮跟踪新触点，忽略旧指的释放和迟到的取消', async (action) => {
+    const wrapper = mount(WdSlideVerify, { props: { slideText: '正在验证' } })
+    await flushPromises()
+    const slider = wrapper.get('.wd-slide-verify__button')
+    const old = finger(0, 120)
+    const next = finger(5, 10)
+    const end = finger(5, 270)
+    await slider.trigger('touchstart', { touches: [old] })
+    if (action === 'reset') {
+      wrapper.vm.reset()
+      await wrapper.vm.$nextTick()
+    } else {
+      await wrapper.setProps({ disabled: true })
+      await wrapper.setProps({ disabled: false })
+    }
+    await slider.trigger('touchstart', { touches: [old, next], changedTouches: [next] })
+    await slider.trigger('touchend', { touches: [next], changedTouches: [old] })
+    expect(wrapper.classes()).toContain('is-dragging')
+    expect(wrapper.emitted('fail')).toBeUndefined()
+    await slider.trigger('touchmove', { touches: [end] })
+    await slider.trigger('touchcancel', { changedTouches: [old] })
+    expect(wrapper.classes()).toContain('is-dragging')
+    await slider.trigger('touchend', { touches: [], changedTouches: [end] })
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  test('无 identifier 的单指事件可取消、重试并通过', async () => {
+    const wrapper = mount(WdSlideVerify, { props: { slideText: '正在验证' } })
+    await flushPromises()
+    const slider = wrapper.get('.wd-slide-verify__button')
+    const first = { clientX: 10, clientY: 12 }
+    const last = { clientX: 270, clientY: 12 }
+    await slider.trigger('touchstart', { touches: [first] })
+    await slider.trigger('touchcancel', { touches: [], changedTouches: [first] })
+    expect(wrapper.emitted('fail')).toBeUndefined()
+    expect(wrapper.classes()).not.toContain('is-dragging')
+    await slider.trigger('touchstart', { touches: [first] })
+    await slider.trigger('touchmove', { touches: [last] })
+    await slider.trigger('touchend', { touches: [], changedTouches: [] })
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    wrapper.unmount()
+  })
+})

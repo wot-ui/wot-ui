@@ -57,12 +57,17 @@ $slide-verify-success-icon-size: var(--wot-slide-verify-success-icon-size, $n-20
     .wd-slide-verify__text {
       position: absolute;
       z-index: 1;
+      overflow: hidden;
       display: flex;
       justify-content: center;
       pointer-events: none;
     }
 
     .wd-slide-verify__text-inner {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
       transition: none;
     }
   }
