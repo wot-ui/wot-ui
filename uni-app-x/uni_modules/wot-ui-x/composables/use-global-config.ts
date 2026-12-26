@@ -96,7 +96,8 @@ const publicWebContexts = new WeakMap<WebConfigCore, ConfigProviderContext>()
 function publicWebContext(core: WebConfigCore): ConfigProviderContext {
   let context = publicWebContexts.get(core)
   if (!context) {
-    context = createContext(core.config, () => core.customStyle.value)
+    const create = () => createContext(core.config, () => core.customStyle.value)
+    context = core.owner?.run(create) ?? create()
     publicWebContexts.set(core, context)
   }
   return context

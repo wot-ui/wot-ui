@@ -4,7 +4,7 @@ import type { ConfigProviderThemeVars, Theme, ThemeToken } from '../styles/theme
 
 type ThemeScope = Readonly<Partial<Record<ThemeToken, string>>>
 type Resolver<K extends ThemeToken> = (mode: Theme, overrides?: ConfigProviderThemeVars) => Readonly<Record<K, string>>
-const contexts = new WeakMap<WebConfigCore, WeakMap<object, ComputedRef<ThemeScope>>>()
+const contexts = new WeakMap<WebConfigCore, WeakMap<object, () => ComputedRef<ThemeScope>>>()
 const defaults = new WeakMap<object, Partial<Record<Theme, ThemeScope>>>()
 
 /** 每个具体 resolver 有独立的 Token 类型、默认快照和最近解析缓存。 */
@@ -17,11 +17,11 @@ export function useWebThemeScope<K extends ThemeToken>(resolve: Resolver<K>) {
   }
   const cached = scopes.get(resolve)
   // 缓存键为具体 resolver 函数，其结果类型始终为 K；不会把部分结果断言为全量主题。
-  if (cached) return { config: core.config, tokens: cached as ComputedRef<Readonly<Record<K, string>>> }
+  if (cached) return { config: core.config, tokens: cached() as ComputedRef<Readonly<Record<K, string>>> }
   let previousTheme: Theme | undefined
   let previousVars: ConfigProviderThemeVars = {}
   let previousTokens: Readonly<Record<K, string>> | undefined
-  const tokens = computed(() => {
+  const read = () => {
     const theme = core.config.value.theme === 'dark' ? 'dark' : 'light'
     const variables = core.effectiveVars.value
     const keys = Object.keys(variables) as Array<keyof ConfigProviderThemeVars>
@@ -47,7 +47,10 @@ export function useWebThemeScope<K extends ThemeToken>(resolve: Resolver<K>) {
     previousVars = { ...variables }
     previousTokens = current
     return current
-  })
-  scopes.set(resolve, tokens)
-  return { config: core.config, tokens }
+  }
+  // 应用级配置没有组件作用域，只共享不可变快照，各消费者自行释放订阅。
+  const shared = core.owner?.run(() => computed(read))
+  const getTokens = () => shared ?? computed(read)
+  scopes.set(resolve, getTokens)
+  return { config: core.config, tokens: getTokens() }
 }
