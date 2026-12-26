@@ -10,15 +10,29 @@ import { computed } from 'vue'
 import { iconProps } from './types'
 import { iconCodepoints } from './icons.generated'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebIconTheme } from '../../styles/generated/theme-web-icon.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { iconTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-icon', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(iconProps)
 const emit = defineEmits(['click'])
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(iconTheme)
+function useIconThemeConfig() {
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  return useWebThemeScope(resolveWebIconTheme)
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+  return useGlobalConfig()
+  // #endif
+}
+const { tokens } = useIconThemeConfig()
+const theme = useThemeRoles(iconTheme, tokens)
 type IconThemeRole = keyof typeof iconTheme
 const isImage = computed(() => props.name.includes('/'))
 const glyph = computed(() => iconCodepoints[props.name] || '')

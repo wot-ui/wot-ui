@@ -1,4 +1,10 @@
-import { themeOverrideNames, type ConfigProviderThemeVars } from './generated/theme-resolver.generated'
+import type { ConfigProviderThemeVars } from './generated/theme-resolver.generated'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { webThemeOverrideNames } from './generated/theme-web-meta.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+import { themeOverrideNames } from './generated/theme-resolver.generated'
+// #endif
 
 export interface ThemeConfig {
   light: ConfigProviderThemeVars
@@ -19,7 +25,14 @@ export interface ThemeConfigInput {
   dark?: ThemeConfigGroups
 }
 
-const overrideNames = new Set<string>(themeOverrideNames)
+const overrideNames = new Set<string>([
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  ...webThemeOverrideNames,
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+  ...themeOverrideNames
+  // #endif
+])
 const groups = ['colors', 'typography', 'spacing', 'shapes', 'components'] as const
 const aliases: Record<string, string> = {
   'colors.brand': 'primary6',

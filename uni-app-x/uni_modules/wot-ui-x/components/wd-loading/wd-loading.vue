@@ -49,18 +49,32 @@ import { computed, useSlots } from 'vue'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { loadingProps } from './types'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebLoadingTheme } from '../../styles/generated/theme-web-loading.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { type ComponentCssToken, componentStyleToken } from '../../styles/theme'
+// #endif
+import type { ComponentCssToken } from '../../styles/theme'
 import { themeStyleClass, themeStyleFallback } from '../../styles/theme-style'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { loadingTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-loading', styleIsolation: 'isolated', externalClasses: ['custom-class', 'custom-spinner-class'] })
 const props = defineProps(loadingProps)
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(loadingTheme)
+function useLoadingThemeConfig() {
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  return useWebThemeScope(resolveWebLoadingTheme)
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+  return useGlobalConfig()
+  // #endif
+}
+const { tokens } = useLoadingThemeConfig()
+const theme = useThemeRoles(loadingTheme, tokens)
 const spinnerDurationCssEnabled = computed(() => props.type === 'spinner' && theme.enabled('spinner-duration').value)
 const spinnerDurationFallback = theme.use('spinner-duration')
 const spinnerDurationRevision = computed(() =>

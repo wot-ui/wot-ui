@@ -126,10 +126,17 @@ import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import WdLoading from '../wd-loading/wd-loading.vue'
 import { buttonProps } from './types'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebButtonTheme } from '../../styles/generated/theme-web-button.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { componentBackground, type ComponentCssToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import type { ComponentCssToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { buttonTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
@@ -220,8 +227,16 @@ const nativeOpenType = computed(() => {
   return undefined
 })
 const slots = useSlots()
-const { config, tokens } = useGlobalConfig()
-const theme = useComponentTheme(buttonTheme)
+function useButtonThemeConfig() {
+  // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+  return useWebThemeScope(resolveWebButtonTheme)
+  // #endif
+  // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+  return useGlobalConfig()
+  // #endif
+}
+const { config, tokens } = useButtonThemeConfig()
+const theme = useThemeRoles(buttonTheme, tokens)
 const roleBySignature = new Map(
   Object.entries(buttonTheme).map(([role, definition]) => [
     [definition.token, definition.consumer, definition.property, definition.selector].join('|'),
@@ -272,16 +287,16 @@ const indicatorRevision = computed(() => {
   if (!props.loading && !props.icon) return ''
   return JSON.stringify([
     indicatorColorToken.value,
-    tokens.value[indicatorColorToken.value],
+    readThemeToken(tokens.value, indicatorColorToken.value),
     iconSizeToken.value,
-    tokens.value[iconSizeToken.value],
+    readThemeToken(tokens.value, iconSizeToken.value),
     tokens.value['button-loading-size']
   ])
 })
 const indicatorColorBridge = useResolvedStyleProperty(
   'color',
   indicatorRevision,
-  computed(() => tokens.value[indicatorColorToken.value]),
+  computed(() => readThemeToken(tokens.value, indicatorColorToken.value)),
   computed(() =>
     enabled(indicatorColorToken.value, 'button.indicator', 'color', '.' + tokenClass(indicatorColorToken.value, 'wd-button__appearance'))
   )
@@ -289,7 +304,7 @@ const indicatorColorBridge = useResolvedStyleProperty(
 const iconSizeBridge = useResolvedStyleProperty(
   'font-size',
   indicatorRevision,
-  computed(() => tokens.value[iconSizeToken.value]),
+  computed(() => readThemeToken(tokens.value, iconSizeToken.value)),
   computed(() => enabled(iconSizeToken.value, 'button.icon', 'font-size', '.' + tokenClass(iconSizeToken.value, 'wd-button__appearance')))
 )
 const loadingSizeBridge = useResolvedStyleProperty(

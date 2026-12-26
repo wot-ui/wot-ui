@@ -17,3 +17,9 @@
 4. 用同一最小页面和 SDK、真实编译产物 A/B 比较，分别报告 `vendor.js`、独立主题模块、整个主包字节，不将 SDK、字体和 CSS 资源差异误算成 Resolver。未经目标端验收的结果不能作为合并或全端可用结论。
 
 `compile-web-theme.test.ts` 由 Release regression 执行：完整 CSS 配方、名称冲突、角色 Token 覆盖和具体值闭包与全量 Resolver 等价。正式生成资产也进入现有 Release Gate。
+
+## 第一批运行时适配
+
+仅 Web、微信、支付宝启用共享 CSS 配方发布与轻量全局配置；App Vapor 沿用原有具体值发布及全量解析。Button、Icon、Loading 仅读取各自严格 Token 闭包，保留现有经过验证的主题角色策略（不扩大 CSS 变量 admission）。ConfigProvider、RootPortal 公共主题配置和物理 CSS 边界保持一致；显式调用 useGlobalConfig 仍返回完整 Token 对象。Popup、Overlay、Circle 本批保留原有完整解析路径，后续按真实平台验收逐步迁移。
+
+发布前验收：微信/支付宝真实宿主 CSS 自定义属性继承与嵌套别名解析、动态模式切换、局部 CSS 覆盖、Portal 物理目标、自定义主题变量及原生值读取；H5 真实浏览器；App 原路径端到端回归。仅编译成功不能替代目标端运行验收。
