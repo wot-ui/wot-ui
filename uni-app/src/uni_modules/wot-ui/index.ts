@@ -1,4 +1,5 @@
 export * from './composables'
+export type { CellGroupProps } from './components/wd-cell-group/types'
 export { zodAdapter } from './components/wd-form'
 export type { FormSchema, FormSchemaIssue, FormValidateEvent, FormValidateTrigger } from './components/wd-form'
 export * as CommonUtil from './common/util'

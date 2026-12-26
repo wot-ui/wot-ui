@@ -11,7 +11,7 @@
         </demo-group-item>
 
         <demo-group-item :title="$t('fen-zu-biao-ti')" no-padding>
-          <wd-cell-group :title="$t('jiao-yi-guan-li')" :value="$t('nei-rong')">
+          <wd-cell-group :title="$t('jiao-yi-guan-li')" :value="$t('nei-rong')" bg-color="transparent">
             <wd-cell :title="$t('biao-ti-wen-zi-3')" :value="$t('nei-rong')" />
             <wd-cell
               :title="$t('biao-ti-wen-zi-4')"
