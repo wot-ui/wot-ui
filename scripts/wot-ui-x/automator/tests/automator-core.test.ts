@@ -2,6 +2,7 @@ import test from 'node:test'
 import { aggregateRuns, type RunEvidence } from '../automator-summary'
 import { hash } from '../automator-core'
 import { checkCatalog, coverageCatalog, selectScenarios } from '../automator-catalog'
+import { collectComponentApi } from '../automator-inventory'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -299,6 +300,24 @@ test('拒绝数量相同但身份错误或重复的报告', () => {
     const report = valid()
     report.suites[0].assertions[2].name = name
     assert.throws(() => validateReport(report, ['button'], 90), /场景/)
+  }
+})
+
+test('API 提取保留 defineEmits 调用签名的事件映射，兼容对象和数组声明', () => {
+  for (const [id, names] of Object.entries({
+    'wd-drop-menu-item': ['update:modelValue', 'change', 'open', 'opened', 'close', 'closed'],
+    'wd-fab': ['update:active', 'click'],
+    'wd-picker': ['confirm', 'update:modelValue'],
+    'wd-button': ['click']
+  })) {
+    const component = coverageCatalog.components.find((entry) => entry.id === id)!
+    const extracted = collectComponentApi(component).filter((entry) => entry.kind === 'event')
+    for (const name of names) {
+      const mapped = component.api.find((entry) => entry.kind === 'event' && entry.name === name)
+      assert.ok(mapped, `${id} 缺少 ${name} 映射`)
+      const actual = extracted.find((entry) => entry.name === name)
+      assert.deepEqual(actual, mapped, `${id} 提取后应保留 ${name} 的原始映射`)
+    }
   }
 })
 
