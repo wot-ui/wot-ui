@@ -4,7 +4,7 @@ demoUrl: /x/demo/index.html#/pages/slide-verify/index
 
 # SlideVerify
 
-A sliding verification component for human verification scenarios. Dragging the slider into the target range emits `success`. Releasing the slider outside the tolerance range returns it to its starting position and emits `fail`.
+A sliding verification component for human verification scenarios. Releasing the slider within the tolerance range emits `success`. Releasing the slider outside the tolerance range returns it to its starting position and emits `fail`.
 
 ## Component Types
 
@@ -42,10 +42,12 @@ When `disabled` is set, dragging cannot start and success is not evaluated.
 
 ### Custom Text
 
-Use `text` and `success-text` to set the text before and after verification. Empty strings use text from the current locale.
+Use `text` for the initial prompt and `slide-text` while dragging. The slider shows `success-text` only after the user releases it within the tolerance range. A failed or cancelled drag, or a call to `reset()`, restores the initial prompt.
+
+The `#text` and `#success-text` slots override their matching props. If `slide-text` is omitted or empty, the slider keeps showing the initial prompt, including any `#text` slot content. Empty `text` and `success-text` values use the current locale.
 
 ```html
-<wd-slide-verify text="Slide to verify" success-text="Verification passed" />
+<wd-slide-verify text="Slide to verify" slide-text="Verifying…" success-text="Verification passed" />
 ```
 
 ### Custom Colors
@@ -68,7 +70,9 @@ Use `icon` and `success-icon` to set built-in icon names or image paths.
 
 ### Custom Tolerance Range
 
-`tolerance` uses `px` and defaults to `10`. A value of `0` requires the slider to reach the target precisely. Negative values, `NaN`, and negative infinity cannot pass, while positive infinity accepts any measured usable position.
+`tolerance` defaults to `10` px. With a finite tolerance, the slider must be to the right of its starting position and within range of the target on release. Tapping or dragging back to the start emits `fail`.
+
+A value of `0` requires the slider to reach the target precisely. Negative values, `NaN`, and negative infinity cannot pass, while positive infinity accepts any measured usable position.
 
 ```html
 <wd-slide-verify :tolerance="20" />
@@ -127,6 +131,7 @@ The component provides `text`, `success-text`, `icon`, and `success-icon` slots.
 | --- | --- | --- | --- |
 | tolerance | Tolerance from the target position, in `px`. Negative values, `NaN`, and negative infinity cannot pass, while positive infinity accepts any usable position | `number` | `10` |
 | text | Prompt text before dragging | `string` | `''` |
+| slide-text | Prompt while dragging. Defaults to the initial prompt when omitted or empty | `string` | - |
 | success-text | Prompt text after successful verification | `string` | `''` |
 | disabled | Whether disabled | `boolean` | `false` |
 | background-color | Root node background color | `string` | Theme color |
@@ -144,7 +149,7 @@ The component provides `text`, `success-text`, `icon`, and `success-icon` slots.
 
 | Event Name | Description | Parameters |
 | --- | --- | --- |
-| success | Emitted when the slider reaches the tolerance range | - |
+| success | Emitted when the slider is released within the tolerance range | - |
 | fail | Emitted when the slider is released normally without reaching the target | - |
 
 ## Methods

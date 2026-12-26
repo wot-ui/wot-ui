@@ -39,6 +39,13 @@
   }
   @include e(text-inner) {
     flex-shrink: 0;
+    @include m(dragging) {
+      flex-shrink: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
   }
   @include e(track) {
     position: absolute;

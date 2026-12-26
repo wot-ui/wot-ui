@@ -53,11 +53,34 @@ $slide-verify-success-icon-size: var(--wot-slide-verify-success-icon-size, $n-20
     opacity: $slide-verify-disabled-opacity;
   }
 
+  @include when(dragging) {
+    .wd-slide-verify__text {
+      position: absolute;
+      z-index: 1;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .wd-slide-verify__text-inner {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      transition: none;
+    }
+  }
+
   @include e(text-inner) {
     color: $slide-verify-text-color;
     font-size: $slide-verify-text-font-size;
     line-height: $slide-verify-text-line-height;
     transition: color 0.3s ease;
+
+    @include when(active) {
+      color: $slide-verify-success-text-color;
+    }
   }
 
   @include e(track) {

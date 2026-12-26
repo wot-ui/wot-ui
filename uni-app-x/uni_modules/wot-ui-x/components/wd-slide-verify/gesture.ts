@@ -2,7 +2,7 @@
  * 只依赖触摸事件的公开坐标/identifier 字段，不把 DOM 专有事件带入 App。
  * 组件统一用 identifier 跟踪发起拖动的那根手指：
  * - 多指加入时继续跟原手指，第二根手指不会重新开始拖动；
- * - 原手指抬起后，其它手指的 touchend 不会提前结束本次拖动；
+ * - 原手指仍按住时，其它手指的 touchend 不会提前结束本次拖动；
  * - identifier 缺失时退回第一个触点，与旧版读取 touches[0] 的行为一致。
  */
 
@@ -62,7 +62,7 @@ export function findSlideVerifyTouch(
   return null
 }
 
-/** 读取主触摸点；touchend/touchcancel 允许回退到 changedTouches。 */
+/** 起手优先读取新加入的触点，移动时优先读取当前触点列表。 */
 export function readSlideVerifyTouchPoint(
   event: SlideVerifyTouchEvent | null | undefined,
   identifier: number | null = null,
@@ -79,15 +79,25 @@ export function readSlideVerifyTouchPoint(
  * 优先看 changedTouches（各端都会列出本次变化的手指）：
  * - 包含发起手指 → 已抬起；
  * - 只包含其它手指 → 继续跟踪；
- * - 没有 changedTouches（部分原生事件）→ 按本次触摸结束处理，避免拖动永久卡住。
+ * - 无法识别变化的手指时，若发起手指仍在 touches 中则继续，否则按单指结束处理。
  */
 export function isSlideVerifyTouchReleased(event: SlideVerifyTouchEvent | null | undefined, identifier: number | null): boolean {
-  if (!event) return true
+  if (!event || identifier === null) return true
   const changed = event.changedTouches
-  if (changed && changed.length > 0) {
-    if (identifier === null) return true
-    if (findSlideVerifyTouch(changed, identifier) !== null) return true
-    return findSlideVerifyTouch(event.touches, identifier) === null
+  let hasIdentifier = false
+  if (changed) {
+    for (let i = 0; i < changed.length; i++) {
+      const id = readSlideVerifyTouchIdentifier(changed[i])
+      if (id === identifier) return true
+      if (id !== null) hasIdentifier = true
+    }
+  }
+  if (hasIdentifier) return false
+  const touches = event.touches
+  if (touches) {
+    for (let i = 0; i < touches.length; i++) {
+      if (readSlideVerifyTouchIdentifier(touches[i]) === identifier) return false
+    }
   }
   return true
 }
