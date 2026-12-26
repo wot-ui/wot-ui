@@ -198,3 +198,9 @@ Locale.add({ 'en-US': { signature: { confirmText: 'Save signature' } } })
 本项目基于 [MIT](https://zh.wikipedia.org/wiki/MIT%E8%A8%B1%E5%8F%AF%E8%AD%89) 协议，请自由地享受和参与开源。
 
 [![Star History Chart](https://api.star-history.com/svg?repos=wot-ui/wot-ui&type=Date)](https://star-history.com/#wot-ui/wot-ui&Date)
+
+# Markdown
+
+`wd-markdown` renders a bounded Markdown subset with the same props, events, stream behavior, and URL policy as Classic Vue. See [Markdown API](../../../docs/x/component/markdown.md). The demo page is present at `pages/markdown/index.uvue`; page routing, easycom, package exports, and global registration are intentionally left to the Wave 1 integration owner.
+
+Native Vapor compilation and platform interaction have not been verified by the jsdom component tests.
