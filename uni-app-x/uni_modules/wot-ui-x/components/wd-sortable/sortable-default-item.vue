@@ -15,6 +15,9 @@ const props = defineProps<{
 
 <style lang="scss">
 .wd-sortable__label {
+  /* #ifdef MP-WEIXIN */
+  width: 100%;
+  /* #endif */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
