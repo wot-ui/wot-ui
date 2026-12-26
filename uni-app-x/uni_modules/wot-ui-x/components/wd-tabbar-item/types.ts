@@ -29,6 +29,12 @@ export const tabbarItemProps = {
    */
   icon: String,
   /**
+   * 选中时的图标，未传或为空字符串时沿用 icon。
+   * 类型: string
+   * 默认值: undefined
+   */
+  activeIcon: String,
+  /**
    * 徽标显示值。
    * 类型: number | string
    * 默认值: undefined
