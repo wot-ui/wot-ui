@@ -85,12 +85,15 @@ defineCases('text', [
     title: '排版属性和customStyle在实际文本节点生效',
     steps: [
       { kind: 'tap', selector: '#style' },
+      { kind: 'size', selector: '.wd-text__content', property: 'width', expected: 180, tolerance: 1 },
+      { kind: 'style', selector: '.wd-text__content', property: 'text-align', expected: 'right' },
       { kind: 'count', selector: '.wd-text__content--bold', expected: 1 },
       { kind: 'style', selector: '.wd-text__content', property: 'font-size', expected: '20px' },
       { kind: 'style', selector: '.wd-text__content', property: 'line-height', expected: '30px' },
       { kind: 'style', selector: '.wd-text__content', property: 'text-decoration-line', expected: 'underline' },
       { kind: 'style', selector: '.wd-text', property: 'background-color', expected: '#fef3c7' },
       { kind: 'tap', selector: '#custom' },
+      { kind: 'style', selector: '.wd-text__content', property: 'text-align', expected: 'left' },
       { kind: 'style', selector: '.wd-text__content', property: 'color', expected: '#123456' },
       { kind: 'style', selector: '.wd-text__content', property: 'font-size', expected: '22px' },
       { kind: 'style', selector: '.wd-text__content', property: 'line-height', expected: '32px' },
@@ -128,6 +131,8 @@ describe('text 实际截断布局', () => {
     }
     await steps(page, [
       { kind: 'tap', selector: '#slots' },
+      { kind: 'size', selector: '.wd-text__content', property: 'width', expected: 180, tolerance: 1 },
+      { kind: 'style', selector: '.wd-text__content', property: 'text-align', expected: 'center' },
       { kind: 'text', selector: '#state', expected: 'mode:slots;type:default;lines:2' }
     ])
     await page.waitFor(async () => (await readParts()) === '槽前123槽后')
@@ -143,6 +148,7 @@ describe('text 实际截断布局', () => {
     const page = await openFixture('text')
     await steps(page, [
       { kind: 'tap', selector: '#lines' },
+      { kind: 'style', selector: '.wd-text__content', property: 'text-align', expected: 'center' },
       { kind: 'text', selector: '#state', expected: 'mode:long;type:default;lines:2' }
     ])
     let content = await page.$('.wd-text')
