@@ -2,7 +2,7 @@
   <view class="page-cell">
     <scroll-view direction="vertical" class="page-cell__scroll">
       <view class="page-cell__groups">
-        <demo-group title="组件类型">
+        <demo-group title="组件类型" transparent>
           <demo-group-item title="基本用法" no-padding>
             <wd-cell-group>
               <wd-cell title="标题文字" value="内容" />
@@ -11,7 +11,7 @@
           </demo-group-item>
 
           <demo-group-item title="分组标题" no-padding>
-            <wd-cell-group title="交易管理" value="内容">
+            <wd-cell-group title="交易管理" value="内容" bg-color="transparent">
               <wd-cell title="标题文字" value="内容" />
               <wd-cell title="标题文字" label="黄鹤断矶头，故人今在否？旧江山浑是新愁。欲买桂花同载酒，终不似，少年游。" value="内容" />
             </wd-cell-group>

@@ -15,8 +15,10 @@
 
 ### 分组标题
 
+设置 `bg-color="transparent"` 可让分组标题透出页面背景，也可以指定颜色，如 `#4d80f0`。子 Cell 保留自身背景。
+
 ```html
-<wd-cell-group title="交易管理" value="内容">
+<wd-cell-group title="交易管理" value="内容" bg-color="transparent">
   <wd-cell title="标题文字" value="内容" />
   <wd-cell title="标题文字" label="描述信息" value="内容" />
 </wd-cell-group>
@@ -193,6 +195,7 @@
 | --- | --- | --- | --- |
 | title | 分组标题 | string | - |
 | value | 分组右侧内容 | string | - |
+| bg-color | 分组背景色。未传或传空字符串时沿用主题背景，`custom-style` 优先。 | string | - |
 | border | 是否展示外边框 | boolean | false |
 | insert | 是否展示为圆角卡片风格 | boolean | false |
 | center | 是否使内容垂直居中 | boolean | false |

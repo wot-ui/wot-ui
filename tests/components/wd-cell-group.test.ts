@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
 import WdCellGroup from '@/uni_modules/wot-ui/components/wd-cell-group/wd-cell-group.vue'
 import WdCell from '@/uni_modules/wot-ui/components/wd-cell/wd-cell.vue'
-import { describe, test, expect, vi, beforeEach } from 'vitest'
+import { describe, test, expect, expectTypeOf, vi, beforeEach } from 'vitest'
+import type { CellGroupProps } from '@/uni_modules/wot-ui'
 import { pause } from '@/uni_modules/wot-ui/common/util'
 
 describe('WdCellGroup', () => {
@@ -172,6 +173,41 @@ describe('WdCellGroup', () => {
     })
 
     expect(wrapper.attributes('style')).toBe(customStyle)
+  })
+
+  test('bgColor 只改变分组背景，清空后恢复主题', async () => {
+    expectTypeOf<Pick<CellGroupProps, 'bgColor'>>().toEqualTypeOf<{ bgColor?: string }>()
+    const wrapper = mount(WdCellGroup, {
+      props: { title: '交易管理', insert: true, border: true },
+      slots: { default: '<wd-cell title="余额" /><span style="background-color: red">说明</span>' },
+      global: { components: { WdCell } }
+    })
+    const root = (wrapper.element as HTMLElement).style
+    const title = wrapper.get<HTMLElement>('.wd-cell-group__title').element.style
+    const body = wrapper.get<HTMLElement>('.wd-cell-group__body').element.style
+    const cellStyle = wrapper.get('.wd-cell').attributes('style')
+    expect(root.backgroundColor).toBe('')
+
+    await wrapper.setProps({ bgColor: 'transparent' })
+    expect(root.backgroundColor).toBe('transparent')
+    expect(title.backgroundColor).toBe('transparent')
+    expect(body.backgroundColor).toBe('transparent')
+
+    await wrapper.setProps({ bgColor: '#4d80f0' })
+    expect(root.backgroundColor).toBe('rgb(77, 128, 240)')
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['wd-cell-group--insert', 'is-border']))
+    expect(wrapper.get('.wd-cell').attributes('style')).toBe(cellStyle)
+    expect(wrapper.get('span').element.style.backgroundColor).toBe('red')
+
+    await wrapper.setProps({ bgColor: '' })
+    expect(root.backgroundColor).toBe('')
+    expect(title.backgroundColor).toBe('')
+    expect(body.backgroundColor).toBe('')
+  })
+
+  test('customStyle 的背景色优先于 bgColor', () => {
+    const wrapper = mount(WdCellGroup, { props: { bgColor: 'red', customStyle: 'background-color: blue;' } })
+    expect((wrapper.element as HTMLElement).style.backgroundColor).toBe('blue')
   })
 
   // 测试不显示标题区域

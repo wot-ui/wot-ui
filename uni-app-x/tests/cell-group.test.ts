@@ -1,9 +1,11 @@
 import { expectThemeBackground } from './theme-pilot/platform'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it } from 'vitest'
+import type { CellGroupProps } from '../uni_modules/wot-ui-x'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WdCell from '../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 import { insetWidth } from '../uni_modules/wot-ui-x/components/wd-cell-group/inset-width'
 
@@ -80,6 +82,45 @@ describe('CellGroup 样式与子项', () => {
     expect(style.borderRadius).toBe(tokens['cell-group-insert-radius'])
     expect(style.margin).toBe(tokens['cell-group-insert-margin'])
     expectThemeBackground(style.backgroundColor, 'cell-group-bg', normalize('background-color', tokens['cell-group-bg']))
+  })
+
+  it('深色主题下 bgColor 只覆盖分组背景，清空后恢复主题', async () => {
+    expectTypeOf<Pick<CellGroupProps, 'bgColor'>>().toEqualTypeOf<{ bgColor?: string }>()
+    const bgColor = ref<string>()
+    const wrapper = mount(WdConfigProvider, {
+      props: { theme: 'dark' },
+      slots: {
+        default: () =>
+          h(WdCellGroup, { title: '交易管理', border: true, insert: true, bgColor: bgColor.value }, () => [
+            h(WdCell, { title: '余额' }),
+            h('text', { style: 'background-color: red' }, '说明')
+          ])
+      }
+    })
+    await flush()
+    const group = wrapper.get<HTMLElement>('.wd-cell-group')
+    const style = group.element.style
+    const darkBackground = resolveTheme('dark')['cell-group-bg']
+    expectThemeBackground(style.backgroundColor, 'cell-group-bg', darkBackground)
+    const cellStyle = wrapper.get('.wd-cell').attributes('style')
+    bgColor.value = 'transparent'
+    await nextTick()
+    expect(style.backgroundColor).toBe('transparent')
+    bgColor.value = '#4d80f0'
+    await nextTick()
+    expect(style.backgroundColor).toBe(normalize('background-color', '#4d80f0'))
+    expect(group.classes()).toContain('wd-cell-group--insert')
+    expect(group.find('.wd-cell-group__title-border').exists()).toBe(true)
+    expect(wrapper.get('.wd-cell').attributes('style')).toBe(cellStyle)
+    expect(wrapper.get<HTMLElement>('.wd-cell-group__body > text').element.style.backgroundColor).toBe('red')
+    bgColor.value = ''
+    await nextTick()
+    expectThemeBackground(style.backgroundColor, 'cell-group-bg', darkBackground)
+  })
+
+  it('customStyle 的背景色优先于 bgColor', () => {
+    const wrapper = mount(WdCellGroup, { props: { bgColor: 'red', customStyle: 'background-color: blue;' } })
+    expect((wrapper.element as HTMLElement).style.backgroundColor).toBe('blue')
   })
 
   it('自定义类与样式追加到根节点', () => {
