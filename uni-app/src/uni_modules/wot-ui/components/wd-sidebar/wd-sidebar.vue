@@ -19,6 +19,7 @@ export default {
 </script>
 
 <script lang="ts" setup>
+import { watch } from 'vue'
 import { callInterceptor } from '../../common/interceptor'
 import { useChildren } from '../../composables/useChildren'
 import { SIDEBAR_KEY, sidebarProps } from './types'
@@ -29,15 +30,30 @@ const emit = defineEmits(['change', 'update:modelValue'])
 const { linkChildren } = useChildren(SIDEBAR_KEY)
 linkChildren({ props, setChange })
 
+let requestId = 0
+watch(
+  () => props.modelValue,
+  () => {
+    requestId++
+  },
+  { flush: 'sync' }
+)
+
 /**
  * 子项状态变更
  * @param value 目标值
  * @param label 目标值标题
  */
 function setChange(value: number | string, label: string) {
+  // 点击已选项也要经过拦截，只有最新一次确认可以提交。
+  const ticket = ++requestId
   callInterceptor(props.beforeChange, {
     args: [value],
-    done: () => updateValue(value, label)
+    done: () => {
+      if (ticket === requestId) {
+        updateValue(value, label)
+      }
+    }
   })
 }
 
