@@ -212,6 +212,10 @@ test('真实工程快照隔离路由、env 和 Jest 选择，并由真实 report
     assert.match(fs.readFileSync(wrapper, 'utf8'), /auto.*--trust-project/s)
     assert.equal(fs.readFileSync(path.join(source, 'pages.json'), 'utf8'), originalPages)
     assert.ok(provenance.files['uni_modules/wot-ui-x/components/wd-button/wd-button.vue'])
+    assert.ok(
+      Object.keys(provenance.files).every((file) => !file.includes('\\')),
+      '快照清单中的相对路径统一使用 /'
+    )
     assert.equal(fs.existsSync(path.join(directory, 'unpackage')), false)
     assert.equal(fs.existsSync(path.join(directory, 'node_modules')), false)
     assert.ok(fs.existsSync(path.join(directory, 'tsconfig.json')), '夹具 tsconfig 的 extends 必须能在快照内解析')
