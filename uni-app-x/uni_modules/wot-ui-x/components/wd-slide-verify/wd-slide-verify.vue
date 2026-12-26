@@ -452,7 +452,7 @@ function warnUnmeasured() {
 /**
  * 结束当前手势。
  * - cancelled：触摸被系统取消、页面隐藏或中途禁用；回到起点，不发 success/fail；
- * - 正常结束：只有“已实测且 maxPosition > 0”且距离终点在容差内才成功，其余 emit fail。
+ * - 正常结束：须有可滑动行程且距离终点在容差内。只有正无穷容差允许在起点通过。
  */
 function finishDrag(cancelled: boolean) {
   if (!isDragging.value) return
@@ -466,7 +466,8 @@ function finishDrag(cancelled: boolean) {
   }
 
   const usable = isSlideVerifyGeometryUsable(geometry.value)
-  const reached = usable && Math.abs(maxPosition.value - currentPosition.value) <= props.tolerance
+  const validPosition = currentPosition.value > 0 || props.tolerance === Number.POSITIVE_INFINITY
+  const reached = usable && validPosition && Math.abs(maxPosition.value - currentPosition.value) <= props.tolerance
   if (reached) {
     clearResetTimer()
     isResetting.value = false

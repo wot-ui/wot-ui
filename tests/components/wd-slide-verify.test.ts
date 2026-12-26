@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, expect, test, vi } from 'vitest'
+import * as utils from '@/uni_modules/wot-ui/common/util'
 import WdSlideVerify from '@/uni_modules/wot-ui/components/wd-slide-verify/wd-slide-verify.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 
@@ -177,6 +178,32 @@ describe('wd-slide-verify', () => {
     await button.trigger('touchend')
     expect(wrapper.emitted('success')).toHaveLength(1)
     wrapper.unmount()
+  })
+
+  test.each([
+    { name: '轻触起点', moves: [], tolerance: undefined, pass: false },
+    { name: '拖到终点后回到起点', moves: [8, 0], tolerance: undefined, pass: false },
+    { name: '有限容差大于行程时轻触', moves: [], tolerance: 25, pass: false },
+    { name: '向右拖动 1px', moves: [1], tolerance: undefined, pass: true },
+    { name: '尚未进入容差范围', moves: [1], tolerance: 6, pass: false },
+    { name: '刚好进入容差范围', moves: [2], tolerance: 6, pass: true },
+    { name: '正无穷容差允许起点', moves: [], tolerance: Number.POSITIVE_INFINITY, pass: true }
+  ])('8px 行程：$name', async ({ moves, tolerance, pass }) => {
+    const measure = vi.spyOn(utils, 'getRect').mockResolvedValueOnce({ width: 48, height: 40 })
+    const wrapper = mount(WdSlideVerify, { props: { tolerance } })
+    try {
+      await flushPromises()
+      const slider = wrapper.get('.wd-slide-verify__button')
+      await slider.trigger('touchstart', point(0))
+      for (const x of moves) await slider.trigger('touchmove', point(x))
+      await slider.trigger('touchend')
+      expect(wrapper.emitted(pass ? 'success' : 'fail')).toHaveLength(1)
+      expect(wrapper.emitted(pass ? 'fail' : 'success')).toBeUndefined()
+      expect(wrapper.text()).toBe(pass ? '验证通过' : '向右滑动验证')
+    } finally {
+      measure.mockRestore()
+      wrapper.unmount()
+    }
   })
 
   test('没有可拖动距离时不会显示成功提示', async () => {

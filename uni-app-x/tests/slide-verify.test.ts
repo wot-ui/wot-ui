@@ -339,6 +339,25 @@ describe('测量与拖动几何', () => {
     expect(label().classes()).not.toContain('wd-slide-verify__text-inner--dragging')
   })
 
+  it.each([
+    { name: '轻触起点', moves: [], tolerance: undefined, pass: false },
+    { name: '拖到终点后回到起点', moves: [8, 0], tolerance: undefined, pass: false },
+    { name: '有限容差大于行程时轻触', moves: [], tolerance: 25, pass: false },
+    { name: '向右拖动 1px', moves: [1], tolerance: undefined, pass: true },
+    { name: '尚未进入容差范围', moves: [1], tolerance: 6, pass: false },
+    { name: '刚好进入容差范围', moves: [2], tolerance: 6, pass: true },
+    { name: '正无穷容差允许起点', moves: [], tolerance: Number.POSITIVE_INFINITY, pass: true }
+  ])('8px 行程：$name', async ({ moves, tolerance, pass }) => {
+    currentRect.width = 48
+    const wrapper = await mountVerify({ tolerance })
+    await touchStart(wrapper)
+    for (const x of moves) await touchMove(wrapper, x)
+    await touchEnd(wrapper)
+    expect(wrapper.emitted(pass ? 'success' : 'fail')).toHaveLength(1)
+    expect(wrapper.emitted(pass ? 'fail' : 'success')).toBeUndefined()
+    expect(promptText(wrapper)).toBe(pass ? '验证通过' : '向右滑动验证')
+  })
+
   it('容差边界：tolerance 10 时 250 成功、249 失败', async () => {
     const success = await mountVerify({ tolerance: 10 })
     await dragTo(success, 250)

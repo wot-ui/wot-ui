@@ -70,7 +70,7 @@ function handleFail() {
 
 ### 自定义容错范围
 
-通过 `tolerance` 属性设置容错范围（单位：px），默认为 10px。
+`tolerance` 的单位为 `px`，默认值为 `10`。当容差为有限值时，松手时滑块必须位于起点右侧且距终点不超过容差。轻触或拖回起点会触发 `fail`。正无穷容差允许在有可滑动行程时从任意位置通过。
 
 ```html
 <wd-slide-verify :tolerance="20" />

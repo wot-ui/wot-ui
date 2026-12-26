@@ -4,7 +4,7 @@ import { baseProps, makeBooleanProp, makeStringProp, numericProp } from '../../c
 export const slideVerifyProps = {
   ...baseProps,
   /**
-   * 容错范围（单位：px），距离终点多少距离内视为验证通过
+   * 距离终点的容错范围（px）。有可滑动行程时，仅正无穷允许在起点通过。
    * 类型: number
    * 默认值: 10
    */

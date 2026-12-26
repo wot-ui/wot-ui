@@ -70,7 +70,7 @@ When both the slider icon and success icon use CSS icons, it is recommended to s
 
 ### Custom Tolerance Range
 
-Set the tolerance range (in px) through the `tolerance` property, default is 10px.
+`tolerance` defaults to `10` px. With a finite tolerance, the slider must be to the right of its starting position and within range of the target on release. Tapping or dragging back to the start emits `fail`. Positive infinity accepts any position on a track with a nonzero travel distance.
 
 ```html
 <wd-slide-verify :tolerance="20" />

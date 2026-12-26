@@ -70,7 +70,9 @@ Use `icon` and `success-icon` to set built-in icon names or image paths.
 
 ### Custom Tolerance Range
 
-`tolerance` uses `px` and defaults to `10`. A value of `0` requires the slider to reach the target precisely. Negative values, `NaN`, and negative infinity cannot pass, while positive infinity accepts any measured usable position.
+`tolerance` defaults to `10` px. With a finite tolerance, the slider must be to the right of its starting position and within range of the target on release. Tapping or dragging back to the start emits `fail`.
+
+A value of `0` requires the slider to reach the target precisely. Negative values, `NaN`, and negative infinity cannot pass, while positive infinity accepts any measured usable position.
 
 ```html
 <wd-slide-verify :tolerance="20" />
