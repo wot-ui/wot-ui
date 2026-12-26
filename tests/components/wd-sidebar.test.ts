@@ -1,6 +1,116 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import WdSidebar from '@/uni_modules/wot-ui/components/wd-sidebar/wd-sidebar.vue'
+import WdSidebarItem from '@/uni_modules/wot-ui/components/wd-sidebar-item/wd-sidebar-item.vue'
 import { describe, expect, test, vi } from 'vitest'
+
+function deferred() {
+  let resolve!: (value: boolean) => void
+  const promise = new Promise<boolean>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
+describe('Sidebar 异步切换', () => {
+  function mountSidebar() {
+    const beforeChange = vi.fn((): boolean | Promise<boolean> => true)
+    const wrapper = mount({
+      components: { WdSidebar, WdSidebarItem },
+      setup: () => ({ beforeChange }),
+      data: () => ({ active: 0 as number | string }),
+      template: `
+        <wd-sidebar v-model="active" :before-change="beforeChange">
+          <wd-sidebar-item :value="0" label="全部" />
+          <wd-sidebar-item :value="1" label="推荐" />
+          <wd-sidebar-item value="new" label="新品" />
+          <wd-sidebar-item :value="3" label="禁用" disabled />
+        </wd-sidebar>
+      `
+    })
+    const sidebar = wrapper.findComponent(WdSidebar)
+    const click = (index: number) => wrapper.findAll('.wd-sidebar-item')[index].trigger('click')
+    function expectSelection(active: number | string, changes: { value: number | string; label: string }[]) {
+      expect(wrapper.vm.active).toBe(active)
+      expect(sidebar.emitted('update:modelValue') ?? []).toEqual(changes.map(({ value }) => [value]))
+      expect(sidebar.emitted('change') ?? []).toEqual(changes.map((change) => [change]))
+    }
+    return { wrapper, beforeChange, click, expectSelection }
+  }
+
+  test.each(['先', '后'])('旧请求%s完成时只提交最新点击', async (order) => {
+    const { beforeChange, click, expectSelection } = mountSidebar()
+    const first = deferred()
+    const second = deferred()
+    beforeChange.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    await click(1)
+    await click(2)
+    expect(beforeChange.mock.calls).toEqual([[1], ['new']])
+    if (order === '先') {
+      first.resolve(true)
+      await flushPromises()
+      expectSelection(0, [])
+    }
+    second.resolve(true)
+    await flushPromises()
+    if (order === '后') {
+      first.resolve(true)
+      await flushPromises()
+    }
+    expectSelection('new', [{ value: 'new', label: '新品' }])
+  })
+
+  test.each(['false', 'resolve(false)', 'reject'])('新请求被 %s 阻止时不会恢复旧请求', async (mode) => {
+    const { beforeChange, click, expectSelection } = mountSidebar()
+    const first = deferred()
+    beforeChange.mockReturnValueOnce(first.promise).mockImplementationOnce(() => {
+      if (mode === 'reject') return Promise.reject(new Error('denied'))
+      return mode === 'false' ? false : Promise.resolve(false)
+    })
+    await click(1)
+    await click(2)
+    first.resolve(true)
+    await flushPromises()
+    expectSelection(0, [])
+  })
+
+  test.each(['new', 0])('父级更新后最终值为 %s，旧请求不会覆盖选中值', async (active) => {
+    const { wrapper, beforeChange, click, expectSelection } = mountSidebar()
+    const first = deferred()
+    beforeChange.mockReturnValueOnce(first.promise)
+    await click(1)
+    await wrapper.setData({ active: 'new' })
+    if (active === 0) await wrapper.setData({ active })
+    first.resolve(true)
+    await flushPromises()
+    expectSelection(active, [])
+  })
+
+  test('点击当前项仍逐次确认并派发事件，之前的异步结果失效', async () => {
+    const { beforeChange, click, expectSelection } = mountSidebar()
+    const first = deferred()
+    beforeChange.mockReturnValueOnce(first.promise)
+    await click(1)
+    await click(0)
+    await click(0)
+    first.resolve(true)
+    await flushPromises()
+    expect(beforeChange.mock.calls).toEqual([[1], [0], [0]])
+    const current = { value: 0, label: '全部' }
+    expectSelection(0, [current, current])
+  })
+
+  test('点击禁用项不发起新请求，也不取消待确认的切换', async () => {
+    const { beforeChange, click, expectSelection } = mountSidebar()
+    const first = deferred()
+    beforeChange.mockReturnValueOnce(first.promise)
+    await click(1)
+    await click(3)
+    first.resolve(true)
+    await flushPromises()
+    expect(beforeChange.mock.calls).toEqual([[1]])
+    expectSelection(1, [{ value: 1, label: '推荐' }])
+  })
+})
 
 describe('侧边栏组件', () => {
   describe('WdSidebar 组件', () => {
