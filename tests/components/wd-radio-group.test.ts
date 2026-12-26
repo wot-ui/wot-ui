@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils'
 import WdRadioGroup from '@/uni_modules/wot-ui/components/wd-radio-group/wd-radio-group.vue'
 import WdRadio from '@/uni_modules/wot-ui/components/wd-radio/wd-radio.vue'
 import { describe, test, expect, expectTypeOf, vi } from 'vitest'
-import { defineComponent, h, inject, nextTick } from 'vue'
+import { defineComponent, h, inject, nextTick, shallowRef } from 'vue'
 import { RADIO_GROUP_KEY, type RadioProps as RadioGroupProps } from '@/uni_modules/wot-ui/components/wd-radio-group/types'
 import type { RadioDirection } from '@/uni_modules/wot-ui/components/wd-radio/types'
 
@@ -188,6 +188,48 @@ describe('单选框组组件', () => {
 })
 
 describe('按钮单选框排列方向', () => {
+  test('父组件引用可直接读取已解析的组配置，更新和撤销与 $props 同步', async () => {
+    type Group = InstanceType<typeof WdRadioGroup>
+    expectTypeOf<Group['direction']>().toEqualTypeOf<RadioDirection>()
+    const group = shallowRef<Group>()
+    const options = shallowRef<Group['$props']>({ type: 'button' })
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () => h(WdRadioGroup, { ...options.value, ref: group })
+      })
+    )
+    try {
+      const instance = group.value
+      if (!instance) throw new Error('未获取到 RadioGroup 引用')
+      expect(instance.direction).toBe('vertical')
+      expect(instance.type).toBe('button')
+      options.value = {
+        type: 'square',
+        direction: 'horizontal',
+        checkedColor: 'red',
+        uncheckedColor: 'blue',
+        modelValue: 0,
+        disabled: true,
+        readonly: true,
+        allowUncheck: true,
+        placement: 'right',
+        customClass: 'choice',
+        customStyle: 'color: red;'
+      }
+      await nextTick()
+      expect(instance).toMatchObject(options.value)
+      expect(instance.$props).toMatchObject(options.value)
+      options.value = {}
+      await nextTick()
+      expect(instance.direction).toBe('vertical')
+      expect(instance.type).toBe('circle')
+      expect(instance.checkedColor).toBeUndefined()
+      expect(instance.disabled).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   test('注入配置保留默认纵向，按钮仅在显式纵向时整行显示', async () => {
     const Reader = defineComponent({
       setup() {

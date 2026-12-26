@@ -5,8 +5,8 @@
 </template>
 
 <script setup lang="ts">
-import { provide, reactive, readonly, toRef, watch } from 'vue'
-import { radioGroupKey, radioGroupInputProps, type RadioGroupProvide } from './types'
+import { provide, reactive, readonly, toRef, toRefs, watch } from 'vue'
+import { radioGroupKey, radioGroupInputProps, type RadioGroupProps, type RadioGroupProvide } from './types'
 import type { RadioType, RadioValue } from '../wd-radio/types'
 
 defineOptions({
@@ -42,7 +42,7 @@ function updateValue(value: RadioValue | null) {
 }
 
 // 保持注入对象引用稳定，子项单独判断组方向是否由调用方指定。
-const resolvedProps = readonly(
+const resolvedProps: Readonly<RadioGroupProps> = readonly(
   reactive({
     customClass: toRef(props, 'customClass'),
     customStyle: toRef(props, 'customStyle'),
@@ -64,8 +64,9 @@ const context: RadioGroupProvide = {
 }
 provide(radioGroupKey, context)
 
-// 模板引用仍读取已解析的组配置，调用方可以省略任一输入属性。
-defineExpose<{ $props: Partial<typeof props> }>({ $props: resolvedProps })
+// 模板引用直接读取的字段与 $props 共用已解析配置，输入仍可省略。
+const publicFields = toRefs(resolvedProps)
+defineExpose<typeof publicFields & { $props: Partial<typeof props> }>({ ...publicFields, $props: resolvedProps })
 </script>
 
 <style lang="scss">
