@@ -550,10 +550,10 @@ function cancelPendingConfirm() {
 }
 
 /** 滚动中确认的延迟提交入口；等 view 的 change 纠偏后再校验。 */
-function startPendingConfirm() {
+function startPendingConfirm(session = sessionRevision) {
   if (!pendingConfirm.value || isPicking.value) return
   nextTick(() => {
-    if (disposed || !pendingConfirm.value || isPicking.value || !popupShow.value) return
+    if (disposed || session !== sessionRevision || !pendingConfirm.value || isPicking.value || !popupShow.value) return
     pendingConfirm.value = false
     startConfirm()
   })
@@ -567,13 +567,10 @@ function onPickStart() {
 function onPickEnd() {
   isPicking.value = false
   if (!pendingConfirm.value) return
-  // pickend 可能早于原生 change；等两拍让 view 的 nextTick 纠偏先落地。
+  // PickerView 分两拍纠偏并派发 change。即使 pickend 先到，也要等这两步完成后再读取日期草稿。
+  const session = sessionRevision
   nextTick(() => {
-    nextTick(() => {
-      if (disposed || !pendingConfirm.value || isPicking.value || !popupShow.value) return
-      pendingConfirm.value = false
-      startConfirm()
-    })
+    nextTick(() => startPendingConfirm(session))
   })
 }
 

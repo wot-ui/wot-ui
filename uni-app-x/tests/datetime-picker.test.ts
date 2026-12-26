@@ -673,8 +673,51 @@ describe('DatetimePicker 滚动中确认', () => {
     expect(wrapper.emitted('confirm')![0][0]).toEqual({ value: at(2025, 3, 8, 9, 5) })
   })
 
-  // 复现：滚动中点确认，同轮先发 pickend 再发原生 change，当前提交旧草稿。
-  it.todo('同一轮中 pickend 先于原生 change 时提交更新后的值')
+  it('同一轮中 pickend 先于原生 change 时校验和提交最终值', async () => {
+    const beforeConfirm = vi.fn(() => true)
+    const wrapper = mountPicker({ visible: true, beforeConfirm })
+    await settle()
+    nativeAt(wrapper).vm.$emit('pickstart')
+    await wrapper.get('.wd-datetime-picker__action--confirm').trigger('click')
+    await settle()
+    expect(beforeConfirm).not.toHaveBeenCalled()
+
+    // wheel 会同步派发原生 change，两次事件之间不能等待 nextTick。
+    nativeAt(wrapper).vm.$emit('pickend')
+    await wheel(wrapper, [2025, 3, 8, 9, 5])
+
+    const value = at(2025, 3, 8, 9, 5)
+    expect(beforeConfirm).toHaveBeenCalledTimes(1)
+    expect(beforeConfirm).toHaveBeenCalledWith(value)
+    expect(wrapper.emitted('update:modelValue')).toEqual([[value]])
+    expect(wrapper.emitted('confirm')).toEqual([[{ value }]])
+  })
+
+  it('区间结束侧 pickend 先到时等待禁用项纠偏，再异步校验和提交', async () => {
+    const start = at(2024, 6, 15, 10, 0)
+    const end = at(2024, 6, 20, 18, 30)
+    const pending = deferred()
+    const beforeConfirm = vi.fn(() => pending.promise)
+    const wrapper = mountPicker({ modelValue: [start, end], visible: true, beforeConfirm })
+    await settle()
+    await wrapper.findAll('.wd-datetime-picker__range-item')[1].trigger('click')
+    await settle()
+    nativeAt(wrapper, 1).vm.$emit('pickstart')
+    await wrapper.get('.wd-datetime-picker__action--confirm').trigger('click')
+    nativeAt(wrapper, 1).vm.$emit('pickend')
+    await wheel(wrapper, [2024, 6, 10, 18, 30], 1)
+
+    const value = [start, at(2024, 6, 15, 18, 30)]
+    expect(beforeConfirm).toHaveBeenCalledTimes(1)
+    expect(beforeConfirm).toHaveBeenCalledWith(value)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('confirm')).toBeUndefined()
+
+    pending.resolve(true)
+    await settle()
+    expect(wrapper.emitted('update:modelValue')).toEqual([[value]])
+    expect(wrapper.emitted('confirm')).toEqual([[{ value }]])
+  })
 
   it('滚动中确认也经过 beforeConfirm，且只调用一次', async () => {
     const beforeConfirm = vi.fn((value: DatetimePickerValue) => value !== undefined)
