@@ -1,0 +1,29 @@
+@use '../../styles/bem' as *;
+
+@include b(bubble-list) {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+
+  @include e(viewport) {
+    width: 100%;
+    height: 100%;
+    // #ifdef WEB || H5
+    overflow-anchor: none;
+    // #endif
+  }
+
+  @include e(item) {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  @include e(bottom) {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+    z-index: 1;
+  }
+}
