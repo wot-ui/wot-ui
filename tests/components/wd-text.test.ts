@@ -16,6 +16,36 @@ describe('WdText', () => {
     expect(wrapper.classes()).toContain('is-default') // 默认类型
   })
 
+  test('align 动态设置和移除，未设置时不改变行内布局或指定对齐方式', async () => {
+    const wrapper = mount(WdText, { props: { text: '正文', prefix: '前', suffix: '后' } })
+    const style = (wrapper.element as HTMLElement).style
+    expect(style.textAlign).toBe('')
+    expect(wrapper.classes()).not.toContain('is-aligned')
+    for (const align of ['left', 'center', 'right'] as const) {
+      await wrapper.setProps({ align })
+      expect(style.textAlign).toBe(align)
+      expect(wrapper.classes()).toContain('is-aligned')
+      expect(wrapper.text()).toBe('前正文后')
+    }
+    await wrapper.setProps({ align: undefined })
+    expect(style.textAlign).toBe('')
+    expect(wrapper.classes()).not.toContain('is-aligned')
+  })
+
+  test('插槽和多行截断共用对齐区域，customStyle 优先', async () => {
+    const wrapper = mount(WdText, {
+      props: { text: '正文', align: 'center', lines: 2, customStyle: 'width: 180px; text-align: right;' },
+      slots: { prefix: '前', suffix: '后' }
+    })
+    const style = (wrapper.element as HTMLElement).style
+    expect(wrapper.text()).toBe('前正文后')
+    expect(wrapper.classes()).toContain('is-lines-2')
+    expect(style.width).toBe('180px')
+    expect(style.textAlign).toBe('right')
+    await wrapper.setProps({ customStyle: '' })
+    expect(style.textAlign).toBe('center')
+  })
+
   // 测试不同类型
   test('不同类型渲染', () => {
     const types: TextType[] = ['default', 'primary', 'success', 'warning', 'error']

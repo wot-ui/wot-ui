@@ -36,6 +36,11 @@
         <demo-group-item title="字体大小">
           <wd-text :text="text" size="16px"></wd-text>
         </demo-group-item>
+        <demo-group-item title="align">
+          <wd-text text="left" align="left" custom-style="width: 100%;" />
+          <wd-text text="center" align="center" custom-style="width: 100%;" />
+          <wd-text text="right" align="right" custom-style="width: 100%;" />
+        </demo-group-item>
         <demo-group-item title="lines">
           <wd-text :text="text" :lines="2" size="16px"></wd-text>
         </demo-group-item>

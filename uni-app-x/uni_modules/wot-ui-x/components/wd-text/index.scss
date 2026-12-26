@@ -17,11 +17,23 @@
     /* #ifndef APP */
     display: inline;
     /* #endif */
+    @include m(aligned) {
+      /* #ifdef APP */
+      width: 100%;
+      /* #endif */
+      /* #ifndef APP */
+      display: block;
+      /* #endif */
+    }
     @include m(bold) {
       font-weight: bold;
     }
     @each $lines in (1, 2, 3, 4, 5) {
       @include m('lines-#{$lines}') {
+        // Web 和小程序由外层 view 截断，保持文本在同一个行内排版上下文。
+        /* #ifndef APP */
+        display: inline;
+        /* #endif */
         text-overflow: ellipsis;
       }
     }

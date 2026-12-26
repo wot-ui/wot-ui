@@ -71,6 +71,7 @@ const typography = computed(() => {
   if (color) style['color'] = color
   style['font-size'] = props.size || tokens.value['typography-body-size-main']
   style['line-height'] = props.lineHeight || tokens.value['typography-body-line-height-size-main']
+  if (props.align) style['text-align'] = props.align
   style['text-decoration'] = props.decoration
   style['text-decoration-line'] = props.decoration
   return style
@@ -105,6 +106,7 @@ const boldClass = computed(() => (props.bold ? 'wd-text__content--bold' : ''))
 const contentClass = computed(() => {
   const classes = ['wd-text__content']
   if (props.type && textTypes.includes(props.type)) classes.push(`wd-text__content--${props.type}`)
+  if (props.align) classes.push('wd-text__content--aligned')
   if (boldClass.value) classes.push(boldClass.value)
   if (maxLines.value > 0) classes.push(`wd-text__content--lines-${maxLines.value}`)
   return classes.join(' ')

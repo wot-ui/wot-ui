@@ -69,6 +69,18 @@ Set `bold` to enable bold text and `size` to set the font size.
 <wd-text :text="text" size="16px" />
 ```
 
+### Horizontal Alignment
+
+Use `align` to align the text, including its prefix and suffix. Omit it to keep the existing alignment. A `text-align` value in `custom-style` takes precedence.
+
+The component needs to be wider than its text for alignment to be visible. In a flex row, give it an explicit width, as shown below.
+
+```html
+<wd-text text="Left" align="left" custom-style="width: 100%;" />
+<wd-text text="Center" align="center" custom-style="width: 100%;" />
+<wd-text text="Right" align="right" custom-style="width: 100%;" />
+```
+
 ### Lines
 
 `lines` accepts integers from `1` to `5`, inclusive. Overflowing text is truncated with an ellipsis.
@@ -129,6 +141,7 @@ When `mode="phone"` and `call` is `true`, clicking the text calls the host-provi
 | type | Theme type. Optional values are `default`, `primary`, `success`, `warning`, and `error` | `TextType` | `default` |
 | text | Text content | `string \| number` | `''` |
 | size | Font size. Must be a concrete CSS value | `string` | `''` |
+| align | Horizontal alignment. Options are `left`, `center`, and `right` | `TextAlign` | - |
 | mode | Text processing mode. Optional values are `text`, `date`, `phone`, `name`, and `price` | `TextMode` | `text` |
 | decoration | Text decoration. Optional values are `none`, `underline`, `line-through`, and `overline` | `TextDecoration` | `none` |
 | call | Whether clicking calls a phone number when `mode` is `phone` | `boolean` | `false` |
