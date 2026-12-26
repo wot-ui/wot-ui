@@ -116,6 +116,17 @@ describe('Sidebar 异步切换', () => {
     expectSelection(0, [])
   })
 
+  test('父级在同一轮更新中改值又恢复，子组件未收到变化时保留待确认的切换', async () => {
+    const { wrapper, beforeChange, click, expectSelection } = mountSidebar()
+    const pending = deferred()
+    beforeChange.mockReturnValueOnce(pending.promise)
+    await click(1)
+    await Promise.all([wrapper.setData({ active: 1 }), wrapper.setData({ active: 0 })])
+    pending.resolve(true)
+    await flushPromises()
+    expectSelection(1, [{ value: 1, label: '推荐' }])
+  })
+
   test.each(['new', 0])('父级更新后最终值为 %s，旧请求不会覆盖选中值', async (active) => {
     const { wrapper, beforeChange, click, expectSelection } = mountSidebar()
     const first = deferred()

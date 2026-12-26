@@ -40,7 +40,10 @@ Set `disabled` to disable an item. Tapping an enabled item calls `before-change`
 
 While confirmation is pending, only the latest tap on an enabled item can take effect. Earlier requests stay canceled even if the latest confirmation returns `false` or its Promise rejects.
 
-An external change to `v-model` cancels any pending switch. If the parent accepts the previous switch’s value unchanged in the same update cycle, a later tap can still take effect.
+Sidebar cancels a pending switch when it receives a new selection from the parent through `v-model`. The switch remains pending in two cases.
+
+- The parent changes the value and restores it in the same update cycle, so the child sees no change.
+- The parent passes back the previous selection unchanged in the same update cycle, so a later tap can still take effect.
 
 ```html
 <wd-sidebar v-model="active" :before-change="beforeChange">
