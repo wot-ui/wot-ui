@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { h, nextTick } from 'vue'
+import { defineComponent, h, inject, nextTick } from 'vue'
+import { radioGroupKey, type RadioGroupProps, type RadioGroupProvide } from '../uni_modules/wot-ui-x/components/wd-radio-group/types'
 import WdRadio from '../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
 import WdRadioGroup from '../uni_modules/wot-ui-x/components/wd-radio-group/wd-radio-group.vue'
-import type { RadioValue } from '../uni_modules/wot-ui-x/components/wd-radio/types'
+import type { RadioDirection, RadioValue } from '../uni_modules/wot-ui-x/components/wd-radio/types'
 
 /** 仅做浏览器 Vue 逻辑契约测试，不代表 Vapor 原生渲染或三端验收。 */
 
@@ -20,12 +21,16 @@ function mountGroup(modelValue: RadioValue | null | undefined, groupProps: Recor
 
 describe('RadioGroup 默认值与 modelValue', () => {
   it('普通单选框默认纵排，其他组配置与旧版一致', () => {
+    expectTypeOf<RadioGroupProps['direction']>().toEqualTypeOf<RadioDirection>()
+    expectTypeOf<RadioGroupProvide['props']['direction']>().toEqualTypeOf<RadioDirection>()
+    expectTypeOf<{ type: 'button' }>().toMatchTypeOf<InstanceType<typeof WdRadioGroup>['$props']>()
     const wrapper = mountGroup(1)
     expect(wrapper.classes()).toContain('wd-radio-group')
     expect(wrapper.props('type')).toBe('circle')
     expect(wrapper.props('disabled')).toBe(false)
     expect(wrapper.props('readonly')).toBe(false)
     expect(wrapper.props('placement')).toBe('left')
+    expect(wrapper.props('direction')).toBe('vertical')
     expect(wrapper.findComponent(WdRadio).classes()).toContain('wd-radio--vertical')
     expect(wrapper.props('allowUncheck')).toBe(false)
   })
@@ -148,6 +153,37 @@ describe('RadioGroup type 校验与外观', () => {
 })
 
 describe('按钮单选框排列方向', () => {
+  it('注入配置保留默认纵向，按钮仅在显式纵向时整行显示', async () => {
+    const Reader = defineComponent({
+      setup() {
+        const { props } = inject(radioGroupKey)!
+        return () => h('text', { class: 'group-config' }, [props.direction, props.checkedColor].join('/'))
+      }
+    })
+    const wrapper = mount(WdRadioGroup, {
+      props: { type: 'button' },
+      slots: { default: () => [h(Reader), h(WdRadio, { value: 1 })] }
+    })
+    const config = () => wrapper.get('.group-config').text()
+    const publicProps = wrapper.vm.$props
+    const vertical = () => wrapper.findComponent(WdRadio).classes().includes('wd-radio--vertical')
+    try {
+      expect(publicProps.direction).toBe('vertical')
+      expect([config(), vertical()]).toEqual(['vertical/', false])
+      await wrapper.setProps({ direction: 'vertical', checkedColor: 'red' })
+      expect(publicProps.checkedColor).toBe('red')
+      expect([config(), vertical()]).toEqual(['vertical/red', true])
+      await wrapper.setProps({ direction: 'horizontal' })
+      expect(publicProps.direction).toBe('horizontal')
+      expect([config(), vertical()]).toEqual(['horizontal/red', false])
+      await wrapper.setProps({ direction: undefined, checkedColor: undefined })
+      expect(publicProps.direction).toBe('vertical')
+      expect([config(), vertical()]).toEqual(['vertical/', false])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   it('未指定方向时按每一项的实际类型布局，切换组类型后重新计算', async () => {
     const wrapper = mount(WdRadioGroup, {
       props: { type: 'button' },

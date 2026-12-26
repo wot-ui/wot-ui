@@ -98,7 +98,10 @@ const isChecked = computed(() => (radioGroup ? props.value === radioGroup.props.
 
 const hasLabel = computed(() => !!slots.default)
 const isButton = computed(() => typeValue.value === 'button')
-const directionValue = computed<RadioDirection>(() => props.direction || radioGroup?.props.direction || (isButton.value ? 'horizontal' : 'vertical'))
+const directionValue = computed<RadioDirection>(() => {
+  const groupDirection = radioGroup?.hasDirection?.() === false ? undefined : radioGroup?.props.direction
+  return props.direction || groupDirection || (isButton.value ? 'horizontal' : 'vertical')
+})
 const isVerticalButton = computed(() => isButton.value && directionValue.value === 'vertical')
 
 const iconValue = computed(() => {

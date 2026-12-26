@@ -1,14 +1,19 @@
 import { mount } from '@vue/test-utils'
 import WdRadioGroup from '@/uni_modules/wot-ui/components/wd-radio-group/wd-radio-group.vue'
 import WdRadio from '@/uni_modules/wot-ui/components/wd-radio/wd-radio.vue'
-import { describe, test, expect, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { describe, test, expect, expectTypeOf, vi } from 'vitest'
+import { defineComponent, h, inject, nextTick } from 'vue'
+import { RADIO_GROUP_KEY, type RadioProps as RadioGroupProps } from '@/uni_modules/wot-ui/components/wd-radio-group/types'
+import type { RadioDirection } from '@/uni_modules/wot-ui/components/wd-radio/types'
 
 describe('单选框组组件', () => {
   // 测试基本渲染
   test('使用默认属性渲染单选框组', () => {
+    expectTypeOf<RadioGroupProps['direction']>().toEqualTypeOf<RadioDirection>()
+    expectTypeOf<{ type: 'button' }>().toMatchTypeOf<InstanceType<typeof WdRadioGroup>['$props']>()
     const wrapper = mount(WdRadioGroup)
     expect(wrapper.classes()).toContain('wd-radio-group')
+    expect(wrapper.props('direction')).toBe('vertical')
   })
 
   // 测试无效的形状
@@ -183,6 +188,37 @@ describe('单选框组组件', () => {
 })
 
 describe('按钮单选框排列方向', () => {
+  test('注入配置保留默认纵向，按钮仅在显式纵向时整行显示', async () => {
+    const Reader = defineComponent({
+      setup() {
+        const { props } = inject(RADIO_GROUP_KEY)!
+        return () => h('text', { class: 'group-config' }, [props.direction, props.checkedColor].join('/'))
+      }
+    })
+    const wrapper = mount(WdRadioGroup, {
+      props: { type: 'button' },
+      slots: { default: () => [h(Reader), h(WdRadio, { value: 1 })] }
+    })
+    const config = () => wrapper.get('.group-config').text()
+    const publicProps = wrapper.vm.$props
+    const vertical = () => wrapper.findComponent(WdRadio).classes().includes('wd-radio--vertical')
+    try {
+      expect(publicProps.direction).toBe('vertical')
+      expect([config(), vertical()]).toEqual(['vertical/', false])
+      await wrapper.setProps({ direction: 'vertical', checkedColor: 'red' })
+      expect(publicProps.checkedColor).toBe('red')
+      expect([config(), vertical()]).toEqual(['vertical/red', true])
+      await wrapper.setProps({ direction: 'horizontal' })
+      expect(publicProps.direction).toBe('horizontal')
+      expect([config(), vertical()]).toEqual(['horizontal/red', false])
+      await wrapper.setProps({ direction: undefined, checkedColor: undefined })
+      expect(publicProps.direction).toBe('vertical')
+      expect([config(), vertical()]).toEqual(['vertical/', false])
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   test('未指定方向时按每一项的实际类型布局，切换组类型后重新计算', async () => {
     const wrapper = mount(WdRadioGroup, {
       props: { type: 'button' },

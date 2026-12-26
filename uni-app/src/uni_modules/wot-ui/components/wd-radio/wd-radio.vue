@@ -126,7 +126,8 @@ const disabledValue = computed(() => {
 })
 
 const layoutClass = computed(() => {
-  const direction = props.direction || radioGroup.value?.props.direction
+  const group = radioGroup.value
+  const direction = props.direction || (group?.hasDirection?.() === false ? undefined : group?.props.direction)
   if (isButton.value) return direction === 'vertical' ? 'is-button wd-radio--vertical' : 'is-button'
   return `wd-radio--${direction || 'vertical'}`
 })

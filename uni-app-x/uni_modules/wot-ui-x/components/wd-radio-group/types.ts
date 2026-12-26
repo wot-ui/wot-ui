@@ -46,7 +46,7 @@ export const radioGroupProps = {
    * 可选值: 'horizontal' | 'vertical'
    * 默认值: 未指定时按子项实际类型决定，button 横排，其他类型纵排
    */
-  direction: String as PropType<RadioDirection>,
+  direction: { type: String as PropType<RadioDirection>, default: 'vertical' },
   /**
    * 是否允许再次点击已选中项取消选中；取消时输出 null。
    * 默认值: false
@@ -54,11 +54,15 @@ export const radioGroupProps = {
   allowUncheck: { type: Boolean, default: false }
 }
 
+// 组件保留未传方向的状态，公开配置与注入值仍使用原有的 vertical 默认值。
+export const radioGroupInputProps = { ...radioGroupProps, direction: radioGroupProps.direction.type }
+
 export type RadioGroupProps = ExtractPropTypes<typeof radioGroupProps>
 
 /** 仅向子项提供就近的公开配置与提交方法，不注册子项、不参与顺序。 */
 export interface RadioGroupProvide {
   props: Readonly<RadioGroupProps>
+  hasDirection?: () => boolean
   updateValue: (value: RadioValue | null) => void
 }
 
