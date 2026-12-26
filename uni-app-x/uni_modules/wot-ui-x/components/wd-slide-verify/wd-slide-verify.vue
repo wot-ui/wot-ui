@@ -1,15 +1,15 @@
 <template>
   <view :id="rootId" :class="['wd-slide-verify', rootClass]" :style="rootStyle">
-    <!-- 背景提示文字：默认居中；插槽内容优先，与旧版结构一致 -->
-    <view class="wd-slide-verify__text">
-      <slot name="text">
-        <text :class="['wd-slide-verify__text-inner', textTokenClasses]" :style="textStyle">{{ displayText }}</text>
+    <view v-if="!isPass" class="wd-slide-verify__text" :style="promptStyle">
+      <text v-if="isDragging && props.slideText" :class="promptClasses" :style="promptTextStyle">{{ props.slideText }}</text>
+      <slot v-else name="text">
+        <text :class="promptClasses" :style="promptTextStyle">{{ displayText }}</text>
       </slot>
     </view>
 
     <!-- 滑过区域：宽度 = 当前位移 + 滑块尺寸，滑块贴住其右边缘 -->
     <view :class="['wd-slide-verify__track', trackTokenClasses]" :style="trackStyle">
-      <view class="wd-slide-verify__track-text" :style="trackTextStyle">
+      <view v-if="isPass" class="wd-slide-verify__track-text" :style="trackTextStyle">
         <slot name="success-text">
           <text :class="['wd-slide-verify__track-text-inner', successTextTokenClasses]" :style="successTextStyle">{{ displaySuccessText }}</text>
         </slot>
@@ -233,15 +233,28 @@ const trackStyle = computed(() => {
   return styleToString(style)
 })
 
-const textTokenClasses = computed(() =>
-  ['wd-slide-verify__text-inner', theme.class('text-color').value, theme.class('text-font-size').value, theme.class('text-line-height').value].filter(
-    Boolean
-  )
+// 拖动时在滑块较宽的一侧显示提示，沿用对应底色上的文案样式。
+const isPromptOnTrack = computed(() => isDragging.value && currentPosition.value > maxPosition.value / 2)
+const promptStyle = computed(() => {
+  if (!isDragging.value) return ''
+  return isPromptOnTrack.value
+    ? styleToString({ 'z-index': '1', right: formatSlideVerifyPx(maxPosition.value + boxSize.value - currentPosition.value) })
+    : styleToString({ left: formatSlideVerifyPx(currentPosition.value + boxSize.value) })
+})
+
+const promptColorRole = computed(() => (isPromptOnTrack.value ? 'success-text-color' : 'text-color'))
+const promptClasses = computed(() =>
+  [
+    'wd-slide-verify__text-inner',
+    theme.class(promptColorRole.value).value,
+    theme.class('text-font-size').value,
+    theme.class('text-line-height').value
+  ].filter(Boolean)
 )
 
-const textStyle = computed(() =>
+const promptTextStyle = computed(() =>
   styleToString({
-    ...theme.style('text-color').value,
+    ...theme.style(promptColorRole.value).value,
     ...theme.style('text-font-size').value,
     ...theme.style('text-line-height').value
   })

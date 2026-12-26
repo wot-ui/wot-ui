@@ -36,10 +36,12 @@ Set `disabled` to disable slide verification.
 
 ### Custom Text
 
-Customize prompt text through `text` and `success-text` properties.
+Use `text` for the initial prompt and `slide-text` while dragging. The slider shows `success-text` only after the user releases it within the tolerance range. A failed or cancelled drag, or a call to `reset()`, restores the initial prompt.
+
+The `#text` and `#success-text` slots override their matching props. If `slide-text` is omitted or empty, the slider keeps showing the initial prompt, including any `#text` slot content. Empty `text` and `success-text` values use the current locale.
 
 ```html
-<wd-slide-verify text="Please drag the slider" success-text="Verification successful" />
+<wd-slide-verify text="Please drag the slider" slide-text="Verifying…" success-text="Verification successful" />
 ```
 
 ### Custom Colors
@@ -121,6 +123,7 @@ Supports customizing content through slots.
 | --- | --- | --- | --- |
 | tolerance | Tolerance range, unit is `px` | number | `10` |
 | text | Prompt text, displays built-in text when empty | string | `''` |
+| slide-text | Prompt while dragging. Defaults to the initial prompt when omitted or empty | string | - |
 | success-text | Verification success prompt text, displays built-in text when empty | string | `''` |
 | disabled | Whether to disable | boolean | `false` |
 | background-color | Background color | string | - |

@@ -4,7 +4,7 @@ demoUrl: /x/demo/index.html#/pages/slide-verify/index
 
 # SlideVerify 滑动验证
 
-滑动验证组件，用于人机验证场景。拖动滑块到达终点后触发 `success`，未到达容错范围时回弹并触发 `fail`。
+滑动验证组件，用于人机验证场景。在容错范围内松手后触发 `success`，未到达容错范围时回弹并触发 `fail`。
 
 ## 组件类型
 
@@ -42,10 +42,12 @@ function handleFail() {
 
 ### 自定义文案
 
-通过 `text` 和 `success-text` 设置拖动前后文案。空字符串会使用当前 locale 文案。
+拖动前显示 `text`，拖动中显示 `slide-text`。即使已拖到终点，也要松手并验证通过后才显示 `success-text`。验证失败、取消拖动或调用 `reset()` 后恢复初始提示。
+
+`#text` 和 `#success-text` 插槽优先于各自的同名属性。未传 `slide-text` 或传入空字符串时，拖动中沿用初始提示，包括 `#text` 插槽内容。`text` 和 `success-text` 为空时使用当前语言的内置文案。
 
 ```html
-<wd-slide-verify text="请拖动滑块" success-text="验证成功" />
+<wd-slide-verify text="请拖动滑块" slide-text="正在验证" success-text="验证成功" />
 ```
 
 ### 自定义颜色
@@ -127,6 +129,7 @@ await slideVerifyRef.value?.init()
 | --- | --- | --- | --- |
 | tolerance | 距离终点的容错范围，单位为 px；负数、`NaN` 和负无穷不会通过，正无穷会接受任意可用位置 | `number` | `10` |
 | text | 拖动前提示文案 | `string` | `''` |
+| slide-text | 拖动中提示文字，未设置或为空时沿用初始提示 | `string` | - |
 | success-text | 验证成功提示文案 | `string` | `''` |
 | disabled | 是否禁用 | `boolean` | `false` |
 | background-color | 根节点背景色 | `string` | 主题色 |
@@ -144,7 +147,7 @@ await slideVerifyRef.value?.init()
 
 | 事件名称 | 说明 | 参数 |
 | --- | --- | --- |
-| success | 滑块到达容错范围时触发 | - |
+| success | 在容错范围内松手时触发 | - |
 | fail | 正常抬起但未到达终点时触发 | - |
 
 ## Methods

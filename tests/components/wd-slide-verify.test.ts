@@ -3,6 +3,10 @@ import { describe, expect, test, vi } from 'vitest'
 import WdSlideVerify from '@/uni_modules/wot-ui/components/wd-slide-verify/wd-slide-verify.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 
+function point(clientX: number) {
+  return { touches: [{ clientX, clientY: 0 }] }
+}
+
 describe('wd-slide-verify', () => {
   test('基本渲染', () => {
     const wrapper = mount(WdSlideVerify)
@@ -78,8 +82,9 @@ describe('wd-slide-verify', () => {
     expect(successIcon.classes()).toContain('i-carbon-checkmark')
   })
 
-  test('插槽渲染', () => {
+  test('文案插槽优先于同名属性，成功插槽只在通过后显示', async () => {
     const wrapper = mount(WdSlideVerify, {
+      props: { text: '初始属性', successText: '成功属性' },
       slots: {
         text: '<div class="custom-text">Slot Text</div>',
         'success-text': '<div class="custom-success-text">Success Slot</div>',
@@ -89,9 +94,103 @@ describe('wd-slide-verify', () => {
 
     expect(wrapper.find('.custom-text').text()).toBe('Slot Text')
     expect(wrapper.find('.custom-icon').text()).toBe('Icon Slot')
-    // Success text is only visible when passed? No, it's in the track text but covered or visible.
-    // The component structure shows success-text slot is inside .wd-slide-verify__track-text
-    expect(wrapper.find('.custom-success-text').text()).toBe('Success Slot')
+    expect(wrapper.text()).not.toContain('初始属性')
+    expect(wrapper.find('.custom-success-text').exists()).toBe(false)
+    await flushPromises()
+    const button = wrapper.get('.wd-slide-verify__button')
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchmove', point(260))
+    expect(wrapper.text()).toContain('Slot Text')
+    await wrapper.setProps({ slideText: '正在验证' })
+    expect(wrapper.text()).toContain('正在验证')
+    expect(wrapper.text()).not.toContain('Slot Text')
+    expect(wrapper.find('.custom-success-text').exists()).toBe(false)
+    await button.trigger('touchend')
+    expect(wrapper.get('.custom-success-text').text()).toBe('Success Slot')
+    expect(wrapper.text()).not.toContain('成功属性')
+    expect(wrapper.text()).not.toContain('Slot Text')
+    wrapper.vm.reset()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('.custom-success-text').exists()).toBe(false)
+    expect(wrapper.get('.custom-text').text()).toBe('Slot Text')
+    wrapper.unmount()
+  })
+
+  test('三态文案按抬手结果切换，失败后可立即重试，成功后锁定直到重置', async () => {
+    const wrapper = mount(WdSlideVerify, { props: { text: '请拖动', slideText: '正在验证', successText: '已通过' } })
+    await flushPromises()
+    const button = wrapper.get('.wd-slide-verify__button')
+    expect(wrapper.text()).toBe('请拖动')
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchmove', point(249))
+    expect(wrapper.text()).toBe('正在验证')
+    await button.trigger('touchend')
+    expect(wrapper.emitted('fail')).toHaveLength(1)
+    expect(wrapper.text()).toBe('请拖动')
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchmove', point(250))
+    expect(wrapper.text()).toBe('正在验证')
+    expect(wrapper.emitted('success')).toBeUndefined()
+    await button.trigger('touchend')
+    expect(wrapper.text()).toBe('已通过')
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchend')
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    expect(wrapper.text()).toBe('已通过')
+    wrapper.vm.reset()
+    await wrapper.vm.$nextTick()
+    expect(wrapper.text()).toBe('请拖动')
+    wrapper.unmount()
+  })
+
+  test('未传或清空 slideText 时复用初始提示，成功文案只在通过后出现', async () => {
+    const wrapper = mount(WdSlideVerify)
+    await flushPromises()
+    const button = wrapper.get('.wd-slide-verify__button')
+    expect(wrapper.text()).toBe('向右滑动验证')
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchmove', point(260))
+    expect(wrapper.text()).toBe('向右滑动验证')
+    await wrapper.setProps({ text: '继续拖动', slideText: '' })
+    expect(wrapper.text()).toBe('继续拖动')
+    await button.trigger('touchend')
+    expect(wrapper.text()).toBe('验证通过')
+  })
+
+  test.each(['touchcancel', 'disabled', 'reset'])('%s 中断拖动后恢复提示，不触发结果事件', async (action) => {
+    const wrapper = mount(WdSlideVerify, { props: { text: '请拖动', slideText: '正在验证' } })
+    await flushPromises()
+    const button = wrapper.get('.wd-slide-verify__button')
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchmove', point(260))
+    if (action === 'touchcancel') await button.trigger('touchcancel')
+    if (action === 'disabled') await wrapper.setProps({ disabled: true })
+    if (action === 'reset') wrapper.vm.reset()
+    await button.trigger('touchend')
+    expect(wrapper.classes()).not.toContain('is-dragging')
+    expect(wrapper.text()).toBe('请拖动')
+    expect(wrapper.emitted('success')).toBeUndefined()
+    expect(wrapper.emitted('fail')).toBeUndefined()
+    await wrapper.setProps({ disabled: false })
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchmove', point(260))
+    await button.trigger('touchend')
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  test('没有可拖动距离时不会显示成功提示', async () => {
+    vi.mocked(uni.createSelectorQuery).mockImplementationOnce(() => {
+      throw new Error('测量失败')
+    })
+    const wrapper = mount(WdSlideVerify)
+    await flushPromises()
+    const button = wrapper.get('.wd-slide-verify__button')
+    await button.trigger('touchstart', point(0))
+    await button.trigger('touchend')
+    expect(wrapper.emitted('success')).toBeUndefined()
+    expect(wrapper.text()).toBe('向右滑动验证')
+    wrapper.unmount()
   })
 
   test('禁用状态', async () => {

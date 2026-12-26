@@ -84,6 +84,13 @@ function button(wrapper: VueWrapper) {
   return wrapper.find('.wd-slide-verify__button')
 }
 
+function promptText(wrapper: VueWrapper) {
+  return wrapper
+    .findAll('.wd-slide-verify__text, .wd-slide-verify__track-text')
+    .map((node) => node.text())
+    .join('')
+}
+
 function track(wrapper: VueWrapper) {
   return wrapper.find('.wd-slide-verify__track').element as HTMLElement
 }
@@ -155,7 +162,7 @@ describe('默认渲染与主题令牌', () => {
     expect(wrapper.find('.wd-slide-verify__track').exists()).toBe(true)
     expect(wrapper.find('.wd-slide-verify__button').exists()).toBe(true)
     expect(wrapper.find('.wd-slide-verify__text-inner').text()).toBe('向右滑动验证')
-    expect(wrapper.find('.wd-slide-verify__track-text-inner').text()).toBe('验证通过')
+    expect(promptText(wrapper)).toBe('向右滑动验证')
 
     expect(root(wrapper).style.height).toBe('40px')
     expectThemeBackground(root(wrapper).style.background, 'slide-verify-bg', 'rgb(247, 248, 250)')
@@ -176,6 +183,8 @@ describe('默认渲染与主题令牌', () => {
     expect(icon.props('name')).toBe('double-right')
     expect(icon.props('size')).toBe('20px')
     expect(icon.props('color')).toBe('#4E5369FF')
+    await dragTo(wrapper, 260)
+    expect(promptText(wrapper)).toBe('验证通过')
     expect(wrapper.find<HTMLElement>('.wd-slide-verify__track-text-inner').element.style.color).toBe('rgb(255, 255, 255)')
   })
 
@@ -187,14 +196,21 @@ describe('默认渲染与主题令牌', () => {
       customStyle: 'background:#123456;border-radius:2px;'
     })
     expect(wrapper.find('.wd-slide-verify__text-inner').text()).toBe('自定义提示')
-    expect(wrapper.find('.wd-slide-verify__track-text-inner').text()).toBe('通过')
+    await dragTo(wrapper, 260)
+    expect(promptText(wrapper)).toBe('通过')
     expect(wrapper.classes()).toContain('my-slide-verify')
     expect(root(wrapper).style.background).toBe('rgb(18, 52, 86)')
     expect(root(wrapper).style.borderRadius).toBe('2px')
 
     const fallback = await mountVerify({ text: '', successText: '' })
     expect(fallback.find('.wd-slide-verify__text-inner').text()).toBe('向右滑动验证')
-    expect(fallback.find('.wd-slide-verify__track-text-inner').text()).toBe('验证通过')
+    await touchStart(fallback)
+    await touchMove(fallback, 260)
+    expect(promptText(fallback)).toBe('向右滑动验证')
+    await fallback.setProps({ text: '继续拖动', slideText: '' })
+    expect(promptText(fallback)).toBe('继续拖动')
+    await touchEnd(fallback)
+    expect(promptText(fallback)).toBe('验证通过')
   })
 
   it('使用 backgroundColor / activeBackgroundColor 覆盖，位置为 0 时激活区域透明', async () => {
@@ -243,6 +259,45 @@ describe('测量与拖动几何', () => {
     expect(track(over).style.width).toBe('300px')
     await touchEnd(over)
     expect(over.emitted('success')).toHaveLength(1)
+  })
+
+  it('滑到容差范围仍显示拖动提示，抬手才显示成功，失败与重置恢复初始提示', async () => {
+    const wrapper = await mountVerify({ text: '请拖动', slideText: '正在验证', successText: '已通过' })
+    expect(promptText(wrapper)).toBe('请拖动')
+    await touchStart(wrapper)
+    await touchMove(wrapper, 249)
+    expect(promptText(wrapper)).toBe('正在验证')
+    await touchEnd(wrapper)
+    expect(promptText(wrapper)).toBe('请拖动')
+    expect(wrapper.emitted('fail')).toHaveLength(1)
+    await touchStart(wrapper)
+    await touchMove(wrapper, 250)
+    expect(promptText(wrapper)).toBe('正在验证')
+    expect(wrapper.emitted('success')).toBeUndefined()
+    await touchEnd(wrapper)
+    expect(promptText(wrapper)).toBe('已通过')
+    await dragTo(wrapper, 260)
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    expect(promptText(wrapper)).toBe('已通过')
+    wrapper.vm.reset()
+    await nextTick()
+    expect(promptText(wrapper)).toBe('请拖动')
+  })
+
+  it.each(['touchcancel', 'disabled', 'reset'])('%s 中断拖动后恢复提示，不触发结果事件', async (action) => {
+    const wrapper = await mountVerify({ text: '请拖动', slideText: '正在验证' })
+    await touchStart(wrapper)
+    await touchMove(wrapper, 260)
+    if (action === 'touchcancel') await button(wrapper).trigger('touchcancel')
+    if (action === 'disabled') await wrapper.setProps({ disabled: true })
+    if (action === 'reset') wrapper.vm.reset()
+    await touchEnd(wrapper)
+    expect(promptText(wrapper)).toBe('请拖动')
+    expect(wrapper.emitted('success')).toBeUndefined()
+    expect(wrapper.emitted('fail')).toBeUndefined()
+    await wrapper.setProps({ disabled: false })
+    await dragTo(wrapper, 260)
+    expect(wrapper.emitted('success')).toHaveLength(1)
   })
 
   it('容差边界：tolerance 10 时 250 成功、249 失败', async () => {
@@ -542,7 +597,7 @@ describe('reset / init / 隐藏恢复 / 卸载', () => {
 describe('插槽与图标能力', () => {
   it('四个插槽优先于默认内容，success-icon 在成功后出现', async () => {
     const wrapper = await mountVerify(
-      {},
+      { text: '初始属性', successText: '成功属性' },
       {
         slots: {
           text: '<view class="custom-text">Slot Text</view>',
@@ -553,12 +608,22 @@ describe('插槽与图标能力', () => {
       }
     )
     expect(wrapper.find('.custom-text').text()).toBe('Slot Text')
-    expect(wrapper.find('.custom-success-text').text()).toBe('Success Slot')
+    expect(wrapper.find('.custom-success-text').exists()).toBe(false)
     expect(wrapper.find('.custom-icon').text()).toBe('Icon Slot')
     expect(wrapper.find('.custom-success-icon').exists()).toBe(false)
     expect(wrapper.find('.wd-slide-verify__text-inner').exists()).toBe(false)
 
-    await dragTo(wrapper, 260)
+    await touchStart(wrapper)
+    await touchMove(wrapper, 260)
+    expect(wrapper.text()).toContain('Slot Text')
+    await wrapper.setProps({ slideText: '正在验证' })
+    expect(wrapper.text()).toContain('正在验证')
+    expect(wrapper.text()).not.toContain('Slot Text')
+    expect(wrapper.find('.custom-success-text').exists()).toBe(false)
+    await touchEnd(wrapper)
+    expect(wrapper.get('.custom-success-text').text()).toBe('Success Slot')
+    expect(wrapper.text()).not.toContain('成功属性')
+    expect(wrapper.text()).not.toContain('Slot Text')
     expect(wrapper.find('.custom-success-icon').text()).toBe('OK')
     expect(wrapper.find('.custom-icon').exists()).toBe(false)
   })

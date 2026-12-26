@@ -21,6 +21,11 @@ export const slideVerifyProps = {
   text: makeStringProp(''),
 
   /**
+   * 拖动中的提示文字，未设置或为空时沿用初始提示。
+   */
+  slideText: String,
+
+  /**
    * 验证成功提示文字
    * 类型: string
    * 默认值: ''

@@ -1,22 +1,26 @@
 <template>
   <view :class="rootClass" :id="slideVerifyId" :style="rootStyle">
-    <!-- 背景提示文字 -->
-    <view class="wd-slide-verify__text">
-      <slot name="text">
-        <text class="wd-slide-verify__text-inner">
-          {{ slideVerifyText }}
-        </text>
+    <view v-if="!isPass" class="wd-slide-verify__text" :style="promptStyle">
+      <text v-if="isDragging && slideText" :class="promptClass">{{ slideText }}</text>
+      <slot v-else name="text">
+        <text :class="promptClass">{{ slideVerifyText }}</text>
       </slot>
     </view>
     <!-- 滑过区域，包含滑块 -->
     <view class="wd-slide-verify__track" :style="trackStyle">
-      <view class="wd-slide-verify__track-text">
+      <view v-if="isPass" class="wd-slide-verify__track-text">
         <slot name="success-text">
           {{ slideVerifySuccessText }}
         </slot>
       </view>
       <!-- 滑块 -->
-      <view class="wd-slide-verify__button" @touchstart.prevent="onTouchStart" @touchmove.prevent="onTouchMove" @touchend="onTouchEnd">
+      <view
+        class="wd-slide-verify__button"
+        @touchstart.prevent="onTouchStart"
+        @touchmove.prevent="onTouchMove"
+        @touchend="onTouchEnd"
+        @touchcancel="cancelDrag"
+      >
         <slot v-if="isPass" name="success-icon">
           <wd-icon
             custom-class="wd-slide-verify__button-icon wd-slide-verify__button-icon--success"
@@ -49,7 +53,7 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { ref, computed, onMounted, onBeforeUnmount, getCurrentInstance, type CSSProperties } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, getCurrentInstance, type CSSProperties } from 'vue'
 import wdIcon from '../wd-icon/wd-icon.vue'
 import { slideVerifyProps, type SlideVerifyEmits, type SlideVerifyExpose } from './types'
 import { useTouch } from '../../composables/useTouch'
@@ -137,7 +141,7 @@ const maxPosition = computed(() => {
 // 完成状态判断
 const isComplete = computed(() => {
   const distance = Math.abs(maxPosition.value - currentPosition.value)
-  return distance <= props.tolerance // 容差范围内完成
+  return maxPosition.value > 0 && distance <= props.tolerance // 容差范围内完成
 })
 
 // 位置状态
@@ -150,6 +154,14 @@ const isDragging = ref<boolean>(false)
 // 回弹
 const isResetting = ref(false)
 
+// 拖动时在滑块较宽的一侧显示提示，避免文字被滑块遮挡。
+const isPromptOnTrack = computed(() => isDragging.value && currentPosition.value > maxPosition.value / 2)
+const promptClass = computed(() => (isPromptOnTrack.value ? 'wd-slide-verify__text-inner is-active' : 'wd-slide-verify__text-inner'))
+const promptStyle = computed(() => {
+  if (!isDragging.value) return ''
+  return isPromptOnTrack.value ? `left:0;width:${currentPosition.value}px;` : `left:${currentPosition.value + containerHeight.value}px;right:0;`
+})
+
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
 const updatePosition = (position: number) => {
   // 限制位置在允许范围内
@@ -160,6 +172,7 @@ const isDisabled = computed(() => props.disabled || isPass.value)
 const onTouchStart = (event: TouchEvent): void => {
   if (isDisabled.value || isDragging.value) return
 
+  clearResetTimer()
   touch.touchStart(event)
   startPosition.value = currentPosition.value
   isDragging.value = true
@@ -184,38 +197,44 @@ const onTouchEnd = (): void => {
     isPass.value = true
     emit('success')
   } else {
-    isResetting.value = true
-    // 失败回到起点
-    updatePosition(0)
+    reset()
     emit('fail')
-
-    timer.value = setTimeout(() => {
-      isResetting.value = false
-    }, 300)
   }
 }
 
-onBeforeUnmount(() => {
+function cancelDrag() {
+  if (isDragging.value) reset()
+}
+
+watch(
+  () => props.disabled,
+  (disabled) => {
+    if (disabled) cancelDrag()
+  }
+)
+
+function clearResetTimer() {
   if (timer.value !== null) {
     clearTimeout(timer.value)
     timer.value = null
   }
-})
+  isResetting.value = false
+}
+
+onBeforeUnmount(clearResetTimer)
 
 /**
  * 重置验证组件到初始状态
  */
-const reset = () => {
-  if (timer.value !== null) {
-    clearTimeout(timer.value)
-    timer.value = null
-  }
+function reset() {
+  clearResetTimer()
   isResetting.value = true
   currentPosition.value = 0
   startPosition.value = 0
   isPass.value = false
   isDragging.value = false
   timer.value = setTimeout(() => {
+    timer.value = null
     isResetting.value = false
   }, 300)
 }
