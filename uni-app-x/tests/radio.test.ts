@@ -317,11 +317,30 @@ describe('Radio 插槽与布局', () => {
     expect(overriddenRadio.get('.wd-radio__label').attributes('style')).toContain('8px')
   })
 
-  it('button 形态不输出 direction class', () => {
+  it('横排按钮不应用常规单选框的横排间距', () => {
     const wrapper = mountValues(1, [1], { type: 'button', direction: 'horizontal' })
     const radio = wrapper.findComponent(WdRadio)
     expect(radio.classes()).toContain('is-button')
     expect(radio.classes()).not.toContain('wd-radio--horizontal')
+  })
+
+  it('纵排按钮移除主题宽度限制和左右间距，切回横排时恢复', async () => {
+    const wrapper = mountValues(1, [1, 2], { type: 'button' })
+    const radios = wrapper.findAllComponents(WdRadio)
+    const original = radios.map((item) => item.attributes('style'))
+    await wrapper.setProps({ direction: 'vertical' })
+    for (const radio of radios) {
+      const style = (radio.element as HTMLElement).style
+      expect(style.width).toBe('100%')
+      expect(style.marginLeft).toBe('0px')
+      expect(style.marginRight).toBe('0px')
+      expect(style.minWidth).toBe('')
+      expect(style.maxWidth).toBe('')
+      expect(radio.classes()).not.toContain('wd-radio--button-min-width')
+      expect(radio.classes()).not.toContain('wd-radio--button-max-width')
+    }
+    await wrapper.setProps({ direction: 'horizontal' })
+    expect(radios.map((item) => item.attributes('style'))).toEqual(original)
   })
 
   it('无 Label 时收缩宽度，便于放进 Cell 右侧', () => {

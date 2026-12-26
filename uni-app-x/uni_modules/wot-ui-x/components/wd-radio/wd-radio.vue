@@ -81,7 +81,6 @@ const radioGroup = inject(radioGroupKey, null)
 
 const typeValue = computed<RadioType | undefined>(() => props.type || radioGroup?.props.type)
 const placementValue = computed<RadioPlacement | undefined>(() => props.placement || radioGroup?.props.placement)
-const directionValue = computed<RadioDirection | undefined>(() => props.direction || radioGroup?.props.direction)
 
 /** 显式 false 也必须覆盖 Group；只有 undefined 才继承。 */
 const disabledValue = computed(() => {
@@ -99,6 +98,11 @@ const isChecked = computed(() => (radioGroup ? props.value === radioGroup.props.
 
 const hasLabel = computed(() => !!slots.default)
 const isButton = computed(() => typeValue.value === 'button')
+const directionValue = computed<RadioDirection>(() => {
+  const groupDirection = radioGroup?.hasDirection?.() === false ? undefined : radioGroup?.props.direction
+  return props.direction || groupDirection || (isButton.value ? 'horizontal' : 'vertical')
+})
+const isVerticalButton = computed(() => isButton.value && directionValue.value === 'vertical')
 
 const iconValue = computed(() => {
   switch (typeValue.value) {
@@ -262,7 +266,8 @@ const rootClass = computed(() => {
   const classes = ['wd-radio']
   if (isButton.value) {
     classes.push('is-button')
-  } else if (directionValue.value) {
+    if (isVerticalButton.value) classes.push('wd-radio--vertical')
+  } else {
     classes.push(`wd-radio--${directionValue.value}`)
   }
   if (placementValue.value) classes.push(`wd-radio--${placementValue.value}`)
@@ -276,9 +281,8 @@ const rootClass = computed(() => {
 const radioTokenClasses = computed(() => {
   const classes: string[] = []
   if (isButton.value) {
+    if (!isVerticalButton.value) classes.push(theme.class('button-min-width').value, theme.class('button-max-width').value)
     classes.push(
-      theme.class('button-min-width').value,
-      theme.class('button-max-width').value,
       theme.class('button-margin').value,
       theme.class('button-border-width').value,
       isChecked.value ? theme.class('button-border-checked').value : theme.class('button-border-color').value,
@@ -309,9 +313,10 @@ const rootStyle = computed(() => {
               : componentBackground(themeTokens.value, 'radio-button-bg')
           }
     Object.assign(style, {
-      ...theme.style('button-min-width').value,
-      ...theme.style('button-max-width').value,
       ...theme.style('button-margin').value,
+      ...(isVerticalButton.value
+        ? { width: '100%', 'margin-left': '0px', 'margin-right': '0px' }
+        : { ...theme.style('button-min-width').value, ...theme.style('button-max-width').value }),
       ...theme.style('button-border-width').value,
       'border-style': 'solid',
       ...(isChecked.value ? theme.style('button-border-checked').value : theme.style('button-border-color').value),
