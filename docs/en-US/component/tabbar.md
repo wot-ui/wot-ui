@@ -169,7 +169,9 @@ You can customize special content like middle buttons through the default slot o
 
 ### Before Change Interception
 
-Through `before-change`, you can do synchronous or asynchronous confirmation before switching.
+Use `before-change` to confirm a tab switch synchronously or asynchronously. Returning `false` or a Promise that resolves to `false` or rejects prevents the switch.
+
+While confirmation is pending, only the latest tap can switch tabs. Tapping the selected tab cancels the pending switch without calling `before-change` again. Changing the `v-model` value in the parent also invalidates pending confirmations.
 
 ```html
 <wd-tabbar v-model="tabbar" :before-change="beforeChange">

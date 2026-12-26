@@ -76,16 +76,30 @@ onMounted(() => {
   }
 })
 
+let requestId = 0
+watch(
+  () => props.modelValue,
+  () => {
+    requestId++
+  },
+  { flush: 'sync' }
+)
+
 /**
  * 子项状态变更
  * @param child 子项
  */
 function setChange(child: TabbarItem) {
-  let active = child.name
+  // 点击当前项也表示新的选择，需先让等待中的确认失效。
+  const ticket = ++requestId
+  const active = child.name
   if (active === props.modelValue) {
     return
   }
   const change = () => {
+    if (ticket !== requestId) {
+      return
+    }
     emit('update:modelValue', active)
     emit('change', {
       value: active
