@@ -6,7 +6,7 @@
       <demo-group transparent :title="$t('zu-jian-lei-xing')">
         <demo-group-item no-padding :title="$t('ji-chu-yong-fa-0')">
           <wd-tabbar v-model="tabbar0" bordered @change="handleChange">
-            <wd-tabbar-item :title="$t('shou-ye')" icon="home"></wd-tabbar-item>
+            <wd-tabbar-item :title="$t('shou-ye')" icon="home" active-icon="home-fill"></wd-tabbar-item>
             <wd-tabbar-item :title="$t('fen-lei')" icon="store"></wd-tabbar-item>
             <wd-tabbar-item :title="$t('wo-de')" icon="user"></wd-tabbar-item>
           </wd-tabbar>

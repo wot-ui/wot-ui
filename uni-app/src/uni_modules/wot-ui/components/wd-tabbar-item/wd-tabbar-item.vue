@@ -6,9 +6,9 @@
           <slot name="icon" :active="active"></slot>
           <template v-if="!$slots.icon && hasIcon">
             <wd-icon
-              :name="icon"
+              :name="iconName"
               :class-prefix="iconPrefix"
-              :css-icon="cssIcon"
+              :css-icon="resolvedCssIcon"
               :custom-style="textStyle"
               custom-class="wd-tabbar-item__body-icon"
             ></wd-icon>
@@ -44,8 +44,6 @@ import type { BadgeProps } from '../wd-badge/types'
 const props = defineProps(tabbarItemProps)
 
 const { parent: tabbar, index } = useParent(TABBAR_KEY)
-
-const hasIcon = computed(() => Boolean(props.icon || (isString(props.cssIcon) && props.cssIcon)))
 
 const customBadgeProps = computed(() => {
   const badgeProps: Partial<BadgeProps> = deepAssign(
@@ -91,6 +89,12 @@ const active = computed(() => {
     return false
   }
 })
+
+const showActiveIcon = computed(() => active.value && !!props.activeIcon)
+const iconName = computed(() => (showActiveIcon.value ? props.activeIcon : props.icon))
+// 字符串 cssIcon 会覆盖 Icon 的 name，选中时改为以 activeIcon 作为 CSS 类名。
+const resolvedCssIcon = computed(() => (showActiveIcon.value ? Boolean(props.cssIcon) : props.cssIcon))
+const hasIcon = computed(() => Boolean(iconName.value || (isString(props.cssIcon) && props.cssIcon)))
 
 /**
  * 点击tabbar选项

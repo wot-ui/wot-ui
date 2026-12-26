@@ -16,7 +16,7 @@
           <wd-icon
             v-if="!slots.icon && hasIcon"
             class="wd-tabbar-item__body-icon"
-            :name="props.icon"
+            :name="iconName"
             :size="iconSize"
             :color="iconColor"
             :custom-class="iconClass"
@@ -109,7 +109,8 @@ const iconClass = computed(() => 'wd-tabbar-item__body-icon ' + (isActive.value 
 const titleClass = computed(() =>
   ['wd-tabbar-item__body-title', isActive.value ? 'is-active' : 'is-inactive', titleColorClass.value].filter(Boolean).join(' ')
 )
-const hasIcon = computed(() => !!props.icon)
+const iconName = computed(() => (isActive.value && props.activeIcon) || props.icon || '')
+const hasIcon = computed(() => !!iconName.value)
 const rootClass = computed(() => {
   const classes = ['wd-tabbar-item']
   if (props.customClass) classes.push(props.customClass)

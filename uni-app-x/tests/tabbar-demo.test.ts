@@ -5,6 +5,7 @@ import DemoGroup from '../components/demo-group/demo-group.vue'
 import DemoGroupItem from '../components/demo-group-item/demo-group-item.vue'
 import TabbarPage from '../pages/tabbar/index.uvue'
 import WdDialog from '../uni_modules/wot-ui-x/components/wd-dialog/wd-dialog.vue'
+import WdIcon from '../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
 import WdPopup from '../uni_modules/wot-ui-x/components/wd-popup/wd-popup.vue'
 import WdToast from '../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
 
@@ -167,8 +168,13 @@ describe('Tabbar Demo 交互', () => {
   it('基础用法点击切换选中项并触发 change', async () => {
     const wrapper = mountPage()
     await settle()
-    await tabbars(wrapper)[0].findAll('.wd-tabbar-item')[2].trigger('click')
+    const items = tabbars(wrapper)[0].findAll('.wd-tabbar-item')
+    await items[0].trigger('click')
     await settle()
+    expect(items[0].getComponent(WdIcon).props('name')).toBe('home-fill')
+    await items[2].trigger('click')
+    await settle()
+    expect(items[0].getComponent(WdIcon).props('name')).toBe('home')
     expect(activeTitleAt(wrapper, 0)).toBe('我的')
     expect(consoleLog).toHaveBeenCalled()
   })

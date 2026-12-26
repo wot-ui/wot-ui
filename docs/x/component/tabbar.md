@@ -12,9 +12,11 @@ demoUrl: /x/demo/index.html#/pages/tabbar/index
 
 `v-model` 绑定选中标签的索引值或名称。
 
+在 `wd-tabbar-item` 上设置 `active-icon`，选中时即可切换图标。`#icon` 插槽优先于两个图标属性，默认插槽会替换整个标签内容。
+
 ```html
 <wd-tabbar v-model="tabbar">
-  <wd-tabbar-item title="首页" icon="home" />
+  <wd-tabbar-item title="首页" icon="home" active-icon="home-fill" />
   <wd-tabbar-item title="分类" icon="store" />
   <wd-tabbar-item title="我的" icon="user" />
 </wd-tabbar>
@@ -196,6 +198,7 @@ function beforeChange(value: string | number) {
 | title | 标签页标题 | `string` | - |
 | name | 唯一标识；未设置时使用实际渲染索引 | `string \| number` | - |
 | icon | 图标名称 | `string` | - |
+| active-icon | 选中时显示的图标，未传或为空字符串时沿用 `icon` | `string` | - |
 | value | 徽标显示值 | `number \| string` | - |
 | is-dot | 是否显示点状徽标；默认值也会覆盖 `badge-props` 中的 `isDot` | `boolean` | `false` |
 | max | 徽标最大值；未设置时依次读取 `badge-props.max` 和 `99` | `number` | - |

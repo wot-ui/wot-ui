@@ -8,9 +8,11 @@ Bottom navigation bar for switching between different pages.
 
 `v-model` is the bound value, representing the index or name of the selected tab.
 
+Set `active-icon` on a `wd-tabbar-item` to change its icon when selected. The `#icon` slot takes precedence over both icon props. The default slot replaces the entire item content.
+
 ```html
 <wd-tabbar v-model="tabbar">
-  <wd-tabbar-item title="Home" icon="home"></wd-tabbar-item>
+  <wd-tabbar-item title="Home" icon="home" active-icon="home-fill"></wd-tabbar-item>
   <wd-tabbar-item title="Category" icon="cart"></wd-tabbar-item>
   <wd-tabbar-item title="My" icon="user"></wd-tabbar-item>
 </wd-tabbar>
@@ -248,6 +250,7 @@ const tabbar = ref(1)
 | title | Tab title | `string` | - |
 | name | Unique identifier, defaults to index value if not passed | `string \| number` | - |
 | icon | Icon name | `string` | - |
+| active-icon | Icon to display when selected. Falls back to `icon` if omitted or empty. | `string` | - |
 | icon-prefix | Icon class prefix, see Icon component for usage | `string` | - |
 | css-icon | CSS icon, see Icon component for usage | `boolean \| string` | `false` |
 | value | Badge display value | `number \| string` | - |

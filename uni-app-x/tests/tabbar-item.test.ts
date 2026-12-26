@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it } from 'vitest'
+import type { TabbarItemProps } from '../uni_modules/wot-ui-x'
+import WdIcon from '../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import WdTabbar from '../uni_modules/wot-ui-x/components/wd-tabbar/wd-tabbar.vue'
 import WdTabbarItem from '../uni_modules/wot-ui-x/components/wd-tabbar-item/wd-tabbar-item.vue'
 import WdBadge from '../uni_modules/wot-ui-x/components/wd-badge/wd-badge.vue'
@@ -36,6 +38,75 @@ function findItem(wrapper: ReturnType<typeof mountItem>) {
 }
 
 describe('TabbarItem 内容与颜色', () => {
+  it('activeIcon 仅在选中时生效，动态更新和清空后使用最新图标', async () => {
+    expectTypeOf<Pick<TabbarItemProps, 'activeIcon'>>().toEqualTypeOf<{ activeIcon?: string }>()
+    const icon = ref('home')
+    const activeIcon = ref<string>()
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 'home', activeColor: 'red', inactiveColor: 'blue', beforeChange: () => false },
+      slots: { default: () => h(WdTabbarItem, { name: 'home', icon: icon.value, activeIcon: activeIcon.value, value: 3 }) }
+    })
+    await flush()
+    const current = () => wrapper.getComponent(WdIcon)
+    expect(current().props('name')).toBe('home')
+    activeIcon.value = 'home-fill'
+    await nextTick()
+    expect(current().props('name')).toBe('home-fill')
+    expect(current().props('color')).toBe('red')
+    expect(current().props('size')).toBe(defaultTokens['n-24'])
+    expect(wrapper.getComponent(WdBadge).props('value')).toBe(3)
+
+    icon.value = 'store'
+    activeIcon.value = '/static/selected.png'
+    await nextTick()
+    expect(wrapper.get('.wd-icon__image').attributes('src')).toBe('/static/selected.png')
+    activeIcon.value = ''
+    await nextTick()
+    expect(current().props('name')).toBe('store')
+
+    activeIcon.value = 'home-fill'
+    await wrapper.setProps({ modelValue: 'other' })
+    expect(current().props('name')).toBe('store')
+    icon.value = 'user'
+    await wrapper.get('.wd-tabbar-item').trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(current().props('name')).toBe('user')
+    expect(current().props('color')).toBe('blue')
+  })
+
+  it('仅传 activeIcon 时按索引选中才显示图标', async () => {
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 1 },
+      slots: { default: () => h(WdTabbarItem, { activeIcon: 'home-fill' }) }
+    })
+    await flush()
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+    await wrapper.setProps({ modelValue: 0 })
+    expect(wrapper.getComponent(WdIcon).props('name')).toBe('home-fill')
+    await wrapper.setProps({ modelValue: 1 })
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+  })
+
+  it('选中图标不覆盖作用域图标插槽或默认插槽', async () => {
+    const props = { icon: 'home', activeIcon: 'home-fill' }
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 0 },
+      slots: {
+        default: () => [
+          h(WdTabbarItem, { ...props, name: 0 }, { icon: ({ active }: { active: boolean }) => h('text', String(active)) }),
+          h(WdTabbarItem, { ...props, name: 1 }, () => h('text', '发布'))
+        ]
+      }
+    })
+    await flush()
+    expect(wrapper.text()).toContain('true')
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+    await wrapper.setProps({ modelValue: 1 })
+    expect(wrapper.text()).toContain('false')
+    expect(wrapper.text()).toContain('发布')
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+  })
+
   it('渲染 title 与内置图标，颜色/字号/行高显式输出', async () => {
     const wrapper = mountItem({ title: '首页', icon: 'home' })
     await flush()
