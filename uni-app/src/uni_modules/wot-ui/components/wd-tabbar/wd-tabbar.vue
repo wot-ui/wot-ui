@@ -108,14 +108,14 @@ function setChange(child: TabbarItem) {
     const update = { value: active }
     pendingUpdate = update
     emit('update:modelValue', active)
+    emit('change', {
+      value: active
+    })
     // 父级未接收本次更新时，后续同值变更仍按外部更新处理。
     nextTick(() => {
       if (pendingUpdate === update) {
         pendingUpdate = undefined
       }
-    })
-    emit('change', {
-      value: active
     })
   }
   callInterceptor(props.beforeChange, { args: [active], done: change })
