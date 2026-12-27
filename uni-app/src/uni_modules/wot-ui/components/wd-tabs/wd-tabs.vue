@@ -27,9 +27,10 @@
                     <view
                       :class="`wd-tabs__line ${state.activeIndex === index && state.useInnerLine ? 'is-' + lineTheme : ''} wd-tabs__line--inner`"
                       v-if="state.activeIndex === index && state.useInnerLine"
+                      :style="lineColorStyle"
                     ></view>
                   </view>
-                  <view :class="`wd-tabs__line ${'is-' + lineTheme}`" :style="state.lineStyle"></view>
+                  <view :class="`wd-tabs__line ${'is-' + lineTheme}`" :style="state.lineStyle + lineColorStyle"></view>
                 </view>
               </scroll-view>
             </view>
@@ -91,9 +92,10 @@
                 <view
                   :class="`wd-tabs__line ${state.activeIndex === index && state.useInnerLine ? 'is-' + lineTheme : ''} wd-tabs__line--inner`"
                   v-if="state.activeIndex === index && state.useInnerLine"
+                  :style="lineColorStyle"
                 ></view>
               </view>
-              <view :class="`wd-tabs__line ${'is-' + lineTheme}`" :style="state.lineStyle"></view>
+              <view :class="`wd-tabs__line ${'is-' + lineTheme}`" :style="state.lineStyle + lineColorStyle"></view>
             </view>
           </scroll-view>
         </view>
@@ -182,6 +184,9 @@ linkChildren({ state, props })
 const { proxy } = getCurrentInstance() as any
 
 const touch = useTouch()
+
+// 初始线和移动线共用颜色，换色不触发位置重测。
+const lineColorStyle = computed(() => objToStyle({ background: props.lineColor }))
 
 /**
  * 内部是否可滑动

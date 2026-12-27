@@ -205,15 +205,16 @@ await scrollTabs.value?.scrollIntoView()
 </wd-tabs>
 ```
 
-### Title Colors
+### Title and Indicator Colors
 
-Set the active title color with `color` and the inactive title color with `inactive-color`.
+Use `color` for the active title and `inactive-color` for inactive titles. Use `line-color` to override the active indicator color for this Tabs instance. Omit it or set it to `''` to restore the current theme, including any `tabsNavLineBg` override from `wd-config-provider`.
 
 ```html
 <wd-tabs
   v-model="active"
   color="#ee0a24"
   inactive-color="#646566"
+  line-color="#9333ea"
 >
   <wd-tab title="First tab">First content</wd-tab>
   <wd-tab title="Second tab">Second content</wd-tab>
@@ -305,6 +306,7 @@ function handlePopupShow() {
 | duration | Panel transition duration in ms | `number` | `300` |
 | color | Active title color | `string` | Theme value |
 | inactive-color | Inactive title color | `string` | Theme value |
+| line-color ^($LOWEST_VERSION$) | Active indicator color. An empty string follows the theme | `string` | `''` |
 | line-theme | Indicator style. Optional values are `normal`, `text`, `underline`, and `dot` | `TabsLineTheme` | `'normal'` |
 | line-width | Indicator width. Numbers and unitless strings are treated as `px` | `number \| string` | Style default |
 | line-height | Indicator height. Numbers and unitless strings are treated as `px` | `number \| string` | Style default |

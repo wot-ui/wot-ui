@@ -672,7 +672,7 @@ const lineClass = computed(() =>
 const lineStyle = computed(() => {
   const layout = lineLayout.value
   const lineTheme = props.lineTheme
-  const style: Record<string, string> = { ...theme.style('nav-line-bg').value }
+  const style: Record<string, string> = props.lineColor ? { 'background-color': props.lineColor } : { ...theme.style('nav-line-bg').value }
   // 未验收时由兼容入口给出具体值；已验收时属性整体交给 SCSS。
   if (lineWidthRole.value) Object.assign(style, theme.style(lineWidthRole.value).value)
   else

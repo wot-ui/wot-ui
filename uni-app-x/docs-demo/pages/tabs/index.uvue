@@ -238,8 +238,8 @@
             </wd-tab>
           </wd-tabs>
         </demo-group-item>
-        <demo-group-item no-padding title="标题颜色">
-          <wd-tabs v-model="colorValue" color="#ee0a24" inactive-color="#646566">
+        <demo-group-item no-padding title="标题和指示线颜色">
+          <wd-tabs v-model="colorValue" color="#ee0a24" inactive-color="#646566" line-color="#9333ea">
             <wd-tab title="标签一">
               <view class="page-tabs__content">
                 <text class="page-tabs__text">内容一</text>

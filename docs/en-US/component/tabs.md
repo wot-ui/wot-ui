@@ -106,8 +106,10 @@ Disable individual tabs through the `disabled` property of `wd-tab`.
 
 Adjust bottom bar appearance through `line-theme`, supports `normal`, `text`, `underline`, `dot`.
 
+Use `color` for the active title and `inactive-color` for inactive titles. Use `line-color` to override the active indicator color for this Tabs instance. Omit it or set it to `''` to restore the current theme, including any `tabsNavLineBg` override from `wd-config-provider`.
+
 ```html
-<wd-tabs v-model="tabLineTheme.normal" line-theme="normal">
+<wd-tabs v-model="tabLineTheme.normal" line-theme="normal" color="#ee0a24" inactive-color="#646566" line-color="#9333ea">
   <wd-tab v-for="item in 4" :key="item" :title="`normal ${item}`">
     <view class="content">Content{{ item }}</view>
   </wd-tab>
@@ -221,6 +223,7 @@ function handlePopupShow() {
 | sticky | Whether to enable sticky layout | `boolean` | `false` |
 | offset-top | Sticky offset | `number` | `0` |
 | swipeable | Whether to enable gesture swipe | `boolean` | `false` |
+| line-color ^($LOWEST_VERSION$) | Active indicator color. An empty string follows the theme | `string` | `''` |
 | line-theme | Bottom bar style, optional values are `normal`, `text`, `underline`, `dot` | `TabsLineTheme` | `normal` |
 | line-width | Bottom bar width | `number | string` | - |
 | line-height | Bottom bar height | `number | string` | - |

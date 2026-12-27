@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import WdTabs from '@/uni_modules/wot-ui/components/wd-tabs/wd-tabs.vue'
 import WdTab from '@/uni_modules/wot-ui/components/wd-tab/wd-tab.vue'
+import WdConfigProvider from '@/uni_modules/wot-ui/components/wd-config-provider/wd-config-provider.vue'
 import WdBadge from '@/uni_modules/wot-ui/components/wd-badge/wd-badge.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 import { pause } from '@/uni_modules/wot-ui/common/util'
@@ -18,7 +19,7 @@ const globalComponents = {
 
 config.global.components = globalComponents
 
-describe('Tabs 名称绑定回归', () => {
+describe('Tabs 名称绑定与指示线', () => {
   const wrappers: ReturnType<typeof mount>[] = []
 
   beforeEach(() => {
@@ -62,6 +63,60 @@ describe('Tabs 名称绑定回归', () => {
     await nextTick()
     await vi.advanceTimersByTimeAsync(150)
   }
+
+  test.each([false, true])('line-color 同步应用于初始线和移动线，清空后交回主题（sticky=%s）', async (sticky) => {
+    // 首次布局宽度为零，保留内层指示线，随后通过公开方法重测。
+    vi.mocked(utils.getRect).mockResolvedValueOnce([{ width: 0 }])
+    const wrapper = mount({
+      components: { WdConfigProvider },
+      template: `
+        <wd-config-provider :theme="theme" :theme-vars="{ tabsNavLineBg: '#00a870' }">
+          <wd-tabs v-model="active" :sticky="sticky" :line-color="lineColor" color="#ff0000" inactive-color="#666666" :line-width="32" :line-height="5">
+            <wd-tab title="A" />
+            <wd-tab title="B" disabled />
+            <wd-tab title="C" />
+          </wd-tabs>
+        </wd-config-provider>
+      `,
+      data: () => ({ active: 0, sticky, theme: 'light', lineColor: '#9333ea' })
+    })
+    wrappers.push(wrapper)
+    await settle()
+    const tabs = wrapper.getComponent(WdTabs)
+    const line = () => tabs.get<HTMLElement>('.wd-tabs__nav-container > .wd-tabs__line').element.style
+    const inner = tabs.get<HTMLElement>('.wd-tabs__line--inner').element.style
+    expect(inner.backgroundColor).toBe('rgb(147, 51, 234)')
+    expect(line().display).toBe('none')
+    await wrapper.setData({ lineColor: '#112233' })
+    expect(inner.backgroundColor).toBe('rgb(17, 34, 51)')
+    await tabs.vm.updateLineStyle(false)
+    await settle()
+    expect(tabs.findAll('.wd-tabs__line')).toHaveLength(1)
+    expect(line().backgroundColor).toBe('rgb(17, 34, 51)')
+    expect(line().width).toBe('32px')
+    expect(line().height).toBe('5px')
+    const items = tabs.findAll<HTMLElement>('.wd-tabs__nav-item')
+    expect(items[0].element.style.color).toBe('rgb(255, 0, 0)')
+    expect(items[2].element.style.color).toBe('rgb(102, 102, 102)')
+    await items[1].trigger('click')
+    expect(tabs.emitted('disabled')).toEqual([[{ index: 1, name: 1 }]])
+    expect(tabs.emitted('change')).toBeUndefined()
+    await items[2].trigger('click')
+    await settle()
+    expect(tabs.emitted('click')).toEqual([[{ index: 2, name: 2 }]])
+    expect(tabs.emitted('change')).toEqual([[{ index: 2, name: 2 }]])
+    expect(tabs.emitted('update:modelValue')).toEqual([[2]])
+    expect(line().transform).toContain('translateX(250px)')
+    const transition = line().transition
+    expect(transition).toContain('transform')
+    await wrapper.setData({ theme: 'dark', lineColor: '#123456' })
+    expect(line().backgroundColor).toBe('rgb(18, 52, 86)')
+    await wrapper.setData({ lineColor: '' })
+    expect(line().backgroundColor).toBe('')
+    expect(line().transition).toBe(transition)
+    expect(line().transform).toContain('translateX(250px)')
+    expect(wrapper.get<HTMLElement>('.wot-theme-dark').element.style.getPropertyValue('--wot-tabs-nav-line-bg')).toBe('#00a870')
+  })
 
   test.each([-1, 0, 1, 3, 2, 99])('初始化时按数字 name=%s 匹配，不将其解释为索引', async (name) => {
     const names = [-1, 0, 1, 3, 2, 99]
@@ -420,6 +475,8 @@ describe('WdTabs 和 WdTab 组件', () => {
   test('WdTabs 基本渲染', async () => {
     const wrapper = mount(WdTabs, {})
     expect(wrapper.classes()).toContain('wd-tabs')
+    expect(wrapper.props('lineColor')).toBe('')
+    expect(wrapper.get<HTMLElement>('.wd-tabs__line').element.style.backgroundColor).toBe('')
   })
 
   // 测试 WdTabs 和 WdTab 组合使用的基本场景
