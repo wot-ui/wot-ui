@@ -36,7 +36,14 @@ Set `is-dot` to display a dot badge; set `badge` or `badge-props` to display a n
 
 ### Disabled and Async Switching
 
-Set `disabled` to disable the current option; set `before-change` to execute synchronous or asynchronous logic before switching.
+Set `disabled` to disable an item. Tapping an enabled item calls `before-change` with its value. The hook returns a `boolean` or a `Promise<boolean>`. Tapping the selected item also calls the hook and emits `change` if approved.
+
+While confirmation is pending, only the latest tap on an enabled item can take effect. Earlier requests stay canceled even if the latest confirmation returns `false` or its Promise rejects.
+
+Sidebar cancels a pending switch when it receives a new selection from the parent through `v-model`. The switch remains pending in two cases.
+
+- The parent changes the value and restores it in the same update cycle, so the child sees no change.
+- The parent passes back the previous selection unchanged in the same update cycle, so a later tap can still take effect.
 
 ```html
 <wd-sidebar v-model="active" :before-change="beforeChange">

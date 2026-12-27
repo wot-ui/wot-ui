@@ -36,7 +36,14 @@ const active = ref(0)
 
 ### 禁用与异步切换
 
-设置 `disabled` 可禁用当前选项；设置 `before-change` 可在切换前执行同步或异步逻辑。
+设置 `disabled` 可禁用选项。点击可用项时，`before-change` 接收目标值并返回 `boolean` 或 `Promise<boolean>`。点击已选项也会调用该钩子，确认通过后仍会触发 `change`。
+
+等待确认时，只有最后一次点击可用项的结果生效。即使这次确认返回 `false` 或 Promise 被拒绝，也不会恢复之前的切换。
+
+Sidebar 收到父组件通过 `v-model` 传入的新选中值时，会取消待确认的切换。以下两种情况会保留待确认的切换。
+
+- 父组件在同一轮更新中改值又恢复原值，子组件没有收到变化。
+- 父组件在同一轮更新中原样回写子组件上一次提交的值，此时后续点击的确认仍然有效。
 
 ```html
 <wd-sidebar v-model="active" :before-change="beforeChange">
