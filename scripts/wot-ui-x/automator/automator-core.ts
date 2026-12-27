@@ -130,7 +130,8 @@ export function prepareSnapshot(
     if (stat.isDirectory()) {
       for (const name of fs.readdirSync(from).sort()) {
         if (['node_modules', 'unpackage', '.git', '.DS_Store'].includes(name)) continue
-        copy(path.join(relative, name))
+        // 相对路径也用作快照清单的键，统一分隔符以保持跨平台摘要一致。
+        copy(path.posix.join(relative, name))
       }
     } else if (stat.isFile()) {
       const bytes = fs.readFileSync(from)
