@@ -3,7 +3,7 @@ import WdTextarea from '@/uni_modules/wot-ui/components/wd-textarea/wd-textarea.
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 import { isH5 } from '@/uni_modules/wot-ui/common/util'
 import { FORM_ITEM_VALIDATE_KEY } from '@/uni_modules/wot-ui/components/wd-form-item/types'
-import { describe, test, expect, vi } from 'vitest'
+import { describe, test, expect, onTestFinished, vi } from 'vitest'
 
 async function flushClear(wrapper: ReturnType<typeof mount>) {
   const pending = (wrapper.vm as any).handleClear()
@@ -18,6 +18,34 @@ function focusNative(element: HTMLElement) {
 
 function blurNative(element: HTMLElement) {
   HTMLElement.prototype.blur.call(element)
+}
+
+function mountFocusTextarea() {
+  vi.useFakeTimers()
+  const validateByTrigger = vi.fn().mockResolvedValue(undefined)
+  const onBlur = vi.fn()
+  const wrapper = mount(WdTextarea, {
+    attachTo: document.body,
+    props: { modelValue: 'abc', clearable: true, clearTrigger: 'focus', onBlur },
+    global: {
+      provide: {
+        [FORM_ITEM_VALIDATE_KEY as symbol]: {
+          link: vi.fn(),
+          unlink: vi.fn(),
+          children: [],
+          internalChildren: [],
+          validateByTrigger
+        }
+      }
+    }
+  })
+  const textarea = wrapper.get('textarea').element
+  onTestFinished(() => {
+    if (textarea.isConnected) wrapper.unmount()
+    vi.useRealTimers()
+  })
+  focusNative(textarea)
+  return { wrapper, textarea, onBlur, validateByTrigger }
 }
 
 describe('WdTextarea', () => {
@@ -562,6 +590,104 @@ describe('WdTextarea', () => {
     }
 
     vi.useRealTimers()
+  })
+
+  test('快速回焦后保留清空按钮，原失焦仍通知并校验一次', async () => {
+    const { wrapper, textarea, onBlur, validateByTrigger } = mountFocusTextarea()
+    blurNative(textarea)
+    await vi.advanceTimersByTimeAsync(50)
+    await wrapper.setProps({ focus: true })
+    focusNative(textarea)
+    await vi.advanceTimersByTimeAsync(99)
+    expect(onBlur).not.toHaveBeenCalled()
+    expect(validateByTrigger).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(document.activeElement).toBe(textarea)
+    expect(onBlur.mock.calls).toEqual([[{ value: 'abc', cursor: null }]])
+    expect(validateByTrigger.mock.calls).toEqual([['blur']])
+    expect(wrapper.find('.wd-textarea__clear').exists()).toBe(true)
+  })
+
+  test('快速回焦又失焦时，两次失焦分别校验，仅第二次到期隐藏清空按钮', async () => {
+    const { wrapper, textarea, onBlur, validateByTrigger } = mountFocusTextarea()
+    blurNative(textarea)
+    await vi.advanceTimersByTimeAsync(50)
+    focusNative(textarea)
+    await vi.advanceTimersByTimeAsync(50)
+    blurNative(textarea)
+    await vi.advanceTimersByTimeAsync(149)
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(validateByTrigger.mock.calls).toEqual([['blur']])
+    expect(wrapper.find('.wd-textarea__clear').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(onBlur).toHaveBeenCalledTimes(2)
+    expect(validateByTrigger.mock.calls).toEqual([['blur'], ['blur']])
+    expect(wrapper.find('.wd-textarea__clear').exists()).toBe(false)
+  })
+
+  test('仅设置受控 focus 而未实际回焦时，正常失焦仍隐藏清空按钮', async () => {
+    const { wrapper, textarea, onBlur, validateByTrigger } = mountFocusTextarea()
+    blurNative(textarea)
+    await wrapper.setProps({ focus: true })
+    await vi.advanceTimersByTimeAsync(150)
+    expect(document.activeElement).not.toBe(textarea)
+    expect(wrapper.find('.wd-textarea__clear').exists()).toBe(false)
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(validateByTrigger.mock.calls).toEqual([['blur']])
+  })
+
+  test('回焦后文本合成跨过旧失焦窗口，合成结束仍同步输入值', async () => {
+    const { wrapper, textarea } = mountFocusTextarea()
+    blurNative(textarea)
+    focusNative(textarea)
+    const field = wrapper.get('textarea')
+    await field.trigger('compositionstart')
+    textarea.value = '输入'
+    await field.trigger('input')
+    await vi.advanceTimersByTimeAsync(150)
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['abc'])
+    await field.trigger('compositionend')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['输入'])
+    expect(wrapper.find('.wd-textarea__clear').exists()).toBe(true)
+  })
+
+  test('前一次失焦不消耗回焦后点击清空的保护', async () => {
+    const { wrapper, textarea, onBlur, validateByTrigger } = mountFocusTextarea()
+    blurNative(textarea)
+    await vi.advanceTimersByTimeAsync(20)
+    focusNative(textarea)
+    await vi.advanceTimersByTimeAsync(20)
+    blurNative(textarea)
+    await wrapper.get(isH5 ? '.wd-textarea__clear-trigger' : '.wd-textarea__clear').trigger('click')
+    await vi.advanceTimersByTimeAsync(100)
+    focusNative(textarea)
+    await vi.advanceTimersByTimeAsync(10)
+    expect(wrapper.emitted('clear')).toHaveLength(1)
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(validateByTrigger.mock.calls).toEqual([['blur']])
+    await vi.advanceTimersByTimeAsync(40)
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(validateByTrigger.mock.calls).toEqual([['blur']])
+    await wrapper.setProps({ modelValue: '新值' })
+    expect(wrapper.find('.wd-textarea__clear').exists()).toBe(true)
+  })
+
+  test('blur 监听器同步卸载组件后不再触发表单校验', async () => {
+    const { wrapper, textarea, onBlur, validateByTrigger } = mountFocusTextarea()
+    onBlur.mockImplementationOnce(() => wrapper.unmount())
+    blurNative(textarea)
+    await vi.advanceTimersByTimeAsync(150)
+    expect(onBlur).toHaveBeenCalledTimes(1)
+    expect(validateByTrigger).not.toHaveBeenCalled()
+  })
+
+  test('失焦等待期间卸载后不再通知或触发表单校验', async () => {
+    const { wrapper, textarea, onBlur, validateByTrigger } = mountFocusTextarea()
+    blurNative(textarea)
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(150)
+    expect(onBlur).not.toHaveBeenCalled()
+    expect(validateByTrigger).not.toHaveBeenCalled()
   })
 
   test('blur 事件在非 clearing 状态下携带 cursor', async () => {
