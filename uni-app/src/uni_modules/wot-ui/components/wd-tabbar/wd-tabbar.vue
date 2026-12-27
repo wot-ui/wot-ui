@@ -76,19 +76,46 @@ onMounted(() => {
   }
 })
 
+let requestId = 0
+let pendingUpdate: { value: number | string } | undefined
+watch(
+  () => props.modelValue,
+  (value) => {
+    // 同一轮内上次提交的原值回写，不应取消随后发起的异步确认。
+    if (pendingUpdate?.value !== value) {
+      requestId++
+    }
+    pendingUpdate = undefined
+  },
+  { flush: 'sync' }
+)
+
 /**
  * 子项状态变更
  * @param child 子项
  */
 function setChange(child: TabbarItem) {
-  let active = child.name
+  // 点击当前项也表示新的选择，需先让等待中的确认失效。
+  const ticket = ++requestId
+  const active = child.name
   if (active === props.modelValue) {
     return
   }
   const change = () => {
+    if (ticket !== requestId || active === props.modelValue) {
+      return
+    }
+    const update = { value: active }
+    pendingUpdate = update
     emit('update:modelValue', active)
     emit('change', {
       value: active
+    })
+    // 父级未接收本次更新时，后续同值变更仍按外部更新处理。
+    nextTick(() => {
+      if (pendingUpdate === update) {
+        pendingUpdate = undefined
+      }
     })
   }
   callInterceptor(props.beforeChange, { args: [active], done: change })

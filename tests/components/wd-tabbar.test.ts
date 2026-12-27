@@ -1,10 +1,10 @@
-import { config, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import WdTabbar from '@/uni_modules/wot-ui/components/wd-tabbar/wd-tabbar.vue'
 import WdTabbarItem from '@/uni_modules/wot-ui/components/wd-tabbar-item/wd-tabbar-item.vue'
 import WdBadge from '@/uni_modules/wot-ui/components/wd-badge/wd-badge.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
-import { describe, expect, test } from 'vitest'
-import { nextTick } from 'vue'
+import { describe, expect, test, vi } from 'vitest'
+import { nextTick, ref } from 'vue'
 
 const globalComponents = {
   WdTabbarItem,
@@ -13,6 +13,171 @@ const globalComponents = {
 }
 
 config.global.components = globalComponents
+
+function deferred() {
+  let resolve!: (value: boolean) => void
+  const promise = new Promise<boolean>((done) => {
+    resolve = done
+  })
+  return { promise, resolve }
+}
+
+describe('WdTabbar beforeChange', () => {
+  function mountTabbar() {
+    const beforeChange = vi.fn((): boolean | Promise<boolean> => true)
+    const errorHandler = vi.fn()
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 0, beforeChange },
+      slots: { default: '<wd-tabbar-item /><wd-tabbar-item /><wd-tabbar-item name="me" />' },
+      global: { config: { errorHandler } }
+    })
+    const click = (index: number) => wrapper.findAll('.wd-tabbar-item')[index].trigger('click')
+    function expectChanges(...values: (number | string)[]) {
+      expect(wrapper.emitted('update:modelValue') ?? []).toEqual(values.map((value) => [value]))
+      expect(wrapper.emitted('change') ?? []).toEqual(values.map((value) => [{ value }]))
+    }
+    return { wrapper, beforeChange, errorHandler, click, expectChanges }
+  }
+
+  test.each([
+    { mode: 'change 回写', binding: ':model-value="active" @change="active = $event.value"', target: 2, expected: 2, values: [1, 2] },
+    { mode: 'v-model 回写', binding: 'v-model="active"', target: 2, expected: 2, values: [1, 2] },
+    { mode: '原值回写', target: 2, expected: 2, values: [1, 2] },
+    { mode: '转换类型', target: 2, expected: '1', values: [1] },
+    { mode: '稍后外部更新', target: 2, expected: 1, values: [1] },
+    { mode: '重复点击同一项', target: 1, expected: 1, values: [1] }
+  ])('同一轮内先同步放行再异步确认，$mode', async ({ mode, binding, target, expected, values }) => {
+    const active = ref<number | string>(0)
+    const pending = deferred()
+    const beforeChange = vi.fn((): boolean | Promise<boolean> => pending.promise).mockReturnValueOnce(true)
+    function update(value: number) {
+      if (mode !== '稍后外部更新') {
+        active.value = mode === '转换类型' ? String(value) : value
+      }
+    }
+    const wrapper = mount({
+      components: { WdTabbar, WdTabbarItem },
+      setup: () => ({ active, beforeChange, update }),
+      template: `
+        <wd-tabbar ${binding ?? ':model-value="active" @update:model-value="update"'} :before-change="beforeChange">
+          <wd-tabbar-item :name="0" title="A" />
+          <wd-tabbar-item :name="1" title="B" />
+          <wd-tabbar-item :name="2" title="C" />
+        </wd-tabbar>
+      `
+    })
+    await flushPromises()
+    const parent = wrapper.findComponent(WdTabbar)
+    const items = wrapper.findAll('.wd-tabbar-item')
+    await Promise.all([items[1].trigger('click'), items[target].trigger('click')])
+    expect(beforeChange.mock.calls).toEqual([[1], [target]])
+    expect(parent.emitted('update:modelValue')).toEqual([[1]])
+    if (binding) expect(parent.props('modelValue')).toBe(1)
+    if (mode === '稍后外部更新') {
+      active.value = 1
+      await nextTick()
+    }
+    pending.resolve(true)
+    await flushPromises()
+
+    expect(active.value).toBe(expected)
+    expect(parent.emitted('update:modelValue')).toEqual(values.map((value) => [value]))
+    expect(parent.emitted('change')).toEqual(values.map((value) => [{ value }]))
+    wrapper.unmount()
+  })
+
+  test.each([true, false])('只提交最后一次点击，旧请求先完成为 %s', async (olderFirst) => {
+    const { beforeChange, click, expectChanges } = mountTabbar()
+    const first = deferred()
+    const second = deferred()
+    beforeChange.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
+    await click(1)
+    await click(2)
+    expect(beforeChange.mock.calls).toEqual([[1], ['me']])
+    const [early, late] = olderFirst ? [first, second] : [second, first]
+    early.resolve(true)
+    await flushPromises()
+    if (olderFirst) expectChanges()
+    else expectChanges('me')
+    late.resolve(true)
+    await flushPromises()
+    expectChanges('me')
+  })
+
+  test.each(['false', 'resolve(false)', 'reject', 'throw'])('最新请求被 %s 阻止后，旧请求不会恢复', async (mode) => {
+    const { beforeChange, errorHandler, click, expectChanges } = mountTabbar()
+    const first = deferred()
+    const error = new Error('denied')
+    beforeChange.mockReturnValueOnce(first.promise).mockImplementationOnce(() => {
+      if (mode === 'throw') throw error
+      if (mode === 'reject') return Promise.reject(error)
+      return mode === 'false' ? false : Promise.resolve(false)
+    })
+    await click(1)
+    await click(2)
+    first.resolve(true)
+    await flushPromises()
+    expectChanges()
+    expect(errorHandler.mock.calls.map(([reason]) => reason)).toEqual(mode === 'throw' ? [error] : [])
+    await click(1)
+    expectChanges(1)
+  })
+
+  test('重复点击待确认项会重新确认，只有最新结果生效', async () => {
+    const { beforeChange, click, expectChanges } = mountTabbar()
+    const first = deferred()
+    beforeChange.mockReturnValueOnce(first.promise)
+    await click(1)
+    await click(1)
+    expect(beforeChange).toHaveBeenCalledTimes(2)
+    expectChanges(1)
+    first.resolve(true)
+    await flushPromises()
+    expectChanges(1)
+  })
+
+  test('点击当前项取消待确认的切换，不再调用钩子', async () => {
+    const { beforeChange, click, expectChanges } = mountTabbar()
+    const first = deferred()
+    beforeChange.mockReturnValueOnce(first.promise)
+    await click(1)
+    await click(0)
+    first.resolve(true)
+    await flushPromises()
+    expect(beforeChange).toHaveBeenCalledTimes(1)
+    expectChanges()
+  })
+
+  test('父级在同一轮更新中改值又恢复，子组件未收到变化时保留待确认的切换', async () => {
+    const { wrapper, beforeChange, click, expectChanges } = mountTabbar()
+    const pending = deferred()
+    beforeChange.mockReturnValueOnce(pending.promise)
+    await click(1)
+    await Promise.all([wrapper.setProps({ modelValue: 1 }), wrapper.setProps({ modelValue: 0 })])
+    pending.resolve(true)
+    await flushPromises()
+    expectChanges(1)
+  })
+
+  test('父级更新选中值后即使切回原值，也忽略旧确认', async () => {
+    const { wrapper, beforeChange, click, expectChanges } = mountTabbar()
+    const first = deferred()
+    beforeChange.mockReturnValueOnce(first.promise)
+    await click(1)
+    await wrapper.setProps({ modelValue: 'me' })
+    await wrapper.setProps({ modelValue: 0 })
+    first.resolve(true)
+    await flushPromises()
+    expectChanges()
+  })
+
+  test('连续同步放行的点击仍逐次触发事件', async () => {
+    const { click, expectChanges } = mountTabbar()
+    await click(1)
+    await click(2)
+    expectChanges(1, 'me')
+  })
+})
 
 describe('WdTabbar', () => {
   test('基本渲染与子项渲染', async () => {

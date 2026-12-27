@@ -171,7 +171,14 @@ function handleChange({ value }: { value: string }) {
 
 ### 切换前拦截
 
-通过 `before-change` 可在切换前做同步或异步确认。
+通过 `before-change` 可在切换前做同步或异步确认。返回 `false`、Promise 解析为 `false` 或被拒绝时，不切换标签。
+
+等待确认期间，只有最后一次点击的确认结果生效。点击当前选中项会取消待确认的切换，且不会再次调用 `before-change`。
+
+Tabbar 收到父组件通过 `v-model` 传入的新选中值时，会取消待确认的切换。以下两种情况会保留待确认的切换。
+
+- 父组件在同一轮更新中改值又恢复原值，子组件没有收到变化。
+- 父组件在同一轮更新中原样回写子组件上一次提交的值，此时后续点击的确认仍然有效。
 
 ```html
 <wd-tabbar v-model="tabbar" :before-change="beforeChange">
