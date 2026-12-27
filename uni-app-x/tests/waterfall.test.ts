@@ -14,7 +14,13 @@ import {
 } from '../uni_modules/wot-ui-x/components/wd-waterfall/engine'
 import type { WaterfallExpose, WaterfallItem } from '../uni_modules/wot-ui-x/components/wd-waterfall/types'
 
-enableAutoUnmount(afterEach)
+const originalUni = Object.getOwnPropertyDescriptor(globalThis, 'uni')
+
+afterEach(() => {
+  vi.useRealTimers()
+  if (originalUni) Object.defineProperty(globalThis, 'uni', originalUni)
+  else Reflect.deleteProperty(globalThis, 'uni')
+})
 
 function createSlot() {
   return {
@@ -57,12 +63,8 @@ function tokenFor(wrapper: ReturnType<typeof mount>, id: string): string {
 }
 
 describe('WdWaterfall (Wot UI X Vapor)', () => {
-  const originalUni = (globalThis as Record<string, unknown>).uni
-
-  afterEach(() => {
-    vi.useRealTimers()
-    ;(globalThis as Record<string, unknown>).uni = originalUni
-  })
+  // 先在内层卸载组件，保证取消窗口监听时仍能访问当前用例的 uni。
+  enableAutoUnmount(afterEach)
 
   it('默认渲染两列并正确应用间距与外部样式类', () => {
     const wrapper = mount(WdWaterfall, {
@@ -100,10 +102,15 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
     expect(col0Items[1]?.attributes('style')).toContain('margin-top: 10px')
   })
 
-  it('支持 auto 预估高度、宽高比、order 顺序模式与响应式断点防抖', async () => {
+  it('支持 auto 预估高度、宽高比、order 顺序模式与响应式断点防抖', async ({ onTestFinished }) => {
     vi.useFakeTimers()
     let width = 390
     const resizeCallbacks: (() => void)[] = []
+    const offWindowResize = vi.fn()
+    onTestFinished(() => {
+      expect(offWindowResize).toHaveBeenCalledTimes(1)
+      expect(offWindowResize).toHaveBeenCalledWith(resizeCallbacks[0])
+    })
     let queryCount = 0
     ;(globalThis as Record<string, unknown>).uni = {
       createSelectorQuery: vi.fn(() => {
@@ -124,7 +131,7 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
       onWindowResize: vi.fn((cb: () => void) => {
         resizeCallbacks.push(cb)
       }),
-      offWindowResize: vi.fn()
+      offWindowResize
     }
 
     const ratioWrapper = mount(WdWaterfall, {
@@ -142,6 +149,7 @@ describe('WdWaterfall (Wot UI X Vapor)', () => {
     })
     await nextTick()
     expect(getColumnCardIds(ratioWrapper)).toEqual([['1'], ['2', '3']])
+    expect(resizeCallbacks).toHaveLength(1)
     const initialQueries = queryCount
 
     width = 680

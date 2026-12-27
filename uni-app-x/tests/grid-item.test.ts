@@ -10,6 +10,10 @@ import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 
 enableAutoUnmount(afterEach)
 
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 const tokens = resolveTheme()
 
 async function flush() {
@@ -165,7 +169,11 @@ describe('GridItem 点击与导航契约', () => {
     expect(navigateTo).not.toHaveBeenCalled()
   })
 
-  it('clickable 为 true 时无载荷 click 恰一次，且先于导航', async () => {
+  it('clickable 为 true 时无载荷 click 恰一次，且先于导航', async ({ onTestFinished }) => {
+    const originalUni = Object.getOwnPropertyDescriptor(globalThis, 'uni')
+    onTestFinished(() => {
+      expect(Object.getOwnPropertyDescriptor(globalThis, 'uni')).toEqual(originalUni)
+    })
     const calls: string[] = []
     const emitted: { current?: () => unknown[] | undefined } = {}
     const navigateTo = vi.fn(() => calls.push(`click-events:${emitted.current?.()?.length ?? 0}`))
