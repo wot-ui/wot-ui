@@ -106,7 +106,11 @@ let ignoreClickUntil = 0
 // 回焦后补上 handleBlur 尚未走完的窗口。序号用来避免上一次的复位定时器清掉新一次清空的 clearing。
 let h5ClearBlurGuard = 0
 let clearVersion = 0
+let focusVersion = 0
+let clearingFocusVersion = 0
+let unmounted = false
 onBeforeUnmount(() => {
+  unmounted = true
   clearVersion++
   h5ClearBlurGuard++
 })
@@ -241,8 +245,9 @@ function isOtherFocusableControl(active: Element | null) {
  * 回焦会把 focused 置回 true。若此时 handleBlur 还在 150ms 等待里，它会把 focusing 清掉。
  * 只在确实回焦时挡住这次在途 blur，并在窗口结束后自己复位，避免没有 blur 时 clearing 粘住。
  */
-function holdClearingForInFlightBlur() {
+function holdClearingForInFlightBlur(version: number) {
   const guard = ++h5ClearBlurGuard
+  clearingFocusVersion = version
   clearing.value = true
   // 回焦发生在清空后约 100ms，再留 80ms 盖住同时开始的 150ms blur。
   void pause(80).then(() => {
@@ -261,6 +266,7 @@ function holdClearingForInFlightBlur() {
  */
 async function clearOnH5() {
   const version = ++clearVersion
+  const focusAtClear = focusVersion
   const shouldFocus = props.focusWhenClear
   const keepFocus = shouldFocus && textareaHasNativeFocus()
   const activeBeforeWait = readActiveElement()
@@ -286,7 +292,7 @@ async function clearOnH5() {
     if (!canRefocus()) return
   }
   syncH5ClearedValue()
-  holdClearingForInFlightBlur()
+  holdClearingForInFlightBlur(focusAtClear)
   focused.value = true
   focusing.value = true
 }
@@ -295,6 +301,7 @@ async function clearByFocusToggle() {
   focusing.value = false
   inputValue.value = ''
   if (props.focusWhenClear) {
+    clearingFocusVersion = focusVersion
     clearing.value = true
     focused.value = false
   }
@@ -331,22 +338,25 @@ async function handleClear() {
   await clearByFocusToggle()
 }
 async function handleBlur({ detail }: any) {
+  const version = focusVersion
   // 等待150毫秒，clear执行完毕
   await pause(150)
 
-  if (clearing.value) {
+  if (unmounted) return
+  if (clearing.value && version === clearingFocusVersion) {
     clearing.value = false
     return
   }
 
-  focusing.value = false
+  if (version === focusVersion) focusing.value = false
   emit('blur', {
     value: inputValue.value,
     cursor: detail.cursor ? detail.cursor : null
   })
-  await formItemValidate.value?.validateByTrigger('blur')
+  if (!unmounted) await formItemValidate.value?.validateByTrigger('blur')
 }
 function handleFocus({ detail }: any) {
+  focusVersion++
   focusing.value = true
   emit('focus', detail)
 }
