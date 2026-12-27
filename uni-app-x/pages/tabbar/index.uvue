@@ -5,7 +5,7 @@
         <demo-group transparent title="组件类型">
           <demo-group-item no-padding overflow-visible title="基础用法">
             <wd-tabbar v-model="tabbar0" bordered @change="handleChange">
-              <wd-tabbar-item title="首页" icon="home" />
+              <wd-tabbar-item title="首页" icon="home" active-icon="home-fill" />
               <wd-tabbar-item title="分类" icon="store" />
               <wd-tabbar-item title="我的" icon="user" />
             </wd-tabbar>

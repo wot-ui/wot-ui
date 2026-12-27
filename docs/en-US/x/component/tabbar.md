@@ -12,9 +12,11 @@ Bottom navigation for switching between pages or content areas. `wd-tabbar` mana
 
 Bind `v-model` to the selected tab index or name.
 
+Set `active-icon` on a `wd-tabbar-item` to change its icon when selected. The `#icon` slot takes precedence over both icon props. The default slot replaces the entire item content.
+
 ```html
 <wd-tabbar v-model="tabbar">
-  <wd-tabbar-item title="Home" icon="home" />
+  <wd-tabbar-item title="Home" icon="home" active-icon="home-fill" />
   <wd-tabbar-item title="Categories" icon="store" />
   <wd-tabbar-item title="Profile" icon="user" />
 </wd-tabbar>
@@ -196,6 +198,7 @@ Use `fixed` to anchor the bar to the bottom. Set `placeholder` when layout space
 | title | Tab title | `string` | - |
 | name | Unique identifier. Uses the actual rendered index when omitted | `string \| number` | - |
 | icon | Icon name | `string` | - |
+| active-icon | Icon to display when selected. Falls back to `icon` if omitted or empty. | `string` | - |
 | value | Badge display value | `number \| string` | - |
 | is-dot | Whether to display a dot badge. Its default `false` also overrides `badge-props.isDot` | `boolean` | `false` |
 | max | Maximum badge value. When omitted, `badge-props.max` is used, then `99` | `number` | - |

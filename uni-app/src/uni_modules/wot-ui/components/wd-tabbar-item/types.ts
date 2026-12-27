@@ -25,6 +25,10 @@ export const tabbarItemProps = {
    */
   icon: String,
   /**
+   * 选中时的图标，未传或为空字符串时沿用 icon
+   */
+  activeIcon: String,
+  /**
    * 图标类名前缀，用法参考 Icon 组件
    */
   iconPrefix: String,

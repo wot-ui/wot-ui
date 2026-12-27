@@ -10,8 +10,11 @@ for (const title of ['ji-chu-yong-fa-0', 'tong-guo-ming-cheng-pi-pei'] as const)
     const item = demoItem(page, t(title))
     await item.locator('.wd-tabbar-item').last().click()
     await expect(item.locator('.wd-tabbar-item__body.is-active .wd-tabbar-item__body-title')).toHaveText(t('wo-de'))
+    const homeIcon = item.locator('.wd-tabbar-item').first().locator('.wd-tabbar-item__body-icon')
+    await expect(homeIcon).toContainClass('wd-icon-home')
     await item.locator('.wd-tabbar-item').first().click()
     await expect(item.locator('.wd-tabbar-item__body.is-active .wd-tabbar-item__body-title')).toHaveText(t('shou-ye'))
+    await expect(homeIcon).toContainClass(title === 'ji-chu-yong-fa-0' ? 'wd-icon-home-fill' : 'wd-icon-home')
   })
 }
 

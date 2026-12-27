@@ -8,9 +8,11 @@
 
 `v-model` 为绑定值，表示选中标签的索引值或者名称。
 
+在 `wd-tabbar-item` 上设置 `active-icon`，选中时即可切换图标。`#icon` 插槽优先于两个图标属性，默认插槽会替换整个标签内容。
+
 ```html
 <wd-tabbar v-model="tabbar">
-  <wd-tabbar-item title="首页" icon="home"></wd-tabbar-item>
+  <wd-tabbar-item title="首页" icon="home" active-icon="home-fill"></wd-tabbar-item>
   <wd-tabbar-item title="分类" icon="cart"></wd-tabbar-item>
   <wd-tabbar-item title="我的" icon="user"></wd-tabbar-item>
 </wd-tabbar>
@@ -248,6 +250,7 @@ const tabbar = ref(1)
 | title | 标签页标题 | `string` | - |
 | name | 唯一标识符，不传时默认使用索引值 | `string \| number` | - |
 | icon | 图标名称 | `string` | - |
+| active-icon | 选中时显示的图标，未传或为空字符串时沿用 `icon` | `string` | - |
 | icon-prefix | 图标类名前缀，用法参考 Icon 组件 | `string` | - |
 | css-icon | CSS 图标，用法参考 Icon 组件 | `boolean \| string` | `false` |
 | value | 徽标显示值 | `number \| string` | - |

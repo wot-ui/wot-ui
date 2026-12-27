@@ -4,6 +4,7 @@ export type { FormSchema, FormSchemaIssue, FormValidateEvent, FormValidateTrigge
 export * as CommonUtil from './common/util'
 export * from './locale'
 export type { ConfigProviderThemeVars } from './components/wd-config-provider/theme-vars'
+export type { TabbarItemProps } from './components/wd-tabbar-item/types'
 export type {
   VirtualListProps,
   VirtualListExpose,

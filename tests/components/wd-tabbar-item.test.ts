@@ -1,6 +1,7 @@
 import { mount, config } from '@vue/test-utils'
-import { describe, test, expect } from 'vitest'
-import { nextTick } from 'vue'
+import { describe, test, expect, expectTypeOf } from 'vitest'
+import { h, nextTick, ref } from 'vue'
+import type { TabbarItemProps } from '@/uni_modules/wot-ui'
 import WdTabbarItem from '@/uni_modules/wot-ui/components/wd-tabbar-item/wd-tabbar-item.vue'
 import WdTabbar from '@/uni_modules/wot-ui/components/wd-tabbar/wd-tabbar.vue'
 import WdBadge from '@/uni_modules/wot-ui/components/wd-badge/wd-badge.vue'
@@ -10,6 +11,75 @@ const globalComponents = { WdTabbar, WdTabbarItem, WdBadge, WdIcon }
 config.global.components = globalComponents
 
 describe('WdTabbarItem', () => {
+  test('activeIcon 仅在选中时生效，动态更新和清空后使用最新图标', async () => {
+    expectTypeOf<Pick<TabbarItemProps, 'activeIcon'>>().toEqualTypeOf<{ activeIcon?: string }>()
+    const icon = ref('home')
+    const activeIcon = ref<string>()
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 'home', activeColor: 'red', inactiveColor: 'blue', beforeChange: () => false },
+      slots: { default: () => h(WdTabbarItem, { name: 'home', icon: icon.value, activeIcon: activeIcon.value, value: 3 }) }
+    })
+    await nextTick()
+    const current = () => wrapper.getComponent(WdIcon)
+    expect(current().props('name')).toBe('home')
+    activeIcon.value = 'home-fill'
+    await nextTick()
+    expect(current().props('name')).toBe('home-fill')
+    expect((current().element as HTMLElement).style.color).toBe('red')
+    expect(current().classes()).toContain('wd-icon-home-fill')
+    expect(wrapper.getComponent(WdBadge).props('value')).toBe(3)
+
+    icon.value = 'store'
+    activeIcon.value = '/static/selected.png'
+    await nextTick()
+    expect(wrapper.get('.wd-icon__image').attributes('src')).toBe('/static/selected.png')
+    activeIcon.value = ''
+    await nextTick()
+    expect(current().props('name')).toBe('store')
+
+    activeIcon.value = 'home-fill'
+    await wrapper.setProps({ modelValue: 'other' })
+    expect(current().props('name')).toBe('store')
+    icon.value = 'user'
+    await wrapper.get('.wd-tabbar-item').trigger('click')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(current().props('name')).toBe('user')
+    expect((current().element as HTMLElement).style.color).toBe('blue')
+  })
+
+  test('仅传 activeIcon 时按索引选中才显示图标', async () => {
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 1 },
+      slots: { default: () => h(WdTabbarItem, { activeIcon: 'home-fill' }) }
+    })
+    await nextTick()
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+    await wrapper.setProps({ modelValue: 0 })
+    expect(wrapper.getComponent(WdIcon).props('name')).toBe('home-fill')
+    await wrapper.setProps({ modelValue: 1 })
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+  })
+
+  test('选中图标不覆盖作用域图标插槽或默认插槽', async () => {
+    const props = { icon: 'home', activeIcon: 'home-fill' }
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 0 },
+      slots: {
+        default: () => [
+          h(WdTabbarItem, { ...props, name: 0 }, { icon: ({ active }: { active: boolean }) => h('text', String(active)) }),
+          h(WdTabbarItem, { ...props, name: 1 }, () => h('text', '发布'))
+        ]
+      }
+    })
+    await nextTick()
+    expect(wrapper.text()).toContain('true')
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+    await wrapper.setProps({ modelValue: 1 })
+    expect(wrapper.text()).toContain('false')
+    expect(wrapper.text()).toContain('发布')
+    expect(wrapper.findComponent(WdIcon).exists()).toBe(false)
+  })
+
   test('基本渲染：包含 wd-tabbar-item 类名', () => {
     const wrapper = mount(WdTabbarItem, {
       props: { title: '首页' }
@@ -69,6 +139,17 @@ describe('WdTabbarItem', () => {
       props: { title: '首页', cssIcon: true }
     })
     expect(booleanWrapper.findComponent(WdIcon).exists()).toBe(false)
+  })
+
+  test('字符串 cssIcon 在取消选中后恢复原有图标类名', async () => {
+    const wrapper = mount(WdTabbar, {
+      props: { modelValue: 'sun' },
+      slots: { default: () => h(WdTabbarItem, { name: 'sun', cssIcon: 'i-carbon-sun', activeIcon: 'i-carbon-moon' }) }
+    })
+    await nextTick()
+    expect(wrapper.getComponent(WdIcon).classes()).toContain('i-carbon-moon')
+    await wrapper.setProps({ modelValue: 'other' })
+    expect(wrapper.getComponent(WdIcon).classes()).toContain('i-carbon-sun')
   })
 
   test('customClass 追加到根元素', () => {
