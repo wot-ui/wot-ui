@@ -1,11 +1,11 @@
-import { mount } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import WdToast from '@/uni_modules/wot-ui/components/wd-toast/wd-toast.vue'
 import WdLoading from '@/uni_modules/wot-ui/components/wd-loading/wd-loading.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 import WdOverlay from '@/uni_modules/wot-ui/components/wd-overlay/wd-overlay.vue'
 import WdTransition from '@/uni_modules/wot-ui/components/wd-transition/wd-transition.vue'
-import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { nextTick, defineComponent } from 'vue'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
+import { nextTick, defineComponent, onUnmounted } from 'vue'
 import { useToast } from '@/uni_modules/wot-ui/components/wd-toast/index'
 import type { ToastOptions } from '@/uni_modules/wot-ui/components/wd-toast/types'
 
@@ -33,6 +33,7 @@ const createTestComponent = () => {
     `,
     setup() {
       const toast = useToast()
+      onUnmounted(toast.close)
 
       const showToast = (options?: Partial<ToastOptions>) => {
         toast.show(options || {})
@@ -75,11 +76,25 @@ const createTestComponent = () => {
   })
 }
 
+enableAutoUnmount(afterEach)
+
 describe('WdToast 组件', () => {
-  beforeEach(() => {
+  beforeEach(({ onTestFinished }) => {
     vi.clearAllMocks()
     // 重置定时器
     vi.useFakeTimers()
+    onTestFinished(() => {
+      try {
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+  })
+
+  // 在宿主卸载前让真实过渡组件完成入场和离场。
+  afterEach(async () => {
+    await vi.runAllTimersAsync()
   })
 
   // 测试基本渲染
@@ -213,4 +228,25 @@ describe('WdToast 组件', () => {
     // 验证选择器
     expect(wrapper.props('selector')).toBe(selector)
   })
+})
+
+test('自动卸载后取消轻提示定时器且不触发关闭回调', async ({ onTestFinished }) => {
+  vi.useFakeTimers()
+  const closed = vi.fn()
+  onTestFinished(async () => {
+    try {
+      expect(vi.getTimerCount()).toBe(0)
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(closed).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  const wrapper = mount(createTestComponent())
+  wrapper.vm.showToast({ msg: '定时提示', duration: 3000, closed })
+  // 先完成过渡组件的入场帧，仅保留自动关闭计时器。
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(wrapper.get('.wd-toast__msg').text()).toBe('定时提示')
+  expect(vi.getTimerCount()).toBe(1)
 })

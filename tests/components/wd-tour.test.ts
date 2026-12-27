@@ -1,6 +1,6 @@
-import { mount, config } from '@vue/test-utils'
+import { enableAutoUnmount, mount, config } from '@vue/test-utils'
 import WdTour from '@/uni_modules/wot-ui/components/wd-tour/wd-tour.vue'
-import { describe, test, expect, vi, beforeEach, afterAll } from 'vitest'
+import { describe, test, expect, vi, beforeEach, afterEach, afterAll } from 'vitest'
 import WdLoading from '@/uni_modules/wot-ui/components/wd-loading/wd-loading.vue'
 
 // 模拟 useLockScroll 函数
@@ -10,6 +10,8 @@ vi.mock('@/uni_modules/wot-ui/composables/useLockScroll', () => ({
     unlock: vi.fn()
   }))
 }))
+
+enableAutoUnmount(afterEach)
 
 config.global.components = { WdLoading }
 config.global.stubs = {
@@ -123,6 +125,29 @@ describe('WdTour', () => {
 
   afterAll(() => {
     restoreUniMethods()
+  })
+
+  test('自动卸载后取消下一步的定位帧', async ({ onTestFinished }) => {
+    vi.useFakeTimers()
+    onTestFinished(async () => {
+      try {
+        await vi.runAllTimersAsync()
+        expect(mockUni.createSelectorQuery).toHaveBeenCalledTimes(1)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    const wrapper = mount(WdTour, { props: { modelValue: true, steps } })
+    await wrapper.vm.$nextTick()
+    await vi.runAllTimersAsync()
+    expect(mockUni.createSelectorQuery).toHaveBeenCalledTimes(1)
+    expect(vi.getTimerCount()).toBe(0)
+
+    await wrapper.get('.wd-tour__next').trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('next')).toBeTruthy()
+    expect(vi.getTimerCount()).toBeGreaterThan(0)
   })
 
   // 测试基本渲染

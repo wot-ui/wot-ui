@@ -1,10 +1,10 @@
-import { config, mount } from '@vue/test-utils'
+import { enableAutoUnmount, config, mount } from '@vue/test-utils'
 import '../mocks/wd-transition.mock'
 import WdNotify from '@/uni_modules/wot-ui/components/wd-notify/wd-notify.vue'
-import { describe, test, expect, vi, beforeEach } from 'vitest'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { type NotifyPosition, type NotifyType } from '@/uni_modules/wot-ui/components/wd-notify/types'
 import { useNotify } from '@/uni_modules/wot-ui/components/wd-notify'
-import { defineComponent, nextTick } from 'vue'
+import { defineComponent, nextTick, onUnmounted } from 'vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 config.global.components = { WdIcon }
 // 创建一个测试组件，使用 useNotify
@@ -32,6 +32,7 @@ const TestComponent = defineComponent({
   },
   setup(props) {
     const notify = useNotify(props.selector)
+    onUnmounted(notify.closeNotify)
 
     return {
       notify,
@@ -45,9 +46,18 @@ const TestComponent = defineComponent({
   `
 })
 
+enableAutoUnmount(afterEach)
+
 describe('WdNotify 组件与 useNotify 的测试', () => {
-  beforeEach(() => {
+  beforeEach(({ onTestFinished }) => {
     vi.useFakeTimers()
+    onTestFinished(() => {
+      try {
+        expect(vi.getTimerCount()).toBe(0)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
   })
 
   // 测试基本渲染
@@ -94,10 +104,9 @@ describe('WdNotify 组件与 useNotify 的测试', () => {
   })
 
   // 测试不同类型
-  test('渲染不同类型的通知', async () => {
-    const types: NotifyType[] = ['primary', 'success', 'warning', 'danger']
-
-    for (const type of types) {
+  const types: NotifyType[] = ['primary', 'success', 'warning', 'danger']
+  for (const type of types) {
+    test(`渲染不同类型的通知 ${type}`, async () => {
       const wrapper = mount(TestComponent)
 
       // 使用 notify.showNotify 显示不同类型的通知
@@ -112,11 +121,8 @@ describe('WdNotify 组件与 useNotify 的测试', () => {
 
       // 检查通知是否显示，并且类型是否正确
       expect(wrapper.find(`.wd-notify--${type}`).exists()).toBe(true)
-
-      // 清理
-      wrapper.unmount()
-    }
-  })
+    })
+  }
 
   // 测试自定义颜色
   test('渲染自定义颜色的通知', async () => {
@@ -141,10 +147,9 @@ describe('WdNotify 组件与 useNotify 的测试', () => {
   })
 
   // 测试自定义位置
-  test('在不同位置渲染通知', async () => {
-    const positions: NotifyPosition[] = ['top', 'bottom']
-
-    for (const position of positions) {
+  const positions: NotifyPosition[] = ['top', 'bottom']
+  for (const position of positions) {
+    test(`在不同位置渲染通知 ${position}`, async () => {
       const wrapper = mount(TestComponent)
 
       // 使用 notify.showNotify 显示不同位置的通知
@@ -164,11 +169,8 @@ describe('WdNotify 组件与 useNotify 的测试', () => {
       // 检查 wd-popup 组件的 position 属性是否正确传递
       const popupElement = wrapper.findComponent({ name: 'wd-popup' })
       expect(popupElement.props('position')).toBe(position)
-
-      // 清理
-      wrapper.unmount()
-    }
-  })
+    })
+  }
 
   // 测试自动关闭
   test('通知在指定时间后自动关闭', async () => {
@@ -383,4 +385,27 @@ describe('WdNotify 组件与 useNotify 的测试', () => {
     const popupElement = wrapper.findComponent({ name: 'wd-popup' })
     expect(popupElement.props('customStyle')).toContain(`${safeHeight}`)
   })
+})
+
+test('自动卸载后取消通知定时器且不触发关闭事件', async ({ onTestFinished }) => {
+  vi.useFakeTimers()
+  const onClosed = vi.fn()
+  const onOpened = vi.fn()
+  onTestFinished(async () => {
+    try {
+      expect(vi.getTimerCount()).toBe(0)
+      await vi.advanceTimersByTimeAsync(3000)
+      expect(onClosed).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  const wrapper = mount(TestComponent)
+  wrapper.vm.notify.showNotify({ message: '定时通知', duration: 3000, onOpened, onClosed })
+  await nextTick()
+  expect(onOpened).toHaveBeenCalledTimes(1)
+  expect(onClosed).not.toHaveBeenCalled()
+  expect(wrapper.get('.wd-notify').text()).toBe('定时通知')
+  expect(vi.getTimerCount()).toBe(1)
 })
