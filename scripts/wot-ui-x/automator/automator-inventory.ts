@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import ts from 'typescript'
 import { parse } from 'vue/compiler-sfc'
@@ -67,7 +68,7 @@ export function collectComponentApi(component: Component) {
   return candidates.map((candidate) => component.api.find((entry) => entry.kind === candidate.kind && entry.name === candidate.name) || candidate)
 }
 
-if (require.main === module) {
+if (createRequire(__filename).main === module) {
   for (const component of coverageCatalog.components) component.api = collectComponentApi(component)
   fs.writeFileSync(path.join(projectRoot, 'tests/automator/catalog.json'), JSON.stringify(coverageCatalog, null, 2) + '\n')
   console.log(`提取 ${coverageCatalog.components.length} 个组件的公开 API 候选；未自动改变 apiReviewed 或完整覆盖状态。`)
