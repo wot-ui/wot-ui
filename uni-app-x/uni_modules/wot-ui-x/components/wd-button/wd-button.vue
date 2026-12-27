@@ -122,6 +122,47 @@
 </template>
 
 <script setup lang="ts">
+/**
+ * Button 按钮
+ * @description 按钮用于触发一个操作，如提交表单。
+ * @property {String} customStyle 根节点自定义样式
+ * @property {String} customClass 根节点外部样式类
+ * @property {String} openType = [feedback|share|getUserInfo|contact|getPhoneNumber|getRealtimePhoneNumber|launchApp|openSetting|chooseAvatar|agreePrivacyAuthorization] 原生开放能力，具体可用值由目标平台决定
+ * @property {String} formType = [submit|reset] 原生 form 提交或重置动作
+ * @property {String} lang = [zh_CN|zh_TW|en] 微信用户信息语言
+ * @property {String} sessionFrom 微信客服会话来源
+ * @property {String} sendMessageTitle 微信客服消息卡片标题
+ * @property {String} sendMessagePath 微信客服消息卡片路径
+ * @property {String} sendMessageImg 微信客服消息卡片图片
+ * @property {Boolean} showMessageCard 是否显示微信客服会话消息卡片
+ * @property {String} appParameter 微信打开 App 时传递的参数
+ * @property {Boolean} hoverStopPropagation 是否阻止按钮祖先出现点击态
+ * @property {String} type = [primary|success|info|warning|danger] 按钮类型
+ * @property {String} variant = [base|plain|dashed|soft|subtle|text] 按钮变体
+ * @property {String} size = [mini|small|medium|large] 按钮尺寸
+ * @property {Boolean} round 是否使用全圆角
+ * @property {Boolean} disabled 是否禁用
+ * @property {Boolean} loading 是否加载中，同时阻止点击事件
+ * @property {String} loadingColor 加载图标颜色
+ * @property {Object} loadingProps 自定义加载指示器配置
+ * @property {Boolean} block 是否撑满父容器
+ * @property {Boolean} hairline 是否使用 0.5px 细边框
+ * @property {String} icon 前置图标名称或图片路径
+ * @property {String} text 默认按钮文字；默认插槽优先
+ * @property {String} buttonId 按钮节点标识
+ * @property {Number} hoverStartTime 点击态出现延迟，单位 ms
+ * @property {Number} hoverStayTime 点击态保留时间，单位 ms
+ * @event {Function} click 点击按钮时触发
+ * @event {Function} getuserinfo 用户点击该按钮时返回获取到的用户信息
+ * @event {Function} contact 客服消息回调
+ * @event {Function} getphonenumber 获取用户手机号回调
+ * @event {Function} getrealtimephonenumber 手机号实时验证回调
+ * @event {Function} error 使用开放能力发生错误时回调
+ * @event {Function} launchapp 打开 App 成功回调
+ * @event {Function} opensetting 打开授权设置页后回调
+ * @event {Function} chooseavatar 获取用户头像回调
+ * @event {Function} agreeprivacyauthorization 用户同意隐私协议回调
+ */
 import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import WdLoading from '../wd-loading/wd-loading.vue'
