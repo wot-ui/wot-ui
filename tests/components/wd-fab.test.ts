@@ -1,7 +1,7 @@
-import { mount, config } from '@vue/test-utils'
+import { enableAutoUnmount, mount, config } from '@vue/test-utils'
 import WdFab from '@/uni_modules/wot-ui/components/wd-fab/wd-fab.vue'
 import WdDialog from '@/uni_modules/wot-ui/components/wd-dialog/wd-dialog.vue'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import WdLoading from '@/uni_modules/wot-ui/components/wd-loading/wd-loading.vue'
 
@@ -12,6 +12,7 @@ function touchEvent(x: number, y: number) {
 }
 
 config.global.components = { WdDialog, WdLoading }
+enableAutoUnmount(afterEach)
 
 describe('WdFab', () => {
   beforeEach(() => {
@@ -205,5 +206,29 @@ describe('WdFab', () => {
     expect(queue.pushToQueue).toHaveBeenCalled()
     wrapper.unmount()
     expect(queue.removeFromQueue).toHaveBeenCalled()
+  })
+
+  test('卸载后会取消 onMounted 预定的动画帧，不再在卸载后触发边界测量', async () => {
+    vi.useFakeTimers()
+    try {
+      const selectorMock = vi.mocked(uni.createSelectorQuery)
+      const sysInfoMock = vi.mocked(uni.getSystemInfoSync)
+      selectorMock.mockClear()
+      sysInfoMock.mockClear()
+
+      const wrapper = mount(WdFab, {
+        props: {
+          active: false
+        }
+      })
+
+      wrapper.unmount()
+      await vi.runAllTimersAsync()
+
+      expect(selectorMock).not.toHaveBeenCalled()
+      expect(sysInfoMock).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
