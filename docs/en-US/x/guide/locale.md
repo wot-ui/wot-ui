@@ -17,6 +17,23 @@ Locale.use('en-US')
 
 Pass the pack the first time you select a language. Subsequent calls can use the language code alone. `useCurrentLang()` returns a reactive reference to the current language.
 
+### Register a language pack in advance
+
+To register a complete language pack during application setup without switching the interface language, use `Locale.add()` and call `Locale.use()` when the user selects that language.
+
+```ts
+import { Locale } from '@/uni_modules/wot-ui-x'
+import enUS from '@/uni_modules/wot-ui-x/locale/lang/en-US'
+
+// Setup: register English without changing the current language
+Locale.add({ 'en-US': enUS })
+
+// Switch when the user selects English
+Locale.use('en-US')
+```
+
+`Locale.add()` does not change the current language code. If it merges messages into the active language, those messages may update immediately. `Locale.use('en-US', enUS)` remains available to register a pack and switch languages in one call.
+
 ## Override component copy
 
 `Locale.add()` merges copy by language and component. Supply only the keys you want to change. Other keys keep their existing values. Component keys match the classic language packs. For example, use `calendarView` for CalendarView, `steps` for Steps, and `tableCol` for the table index label.
