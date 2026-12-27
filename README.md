@@ -68,7 +68,7 @@
 
 [这里](https://wot-ui.cn/guide/cases.html)我们收集了一些优秀的案例，欢迎大家体验！
 
-我们也非常欢迎大家一起贡献优秀的 Demo 与案例，欢迎在此 [issue](https://github.com/wot-ui/wot-ui/issues/16) 提交案例。
+我们也非常欢迎大家一起贡献优秀的 Demo 与案例，欢迎在此 [issue](https://github.com/wot-ui/wot-ui/issues/222) 提交案例。
 
 ## 生态
 

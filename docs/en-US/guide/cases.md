@@ -1,6 +1,6 @@
 # Cases
 
-We very much welcome everyone to contribute excellent Demos and cases together. Welcome to submit cases in this [issue](https://github.com/Moonofweisheng/wot-design-uni/issues/16).
+We very much welcome everyone to contribute excellent Demos and cases together. Welcome to submit cases in this [issue](https://github.com/wot-ui/wot-ui/issues/222).
 
 Wot UI has been used by many companies and teams in production environments. Here are some excellent cases:
 
