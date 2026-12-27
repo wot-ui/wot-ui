@@ -39,11 +39,13 @@ describe('Sidebar 异步切换', () => {
   }
 
   test.each([
+    { mode: 'change 回写', binding: ':model-value="active" @change="active = $event.value"', target: 2, expected: 2, values: [1, 2] },
+    { mode: 'v-model 回写', binding: 'v-model="active"', target: 2, expected: 2, values: [1, 2] },
     { mode: '原值回写', target: 2, expected: 2, values: [1, 2] },
     { mode: '转换类型', target: 2, expected: '1', values: [1] },
     { mode: '稍后外部更新', target: 2, expected: 1, values: [1] },
     { mode: '重复点击同一项', target: 1, expected: 1, values: [1, 1] }
-  ])('同一轮内先同步放行再异步确认，$mode', async ({ mode, target, expected, values }) => {
+  ])('同一轮内先同步放行再异步确认，$mode', async ({ mode, binding, target, expected, values }) => {
     const active = ref<number | string>(0)
     const pending = deferred()
     const beforeChange = vi.fn((): boolean | Promise<boolean> => pending.promise).mockReturnValueOnce(true)
@@ -56,16 +58,20 @@ describe('Sidebar 异步切换', () => {
       components: { WdSidebar, WdSidebarItem },
       setup: () => ({ active, beforeChange, update }),
       template: `
-        <wd-sidebar :model-value="active" @update:model-value="update" :before-change="beforeChange">
+        <wd-sidebar ${binding ?? ':model-value="active" @update:model-value="update"'} :before-change="beforeChange">
           <wd-sidebar-item :value="0" label="A" />
           <wd-sidebar-item :value="1" label="B" />
           <wd-sidebar-item :value="2" label="C" />
         </wd-sidebar>
       `
     })
+    await flushPromises()
+    const parent = wrapper.findComponent(WdSidebar)
     const items = wrapper.findAll('.wd-sidebar-item')
     await Promise.all([items[1].trigger('click'), items[target].trigger('click')])
     expect(beforeChange.mock.calls).toEqual([[1], [target]])
+    expect(parent.emitted('update:modelValue')).toEqual([[1]])
+    if (binding) expect(parent.props('modelValue')).toBe(1)
     if (mode === '稍后外部更新') {
       active.value = 1
       await nextTick()
@@ -73,7 +79,6 @@ describe('Sidebar 异步切换', () => {
     pending.resolve(true)
     await flushPromises()
 
-    const parent = wrapper.findComponent(WdSidebar)
     expect(active.value).toBe(expected)
     expect(parent.emitted('update:modelValue')).toEqual(values.map((value) => [value]))
     expect(parent.emitted('change')).toEqual(values.map((value) => [{ value, label: value === 1 ? 'B' : 'C' }]))

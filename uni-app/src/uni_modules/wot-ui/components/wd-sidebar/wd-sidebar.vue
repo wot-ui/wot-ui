@@ -71,13 +71,13 @@ function updateValue(value: number | string, label: string) {
   const update = { value }
   pendingUpdate = update
   emit('update:modelValue', value)
+  emit('change', { value, label })
   // 父级未接收本次更新时，后续同值变更仍按外部更新处理。
   nextTick(() => {
     if (pendingUpdate === update) {
       pendingUpdate = undefined
     }
   })
-  emit('change', { value, label })
 }
 </script>
 
