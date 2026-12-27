@@ -21,8 +21,10 @@ Cell displays information and supports light interactions. It can be used on its
 
 CellGroup `title` and `value` display a leading title and trailing content. Use the slots of the same names to customize them.
 
+Set `bg-color="transparent"` to show the page behind the group title, or pass a color such as `#4d80f0`. Child Cells keep their own backgrounds.
+
 ```html
-<wd-cell-group title="Transactions" value="Content">
+<wd-cell-group title="Transactions" value="Content" bg-color="transparent">
   <wd-cell title="Title" value="Content" />
   <wd-cell title="Title" label="Description" value="Content" />
 </wd-cell-group>
@@ -191,6 +193,7 @@ CellGroup `border` controls its outer border and the inherited inner borders of 
 | --- | --- | --- | --- |
 | title | Group title | `string` | - |
 | value | Group trailing content | `string` | - |
+| bg-color | Group background color. Omitting it or passing an empty string keeps the theme background. `custom-style` takes precedence. | `string` | - |
 | border | Whether to display the outer border and let child Cells inherit the inner border | `boolean` | `false` |
 | insert | Whether to display as a rounded card | `boolean` | `false` |
 | center | Whether to center content vertically. Child Cells can override this | `boolean` | `false` |

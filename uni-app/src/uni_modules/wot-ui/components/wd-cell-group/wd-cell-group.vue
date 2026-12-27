@@ -1,6 +1,6 @@
 <template>
-  <view :class="['wd-cell-group', border ? 'is-border' : '', customClass, insert ? 'wd-cell-group--insert' : '']" :style="customStyle">
-    <view v-if="title || value || $slots.title || $slots.value" class="wd-cell-group__title">
+  <view :class="['wd-cell-group', border ? 'is-border' : '', customClass, insert ? 'wd-cell-group--insert' : '']" :style="rootStyle">
+    <view v-if="title || value || $slots.title || $slots.value" class="wd-cell-group__title" :style="innerStyle">
       <!--左侧标题-->
       <view class="wd-cell-group__left">
         <text v-if="!$slots.title">{{ title }}</text>
@@ -12,7 +12,7 @@
         <slot v-else name="value"></slot>
       </view>
     </view>
-    <view class="wd-cell-group__body">
+    <view class="wd-cell-group__body" :style="innerStyle">
       <slot></slot>
     </view>
   </view>
@@ -32,10 +32,15 @@ export default {
 </script>
 
 <script lang="ts" setup>
+import { computed } from 'vue'
 import { useChildren } from '../../composables/useChildren'
 import { CELL_GROUP_KEY, cellGroupProps } from './types'
 
 const props = defineProps(cellGroupProps)
+
+const rootStyle = computed(() => (props.bgColor ? `background-color:${props.bgColor};` : '') + props.customStyle)
+// 标题和内容容器默认各自绘制主题背景，显式传色时只在根节点绘制一次。
+const innerStyle = computed(() => (props.bgColor ? 'background: transparent;' : ''))
 
 const { linkChildren } = useChildren(CELL_GROUP_KEY)
 

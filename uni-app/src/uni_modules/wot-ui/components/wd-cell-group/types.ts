@@ -52,6 +52,11 @@ export const cellGroupProps = {
    */
   value: String,
   /**
+   * 分组背景色，未传或为空字符串时沿用主题背景
+   * 类型: string
+   */
+  bgColor: String,
+  /**
    * 是否展示外边框
    * 类型: boolean
    * 默认值: false

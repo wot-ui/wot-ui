@@ -15,8 +15,10 @@ Cell is used for information display and light interaction. Can be used independ
 
 ### Group Title
 
+Set `bg-color="transparent"` to show the page behind the group title, or pass a color such as `#4d80f0`. Child Cells keep their own backgrounds.
+
 ```html
-<wd-cell-group title="Transaction Management" value="Content">
+<wd-cell-group title="Transaction Management" value="Content" bg-color="transparent">
   <wd-cell title="Title Text" value="Content" />
   <wd-cell title="Title Text" label="Description Info" value="Content" />
 </wd-cell-group>
@@ -193,6 +195,7 @@ When both `prefix-icon` and `suffix-icon` use CSS icons, it is recommended to se
 | --- | --- | --- | --- |
 | title | Group title | string | - |
 | value | Group right content | string | - |
+| bg-color | Group background color. Omitting it or passing an empty string keeps the theme background. `custom-style` takes precedence. | string | - |
 | border | Whether to show outer border | boolean | false |
 | insert | Whether to display as rounded card style | boolean | false |
 | center | Whether to center content vertically | boolean | false |

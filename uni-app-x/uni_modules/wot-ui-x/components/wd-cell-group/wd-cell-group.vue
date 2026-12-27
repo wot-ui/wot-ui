@@ -124,6 +124,7 @@ const rootStyle = computed(() => {
   const style: Record<string, string> = {
     ...(roleBackground['background-color'] ? (legacyBackground.startsWith('var(') ? { 'background-color': legacyBackground } : roleBackground) : {})
   }
+  if (props.bgColor) style['background-color'] = props.bgColor
   if (props.insert) {
     Object.assign(style, theme.style('insert-radius').value)
     // inset 宽度由 margin 简写解析成 calc，属于几何适配，保留具体值。
