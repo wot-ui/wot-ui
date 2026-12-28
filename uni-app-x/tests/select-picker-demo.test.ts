@@ -66,15 +66,16 @@ describe('SelectPicker 正式 Demo 与旧版四组十项对齐', () => {
       '选择器change',
       'before-confirm',
       '自动完成',
+      '自定义选项内容',
       '弹层宿主与主题边界验收'
     ])
-    expect(wrapper.findAllComponents(WdSelectPicker)).toHaveLength(10)
+    expect(wrapper.findAllComponents(WdSelectPicker)).toHaveLength(11)
   })
   it('十二项分类、禁用数据、初值与旧版完全相同', async () => {
     const wrapper = mountPage()
     await settle()
     const pickers = wrapper.findAllComponents(WdSelectPicker)
-    expect(pickers.map((picker) => picker.props('modelValue'))).toEqual([['101'], '101', [], [], [], ['102'], '102', [], [], '101'])
+    expect(pickers.map((picker) => picker.props('modelValue'))).toEqual([['101'], '101', [], [], [], ['102'], '102', [], [], '101', ['101']])
     expect(pickers[0].props('columns')!.map((item) => item.label)).toEqual([
       '男装',
       '奢侈品',
@@ -152,6 +153,21 @@ describe('SelectPicker 正式 Demo 与旧版四组十项对齐', () => {
     await settle()
     expect(picker.props('visible')).toBe(false)
     expect(wrapper.findAllComponents(WdCell)[9].props('value')).toBe('女装')
+  })
+  it('自定义选项内容示例渲染图标与描述，选中并确认回显 Cell', async () => {
+    const wrapper = mountPage()
+    await settle()
+    await wrapper.findAllComponents(WdCell)[10].trigger('click')
+    await settle()
+    const picker = wrapper.findAllComponents(WdSelectPicker)[10]
+    const options = picker.findAll('.page-select-picker__option')
+    expect(options).toHaveLength(3)
+    expect(options[1].text()).toContain('高端箱包与腕表配饰')
+    await options[1].trigger('click')
+    await options[2].trigger('click')
+    picker.findComponent(WdButton).vm.$emit('click')
+    await settle()
+    expect(wrapper.findAllComponents(WdCell)[10].props('value')).toBe('男装, 奢侈品')
   })
   it('页面滚动和弹层是根布局兄弟，接入隐藏/恢复/退出清理', async () => {
     const wrapper = mountPage()

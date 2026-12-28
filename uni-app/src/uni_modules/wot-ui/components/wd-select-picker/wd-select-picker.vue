@@ -43,9 +43,17 @@
                 :name="item[valueKey]"
                 :disabled="item.disabled"
                 custom-class="wd-select-picker__option"
-                custom-label-class="wd-select-picker__checkbox-label"
+                :custom-label-class="$slots['option-content'] ? 'wd-select-picker__option-content' : 'wd-select-picker__checkbox-label'"
               >
-                <block v-if="showHighlightText">
+                <slot
+                  v-if="$slots['option-content']"
+                  name="option-content"
+                  :option="filteredRawColumns[index] || item"
+                  :index="index"
+                  :selected="isOptionSelected(item[valueKey])"
+                  :disabled="isOptionDisabled(filteredRawColumns[index] || item, isOptionSelected(item[valueKey]))"
+                />
+                <block v-else-if="showHighlightText">
                   <block v-for="text in item[labelKey]" :key="text.label">
                     <text v-if="text.type === 'active'" class="wd-select-picker__text-active">{{ text.label }}</text>
                     <block v-else>{{ text.label }}</block>
@@ -74,9 +82,17 @@
                 :value="item[valueKey]"
                 :disabled="item.disabled"
                 custom-class="wd-select-picker__option"
-                custom-label-class="wd-select-picker__radio-label"
+                :custom-label-class="$slots['option-content'] ? 'wd-select-picker__option-content' : 'wd-select-picker__radio-label'"
               >
-                <block v-if="showHighlightText">
+                <slot
+                  v-if="$slots['option-content']"
+                  name="option-content"
+                  :option="filteredRawColumns[index] || item"
+                  :index="index"
+                  :selected="isOptionSelected(item[valueKey])"
+                  :disabled="isOptionDisabled(filteredRawColumns[index] || item, isOptionSelected(item[valueKey]))"
+                />
+                <block v-else-if="showHighlightText">
                   <block v-for="text in item[labelKey]" :key="text.label">
                     <text :class="`${text.type === 'active' ? 'wd-select-picker__text-active' : ''}`">{{ text.label }}</text>
                   </block>
@@ -126,11 +142,14 @@ import { getCurrentInstance, onBeforeMount, onBeforeUnmount, ref, watch, nextTic
 import { getRect, isArray, isDef, isFunction, pause } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
-import { selectPickerProps, type SelectPickerExpose } from './types'
+import { selectPickerProps, type SelectPickerExpose, type SelectPickerOptionContentSlotProps } from './types'
 
 const { translate } = useTranslate('select-picker')
 
 const props = defineProps(selectPickerProps)
+defineSlots<{
+  'option-content'?: (props: SelectPickerOptionContentSlotProps) => any
+}>()
 const emit = defineEmits(['change', 'cancel', 'confirm', 'update:modelValue', 'open', 'close', 'update:visible'])
 
 const pickerShow = ref<boolean>(false)
@@ -160,6 +179,33 @@ const valueItemMap = computed(() => {
 const showHighlightText = computed(() => {
   return props.filterable && !!filterVal.value
 })
+
+const filteredRawColumns = computed(() => {
+  if (props.filterable && filterVal.value) {
+    return props.columns.filter((item) => String(item[props.labelKey] ?? '').indexOf(filterVal.value) > -1)
+  }
+  return props.columns
+})
+
+function isOptionSelected(value: string | number | boolean | undefined) {
+  if (props.type === 'checkbox') {
+    return isArray(selectList.value) && selectList.value.indexOf(value as string | number | boolean) > -1
+  }
+  return !isArray(selectList.value) && selectList.value === value
+}
+
+function isOptionDisabled(option: Record<string, any>, selected: boolean) {
+  if (isDef(option.disabled)) {
+    return Boolean(option.disabled)
+  }
+  if (props.type === 'checkbox') {
+    const selectedCount = isArray(selectList.value) ? selectList.value.length : 0
+    if ((props.max && selectedCount >= props.max && !selected) || (props.min && selectedCount <= props.min && selected)) {
+      return true
+    }
+  }
+  return false
+}
 
 function getModelValueWatchKey(value: string | number | boolean | (string | number | boolean)[] | undefined) {
   if (!isDef(value)) return 'undefined'
@@ -461,13 +507,13 @@ function handleFilterChange({ value }: { value: string }) {
 
 function formatFilterColumns(columns: Record<string, any>[], filterVal: string) {
   const filterColumnsTemp = columns.filter((item) => {
-    return item[props.labelKey].indexOf(filterVal) > -1
+    return String(item[props.labelKey] ?? '').indexOf(filterVal) > -1
   })
 
   const formatFilterColumns = filterColumnsTemp.map((item) => {
     return {
       ...item,
-      [props.labelKey]: getFilterText(item[props.labelKey], filterVal)
+      [props.labelKey]: getFilterText(String(item[props.labelKey] ?? ''), filterVal)
     }
   })
   filterColumns.value = formatFilterColumns

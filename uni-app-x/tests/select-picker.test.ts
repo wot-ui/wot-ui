@@ -9,7 +9,12 @@ import WdSearch from '../uni_modules/wot-ui-x/components/wd-search/wd-search.vue
 import WdButton from '../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import { providePagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
-import type { SelectPickerBeforeConfirm, SelectPickerExpose, SelectPickerValue } from '../uni_modules/wot-ui-x/components/wd-select-picker/types'
+import type {
+  SelectPickerBeforeConfirm,
+  SelectPickerExpose,
+  SelectPickerOptionContentSlotProps,
+  SelectPickerValue
+} from '../uni_modules/wot-ui-x/components/wd-select-picker/types'
 
 enableAutoUnmount(afterEach)
 const rendersFullList =
@@ -583,5 +588,230 @@ describe('SelectPicker 异步确认与生命周期', () => {
     await settle()
     await picker.findComponent(WdCheckbox).trigger('click')
     expect(picker.emitted('change')).toHaveLength(1)
+  })
+})
+
+describe('SelectPicker option-content 插槽', () => {
+  it('未传 option-content 插槽时保持默认文案与搜索高亮', async () => {
+    const wrapper = mountPicker({ filterable: true, modelValue: [] })
+    await settle()
+    expect(wrapper.find('.wd-select-picker__option-content').exists()).toBe(false)
+    expect(wrapper.text()).toContain('男装')
+    wrapper.findComponent(WdSearch).vm.$emit('update:modelValue', '女')
+    await settle()
+    expect(wrapper.html()).toContain('女')
+  })
+
+  it('多选渲染在 view 容器内而非 text 内，提供原始 option、自定义字段、selected 和 disabled，且点击不双发', async () => {
+    expectTypeOf<SelectPickerOptionContentSlotProps['option']>().toEqualTypeOf<Record<string, any>>()
+    expectTypeOf<SelectPickerOptionContentSlotProps['index']>().toEqualTypeOf<number>()
+    expectTypeOf<SelectPickerOptionContentSlotProps['selected']>().toEqualTypeOf<boolean>()
+    expectTypeOf<SelectPickerOptionContentSlotProps['disabled']>().toEqualTypeOf<boolean>()
+
+    const customColumns = [
+      { id: 0, title: '标准版', desc: '基础功能', icon: 'goods', disabled: false },
+      { id: false, title: '专业版', desc: '高级分析', icon: 'star' },
+      { id: 'off', title: '已售罄', desc: '暂不可选', icon: 'warn-bold', disabled: true }
+    ]
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        columns: customColumns,
+        visible: true,
+        type: 'checkbox',
+        valueKey: 'id',
+        labelKey: 'title',
+        modelValue: [0],
+        min: 1,
+        max: 2,
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option, index, selected, disabled }: SelectPickerOptionContentSlotProps) =>
+          h('view', { class: 'custom-opt' }, `${option.icon}|${option.title}|${option.desc}|${index}|${selected}|${disabled}`)
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+
+    const contents = wrapper.findAll('.wd-select-picker__option-content')
+    expect(contents).toHaveLength(3)
+    expect(contents.map((node) => node.text())).toEqual([
+      'goods|标准版|基础功能|0|true|false',
+      'star|专业版|高级分析|1|false|false',
+      'warn-bold|已售罄|暂不可选|2|false|true'
+    ])
+    // App Vapor 原生约束：自定义内容不能被包裹在 text 节点内
+    let parent = contents[0].element.parentElement
+    while (parent && !parent.classList.contains('wd-select-picker__item')) {
+      expect(parent.tagName.toLowerCase()).not.toBe('text')
+      parent = parent.parentElement
+    }
+
+    // 禁用项点击不触发 change
+    await contents[2].trigger('click')
+    await settle()
+    expect(wrapper.emitted('change')).toBeUndefined()
+
+    // 点击内容区恰好发一次 change
+    await contents[1].trigger('click')
+    await settle()
+    expect(wrapper.emitted('change')).toHaveLength(1)
+    expect(wrapper.emitted('change')?.[0]).toEqual([{ value: [0, false] }])
+    expect(wrapper.findAll('.wd-select-picker__option-content')[1].text()).toBe('star|专业版|高级分析|1|true|false')
+
+    // 点击右侧控件也恰好发一次 change（不双发）
+    await wrapper.findAllComponents(WdCheckbox)[1].trigger('click')
+    await settle()
+    expect(wrapper.emitted('change')).toHaveLength(2)
+    expect(wrapper.emitted('change')?.[1]).toEqual([{ value: [0] }])
+
+    // 再次选中并确认，返回原始选项对象
+    await contents[1].trigger('click')
+    await settle()
+    await submit(wrapper)
+    expect(wrapper.emitted('confirm')?.[0]?.[0]).toEqual({
+      value: [0, false],
+      selectedItems: [customColumns[0], customColumns[1]]
+    })
+  })
+
+  it('单选支持 option-content、取消恢复和 showConfirm=false 自动提交', async () => {
+    const customColumns = [
+      { value: 'a', label: '普通', desc: 'T+1' },
+      { value: 'b', label: '加急', desc: '当日达' }
+    ]
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        columns: customColumns,
+        visible: true,
+        type: 'radio',
+        showConfirm: false,
+        modelValue: 'a',
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option, index, selected, disabled }: SelectPickerOptionContentSlotProps) =>
+          h('view', { class: 'custom-radio-opt' }, `${index}:${option.label}:${option.desc}:${selected}:${disabled}`)
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    const items = wrapper.findAll('.wd-select-picker__option-content')
+    expect(items.map((node) => node.text())).toEqual(['0:普通:T+1:true:false', '1:加急:当日达:false:false'])
+    await items[1].trigger('click')
+    await settle()
+    expect(wrapper.emitted('change')).toEqual([[{ value: 'b' }]])
+    expect(wrapper.emitted('update:modelValue')).toEqual([['b']])
+    expect(wrapper.emitted('confirm')?.[0]?.[0]).toEqual({ value: 'b', selectedItems: customColumns[1] })
+  })
+
+  it('loading 态与 min/max 约束保持一致', async () => {
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        columns: [
+          { value: '1', label: '一' },
+          { value: '2', label: '二' },
+          { value: '3', label: '三' }
+        ],
+        visible: true,
+        type: 'checkbox',
+        min: 1,
+        max: 2,
+        modelValue: ['1'],
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option, selected, disabled }: SelectPickerOptionContentSlotProps) => h('view', `${option.label}:${selected}:${disabled}`)
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    expect(wrapper.findAll('.wd-select-picker__option-content').map((node) => node.text())).toEqual([
+      '一:true:true',
+      '二:false:false',
+      '三:false:false'
+    ])
+    await wrapper.findAll('.wd-select-picker__option-content')[1].trigger('click')
+    await settle()
+    expect(wrapper.findAll('.wd-select-picker__option-content').map((node) => node.text())).toEqual([
+      '一:true:false',
+      '二:true:false',
+      '三:false:true'
+    ])
+    await wrapper.setProps({ loading: true })
+    await settle()
+    await wrapper.findAll('.wd-select-picker__option-content')[1].trigger('click')
+    await settle()
+    expect(wrapper.emitted('change')).toHaveLength(1)
+  })
+
+  it('filterable 搜索后 option 仍为原始对象，跨筛选选中与确认完整保留', async () => {
+    const customColumns = [
+      { id: '1', name: '苹果', desc: '红富士' },
+      { id: '2', name: '香蕉', desc: '海南产' }
+    ]
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        columns: customColumns,
+        visible: true,
+        filterable: true,
+        valueKey: 'id',
+        labelKey: 'name',
+        modelValue: ['1'],
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option, index, selected }: SelectPickerOptionContentSlotProps) =>
+          h('view', `${index}:${typeof option.name}:${option.name}:${option.desc}:${selected}`)
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    wrapper.findComponent(WdSearch).vm.$emit('update:modelValue', '香')
+    await settle()
+    const items = wrapper.findAll('.wd-select-picker__option-content')
+    expect(items).toHaveLength(1)
+    expect(items[0].text()).toBe('0:string:香蕉:海南产:false')
+    await items[0].trigger('click')
+    await settle()
+    wrapper.findComponent(WdSearch).vm.$emit('update:modelValue', '')
+    await settle()
+    await submit(wrapper)
+    expect(wrapper.emitted('confirm')?.[0]?.[0]).toEqual({ value: ['1', '2'], selectedItems: customColumns })
+  })
+
+  it('virtual 模式下启用 option-content 仍严格固定行高与 overflow:hidden，并传递筛选列表真实全局 index', async () => {
+    const options = Array.from({ length: 1000 }, (_, value) => ({ value, label: `选项${value}`, desc: `描述${value}` }))
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        columns: options,
+        modelValue: [0],
+        visible: true,
+        virtual: true,
+        virtualItemHeight: 60,
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option, index }: SelectPickerOptionContentSlotProps) => h('view', `${index}:${option.label}:${option.desc}`)
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    const firstItem = wrapper.get('.wd-select-picker__item')
+    expect(firstItem.attributes('style')).toContain('height: 60px')
+    expect(firstItem.attributes('style')).toContain('overflow: hidden')
+
+    if (!rendersFullList) {
+      wrapper.findComponent(ScrollView).vm.$emit('scroll', { detail: { scrollTop: 6000 } })
+      await settle()
+      expect(wrapper.findAll('.wd-select-picker__option-content')[0].text()).toBe('98:选项98:描述98')
+    } else {
+      expect(wrapper.findAll('.wd-select-picker__option-content')[98].text()).toBe('98:选项98:描述98')
+    }
   })
 })

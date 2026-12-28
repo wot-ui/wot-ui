@@ -78,6 +78,29 @@
             @confirm="handleConfirm"
           />
         </demo-group-item>
+        <demo-group-item :title="$t('zi-ding-yi-xuan-xiang-nei-rong')" no-padding>
+          <wd-cell-group border>
+            <wd-cell :title="$t('zi-ding-yi-xuan-xiang-nei-rong')" :value="getCustomDisplayValue(value20)" is-link @click="show20 = true" />
+          </wd-cell-group>
+          <wd-select-picker filterable v-model="value20" v-model:visible="show20" :columns="columns3" @confirm="handleConfirm">
+            <template #option-content="{ option, selected, disabled }">
+              <view class="page-select-picker__option">
+                <wd-icon
+                  :name="option.icon"
+                  size="18px"
+                  :color="disabled ? '#c8c9cc' : selected ? '#4D80F0' : '#666666'"
+                  custom-class="page-select-picker__option-icon"
+                />
+                <view class="page-select-picker__option-body">
+                  <text :class="['page-select-picker__option-title', selected ? 'is-selected' : '', disabled ? 'is-disabled' : '']">
+                    {{ option.label }}
+                  </text>
+                  <text class="page-select-picker__option-desc">{{ option.desc }}</text>
+                </view>
+              </view>
+            </template>
+          </wd-select-picker>
+        </demo-group-item>
       </demo-group>
     </view>
     <wd-toast />
@@ -156,6 +179,27 @@ const columns2 = ref<Record<string, any>[]>([
     label: t('nv-zhuang-0')
   }
 ])
+const columns3 = ref<Record<string, any>[]>([
+  {
+    value: '101',
+    label: t('nan-zhuang'),
+    desc: t('ji-chu-fen-lei-miao-shu'),
+    icon: 'goods'
+  },
+  {
+    value: '102',
+    label: t('she-chi-pin'),
+    desc: t('jin-xuan-pin-pai-miao-shu'),
+    icon: 'star'
+  },
+  {
+    value: '103',
+    label: t('nv-zhuang'),
+    desc: t('dang-ji-xin-pin-miao-shu'),
+    icon: 'bag',
+    disabled: true
+  }
+])
 const value1 = ref<string[]>(['101'])
 const value2 = ref<string>('101')
 const value5 = ref<string[]>([])
@@ -166,6 +210,7 @@ const value10 = ref<string[]>([])
 const value13 = ref<string[]>(['102'])
 const value18 = ref<string>('102')
 const value19 = ref<string>('101')
+const value20 = ref<string[]>(['101'])
 
 const show1 = ref<boolean>(false)
 const show2 = ref<boolean>(false)
@@ -177,6 +222,7 @@ const show10 = ref<boolean>(false)
 const show13 = ref<boolean>(false)
 const show18 = ref<boolean>(false)
 const show19 = ref<boolean>(false)
+const show20 = ref<boolean>(false)
 
 const toast = useToast()
 
@@ -188,6 +234,16 @@ function getDisplayValue(values: string[]) {
   return values
     .map((val) => {
       const item = columns1.value.find((col) => col.value === val) || columns2.value.find((col) => col.value === val)
+      return item ? item.label : val
+    })
+    .join(', ')
+}
+
+function getCustomDisplayValue(values: string[]) {
+  if (!values || values.length === 0) return ''
+  return values
+    .map((val) => {
+      const item = columns3.value.find((col) => col.value === val)
       return item ? item.label : val
     })
     .join(', ')
@@ -224,6 +280,43 @@ function handleConfirm({ value }: any) {
 .page-select-picker {
   :deep(.wd-cell-group) {
     margin-bottom: 0;
+  }
+
+  &__option {
+    display: flex;
+    align-items: center;
+    gap: $spacing-tight;
+  }
+
+  &__option-icon {
+    flex-shrink: 0;
+  }
+
+  &__option-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__option-title {
+    font-size: $typography-body-size-main;
+    line-height: $typography-body-line-height-size-main;
+    color: $text-main;
+
+    &.is-selected {
+      color: $primary-6;
+    }
+
+    &.is-disabled {
+      color: $text-disabled;
+    }
+  }
+
+  &__option-desc {
+    margin-top: $spacing-extra-tight;
+    font-size: $typography-label-size-main;
+    line-height: $typography-label-line-height-size-main;
+    color: $text-secondary;
   }
 }
 </style>

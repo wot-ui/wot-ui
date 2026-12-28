@@ -7,6 +7,15 @@ export * from './locale'
 export type { ConfigProviderThemeVars } from './components/wd-config-provider/theme-vars'
 export type { TabbarItemProps } from './components/wd-tabbar-item/types'
 export type {
+  SelectPickerType,
+  SelectPickerOption,
+  SelectPickerOptionContentSlotProps,
+  SelectPickerBeforeConfirm,
+  SelectPickerProps,
+  SelectPickerExpose,
+  SelectPickerInstance
+} from './components/wd-select-picker/types'
+export type {
   VirtualListProps,
   VirtualListExpose,
   VirtualListInstance,

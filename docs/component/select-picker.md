@@ -136,6 +136,24 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 <wd-select-picker type="radio" :show-confirm="false" v-model="value" v-model:visible="show" :columns="columns" />
 ```
 
+### 自定义选项内容
+
+通过 `option-content` 作用域插槽可在选项内容区域展示图标、描述等附加信息；单选/复选控件、整行点击、禁用、搜索以及确认/取消事件契约仍由组件管理。未提供该插槽时，保持原有文案和搜索高亮渲染。
+
+```html
+<wd-select-picker filterable v-model="value" v-model:visible="show" :columns="columns">
+  <template #option-content="{ option, selected, disabled }">
+    <view style="display:flex;align-items:center;gap:8px;">
+      <wd-icon :name="option.icon" size="18px" :color="disabled ? '#c8c9cc' : selected ? '#4D80F0' : '#666666'" />
+      <view style="display:flex;flex-direction:column;">
+        <text>{{ option.label }}</text>
+        <text style="font-size:12px;color:#8c8c8c;">{{ option.desc }}</text>
+      </view>
+    </view>
+  </template>
+</wd-select-picker>
+```
+
 ## Attributes
 
 | 参数 | 说明 | 类型 | 默认值 |
@@ -184,6 +202,17 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 | confirm | 确认后触发；未选择的单选 `value` 为 `undefined`，多选为 `[]` | `{ value, selectedItems }` |
 | open | 弹层打开时触发 | - |
 | close | 弹层关闭时触发 | - |
+
+## Slots
+
+| 插槽名 | 说明 | 参数 |
+| --- | --- | --- |
+| option-content | 自定义选项内容区域（不替换外层行与单选/复选控件）；未提供时保留默认文案与搜索高亮 | `{ option, index, selected, disabled }` |
+
+- `option`: 来自 `columns` 的原始选项对象（搜索筛选时不会被高亮片段数组替换）。
+- `index`: 当前展示列表中的索引。
+- `selected`: 当前选项是否已选中（草稿态）。
+- `disabled`: 当前选项是否处于禁用状态（包含选项 `disabled` 与多选 `min`/`max` 约束）。
 
 ## Methods
 

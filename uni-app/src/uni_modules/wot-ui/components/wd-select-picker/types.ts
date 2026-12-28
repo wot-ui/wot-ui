@@ -2,6 +2,18 @@ import type { ComponentPublicInstance, ExtractPropTypes, PropType } from 'vue'
 import { baseProps, makeArrayProp, makeBooleanProp, makeNumberProp, makeStringProp } from '../../common/props'
 
 export type SelectPickerType = 'checkbox' | 'radio'
+export type SelectPickerOption = Record<string, any>
+
+export interface SelectPickerOptionContentSlotProps {
+  /** 原始选项对象（来自 columns，不受搜索高亮拆分影响） */
+  option: SelectPickerOption
+  /** 当前展示列表中的索引 */
+  index: number
+  /** 当前选项是否已选中 */
+  selected: boolean
+  /** 当前选项是否处于禁用状态（含选项 disabled 与多选 min/max 约束） */
+  disabled: boolean
+}
 
 export const selectPickerProps = {
   ...baseProps,

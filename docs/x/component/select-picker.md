@@ -172,6 +172,31 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 
 隐藏确认按钮后，单选结果会直接提交。
 
+### 自定义选项内容
+
+通过 `option-content` 作用域插槽可在选项内容区域展示图标、描述等附加信息。插槽渲染在独立的 `view` 容器内，不嵌套在 `text` 节点中，适合在 uni-app x 原生端组合图标、多行文本与徽标；外层行、单选/复选控件及交互契约仍由组件管理。
+
+```html
+<wd-select-picker filterable v-model="selected" v-model:visible="visible" :columns="columns">
+  <template #option-content="{ option, selected: isSelected, disabled }">
+    <view style="display:flex;flex-direction:row;align-items:center;">
+      <wd-icon
+        :name="option.icon"
+        size="18px"
+        :color="disabled ? '#c8c9cc' : isSelected ? '#4D80F0' : '#666666'"
+        style="margin-right:8px;"
+      />
+      <view style="display:flex;flex-direction:column;flex:1;min-width:0;">
+        <text :style="`font-size:14px;color:${disabled ? '#c8c9cc' : isSelected ? '#4D80F0' : '#262626'};`">
+          {{ option.label }}
+        </text>
+        <text style="margin-top:2px;font-size:12px;color:#8c8c8c;">{{ option.desc }}</text>
+      </view>
+    </view>
+  </template>
+</wd-select-picker>
+```
+
 ## Attributes
 
 | 参数 | 说明 | 类型 | 默认值 |
@@ -238,8 +263,16 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 
 ## Slots
 
-组件未提供插槽。
+| 插槽名 | 说明 | 参数 |
+| --- | --- | --- |
+| option-content | 自定义选项内容区域（不替换外层行与单选/复选控件）；未提供时保留默认文案与搜索高亮 | `{ option, index, selected, disabled }` |
+
+- `option`: 来自 `columns` 的原始选项对象（搜索筛选时不会被拆分数组替换）。在 UTS/uni-app x 中读取附加字段前请确保数据结构一致或进行安全访问。
+- `index`: 当前筛选结果列表中的真实索引（开启 `virtual` 时仍为筛选列表全局索引，而非窗口局部偏移）。
+- `selected`: 当前选项在草稿选择中的选中状态。
+- `disabled`: 当前选项是否处于禁用状态（包含选项 `disabled` 与多选 `min`/`max` 约束）。
+- 文本节点请显式使用 `<text>` 并指定颜色与字号；需要多行描述或不定高内容时请保持默认 `virtual="false"`。
 
 ## 平台说明
 
-`virtual` 适合固定行高、大数量的一维列表。多行或不定高内容请保持 `false`。启用 `root-portal` 时需要页面接入 X 页面级浮层宿主。
+`virtual` 适合固定行高、大数量的一维列表。使用 `option-content` 且开启 `virtual="true"` 时，每行仍严格按 `virtual-item-height` 固定高度并裁剪溢出（不支持默认任意高度）；如需展示多行图标/描述，请保持 `virtual="false"` 或将 `virtual-item-height` 调大到匹配实际行高。启用 `root-portal` 时需要页面接入 X 页面级浮层宿主。

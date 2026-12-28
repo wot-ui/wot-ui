@@ -41,28 +41,41 @@
               placement="right"
               @change="handleChange"
             >
-              <view
-                v-for="(row, index) in rows"
-                :id="rowId(windowRange.start + index)"
-                :key="rowKey(row.value)"
-                :class="itemClass"
-                :style="itemStyle"
-              >
-                <wd-checkbox :name="row.value" :disabled="row.option.disabled" custom-label-class="wd-select-picker__label">
-                  <template #default="{ labelStyle }">
-                    <text class="wd-select-picker__label" :style="labelStyle">
-                      <text
-                        v-for="(part, partIndex) in row.parts"
-                        :key="partIndex"
-                        :class="part.active ? activeLabelClass : ''"
-                        :style="partStyle(labelStyle, part)"
-                      >
-                        {{ part.label }}
+              <template v-if="hasOptionContentSlot">
+                <view
+                  v-for="row in rows"
+                  :id="rowId(row.index)"
+                  :key="rowKey(row.value)"
+                  :class="[itemClass, 'wd-select-picker__item--custom']"
+                  :style="itemStyle"
+                  @click="handleOptionRowClick(row)"
+                >
+                  <view class="wd-select-picker__option-content" :style="optionContentStyle(row)">
+                    <slot name="option-content" :option="row.option" :index="row.index" :selected="row.selected" :disabled="row.disabled" />
+                  </view>
+                  <view class="wd-select-picker__option-control" @click.stop="noop">
+                    <wd-checkbox :name="row.value" :disabled="row.option.disabled" custom-style="width:auto;flex-shrink:0;" />
+                  </view>
+                </view>
+              </template>
+              <template v-else>
+                <view v-for="row in rows" :id="rowId(row.index)" :key="rowKey(row.value)" :class="itemClass" :style="itemStyle">
+                  <wd-checkbox :name="row.value" :disabled="row.option.disabled" custom-label-class="wd-select-picker__label">
+                    <template #default="{ labelStyle }">
+                      <text class="wd-select-picker__label" :style="labelStyle">
+                        <text
+                          v-for="(part, partIndex) in row.parts"
+                          :key="partIndex"
+                          :class="part.active ? activeLabelClass : ''"
+                          :style="partStyle(labelStyle, part)"
+                        >
+                          {{ part.label }}
+                        </text>
                       </text>
-                    </text>
-                  </template>
-                </wd-checkbox>
-              </view>
+                    </template>
+                  </wd-checkbox>
+                </view>
+              </template>
             </wd-checkbox-group>
             <wd-radio-group
               v-else
@@ -73,28 +86,41 @@
               type="dot"
               @change="handleChange"
             >
-              <view
-                v-for="(row, index) in rows"
-                :id="rowId(windowRange.start + index)"
-                :key="rowKey(row.value)"
-                :class="itemClass"
-                :style="itemStyle"
-              >
-                <wd-radio :value="row.value" :disabled="row.option.disabled" custom-label-class="wd-select-picker__label">
-                  <template #default="{ labelStyle }">
-                    <text class="wd-select-picker__label" :style="labelStyle">
-                      <text
-                        v-for="(part, partIndex) in row.parts"
-                        :key="partIndex"
-                        :class="part.active ? activeLabelClass : ''"
-                        :style="partStyle(labelStyle, part)"
-                      >
-                        {{ part.label }}
+              <template v-if="hasOptionContentSlot">
+                <view
+                  v-for="row in rows"
+                  :id="rowId(row.index)"
+                  :key="rowKey(row.value)"
+                  :class="[itemClass, 'wd-select-picker__item--custom']"
+                  :style="itemStyle"
+                  @click="handleOptionRowClick(row)"
+                >
+                  <view class="wd-select-picker__option-content" :style="optionContentStyle(row)">
+                    <slot name="option-content" :option="row.option" :index="row.index" :selected="row.selected" :disabled="row.disabled" />
+                  </view>
+                  <view class="wd-select-picker__option-control" @click.stop="noop">
+                    <wd-radio :value="row.value" :disabled="row.option.disabled" custom-style="width:auto;flex-shrink:0;" />
+                  </view>
+                </view>
+              </template>
+              <template v-else>
+                <view v-for="row in rows" :id="rowId(row.index)" :key="rowKey(row.value)" :class="itemClass" :style="itemStyle">
+                  <wd-radio :value="row.value" :disabled="row.option.disabled" custom-label-class="wd-select-picker__label">
+                    <template #default="{ labelStyle }">
+                      <text class="wd-select-picker__label" :style="labelStyle">
+                        <text
+                          v-for="(part, partIndex) in row.parts"
+                          :key="partIndex"
+                          :class="part.active ? activeLabelClass : ''"
+                          :style="partStyle(labelStyle, part)"
+                        >
+                          {{ part.label }}
+                        </text>
                       </text>
-                    </text>
-                  </template>
-                </wd-radio>
-              </view>
+                    </template>
+                  </wd-radio>
+                </view>
+              </template>
             </wd-radio-group>
             <view v-if="windowRange.after" :style="'height:' + windowRange.after + 'px;flex-shrink:0;'" />
           </view>
@@ -118,7 +144,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import WdActionSheet from '../wd-action-sheet/wd-action-sheet.vue'
 import WdCheckbox from '../wd-checkbox/wd-checkbox.vue'
 import WdCheckboxGroup from '../wd-checkbox-group/wd-checkbox-group.vue'
@@ -134,7 +160,15 @@ import { themeStyleClass, themeStyleFallback } from '../../styles/theme-style'
 import { useComponentTheme } from '../../styles/theme-role'
 import { selectPickerTheme } from './theme.generated'
 import { usePagePortal } from '../../composables/use-page-portal'
-import { selectPickerProps, type SelectPickerConfirmPayload, type SelectPickerExpose, type SelectPickerValue } from './types'
+import {
+  selectPickerProps,
+  type SelectPickerConfirmPayload,
+  type SelectPickerExpose,
+  type SelectPickerOption,
+  type SelectPickerOptionContentSlotProps,
+  type SelectPickerOptionValue,
+  type SelectPickerValue
+} from './types'
 import { copySelectValue, createSelectPickerId, getSelectItems, splitSelectLabel } from './selection'
 import { readPixelHeight, resolveFixedWindow } from '../../common/fixed-window'
 import { createSelectPickerMeasure, type SelectPickerRects } from './measure'
@@ -144,6 +178,11 @@ const { translate } = useTranslate('select-picker')
 
 defineOptions({ name: 'wd-select-picker', styleIsolation: 'isolated', externalClasses: ['custom-class', 'custom-content-class'] })
 const props = defineProps(selectPickerProps)
+defineSlots<{
+  'option-content'?: (props: SelectPickerOptionContentSlotProps) => any
+}>()
+const slots = useSlots()
+const hasOptionContentSlot = computed(() => !!slots['option-content'])
 const emit = defineEmits<{
   'update:modelValue': [value: SelectPickerValue]
   'update:visible': [value: boolean]
@@ -192,13 +231,67 @@ const windowRange = computed(() => {
 })
 const windowStart = computed(() => windowRange.value.start)
 const windowEnd = computed(() => windowRange.value.end)
-const rows = computed(() =>
-  filteredColumns.value.slice(windowStart.value, windowEnd.value).map((option) => ({
-    option,
-    value: option[props.valueKey],
-    parts: splitSelectLabel(String(option[props.labelKey] ?? ''), query.value)
-  }))
+interface SelectPickerDisplayRow {
+  option: SelectPickerOption
+  index: number
+  value: SelectPickerOptionValue
+  selected: boolean
+  disabled: boolean
+  parts: ReturnType<typeof splitSelectLabel>
+}
+function isOptionSelected(value: SelectPickerOptionValue) {
+  if (props.type === 'checkbox') return checkboxValue.value.indexOf(value) > -1
+  return !Array.isArray(draft.value) && draft.value === value
+}
+function isOptionDisabled(option: SelectPickerOption, selected: boolean) {
+  if (option.disabled !== undefined && option.disabled !== null) return Boolean(option.disabled)
+  if (props.type === 'checkbox') {
+    const selectedCount = checkboxValue.value.length
+    if ((props.max !== 0 && selectedCount >= props.max && !selected) || (props.min !== 0 && selectedCount <= props.min && selected)) {
+      return true
+    }
+  }
+  return false
+}
+const rows = computed<SelectPickerDisplayRow[]>(() =>
+  filteredColumns.value.slice(windowStart.value, windowEnd.value).map((option, offset) => {
+    const value = option[props.valueKey]
+    const selected = isOptionSelected(value)
+    return {
+      option,
+      index: windowStart.value + offset,
+      value,
+      selected,
+      disabled: isOptionDisabled(option, selected),
+      parts: splitSelectLabel(String(option[props.labelKey] ?? ''), query.value)
+    }
+  })
 )
+function optionContentStyle(row: SelectPickerDisplayRow) {
+  const style: Record<string, string> = {
+    'margin-right': tokens.value[props.type === 'checkbox' ? 'checkbox-label-margin' : 'radio-label-margin']
+  }
+  if (row.disabled) {
+    style.opacity = tokens.value[props.type === 'checkbox' ? 'checkbox-opacity-disabled' : 'radio-disabled']
+  }
+  return styleToString(style)
+}
+function handleOptionRowClick(row: SelectPickerDisplayRow) {
+  if (props.loading || !pickerShow.value || !active.value || row.disabled) return
+  if (props.type === 'checkbox') {
+    const next = checkboxValue.value.slice()
+    const index = next.indexOf(row.value)
+    if (index > -1) {
+      next.splice(index, 1)
+    } else {
+      if (props.max !== 0 && next.length >= props.max) return
+      next.push(row.value)
+    }
+    handleChange({ value: next })
+    return
+  }
+  handleChange({ value: row.value })
+}
 function handleListScroll(event: { detail?: { scrollTop?: number } }) {
   if (!windowRange.value.virtual) return
   observedScrollTop.value = Math.max(0, Number(event.detail?.scrollTop) || 0)

@@ -5,6 +5,16 @@ export type SelectPickerType = 'checkbox' | 'radio'
 export type SelectPickerOptionValue = string | number | boolean
 export type SelectPickerValue = SelectPickerOptionValue | SelectPickerOptionValue[] | undefined
 export type SelectPickerOption = Record<string, any>
+export interface SelectPickerOptionContentSlotProps {
+  /** 原始选项对象（来自 columns，不受搜索拆分影响）。 */
+  option: SelectPickerOption
+  /** 当前选项在筛选结果列表中的索引（虚拟窗口下仍为筛选结果中的真实索引）。 */
+  index: number
+  /** 当前选项在草稿选择中的选中状态。 */
+  selected: boolean
+  /** 当前选项是否处于禁用状态（含选项自身 disabled 及多选 min/max 约束）。 */
+  disabled: boolean
+}
 export type SelectPickerBeforeConfirm = (value: SelectPickerValue) => boolean | Promise<boolean>
 export interface SelectPickerConfirmPayload {
   value: SelectPickerValue
