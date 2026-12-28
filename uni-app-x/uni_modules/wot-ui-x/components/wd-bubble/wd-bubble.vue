@@ -236,9 +236,43 @@ function readActionContext() {
   ]
 }
 
+type BubbleDataset = {
+  bubbleKey?: unknown
+  bubbleVersion?: unknown
+  'data-bubble-key'?: unknown
+  'data-bubble-version'?: unknown
+  get?: (name: string) => unknown
+}
+
+type BubbleEventTarget = {
+  dataset?: BubbleDataset | null
+  getAttribute?: (name: string) => unknown
+}
+
+function readDataValue(
+  target: BubbleEventTarget | null | undefined,
+  camel: 'bubbleKey' | 'bubbleVersion',
+  attr: 'data-bubble-key' | 'data-bubble-version'
+): string | number | undefined {
+  const dataset = target?.dataset
+  const raw =
+    dataset?.[camel] ??
+    dataset?.[attr] ??
+    (typeof dataset?.get === 'function' ? dataset.get(camel) ?? dataset.get(attr) : undefined) ??
+    (typeof target?.getAttribute === 'function' ? target.getAttribute(attr) : undefined)
+  if (typeof raw === 'string' && raw.length > 0) return raw
+  if (typeof raw === 'number' && Number.isFinite(raw)) return raw
+  return undefined
+}
+
 function matchesMessage(event: unknown) {
-  const dataset = (event as { currentTarget?: { dataset?: { bubbleKey?: string; bubbleVersion?: string | number } } })?.currentTarget?.dataset
-  return dataset?.bubbleKey === messageKey.value && String(dataset.bubbleVersion) === String(actionGuard.current())
+  const currentVersion = actionGuard.current()
+  if (currentVersion === null || actionVersion.value !== currentVersion) return false
+  const target = (event as { currentTarget?: BubbleEventTarget | null } | null)?.currentTarget
+  const key = readDataValue(target, 'bubbleKey', 'data-bubble-key')
+  const version = readDataValue(target, 'bubbleVersion', 'data-bubble-version')
+  if (key === undefined && version === undefined) return true
+  return key === messageKey.value && String(version) === String(currentVersion)
 }
 
 function handleAction(action: 'copy' | 'retry', event: unknown) {

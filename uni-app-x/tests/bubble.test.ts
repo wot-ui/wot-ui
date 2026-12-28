@@ -255,6 +255,174 @@ describe('Bubble 状态、复制与重试', () => {
     }
   })
 
+  it('兼容 Map dataset、kebab-case、getAttribute 与缺失 dataset 的 X 事件，并保留过期与卸载拦截', async () => {
+    const dispatchWithTarget = (element: Element, type: 'click' | 'longpress' | 'keydown', currentTarget: unknown, init?: KeyboardEventInit) => {
+      const event = type === 'keydown' ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }) : new Event(type)
+      Object.defineProperty(event, 'currentTarget', { value: currentTarget, configurable: true })
+      element.dispatchEvent(event)
+    }
+
+    const wrapper = mount(WdBubble, {
+      attachTo: document.body,
+      props: { messageId: 'm-1', role: 'user', content: '原文', copyable: true, retryable: true }
+    })
+    const copyEl = wrapper.get('.wd-bubble__action--copy').element
+    const retryEl = wrapper.get('.wd-bubble__action--retry').element
+    const bodyEl = wrapper.get('.wd-bubble__body').element
+    const currentKey = copyEl.getAttribute('data-bubble-key')!
+    const currentVersion = copyEl.getAttribute('data-bubble-version')!
+    const staleVersion = String(Number(currentVersion) + 1)
+
+    const cases: Array<{ name: string; validTarget: unknown; staleTarget: unknown }> = [
+      {
+        name: 'Map dataset',
+        validTarget: {
+          dataset: new Map<string, string>([
+            ['bubbleKey', currentKey],
+            ['bubbleVersion', currentVersion]
+          ])
+        },
+        staleTarget: {
+          dataset: new Map<string, string>([
+            ['bubbleKey', currentKey],
+            ['bubbleVersion', staleVersion]
+          ])
+        }
+      },
+      {
+        name: 'kebab-case dataset',
+        validTarget: { dataset: { 'data-bubble-key': currentKey, 'data-bubble-version': currentVersion } },
+        staleTarget: { dataset: { 'data-bubble-key': currentKey, 'data-bubble-version': staleVersion } }
+      },
+      {
+        name: 'getAttribute only',
+        validTarget: {
+          getAttribute: (attr: string) => (attr === 'data-bubble-key' ? currentKey : attr === 'data-bubble-version' ? currentVersion : null)
+        },
+        staleTarget: {
+          getAttribute: (attr: string) =>
+            attr === 'data-bubble-key' ? 'business:string:other' : attr === 'data-bubble-version' ? currentVersion : null
+        }
+      },
+      {
+        name: 'null currentTarget',
+        validTarget: null,
+        staleTarget: { dataset: { bubbleKey: currentKey } }
+      },
+      {
+        name: 'empty currentTarget',
+        validTarget: {},
+        staleTarget: { dataset: { bubbleVersion: currentVersion } }
+      }
+    ]
+
+    for (const [index, item] of cases.entries()) {
+      dispatchWithTarget(copyEl, 'click', item.staleTarget)
+      dispatchWithTarget(retryEl, 'click', item.staleTarget)
+      dispatchWithTarget(bodyEl, 'longpress', item.staleTarget)
+      dispatchWithTarget(copyEl, 'keydown', item.staleTarget, { key: 'Enter' })
+      expect(wrapper.emitted('copy') ?? [], `${item.name} stale copy`).toHaveLength(index * 2)
+      expect(wrapper.emitted('retry') ?? [], `${item.name} stale retry`).toHaveLength(index)
+      expect(wrapper.emitted('longpress') ?? [], `${item.name} stale longpress`).toHaveLength(index)
+
+      dispatchWithTarget(copyEl, 'click', item.validTarget)
+      dispatchWithTarget(retryEl, 'click', item.validTarget)
+      dispatchWithTarget(bodyEl, 'longpress', item.validTarget)
+      dispatchWithTarget(copyEl, 'keydown', item.validTarget, { key: ' ' })
+      expect(wrapper.emitted('copy') ?? [], `${item.name} valid copy`).toHaveLength(index * 2 + 2)
+      expect(wrapper.emitted('retry') ?? [], `${item.name} valid retry`).toHaveLength(index + 1)
+      expect(wrapper.emitted('longpress') ?? [], `${item.name} valid longpress`).toHaveLength(index + 1)
+    }
+
+    await wrapper.setProps({ status: 'streaming' })
+    dispatchWithTarget(copyEl, 'click', null)
+    dispatchWithTarget(retryEl, 'click', {})
+    expect(wrapper.emitted('copy')).toHaveLength(cases.length * 2)
+    expect(wrapper.emitted('retry')).toHaveLength(cases.length)
+
+    await wrapper.setProps({ status: 'done', copyable: false, retryable: false, selectable: true })
+    dispatchWithTarget(copyEl, 'click', null)
+    dispatchWithTarget(retryEl, 'click', null)
+    dispatchWithTarget(bodyEl, 'longpress', null)
+    expect(wrapper.emitted('copy')).toHaveLength(cases.length * 2)
+    expect(wrapper.emitted('retry')).toHaveLength(cases.length)
+    expect(wrapper.emitted('longpress')).toHaveLength(cases.length)
+
+    const actionsCustom = ref(false)
+    const controlled = mount({
+      setup: () => () =>
+        h(
+          WdBubble,
+          { messageId: 'm-2', role: 'user', content: '原文', copyable: true, retryable: true },
+          actionsCustom.value ? { actions: () => h('view') } : {}
+        )
+    })
+    const controlledBubble = controlled.getComponent(WdBubble)
+    const controlledCopy = controlledBubble.get('.wd-bubble__action--copy').element
+    actionsCustom.value = true
+    await nextTick()
+    dispatchWithTarget(controlledCopy, 'click', null)
+    expect(controlledBubble.emitted('copy')).toBeUndefined()
+
+    const afterUnmount: string[] = []
+    const unmounting = mount(WdBubble, {
+      attachTo: document.body,
+      props: {
+        messageId: 'm-3',
+        role: 'user',
+        content: '原文',
+        copyable: true,
+        retryable: true,
+        onCopy: () => afterUnmount.push('copy'),
+        onRetry: () => afterUnmount.push('retry'),
+        onLongpress: () => afterUnmount.push('longpress')
+      }
+    })
+    const unmountCopy = unmounting.get('.wd-bubble__action--copy').element
+    const unmountRetry = unmounting.get('.wd-bubble__action--retry').element
+    const unmountBody = unmounting.get('.wd-bubble__body').element
+    unmounting.unmount()
+    dispatchWithTarget(unmountCopy, 'click', null)
+    dispatchWithTarget(unmountRetry, 'click', {})
+    dispatchWithTarget(unmountBody, 'longpress', null)
+    expect(afterUnmount).toEqual([])
+  })
+
+  it('流式更新 content 时默认插槽只渲染一次且不输出回退文本节点', async () => {
+    const content = ref('')
+    let slotRenderCount = 0
+    const wrapper = mount({
+      setup: () => () =>
+        h(
+          WdBubble,
+          { messageId: 'stream-1', role: 'assistant', status: 'streaming', content: content.value },
+          {
+            default: (slotProps: BubbleSlotProps) => {
+              slotRenderCount += 1
+              return h('text', { class: 'slot-stream' }, slotProps.content)
+            }
+          }
+        )
+    })
+    expect(wrapper.find('.wd-bubble__text').exists()).toBe(false)
+    expect(wrapper.findAll('.slot-stream')).toHaveLength(1)
+    expect(slotRenderCount).toBe(1)
+
+    content.value = '第1段'
+    await nextTick()
+    expect(wrapper.find('.wd-bubble__text').exists()).toBe(false)
+    expect(wrapper.findAll('.slot-stream')).toHaveLength(1)
+    expect(wrapper.get('.slot-stream').text()).toBe('第1段')
+    expect(slotRenderCount).toBe(2)
+
+    content.value = '第1段第2段'
+    await nextTick()
+    expect(wrapper.find('.wd-bubble__text').exists()).toBe(false)
+    expect(wrapper.findAll('.slot-stream')).toHaveLength(1)
+    expect(wrapper.get('.slot-stream').text()).toBe('第1段第2段')
+    expect(slotRenderCount).toBe(3)
+  })
+
   it('延迟到达的点击重新校验忙碌、权限、可复制文本和正文可见性', async () => {
     const wrapper = mount(WdBubble, { props: { role: 'user', content: '原文', copyable: true, retryable: true } })
     const copy = wrapper.get('.wd-bubble__action--copy')
