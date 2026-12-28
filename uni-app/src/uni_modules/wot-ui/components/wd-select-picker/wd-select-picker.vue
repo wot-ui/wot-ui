@@ -142,11 +142,13 @@ import { getCurrentInstance, onBeforeMount, onBeforeUnmount, ref, watch, nextTic
 import { getRect, isArray, isDef, isFunction, pause } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
+import { useFormDisabled } from '../../composables/useFormDisabled'
 import { selectPickerProps, type SelectPickerExpose, type SelectPickerOptionContentSlotProps } from './types'
 
 const { translate } = useTranslate('select-picker')
 
 const props = defineProps(selectPickerProps)
+const formDisabled = useFormDisabled({})
 defineSlots<{
   'option-content'?: (props: SelectPickerOptionContentSlotProps) => any
 }>()
@@ -195,6 +197,9 @@ function isOptionSelected(value: string | number | boolean | undefined) {
 }
 
 function isOptionDisabled(option: Record<string, any>, selected: boolean) {
+  if (formDisabled.value) {
+    return true
+  }
   if (isDef(option.disabled)) {
     return Boolean(option.disabled)
   }

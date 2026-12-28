@@ -270,7 +270,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 - `option`: 来自 `columns` 的原始选项对象（搜索筛选时不会被拆分数组替换）。在 UTS/uni-app x 中读取附加字段前请确保数据结构一致或进行安全访问。
 - `index`: 当前筛选结果列表中的真实索引（开启 `virtual` 时仍为筛选列表全局索引，而非窗口局部偏移）。
 - `selected`: 当前选项在草稿选择中的选中状态。
-- `disabled`: 当前选项是否处于禁用状态（包含选项 `disabled` 与多选 `min`/`max` 约束）。
+- `disabled`: 当前选项是否处于禁用状态（包含表单 `disabled`、选项 `disabled` 与多选 `min`/`max` 约束）。
 - 文本节点请显式使用 `<text>` 并指定颜色与字号；需要多行描述或不定高内容时请保持默认 `virtual="false"`。
 
 ## 平台说明

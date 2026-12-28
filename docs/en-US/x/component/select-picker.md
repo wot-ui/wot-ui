@@ -270,7 +270,7 @@ When the parent changes `visible` directly, the picker only synchronizes its vis
 - `option`: The original option object from `columns` (not replaced by highlight token arrays while searching). In UTS / uni-app x, ensure custom fields follow a consistent shape or access them safely.
 - `index`: Real index within the currently filtered list (remains the global filtered index when `virtual` is enabled).
 - `selected`: Whether the option is selected in the current draft.
-- `disabled`: Whether the option is disabled (including `option.disabled` and checkbox `min`/`max` constraints).
+- `disabled`: Whether the option is disabled (including form `disabled`, `option.disabled`, and checkbox `min`/`max` constraints).
 - Always render text inside `<text>` with explicit color and font size. Keep `virtual="false"` for multi-line descriptions or variable-height content.
 
 ## Platform Notes

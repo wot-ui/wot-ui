@@ -1,10 +1,12 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import WdSelectPicker from '@/uni_modules/wot-ui/components/wd-select-picker/wd-select-picker.vue'
 import { afterEach, describe, expect, expectTypeOf, test, vi } from 'vitest'
-import { nextTick, reactive } from 'vue'
+import { defineComponent, h, nextTick, reactive } from 'vue'
 import WdSearch from '@/uni_modules/wot-ui/components/wd-search/wd-search.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 import WdActionSheet from '@/uni_modules/wot-ui/components/wd-action-sheet/wd-action-sheet.vue'
+import WdForm from '@/uni_modules/wot-ui/components/wd-form/wd-form.vue'
+import WdFormItem from '@/uni_modules/wot-ui/components/wd-form-item/wd-form-item.vue'
 import type { SelectPickerBeforeConfirm, SelectPickerOptionContentSlotProps } from '@/uni_modules/wot-ui/components/wd-select-picker/types'
 
 enableAutoUnmount(afterEach)
@@ -1150,4 +1152,81 @@ describe('WdSelectPicker option-content 插槽', () => {
       ]
     })
   })
+
+  test.each([
+    { formDisabled: true, itemDisabled: undefined, expected: ['A:true', 'B:true', 'C:true'], clickable: false },
+    { formDisabled: true, itemDisabled: false, expected: ['A:false', 'B:false', 'C:true'], clickable: true },
+    { formDisabled: false, itemDisabled: true, expected: ['A:true', 'B:true', 'C:true'], clickable: false }
+  ])(
+    'WdForm disabled=$formDisabled + WdFormItem disabled=$itemDisabled 下 option-content disabled 与点击行为一致',
+    async ({ formDisabled, itemDisabled, expected, clickable }) => {
+      vi.useFakeTimers()
+      const columns = [
+        { value: 'a', label: 'A', disabled: false },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C', disabled: true }
+      ]
+      const host = mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              WdForm,
+              { model: {}, disabled: formDisabled },
+              {
+                default: () =>
+                  itemDisabled === undefined
+                    ? h(
+                        WdSelectPicker,
+                        {
+                          visible: true,
+                          scrollIntoView: false,
+                          type: 'checkbox',
+                          modelValue: [],
+                          columns
+                        },
+                        {
+                          'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => `${option.label}:${disabled}`
+                        }
+                      )
+                    : h(
+                        WdFormItem,
+                        { title: '选择', disabled: itemDisabled },
+                        {
+                          default: () =>
+                            h(
+                              WdSelectPicker,
+                              {
+                                visible: true,
+                                scrollIntoView: false,
+                                type: 'checkbox',
+                                modelValue: [],
+                                columns
+                              },
+                              {
+                                'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => `${option.label}:${disabled}`
+                              }
+                            )
+                        }
+                      )
+              }
+            )
+        }),
+        { global: { components: globalComponents } }
+      )
+      await settleOpen()
+      const picker = host.findComponent(WdSelectPicker)
+      const contents = picker.findAll('.wd-select-picker__option-content')
+      expect(contents.map((node) => node.text())).toEqual(expected)
+      await contents[0].trigger('click')
+      await nextTick()
+      if (clickable) {
+        expect(picker.emitted('change')).toEqual([[{ value: ['a'] }]])
+        ;(picker.vm as any).onConfirm()
+        await flushPromises()
+        expect(picker.emitted('confirm')?.[0]?.[0]).toEqual({ value: ['a'], selectedItems: [columns[0]] })
+      } else {
+        expect(picker.emitted('change')).toBeUndefined()
+      }
+    }
+  )
 })

@@ -212,7 +212,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 - `option`: 来自 `columns` 的原始选项对象（搜索筛选时不会被高亮片段数组替换）。
 - `index`: 当前展示列表中的索引。
 - `selected`: 当前选项是否已选中（草稿态）。
-- `disabled`: 当前选项是否处于禁用状态（包含选项 `disabled` 与多选 `min`/`max` 约束）。
+- `disabled`: 当前选项是否处于禁用状态（包含表单 `disabled`、选项 `disabled` 与多选 `min`/`max` 约束）。
 
 ## Methods
 

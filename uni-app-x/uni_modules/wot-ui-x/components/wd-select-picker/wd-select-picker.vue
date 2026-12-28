@@ -160,6 +160,7 @@ import { themeStyleClass, themeStyleFallback } from '../../styles/theme-style'
 import { useComponentTheme } from '../../styles/theme-role'
 import { selectPickerTheme } from './theme.generated'
 import { usePagePortal } from '../../composables/use-page-portal'
+import { useFormDisabled } from '../wd-form/use-form-disabled'
 import {
   selectPickerProps,
   type SelectPickerConfirmPayload,
@@ -178,6 +179,7 @@ const { translate } = useTranslate('select-picker')
 
 defineOptions({ name: 'wd-select-picker', styleIsolation: 'isolated', externalClasses: ['custom-class', 'custom-content-class'] })
 const props = defineProps(selectPickerProps)
+const formDisabled = useFormDisabled({})
 defineSlots<{
   'option-content'?: (props: SelectPickerOptionContentSlotProps) => any
 }>()
@@ -244,6 +246,7 @@ function isOptionSelected(value: SelectPickerOptionValue) {
   return !Array.isArray(draft.value) && draft.value === value
 }
 function isOptionDisabled(option: SelectPickerOption, selected: boolean) {
+  if (formDisabled.value) return true
   if (option.disabled !== undefined && option.disabled !== null) return Boolean(option.disabled)
   if (props.type === 'checkbox') {
     const selectedCount = checkboxValue.value.length
@@ -290,6 +293,7 @@ function handleOptionRowClick(row: SelectPickerDisplayRow) {
     handleChange({ value: next })
     return
   }
+  if (row.value === undefined || row.value === null) return
   handleChange({ value: row.value })
 }
 function handleListScroll(event: { detail?: { scrollTop?: number } }) {

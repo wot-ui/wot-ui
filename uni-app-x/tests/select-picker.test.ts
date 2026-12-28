@@ -8,6 +8,8 @@ import WdRadio from '../uni_modules/wot-ui-x/components/wd-radio/wd-radio.vue'
 import WdSearch from '../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
 import WdButton from '../uni_modules/wot-ui-x/components/wd-button/wd-button.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
+import WdForm from '../uni_modules/wot-ui-x/components/wd-form/wd-form.vue'
+import WdFormItem from '../uni_modules/wot-ui-x/components/wd-form-item/wd-form-item.vue'
 import { providePagePortal } from '../uni_modules/wot-ui-x/composables/use-page-portal'
 import type {
   SelectPickerBeforeConfirm,
@@ -813,5 +815,208 @@ describe('SelectPicker option-content 插槽', () => {
     } else {
       expect(wrapper.findAll('.wd-select-picker__option-content')[98].text()).toBe('98:选项98:描述98')
     }
+  })
+
+  it.each(['checkbox', 'radio'] as const)(
+    'WdForm disabled 下 %s 自定义内容与默认分支/右侧控件均被禁用，option.disabled=false 不可解除',
+    async (type) => {
+      const formColumns = [
+        { value: 'a', label: 'A', disabled: false },
+        { value: 'b', label: 'B' }
+      ]
+      const modelValue = type === 'checkbox' ? ['b'] : 'b'
+
+      // 默认分支对照
+      const defaultHost = mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              WdForm,
+              { model: {}, disabled: true },
+              {
+                default: () =>
+                  h(WdSelectPicker, {
+                    type,
+                    columns: formColumns,
+                    modelValue,
+                    visible: true,
+                    showConfirm: type === 'checkbox',
+                    scrollIntoView: false
+                  })
+              }
+            )
+        }),
+        { global, attachTo: document.body }
+      )
+      await settle()
+      const defaultPicker = defaultHost.findComponent(WdSelectPicker)
+      const defaultControls = type === 'checkbox' ? defaultPicker.findAllComponents(WdCheckbox) : defaultPicker.findAllComponents(WdRadio)
+      await defaultControls[0].trigger('click')
+      await settle()
+      expect(defaultPicker.emitted('change')).toBeUndefined()
+      expect(defaultPicker.emitted('confirm')).toBeUndefined()
+
+      // 自定义 option-content 分支
+      const customHost = mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              WdForm,
+              { model: {}, disabled: true },
+              {
+                default: () =>
+                  h(
+                    WdSelectPicker,
+                    {
+                      type,
+                      columns: formColumns,
+                      modelValue,
+                      visible: true,
+                      showConfirm: type === 'checkbox',
+                      scrollIntoView: false
+                    },
+                    {
+                      'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => h('view', `${option.label}:${disabled}`)
+                    }
+                  )
+              }
+            )
+        }),
+        { global, attachTo: document.body }
+      )
+      await settle()
+      const customPicker = customHost.findComponent(WdSelectPicker)
+      const contents = customPicker.findAll('.wd-select-picker__option-content')
+      expect(contents.map((node) => node.text())).toEqual(['A:true', 'B:true'])
+      await contents[0].trigger('click')
+      await settle()
+      const rightControl = type === 'checkbox' ? customPicker.findAllComponents(WdCheckbox)[0] : customPicker.findAllComponents(WdRadio)[0]
+      await rightControl.trigger('click')
+      await settle()
+      expect(customPicker.emitted('change')).toBeUndefined()
+      expect(customPicker.emitted('confirm')).toBeUndefined()
+      if (type === 'checkbox') {
+        await submit(customPicker)
+        expect(customPicker.emitted('confirm')?.[0]?.[0]).toEqual({ value: ['b'], selectedItems: [formColumns[1]] })
+      }
+    }
+  )
+
+  it.each([
+    { formDisabled: true, itemDisabled: false, expected: ['A:false', 'B:false', 'C:true'], clickable: true },
+    { formDisabled: false, itemDisabled: true, expected: ['A:true', 'B:true', 'C:true'], clickable: false }
+  ])(
+    'WdForm disabled=$formDisabled + WdFormItem disabled=$itemDisabled 优先级与点击一致',
+    async ({ formDisabled, itemDisabled, expected, clickable }) => {
+      const formColumns = [
+        { value: 'a', label: 'A', disabled: false },
+        { value: 'b', label: 'B' },
+        { value: 'c', label: 'C', disabled: true }
+      ]
+      const host = mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              WdForm,
+              { model: {}, disabled: formDisabled },
+              {
+                default: () =>
+                  h(
+                    WdFormItem,
+                    { title: '选择', disabled: itemDisabled },
+                    {
+                      default: () =>
+                        h(
+                          WdSelectPicker,
+                          {
+                            type: 'checkbox',
+                            columns: formColumns,
+                            modelValue: [],
+                            visible: true,
+                            scrollIntoView: false
+                          },
+                          {
+                            'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => h('view', `${option.label}:${disabled}`)
+                          }
+                        )
+                    }
+                  )
+              }
+            )
+        }),
+        { global, attachTo: document.body }
+      )
+      await settle()
+      const picker = host.findComponent(WdSelectPicker)
+      const contents = picker.findAll('.wd-select-picker__option-content')
+      expect(contents.map((node) => node.text())).toEqual(expected)
+      await contents[0].trigger('click')
+      await settle()
+      if (clickable) {
+        expect(picker.emitted('change')).toEqual([[{ value: ['a'] }]])
+        await submit(picker)
+        expect(picker.emitted('confirm')?.[0]?.[0]).toEqual({ value: ['a'], selectedItems: [formColumns[0]] })
+      } else {
+        expect(picker.emitted('change')).toBeUndefined()
+      }
+    }
+  )
+
+  it('radio 自定义内容拒绝 undefined/null 选项值，与默认 wd-radio 行为一致', async () => {
+    const nullableColumns = [{ label: '缺失值' }, { value: null, label: '空值' }, { value: 'ok', label: '正常' }]
+
+    // 默认分支对照
+    const defaultPicker = mount(WdSelectPicker, {
+      props: {
+        type: 'radio',
+        showConfirm: false,
+        columns: nullableColumns,
+        modelValue: 'ok',
+        visible: true,
+        scrollIntoView: false
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    const defaultRadios = defaultPicker.findAllComponents(WdRadio)
+    await defaultRadios[0].trigger('click')
+    await defaultRadios[1].trigger('click')
+    await settle()
+    expect(defaultPicker.emitted('change')).toBeUndefined()
+    expect(defaultPicker.emitted('confirm')).toBeUndefined()
+    expect(defaultPicker.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+
+    // 自定义 option-content 分支
+    const customPicker = mount(WdSelectPicker, {
+      props: {
+        type: 'radio',
+        showConfirm: false,
+        columns: nullableColumns,
+        modelValue: 'ok',
+        visible: true,
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option }: SelectPickerOptionContentSlotProps) => h('view', String(option.label))
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    const contents = customPicker.findAll('.wd-select-picker__option-content')
+    await contents[0].trigger('click')
+    await contents[1].trigger('click')
+    await settle()
+    expect(customPicker.emitted('change')).toBeUndefined()
+    expect(customPicker.emitted('update:modelValue')).toBeUndefined()
+    expect(customPicker.emitted('confirm')).toBeUndefined()
+    expect(customPicker.findComponent(WdActionSheet).props('modelValue')).toBe(true)
+
+    // 正常值仍可触发提交
+    await contents[2].trigger('click')
+    await settle()
+    expect(customPicker.emitted('change')).toEqual([[{ value: 'ok' }]])
+    expect(customPicker.emitted('confirm')?.[0]?.[0]).toEqual({ value: 'ok', selectedItems: nullableColumns[2] })
   })
 })

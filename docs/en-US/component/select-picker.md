@@ -212,7 +212,7 @@ Use the `option-content` scoped slot to render icons, descriptions, or other ext
 - `option`: The original option object from `columns` (never mutated into highlight token arrays while searching).
 - `index`: Index within the currently displayed list.
 - `selected`: Whether the option is selected in the current draft.
-- `disabled`: Whether the option is disabled (including `option.disabled` and checkbox `min`/`max` constraints).
+- `disabled`: Whether the option is disabled (including form `disabled`, `option.disabled`, and checkbox `min`/`max` constraints).
 
 ## Methods
 
