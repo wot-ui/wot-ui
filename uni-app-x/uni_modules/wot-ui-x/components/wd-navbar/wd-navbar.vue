@@ -134,10 +134,12 @@ const rightInset = computed(() => resolveNavbarRightInset(windowInfo.value, caps
 // 只有固定到页面顶部的条形才可能和微信系统胶囊重叠；滚动内容里的普通 Navbar 不避让。
 const capsuleInset = computed(() => (props.fixed ? rightInset.value : 0))
 const measureTitle = computed(() => capsuleInset.value > 0 && !hasTitleSlot.value)
-const hasUnknownSideSlot = computed(() => hasCapsuleSlot.value || hasLeftSlot.value || hasRightSlot.value)
-// 自定义标题插槽（如搜索框）始终走弹性流式布局；未知宽度的自定义侧栏插槽在测量完成前以及任意测量失败时保守退回流式避让，纯属性导航首帧直接按整栏居中。
+const hasUnknownPendingLayout = computed(
+  () => hasCapsuleSlot.value || hasLeftSlot.value || hasRightSlot.value || Boolean(props.customStyle?.trim() || props.customClass?.trim())
+)
+// 自定义标题插槽（如搜索框）始终走弹性流式布局；未知宽度的自定义侧栏插槽或自定义容器样式/类名在测量完成前以及任意测量失败时保守退回流式避让，默认全宽纯属性导航首帧直接按整栏居中。
 const useTitleFlow = computed(
-  () => capsuleInset.value > 0 && (hasTitleSlot.value || titleMeasureFailed.value || (hasUnknownSideSlot.value && !titleGeometry.value))
+  () => capsuleInset.value > 0 && (hasTitleSlot.value || titleMeasureFailed.value || (hasUnknownPendingLayout.value && !titleGeometry.value))
 )
 const zIndex = computed(() => (props.zIndex !== undefined && Number.isFinite(props.zIndex) ? props.zIndex : Number(tokens.value['navbar-z-index'])))
 
@@ -408,7 +410,7 @@ async function runMeasure() {
   placeholderHeight.value = height
 }
 
-watch([capsuleInset, hasTitleSlot, hasCapsuleSlot, hasLeftSlot, hasRightSlot], () => {
+watch([capsuleInset, hasTitleSlot, hasCapsuleSlot, hasLeftSlot, hasRightSlot, () => props.customStyle, () => props.customClass], () => {
   cancelTitleMeasure()
   titleGeometry.value = null
   titleMeasureFailed.value = false
