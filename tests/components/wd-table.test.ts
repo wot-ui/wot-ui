@@ -1279,4 +1279,211 @@ describe('WdTable', () => {
       ;(uni as any).createSelectorQuery = originalCreateSelectorQuery
     }
   })
+
+  test('独立生命周期回归：窗口监听成对清理、watch 卸载竞态与异步回调防护、重复挂载、隐藏到显示恢复及滚动事件语义', async () => {
+    let visible = false
+    let viewportWidth = 300
+    const contentWidth = 500
+    let resizeCreated = 0
+    let resizeDisconnected = 0
+    let intersectionCreated = 0
+    let intersectionDisconnected = 0
+    let selectorQueries = 0
+    let deferredExec = false
+    const pendingExecCallbacks: Array<(res: any[]) => void> = []
+    const resizeCallbacks: Array<() => void> = []
+    const intersectionCallbacks: Array<(res: { intersectionRatio: number }) => void> = []
+    const windowResizeHandlers: Array<() => void> = []
+    const windowOffHandlers: Array<() => void> = []
+
+    const originalResizeObserver = (globalThis as any).ResizeObserver
+    const originalCreateIntersectionObserver = (uni as any).createIntersectionObserver
+    const originalCreateSelectorQuery = (uni as any).createSelectorQuery
+    const originalOnWindowResize = (uni as any).onWindowResize
+    const originalOffWindowResize = (uni as any).offWindowResize
+
+    class SpyResizeObserver {
+      constructor(cb: () => void) {
+        resizeCreated += 1
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {
+        resizeDisconnected += 1
+      }
+    }
+    ;(globalThis as any).ResizeObserver = SpyResizeObserver
+    ;(uni as any).createIntersectionObserver = vi.fn(() => {
+      intersectionCreated += 1
+      return {
+        relativeToViewport: () => ({
+          observe: (_sel: string, cb: (res: { intersectionRatio: number }) => void) => {
+            intersectionCallbacks.push(cb)
+          }
+        }),
+        disconnect: () => {
+          intersectionDisconnected += 1
+        }
+      }
+    })
+    ;(uni as any).createSelectorQuery = vi.fn(() => {
+      selectorQueries += 1
+      const q: any = {
+        in: () => q,
+        select: () => q,
+        boundingClientRect: () => q,
+        exec: (cb: (res: any[]) => void) => {
+          const result = [{ width: visible ? viewportWidth : 0 }, { width: visible ? contentWidth : 0 }]
+          if (deferredExec) {
+            pendingExecCallbacks.push(() => cb(result))
+          } else {
+            cb(result)
+          }
+        }
+      }
+      return q
+    })
+    ;(uni as any).onWindowResize = vi.fn((cb: () => void) => {
+      windowResizeHandlers.push(cb)
+    })
+    ;(uni as any).offWindowResize = vi.fn((cb: () => void) => {
+      windowOffHandlers.push(cb)
+    })
+
+    const tableSlots = {
+      default: `
+        <wd-table-column prop="name" label="姓名" width="100px" fixed sortable></wd-table-column>
+        <wd-table-column prop="city" label="城市" width="300px"></wd-table-column>
+        <wd-table-column prop="score" label="分数" width="100px" fixed="right"></wd-table-column>
+      `
+    }
+
+    try {
+      // 1. 同栈快速 mount -> unmount：windowResize 成对注册与注销，nextTick 后零观察器与查询
+      const fastWrapper = mount(WdTable, {
+        props: { data: [{ name: '张三', city: '北京', score: 90 }] },
+        global: { components: globalComponents },
+        slots: tableSlots
+      })
+      expect(windowResizeHandlers).toHaveLength(1)
+      fastWrapper.unmount()
+      expect(windowOffHandlers).toHaveLength(1)
+      expect(windowOffHandlers[0]).toBe(windowResizeHandlers[0])
+      await nextTick()
+      await nextTick()
+      expect(resizeCreated).toBe(0)
+      expect(intersectionCreated).toBe(0)
+      expect(selectorQueries).toBe(0)
+
+      // 2. watch -> nextTick 卸载竞态 + 延迟异步 selectorQuery.exec 回调在卸载后不改写状态
+      visible = true
+      deferredExec = true
+      const raceWrapper = mount(WdTable, {
+        props: { data: [{ name: '张三', city: '北京', score: 90 }], customStyle: 'width: 300px;' },
+        global: { components: globalComponents },
+        slots: tableSlots
+      })
+      await nextTick()
+      const raceVm = raceWrapper.vm as any
+      expect(resizeCreated).toBe(1)
+      expect(intersectionCreated).toBe(1)
+      expect(pendingExecCallbacks.length).toBeGreaterThanOrEqual(1)
+      expect(raceVm.canScrollRight).toBe(false)
+
+      const queriesBeforeRace = selectorQueries
+      void raceWrapper.setProps({ customStyle: 'width: 240px;' })
+      raceWrapper.unmount()
+      await nextTick()
+      await nextTick()
+      expect(selectorQueries).toBe(queriesBeforeRace)
+      expect(resizeDisconnected).toBe(1)
+      expect(intersectionDisconnected).toBe(1)
+      expect(windowOffHandlers[1]).toBe(windowResizeHandlers[1])
+
+      // 卸载后再回放挂起的异步 exec 回调，不得污染 canScrollRight
+      pendingExecCallbacks.splice(0).forEach((run) => run([{ width: 300 }, { width: 500 }]))
+      await nextTick()
+      expect(raceVm.canScrollRight).toBe(false)
+
+      // 3. 重复挂载：隐藏挂载 -> 显示恢复 -> 滚动与事件语义 -> 卸载清理及迟到观察器回调无查询
+      deferredExec = false
+      visible = false
+      resizeCallbacks.length = 0
+      intersectionCallbacks.length = 0
+      selectorQueries = 0
+
+      const wrapper = mount(WdTable, {
+        props: { data: [{ name: '张三', city: '北京', score: 90 }] },
+        global: { components: globalComponents },
+        slots: tableSlots
+      })
+      await nextTick()
+      const vm = wrapper.vm as any
+      expect(resizeCreated).toBe(2)
+      expect(intersectionCreated).toBe(2)
+      expect(vm.canScrollRight).toBe(false)
+
+      // 隐藏 -> 显示恢复
+      visible = true
+      viewportWidth = 300
+      resizeCallbacks.forEach((cb) => cb())
+      intersectionCallbacks.forEach((cb) => cb({ intersectionRatio: 1 }))
+      await nextTick()
+      expect(vm.canScrollRight).toBe(true)
+      const headers = () => wrapper.findAll('.wd-table__cell--header')
+      expect(headers()[0].classes()).not.toContain('is-shadow')
+      expect(headers()[2].classes()).toContain('is-shadow-right')
+
+      // 滚动语义：中段同时显示左右阴影，右边界隐藏右侧阴影
+      vm.handleScroll({ detail: { scrollLeft: 100, scrollWidth: 500 } })
+      await nextTick()
+      expect(headers()[0].classes()).toContain('is-shadow')
+      expect(headers()[2].classes()).toContain('is-shadow-right')
+
+      vm.handleScroll({ detail: { scrollLeft: 200, scrollWidth: 500 } })
+      await nextTick()
+      expect(vm.canScrollRight).toBe(false)
+      expect(headers()[0].classes()).toContain('is-shadow')
+      expect(headers()[2].classes()).not.toContain('is-shadow-right')
+
+      // 事件语义：row-click 与 sort-method 保持正常载荷
+      vm.rowClick(0)
+      expect(wrapper.emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 0 }])
+      await wrapper.find('.wd-sort-button').trigger('click')
+      await nextTick()
+      expect(wrapper.emitted('sort-method')?.at(-1)?.[0]).toMatchObject({
+        prop: 'name',
+        label: '姓名',
+        sortable: true,
+        sortDirection: 1
+      })
+
+      // 卸载清理 1:1，迟到观察器回调不再触发查询
+      wrapper.unmount()
+      expect(resizeDisconnected).toBe(2)
+      expect(intersectionDisconnected).toBe(2)
+      expect(windowOffHandlers).toHaveLength(3)
+      expect(windowOffHandlers[2]).toBe(windowResizeHandlers[2])
+
+      const queriesAfterUnmount = selectorQueries
+      resizeCallbacks.forEach((cb) => cb())
+      intersectionCallbacks.forEach((cb) => cb({ intersectionRatio: 1 }))
+      await nextTick()
+      expect(selectorQueries).toBe(queriesAfterUnmount)
+    } finally {
+      ;(globalThis as any).ResizeObserver = originalResizeObserver
+      ;(uni as any).createIntersectionObserver = originalCreateIntersectionObserver
+      ;(uni as any).createSelectorQuery = originalCreateSelectorQuery
+      if (originalOnWindowResize === undefined) {
+        delete (uni as any).onWindowResize
+      } else {
+        ;(uni as any).onWindowResize = originalOnWindowResize
+      }
+      if (originalOffWindowResize === undefined) {
+        delete (uni as any).offWindowResize
+      } else {
+        ;(uni as any).offWindowResize = originalOffWindowResize
+      }
+    }
+  })
 })

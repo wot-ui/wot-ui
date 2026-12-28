@@ -202,9 +202,17 @@ let measureScheduled = false
 let lastOrderError = ''
 let lastInvalidWidths = ''
 let viewportRequest = 0
+let viewportTimer: ReturnType<typeof setTimeout> | undefined
 let updateTimer: ReturnType<typeof setTimeout> | undefined
 let orderObserver: MutationObserver | undefined
 let viewportObserver: ResizeObserver | undefined
+
+function clearViewportTimer() {
+  if (viewportTimer !== undefined) {
+    clearTimeout(viewportTimer)
+    viewportTimer = undefined
+  }
+}
 
 function readWindowWidth() {
   try {
@@ -620,9 +628,10 @@ async function measureRows() {
  * 在移动发生后标记元素顺序变化；下一次查询才使用元素树兜底，其余仍走 VNode。
  */
 function startOrderObserver() {
-  if (typeof MutationObserver === 'undefined' || !bodyRef.value) return
+  if (!mounted || typeof MutationObserver === 'undefined' || !bodyRef.value) return
   const target = bodyRef.value as unknown as Node
   if (typeof target.nodeType !== 'number') return
+  orderObserver?.disconnect()
   orderObserver = new MutationObserver(() => {
     webOrderDirty = true
     scheduleOrder()
@@ -631,12 +640,13 @@ function startOrderObserver() {
 }
 
 function startViewportObserver() {
-  if (typeof ResizeObserver === 'undefined') return
+  if (!mounted || typeof ResizeObserver === 'undefined') return
   const raw = viewportRef.value as any
   const target = raw && typeof raw === 'object' && '$el' in raw ? raw.$el : raw
   if (!target) return
   viewportObserver?.disconnect()
   viewportObserver = new ResizeObserver((entries) => {
+    if (!mounted) return
     const rectWidth = entries?.[0]?.contentRect?.width
     if (typeof rectWidth === 'number' && Number.isFinite(rectWidth) && rectWidth > 0) {
       if (Math.abs(rectWidth - viewportWidth.value) > 0.5) viewportWidth.value = rectWidth
@@ -650,6 +660,7 @@ function startViewportObserver() {
 // #endif
 
 function measureViewport() {
+  if (!mounted) return
   // #ifdef APP
   // 原生挂载后直接读容器宽度，首轮列布局不先按窗口宽度生成再纠正。
   // 隐藏、尚未布局或 API 不可用时仍走异步查询与原有回退。
@@ -658,6 +669,7 @@ function measureViewport() {
     const width = element?.getBoundingClientRect?.().width
     if (typeof width === 'number' && Number.isFinite(width) && width > 0) {
       viewportRequest++
+      clearViewportTimer()
       if (Math.abs(width - viewportWidth.value) > 0.5) viewportWidth.value = width
       return
     }
@@ -667,8 +679,10 @@ function measureViewport() {
   // #endif
   if (typeof uni === 'undefined' || typeof uni.createSelectorQuery !== 'function') return
   const request = ++viewportRequest
-  const timer = setTimeout(() => {
-    if (request === viewportRequest) viewportWidth.value = readWindowWidth()
+  clearViewportTimer()
+  viewportTimer = setTimeout(() => {
+    viewportTimer = undefined
+    if (mounted && request === viewportRequest) viewportWidth.value = readWindowWidth()
   }, 500)
   try {
     uni
@@ -676,16 +690,16 @@ function measureViewport() {
       .in(scope)
       .select('.wd-table__hscroll')
       .boundingClientRect((rect: any) => {
-        clearTimeout(timer)
-        if (request !== viewportRequest) return
+        if (request === viewportRequest) clearViewportTimer()
+        if (!mounted || request !== viewportRequest) return
         const info = Array.isArray(rect) ? rect[0] : rect
         const width = info && typeof info.width === 'number' && Number.isFinite(info.width) && info.width > 0 ? info.width : readWindowWidth()
         if (width > 0 && Math.abs(width - viewportWidth.value) > 0.5) viewportWidth.value = width
       })
       .exec()
   } catch {
-    clearTimeout(timer)
-    if (request === viewportRequest) viewportWidth.value = readWindowWidth()
+    if (request === viewportRequest) clearViewportTimer()
+    if (mounted && request === viewportRequest) viewportWidth.value = readWindowWidth()
   }
 }
 
@@ -792,6 +806,7 @@ onShow(() => {
   scheduleOrder()
 })
 onResize(() => {
+  if (!mounted) return
   windowWidth.value = readWindowWidth()
   measureViewport()
 })
@@ -801,8 +816,15 @@ onBeforeUnmount(() => {
   orderRequest++
   viewportRequest++
   measureGeneration++
-  if (updateTimer !== undefined) clearTimeout(updateTimer)
-  if (orderTimer !== undefined) clearTimeout(orderTimer)
+  clearViewportTimer()
+  if (updateTimer !== undefined) {
+    clearTimeout(updateTimer)
+    updateTimer = undefined
+  }
+  if (orderTimer !== undefined) {
+    clearTimeout(orderTimer)
+    orderTimer = undefined
+  }
   orderObserver?.disconnect()
   orderObserver = undefined
   viewportObserver?.disconnect()
