@@ -89,9 +89,13 @@ const slots = useSlots()
 // 插槽可由父级条件切换；同步存在状态，避免 computed 继续使用上一次布局。
 const hasTitleSlot = ref(!!slots.title)
 const hasLeftSlot = ref(!!slots.left)
+const hasCapsuleSlot = ref(!!slots.capsule)
+const hasRightSlot = ref(!!slots.right)
 onBeforeUpdate(() => {
   hasTitleSlot.value = !!slots.title
   hasLeftSlot.value = !!slots.left
+  hasCapsuleSlot.value = !!slots.capsule
+  hasRightSlot.value = !!slots.right
 })
 const instance = getCurrentInstance()
 const { tokens } = useGlobalConfig()
@@ -220,6 +224,56 @@ const rightStyle = computed(
     (props.rightDisabled ? leftDisabledStyle.value : '')
 )
 
+/** 将具体长度令牌解析为非负 px 数值；无法静态解析时返回 0。 */
+function parseNavbarPx(value: string | undefined, windowWidth: number): number {
+  if (!value) return 0
+  const trimmed = value.trim()
+  const match = /^(-?\d+(?:\.\d+)?)(px|rpx|upx)?$/i.exec(trimmed)
+  if (!match) return 0
+  const amount = Number.parseFloat(match[1])
+  if (!Number.isFinite(amount) || amount <= 0) return 0
+  const unit = match[2]?.toLowerCase()
+  if (unit === 'rpx' || unit === 'upx') return windowWidth > 0 ? (amount * windowWidth) / 750 : 0
+  return amount
+}
+
+/** 测量前按字符宽度估算纯文本占位，避免宽侧栏文案在首帧覆盖居中标题。 */
+function estimateNavbarTextWidth(text: string | undefined, fontSize: number): number {
+  if (!text || !(fontSize > 0)) return 0
+  let units = 0
+  for (const ch of text) {
+    units += (ch.codePointAt(0) ?? 0) > 0xff ? 1 : 0.65
+  }
+  return Math.ceil(units * fontSize)
+}
+
+/** 首帧尚未拿到节点测量结果时，基于主题令牌给出左右侧栏的保守宽度下界。 */
+const pendingSideWidths = computed(() => {
+  const width = windowInfo.value?.windowWidth ?? 0
+  const sides = componentBoxSides(componentStyleToken(tokens.value, 'navbar-left-padding', 'navbar.side'), 'padding')
+  const sidePadding = parseNavbarPx(sides['padding-left'], width) + parseNavbarPx(sides['padding-right'], width)
+  const descFontSize = parseNavbarPx(componentStyleToken(tokens.value, 'navbar-desc-font-size', 'navbar.side'), width)
+
+  let left = 0
+  if (hasCapsuleSlot.value) {
+    left = sidePadding + parseNavbarPx(componentStyleToken(tokens.value, 'navbar-capsule-width', 'navbar.side'), width)
+  } else if (hasLeftSlot.value) {
+    left = sidePadding
+  } else if (props.leftArrow || props.leftText) {
+    const arrow = props.leftArrow ? parseNavbarPx(arrowSize.value, width) : 0
+    left = sidePadding + arrow + estimateNavbarTextWidth(props.leftText, descFontSize)
+  }
+
+  let right = 0
+  if (hasRightSlot.value) {
+    right = sidePadding
+  } else if (props.rightText) {
+    right = sidePadding + estimateNavbarTextWidth(props.rightText, descFontSize)
+  }
+
+  return { left, right }
+})
+
 const titleStyle = computed(() => {
   const style: Record<string, string> = {
     display: 'flex',
@@ -238,8 +292,8 @@ const titleStyle = computed(() => {
     style.overflow = 'hidden'
   } else if (measureTitle.value) {
     const width = titleGeometry.value ? titleGeometry.value.bar : windowInfo.value?.windowWidth ?? 0
-    const left = titleGeometry.value ? titleGeometry.value.left : 0
-    const right = titleGeometry.value ? titleGeometry.value.right : 0
+    const left = titleGeometry.value ? titleGeometry.value.left : pendingSideWidths.value.left
+    const right = titleGeometry.value ? titleGeometry.value.right : pendingSideWidths.value.right
     if (width > 0) {
       style['max-width'] = addUnit(resolveNavbarCenteredTitleWidth(width, left, right, capsuleInset.value))
       style.overflow = 'hidden'
