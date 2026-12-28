@@ -36,10 +36,14 @@
             :dragging="activeIndex === entry.index"
             :disabled="props.disabled"
           >
-            <SortableDefaultItem :key="entry.renderKey" :label="resolveSortableItemLabel(entry.item, entry.rawKey)" :label-style="labelStyle" />
+            <text class="wd-sortable__label" :style="labelStyle">{{ resolveSortableItemLabel(entry.item, entry.rawKey) }}</text>
           </slot>
           <!-- #ifdef MP-ALIPAY -->
-          <text v-if="typeof slots.item === 'boolean'" class="wd-sortable__label wd-sortable__fallback" :style="labelStyle">
+          <text
+            v-if="typeof slots.item === 'boolean' && resolveSortableItemLabel(entry.item, entry.rawKey).length > 0"
+            class="wd-sortable__label wd-sortable__fallback"
+            :style="labelStyle"
+          >
             {{ resolveSortableItemLabel(entry.item, entry.rawKey) }}
           </text>
         </template>
@@ -101,7 +105,6 @@ import { useSlots } from 'vue'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { resolveSortableItemLabel } from './engine'
-import SortableDefaultItem from './sortable-default-item.vue'
 import {
   sortableProps,
   type SortableCancelPayload,
@@ -255,7 +258,7 @@ defineExpose<SortableExpose>({
   display: none;
 }
 
-.wd-sortable__content:has(> :empty) > .wd-sortable__fallback {
+.wd-sortable__content:has(> :not(.wd-sortable__fallback):empty) > .wd-sortable__fallback {
   display: block;
 }
 /* #endif */

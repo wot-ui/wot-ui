@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { Fragment, createCommentVNode, defineComponent, h, nextTick, ref } from 'vue'
@@ -371,5 +373,104 @@ describe('WdSortable (uni-app-x) component', () => {
     await handle0.trigger('touchend')
     await wrapper.findAll('.wd-sortable__item')[0].trigger('click')
     expect(wrapper.emitted('item-click')).toHaveLength(2)
+  })
+
+  it('keeps direct text default rows without extra wrapper components and syncs same-stack reorders', async () => {
+    const isMp = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin').startsWith('mp-')
+    const items = ref(makeItems())
+    const Host = defineComponent({
+      setup() {
+        return () =>
+          h(WdSortable, {
+            modelValue: items.value,
+            'onUpdate:modelValue': (next: Record<string, any>[]) => {
+              items.value = next as TestItem[]
+            },
+            itemKey: 'id',
+            itemHeight: 50,
+            gap: 0
+          })
+      }
+    })
+
+    const wrapper = mount(Host)
+    expect(wrapper.findAllComponents({ name: 'wd-sortable-default-item' })).toHaveLength(0)
+
+    const contents = wrapper.findAll('.wd-sortable__content')
+    expect(contents).toHaveLength(4)
+    for (const content of contents) {
+      expect(content.element.children).toHaveLength(1)
+      const child = content.element.children[0]
+      expect(child.tagName.toLowerCase()).toBe('text')
+      expect(child.classList.contains('wd-sortable__label')).toBe(true)
+    }
+
+    const beforeEls = wrapper.findAll('.wd-sortable__label').map((node) => node.element)
+    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['Item A', 'Item B', 'Item C', 'Item D'])
+
+    // Same-stack controlled reorder: 0 ('a') -> 2
+    const item0 = wrapper.findAll('.wd-sortable__item')[0]
+    await item0.trigger('touchstart', touchPayload(10))
+    await item0.trigger('touchmove', touchPayload(105))
+    await item0.trigger('touchend')
+    await nextTick()
+
+    expect(items.value.map((item) => item.id)).toEqual(['b', 'c', 'a', 'd'])
+    const afterEls = wrapper.findAll('.wd-sortable__label').map((node) => node.element)
+    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['Item B', 'Item C', 'Item A', 'Item D'])
+    if (isMp) {
+      expect(afterEls).toEqual(beforeEls)
+    } else {
+      expect(afterEls).toEqual([beforeEls[1], beforeEls[2], beforeEls[0], beforeEls[3]])
+    }
+
+    // In-place label update with identical keys/order keeps nodes reused and updates text
+    items.value = items.value.map((item) => (item.id === 'a' ? { ...item, label: 'Item A Updated' } : item))
+    await nextTick()
+    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['Item B', 'Item C', 'Item A Updated', 'Item D'])
+    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.element)).toEqual(afterEls)
+
+    // Empty id/label item falls back to __sortable_index_0 (engine.ts contract) and renders without throwing in both modes
+    const mixedWithEmpty = [
+      { id: '', label: '' },
+      { id: 'b', label: 'Item B' }
+    ]
+    items.value = mixedWithEmpty
+    await nextTick()
+    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['__sortable_index_0', 'Item B'])
+
+    const CustomHost = defineComponent({
+      setup() {
+        return () =>
+          h(
+            WdSortable,
+            {
+              modelValue: mixedWithEmpty,
+              itemKey: 'id',
+              itemHeight: 50,
+              gap: 0
+            },
+            {
+              item: ({ item }: { item: TestItem }) =>
+                item.id === 'b' ? h('text', { class: 'custom-row' }, `Custom ${item.label}`) : h(Fragment, [createCommentVNode('v-if')])
+            }
+          )
+      }
+    })
+    const customWrapper = mount(CustomHost)
+    expect(customWrapper.find('.wd-sortable__item[data-sortable-key="b"] .custom-row').text()).toBe('Custom Item B')
+    expect(customWrapper.find('.wd-sortable__item[data-sortable-key="__sortable_index_0"] .wd-sortable__label').text()).toBe('__sortable_index_0')
+  })
+
+  it('guards MP-Alipay boolean slot fallback against empty labels and self-matching CSS', () => {
+    // Note: Vitest/jsdom uses Vue 3's renderSlot (function-only slots), which differs from the real
+    // uni-mp-alipay boolean slots.item runtime (slots.item === true) and mini-program CSS engine.
+    // Guard the Alipay fallback condition and :has() selector directly against the SFC source.
+    const source = readFileSync(resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-sortable/wd-sortable.vue'), 'utf8')
+    expect(source).not.toContain('SortableDefaultItem')
+    expect(source).not.toContain('sortable-default-item')
+    expect(source).toMatch(/typeof slots\.item === 'boolean' && resolveSortableItemLabel\(entry\.item, entry\.rawKey\)\.length > 0/)
+    expect(source).toContain('.wd-sortable__content:has(> :not(.wd-sortable__fallback):empty) > .wd-sortable__fallback')
+    expect(source).not.toContain('.wd-sortable__content:has(> :empty)')
   })
 })
