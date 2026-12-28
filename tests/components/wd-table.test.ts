@@ -1391,7 +1391,8 @@ describe('WdTable', () => {
       expect(raceVm.canScrollRight).toBe(false)
 
       const queriesBeforeRace = selectorQueries
-      void raceWrapper.setProps({ customStyle: 'width: 240px;' })
+      await raceWrapper.setProps({ customStyle: 'width: 240px;' })
+      expect(selectorQueries).toBe(queriesBeforeRace)
       raceWrapper.unmount()
       await nextTick()
       await nextTick()

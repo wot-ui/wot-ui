@@ -1354,6 +1354,7 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
       getWindowInfo.mockClear()
       customStyle.value = 'width: 200px;'
       await nextTick()
+      expect(selectorQueryCalls).toBe(0)
       raceWrapper.unmount()
       await flushTicks()
       vi.advanceTimersByTime(600)
@@ -1541,6 +1542,154 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
         expect(mutationDisconnected).toBe(2)
       }
     } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.skipIf(platform !== 'h5')('ResizeObserver 接受有效宽度后立即失效旧视口查询与 500ms 回退定时器，避免迟到结果覆盖最新宽度', async () => {
+    vi.useFakeTimers()
+    let resizeCreated = 0
+    let resizeDisconnected = 0
+    const resizeCallbacks: Array<(entries: Array<{ contentRect: { width: number } }>) => void> = []
+    const pendingViewportCallbacks: Array<(rect: { width: number }) => void> = []
+
+    class SpyResizeObserver {
+      constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) {
+        resizeCreated += 1
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {
+        resizeDisconnected += 1
+      }
+    }
+
+    vi.stubGlobal('ResizeObserver', SpyResizeObserver)
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 375 }),
+      createSelectorQuery: () => {
+        let isCellMeasure = false
+        let fieldsCb: ((result: unknown) => void) | undefined
+        let rectCb: ((rect: { width: number }) => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => {
+            isCellMeasure = false
+            return query
+          },
+          selectAll: (sel: string) => {
+            isCellMeasure = sel === '.wd-table__cell-content'
+            return query
+          },
+          fields: (_opts: unknown, cb: (result: unknown) => void) => {
+            fieldsCb = cb
+            return query
+          },
+          boundingClientRect: (cb: (rect: { width: number }) => void) => {
+            rectCb = cb
+            return query
+          },
+          exec: () => {
+            if (isCellMeasure) {
+              fieldsCb?.([])
+            } else if (rectCb) {
+              pendingViewportCallbacks.push(rectCb)
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    const flushTicks = async (count = 6) => {
+      for (let i = 0; i < count; i += 1) {
+        await nextTick()
+      }
+    }
+
+    try {
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows }),
+          template: `
+              <wd-table :data="rows" :height="200">
+                <wd-table-column prop="name" label="说明" :width="500" sortable />
+                <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+              </wd-table>
+            `
+        })
+      )
+      await flushTicks()
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+
+      // 1. 第 1 代查询在途且 500ms 回退已武装，ResizeObserver 接受新宽度 250px
+      expect(pendingViewportCallbacks).toHaveLength(1)
+      expect(vi.getTimerCount()).toBe(1)
+
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 250 } }]))
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+      expect(vi.getTimerCount()).toBe(0)
+
+      // 推进超时时间及回放迟到的第 1 代查询（300px），均不得覆盖 250px
+      vi.advanceTimersByTime(600)
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      pendingViewportCallbacks[0]({ width: 300 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // 2. 隐藏 -> 显示且观察器回到相同数值 250px：仍须失效第 2 代查询与 500ms 回退定时器
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 0 } }]))
+      await flushTicks()
+      expect(pendingViewportCallbacks).toHaveLength(2)
+      expect(vi.getTimerCount()).toBe(1)
+
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 250 } }]))
+      await flushTicks()
+      expect(vi.getTimerCount()).toBe(0)
+
+      vi.advanceTimersByTime(600)
+      pendingViewportCallbacks[1]({ width: 320 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // 3. 后续正常 resize（280px）、滚动/阴影与 row-click/sort-method 语义及卸载清理
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 280 } }]))
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-320px)')
+      expect(rightCol().style.transform).toBe('translateX(-320px)')
+
+      const hscroll = wrapper.get('.wd-table__hscroll').element
+      scrolled(hscroll, { scrollLeft: 100 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(true)
+      scrolled(hscroll, { scrollLeft: 320 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(false)
+
+      const table = wrapper.findComponent(WdTable)
+      await wrapper.findAll('.wd-table__cell')[0].trigger('click')
+      expect(table.emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 0 }])
+      await wrapper.findComponent(WdSortButton).trigger('click')
+      await flushTicks()
+      expect(table.emitted('sort-method')?.at(-1)?.[0]).toMatchObject({
+        prop: 'name',
+        sortDirection: 1
+      })
+
+      wrapper.unmount()
+      expect(resizeDisconnected).toBe(resizeCreated)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
       vi.unstubAllGlobals()
     }
   })

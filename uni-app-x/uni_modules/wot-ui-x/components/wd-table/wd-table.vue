@@ -649,6 +649,8 @@ function startViewportObserver() {
     if (!mounted) return
     const rectWidth = entries?.[0]?.contentRect?.width
     if (typeof rectWidth === 'number' && Number.isFinite(rectWidth) && rectWidth > 0) {
+      viewportRequest++
+      clearViewportTimer()
       if (Math.abs(rectWidth - viewportWidth.value) > 0.5) viewportWidth.value = rectWidth
       return
     }
