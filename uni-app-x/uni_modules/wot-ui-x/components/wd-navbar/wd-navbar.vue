@@ -108,6 +108,7 @@ const placeholderHeight = ref<number | null>(null)
 const leftRef = ref<unknown>(null)
 const rightRef = ref<unknown>(null)
 const titleGeometry = ref<{ bar: number; left: number; right: number } | null>(null)
+const titleMeasureFailed = ref(false)
 
 let disposed = false
 let mounted = false
@@ -129,8 +130,8 @@ const rightInset = computed(() => resolveNavbarRightInset(windowInfo.value, caps
 // 只有固定到页面顶部的条形才可能和微信系统胶囊重叠；滚动内容里的普通 Navbar 不避让。
 const capsuleInset = computed(() => (props.fixed ? rightInset.value : 0))
 const measureTitle = computed(() => capsuleInset.value > 0 && !hasTitleSlot.value)
-// 读到完整尺寸之前（包括查询失败时），让两侧先占位，标题只使用剩余空间。
-const useTitleFlow = computed(() => capsuleInset.value > 0 && (hasTitleSlot.value || !titleGeometry.value))
+// 自定义标题插槽（如搜索框）始终走弹性流式布局；纯文本标题仅在测量失败时退回流式避让，首帧直接按整栏居中。
+const useTitleFlow = computed(() => capsuleInset.value > 0 && (hasTitleSlot.value || titleMeasureFailed.value))
 const zIndex = computed(() => (props.zIndex !== undefined && Number.isFinite(props.zIndex) ? props.zIndex : Number(tokens.value['navbar-z-index'])))
 
 /**
@@ -201,6 +202,7 @@ const sideBaseStyle = computed(() => {
     style.position = 'absolute'
     style.top = '0px'
     style.bottom = '0px'
+    style['z-index'] = '1'
   }
   return styleToString(style)
 })
@@ -234,10 +236,14 @@ const titleStyle = computed(() => {
     style['flex-shrink'] = '1'
     style['min-width'] = '0px'
     style.overflow = 'hidden'
-  } else if (measureTitle.value && titleGeometry.value) {
-    const { bar: width, left, right } = titleGeometry.value
-    style['max-width'] = addUnit(resolveNavbarCenteredTitleWidth(width, left, right, capsuleInset.value))
-    style.overflow = 'hidden'
+  } else if (measureTitle.value) {
+    const width = titleGeometry.value ? titleGeometry.value.bar : windowInfo.value?.windowWidth ?? 0
+    const left = titleGeometry.value ? titleGeometry.value.left : 0
+    const right = titleGeometry.value ? titleGeometry.value.right : 0
+    if (width > 0) {
+      style['max-width'] = addUnit(resolveNavbarCenteredTitleWidth(width, left, right, capsuleInset.value))
+      style.overflow = 'hidden'
+    }
   }
   return styleToString(style)
 })
@@ -313,8 +319,10 @@ function scheduleTitleMeasure() {
     if (disposed || !pageVisible || !measureTitle.value || version !== titleMeasureVersion) return
     if (bar === null || left === null || right === null) {
       titleGeometry.value = null
+      titleMeasureFailed.value = true
       return
     }
+    titleMeasureFailed.value = false
     const old = titleGeometry.value
     if (!old || bar !== old.bar || left !== old.left || right !== old.right) titleGeometry.value = { bar, left, right }
   })
@@ -325,6 +333,7 @@ function updateDeviceInfo() {
   windowInfo.value = readNavbarWindowInfo()
   if (oldWindowWidth !== windowInfo.value?.windowWidth) {
     titleGeometry.value = null
+    titleMeasureFailed.value = false
   }
   capsule.value = readNavbarCapsule(windowInfo.value)
 }
@@ -351,6 +360,7 @@ async function runMeasure() {
 watch([capsuleInset, hasTitleSlot], () => {
   cancelTitleMeasure()
   titleGeometry.value = null
+  titleMeasureFailed.value = false
   scheduleTitleMeasure()
 })
 
