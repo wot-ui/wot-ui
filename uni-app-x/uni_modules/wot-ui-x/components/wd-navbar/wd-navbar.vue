@@ -55,7 +55,6 @@
 
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
-import { onHide, onShow } from '@dcloudio/uni-app'
 import { createPublicResizeObserver } from '../wd-resize/observer'
 // #ifdef MP-WEIXIN || MP-ALIPAY
 import NavbarSideSensor from './side-sensor.vue'
@@ -64,12 +63,12 @@ import WdIcon from '../wd-icon/wd-icon.vue'
 import { navbarProps } from './types'
 import { addUnit, styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
+import { usePageLifecycleRelay } from '../../composables/use-page-lifecycle-relay'
 import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme'
 import { useComponentTheme } from '../../styles/theme-role'
 import { navbarTheme } from './theme.generated'
 import { createNavbarId } from './id'
 import {
-  onNavbarWindowResize,
   readNavbarCapsule,
   readNavbarWindowInfo,
   resolveNavbarCenteredTitleWidth,
@@ -115,7 +114,6 @@ let measureScheduled = false
 let titleMeasureScheduled = false
 let titleMeasureVersion = 0
 let pageVisible = true
-let unsubscribeResize: (() => void) | undefined
 
 /** 左侧箭头：尺寸与颜色最终落在 wd-icon 的根尺寸与字形上。 */
 const arrowSize = computed(() => componentStyleToken(tokens.value, 'navbar-arrow-size', 'navbar.icon'))
@@ -387,27 +385,32 @@ onMounted(() => {
   mounted = true
   updateDeviceInfo()
   scheduleMeasure()
-  unsubscribeResize = onNavbarWindowResize(() => {
+})
+
+// 部分运行时没有 `uni.onWindowResize`，组件直接订阅页面级 `onResize`，随组件卸载释放。
+usePageLifecycleRelay(
+  () => {
+    if (disposed) return
+    pageVisible = true
     updateDeviceInfo()
     scheduleMeasure()
-  })
-})
+  },
+  () => {
+    if (disposed) return
+    pageVisible = false
+    cancelTitleMeasure()
+    measure.cancel()
+  },
+  () => {
+    if (disposed) return
+    updateDeviceInfo()
+    scheduleMeasure()
+  }
+)
 
 // 插槽尺寸、输入框等布局变化后补测；同一轮更新只排队一次。
 onUpdated(() => {
   if (mounted) scheduleMeasure()
-})
-
-onShow(() => {
-  pageVisible = true
-  updateDeviceInfo()
-  scheduleMeasure()
-})
-
-onHide(() => {
-  pageVisible = false
-  cancelTitleMeasure()
-  measure.cancel()
 })
 
 onBeforeUnmount(() => {
@@ -416,8 +419,6 @@ onBeforeUnmount(() => {
   barWidthMeasure.dispose()
   leftWidthMeasure.dispose()
   rightWidthMeasure.dispose()
-  unsubscribeResize?.()
-  unsubscribeResize = undefined
 })
 
 /** 处理左侧点击事件；禁用时不发事件，也不处理 capsule 内部事件。 */
