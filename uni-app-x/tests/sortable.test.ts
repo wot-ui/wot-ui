@@ -418,17 +418,27 @@ describe('WdSortable (uni-app-x) component', () => {
     expect(items.value.map((item) => item.id)).toEqual(['b', 'c', 'a', 'd'])
     const afterEls = wrapper.findAll('.wd-sortable__label').map((node) => node.element)
     expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['Item B', 'Item C', 'Item A', 'Item D'])
+    const assertSameNodeIdentity = (actual: Element[], expected: Element[]) => {
+      expect(actual).toHaveLength(expected.length)
+      expected.forEach((node, index) => {
+        expect(actual[index]).toBe(node)
+      })
+    }
+
     if (isMp) {
-      expect(afterEls).toEqual(beforeEls)
+      assertSameNodeIdentity(afterEls, beforeEls)
     } else {
-      expect(afterEls).toEqual([beforeEls[1], beforeEls[2], beforeEls[0], beforeEls[3]])
+      assertSameNodeIdentity(afterEls, [beforeEls[1], beforeEls[2], beforeEls[0], beforeEls[3]])
     }
 
     // In-place label update with identical keys/order keeps nodes reused and updates text
     items.value = items.value.map((item) => (item.id === 'a' ? { ...item, label: 'Item A Updated' } : item))
     await nextTick()
     expect(wrapper.findAll('.wd-sortable__label').map((node) => node.text())).toEqual(['Item B', 'Item C', 'Item A Updated', 'Item D'])
-    expect(wrapper.findAll('.wd-sortable__label').map((node) => node.element)).toEqual(afterEls)
+    assertSameNodeIdentity(
+      wrapper.findAll('.wd-sortable__label').map((node) => node.element),
+      afterEls
+    )
 
     // Empty id/label item falls back to __sortable_index_0 (engine.ts contract) and renders without throwing in both modes
     const mixedWithEmpty = [
