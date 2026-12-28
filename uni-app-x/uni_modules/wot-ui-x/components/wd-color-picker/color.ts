@@ -24,13 +24,15 @@ export function round(value: number, precision = 0): number {
   return Math.round(value * ratio) / ratio
 }
 
+const STRICT_NUMBER_RE = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/
+
 /**
  * 解析严格数字（拒绝空字符串、NaN、Infinity 以及夹杂非法字符的输入）
  */
 function parseStrictNumber(raw: string): number | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
-  if (!/^[+-]?(?:\d+\.?\d*|\.\d+)$/.test(trimmed)) return null
+  if (!STRICT_NUMBER_RE.test(trimmed)) return null
   const num = Number(trimmed)
   return Number.isFinite(num) ? num : null
 }
@@ -312,17 +314,32 @@ function formatPlainDecimal(value: number): string {
   return `${negative ? '-' : ''}${result}`
 }
 
-export function normalizeAlphaOutput(value: number): number {
-  const clamped = clamp(value, 0, 1)
+function normalizeAlphaStep(clamped: number): number {
+  if (clamped === 0) return 0
+  const byte = Math.round(clamped * 255)
   const two = round(clamped, 2)
-  if (Math.round(two * 255) === Math.round(clamped * 255) && (clamped === 0 || two > 0)) {
+  if (two > 0 && Math.round(two * 255) === byte) {
     return two
   }
   const three = round(clamped, 3)
-  if (clamped === 0 || three > 0) {
+  if (clamped >= 0.001 && Math.round(three * 255) === byte) {
     return three
   }
-  return round(clamped, 4) || clamped
+  const four = round(clamped, 4)
+  if (four > 0 && Math.round(four * 255) === byte) {
+    return four
+  }
+  return clamped
+}
+
+export function normalizeAlphaOutput(value: number): number {
+  let current = clamp(value, 0, 1)
+  for (let i = 0; i < 3; i++) {
+    const next = normalizeAlphaStep(current)
+    if (next === current) return current
+    current = next
+  }
+  return current
 }
 
 /**

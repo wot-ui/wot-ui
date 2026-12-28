@@ -14,6 +14,7 @@ import {
   hueToHex,
   isSameColor,
   isValidColor,
+  normalizeAlphaOutput,
   normalizeHex,
   normalizePresets,
   parseColor,
@@ -122,6 +123,117 @@ describe('ColorPicker 纯颜色转换与校验工具', () => {
     expect(hslStr).not.toBe('hsl(0, 100%, 0%)')
     const parsedBack = parseColor(hslStr)
     expect(parsedBack).toEqual({ r: 1, g: 0, b: 0, a: 1 })
+  })
+
+  test('normalizeAlphaOutput 覆盖全部 256 alpha 字节与极小边界并保持幂等、字节保真与 isSameColor 对称性', () => {
+    // 完整 256 个 8-bit alpha 字节：字节保真、幂等、HEXA/RGBA/HSLA 往返稳定
+    for (let byte = 0; byte <= 255; byte++) {
+      const alpha = byte / 255
+      const out = normalizeAlphaOutput(alpha)
+      expect(Math.round(out * 255)).toBe(byte)
+      expect(normalizeAlphaOutput(out)).toBe(out)
+      if (byte > 0) expect(out).toBeGreaterThan(0)
+
+      const hexExpected = `#ff0000${byte.toString(16).padStart(2, '0')}`
+      const hsv = { h: 0, s: 100, v: 100, a: alpha }
+      const hexa = formatColor(hsv, 'hexa', true)
+      expect(hexa).toBe(hexExpected)
+      expect(formatColor(colorToHsv(hexa, hsv), 'hexa', true)).toBe(hexExpected)
+
+      const rgba = formatColor(hsv, 'rgba', true)
+      const parsedRgba = parseColor(rgba)!
+      expect(Math.round(parsedRgba.a * 255)).toBe(byte)
+      expect(formatColor(rgbToHsv(parsedRgba), 'rgba', true)).toBe(rgba)
+
+      const hsla = formatColor(hsv, 'hsla', true)
+      const parsedHsla = parseColor(hsla)!
+      expect(Math.round(parsedHsla.a * 255)).toBe(byte)
+      expect(formatColor(rgbToHsv(parsedHsla), 'hsla', true)).toBe(hsla)
+    }
+
+    // 整数/小数/异常与极小 alpha 边界
+    expect(normalizeAlphaOutput(0)).toBe(0)
+    expect(normalizeAlphaOutput(1)).toBe(1)
+    expect(normalizeAlphaOutput(-0.5)).toBe(0)
+    expect(normalizeAlphaOutput(1.5)).toBe(1)
+    expect(normalizeAlphaOutput(NaN)).toBe(0)
+    expect(normalizeAlphaOutput(Infinity)).toBe(0)
+    expect(normalizeAlphaOutput(0.00049)).toBe(0.0005)
+    expect(normalizeAlphaOutput(0.0005)).toBe(0.0005)
+    expect(normalizeAlphaOutput(0.001)).toBe(0.001)
+
+    const boundaryAlphas = [
+      0,
+      0.0000001,
+      0.000049,
+      0.00005,
+      0.00044,
+      0.00045,
+      0.00049,
+      0.0005,
+      0.00095,
+      0.001,
+      0.0015,
+      0.00196,
+      1 / 255,
+      0.0175,
+      0.03345,
+      0.25,
+      0.5,
+      0.85,
+      1
+    ]
+    for (const alpha of boundaryAlphas) {
+      const normalized = normalizeAlphaOutput(alpha)
+      expect(normalizeAlphaOutput(normalized)).toBe(normalized)
+      expect(Math.round(normalized * 255)).toBe(Math.round(alpha * 255))
+      if (alpha > 0) expect(normalized).toBeGreaterThan(0)
+
+      const raw = `rgba(255, 0, 0, ${formatAlpha(alpha)})`
+      const roundtripRgba = formatColor(colorToHsv(raw, { h: 0, s: 100, v: 100, a: 1 }), 'rgba', true)
+      const roundtripHsla = formatColor(colorToHsv(raw, { h: 0, s: 100, v: 100, a: 1 }), 'hsla', true)
+      expect(formatColor(colorToHsv(roundtripRgba, { h: 0, s: 100, v: 100, a: 1 }), 'rgba', true)).toBe(roundtripRgba)
+      expect(formatColor(colorToHsv(roundtripHsla, { h: 0, s: 100, v: 100, a: 1 }), 'hsla', true)).toBe(roundtripHsla)
+      expect(isSameColor(raw, roundtripRgba)).toBe(true)
+      expect(isSameColor(roundtripRgba, raw)).toBe(true)
+    }
+
+    // RGBA / HSLA 极小值往返稳定与 isSameColor 对称性
+    const tinyRgba = formatColor({ h: 0, s: 100, v: 100, a: 0.00049 }, 'rgba', true)
+    expect(tinyRgba).toBe('rgba(255, 0, 0, 0.0005)')
+    expect(formatColor(colorToHsv(tinyRgba, { h: 0, s: 100, v: 100, a: 1 }), 'rgba', true)).toBe('rgba(255, 0, 0, 0.0005)')
+    const tinyHsla = formatColor({ h: 0, s: 100, v: 100, a: 0.00049 }, 'hsla', true)
+    expect(tinyHsla).toBe('hsla(0, 100%, 50%, 0.0005)')
+    expect(formatColor(colorToHsv(tinyHsla, { h: 0, s: 100, v: 100, a: 1 }), 'hsla', true)).toBe('hsla(0, 100%, 50%, 0.0005)')
+    expect(isSameColor('rgba(255, 0, 0, 0.00049)', 'rgba(255, 0, 0, 0.0005)')).toBe(true)
+    expect(isSameColor('rgba(255, 0, 0, 0.0005)', 'rgba(255, 0, 0, 0.00049)')).toBe(true)
+    expect(isSameColor('rgba(255, 0, 0, 0.0005)', 'rgba(255, 0, 0, 0.001)')).toBe(false)
+    expect(isSameColor('rgba(255, 0, 0, 0.001)', 'rgba(255, 0, 0, 0.0005)')).toBe(false)
+  })
+
+  test('parseStrictNumber 合法/非法数字边界及短规模异常字符串线性拒绝', () => {
+    expect(parseColor('rgba(0, +10, 255, 1)')).toEqual({ r: 0, g: 10, b: 255, a: 1 })
+    expect(parseColor('rgba(12., .5, 0.5, +.5)')).toEqual({ r: 12, g: 1, b: 1, a: 0.5 })
+    expect(parseColor('rgba(255, 0, 0, 50%)')).toEqual({ r: 255, g: 0, b: 0, a: 0.5 })
+    expect(parseColor('hsla(120deg, 50.5%, .5%, 0.25)')).toEqual({ r: 1, g: 2, b: 1, a: 0.25 })
+    expect(parseColor('rgba(-5, 300, 12.5, .25)')).toEqual({ r: 0, g: 255, b: 13, a: 0.25 })
+
+    const invalidNumbers = ['', '.', '+', '-', '+.', '-.', '1..2', '1.2.3', '1e5', '1E-2', '0x10', '12px', 'NaN', 'Infinity', '-Infinity', '1 2']
+    for (const token of invalidNumbers) {
+      expect(parseColor(`rgba(${token}, 0, 0, 1)`)).toBeNull()
+      expect(parseColor(`rgba(255, 0, 0, ${token})`)).toBeNull()
+      expect(parseColor(`hsla(${token}, 50%, 50%, 1)`)).toBeNull()
+    }
+
+    const longInvalidInputs = [
+      `rgba(${'1'.repeat(4000)}x, 0, 0, 1)`,
+      `rgba(255, 0, 0, ${'0'.repeat(4000)}x)`,
+      `hsla(${'1'.repeat(2000)}.${'2'.repeat(2000)}x, 50%, 50%, 1)`
+    ]
+    for (const input of longInvalidInputs) {
+      expect(parseColor(input)).toBeNull()
+      expect(isValidColor(input)).toBe(false)
+    }
   })
 })
 
