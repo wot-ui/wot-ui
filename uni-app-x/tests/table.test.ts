@@ -1693,4 +1693,273 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it.skipIf(!native)('App onUpdated 采纳有效容器宽度时失效旧视口查询与 500ms 回退定时器（含相同宽度与隐藏恢复）', async () => {
+    vi.useFakeTimers()
+    let rectWidth = 0
+    const rect = vi.fn(() => ({ width: rectWidth }))
+    const pendingViewportCallbacks: Array<(info: { width: number }) => void> = []
+    const nativeScroll = defineComponent({
+      setup(_props, { expose }) {
+        expose({ getBoundingClientRect: rect })
+      },
+      template: '<view><slot /></view>'
+    })
+
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 375 }),
+      createSelectorQuery: () => {
+        let isCellMeasure = false
+        let fieldsCb: ((result: unknown) => void) | undefined
+        let rectCb: ((info: { width: number }) => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => {
+            isCellMeasure = false
+            return query
+          },
+          selectAll: (sel: string) => {
+            isCellMeasure = sel === '.wd-table__cell-content'
+            return query
+          },
+          fields: (_opts: unknown, cb: (result: unknown) => void) => {
+            fieldsCb = cb
+            return query
+          },
+          boundingClientRect: (cb: (info: { width: number }) => void) => {
+            rectCb = cb
+            return query
+          },
+          exec: () => {
+            if (isCellMeasure) {
+              fieldsCb?.([])
+            } else if (rectCb) {
+              pendingViewportCallbacks.push(rectCb)
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    const flushTicks = async (count = 6) => {
+      for (let i = 0; i < count; i += 1) {
+        await nextTick()
+      }
+    }
+
+    try {
+      const stripe = ref(true)
+      const wrapper = mount(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows, stripe }),
+          template: `
+            <wd-table :data="rows" :height="200" :stripe="stripe">
+              <wd-table-column prop="name" label="说明" :width="500" />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        }),
+        { global: { stubs: { 'scroll-view': nativeScroll } } }
+      )
+      await flushTicks()
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+
+      // A. 挂载时同步宽度为 0，第 1 代查询在途且 500ms 回退已武装；onUpdated 采纳新宽度 250px
+      expect(pendingViewportCallbacks).toHaveLength(1)
+      vi.advanceTimersByTime(250)
+      await flushTicks()
+      expect(vi.getTimerCount()).toBe(1)
+
+      rectWidth = 250
+      stripe.value = false
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // 推进超时（覆盖剩余 250ms 与 500ms 回退）并回放旧第 1 代查询（300px），均不得覆盖 250px
+      vi.advanceTimersByTime(350)
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+      expect(vi.getTimerCount()).toBe(0)
+
+      pendingViewportCallbacks[0]({ width: 300 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // B. 隐藏 -> 显示回到相同数值 250px（第 2 代查询在途）：仍须失效旧查询与 500ms 回退定时器
+      rectWidth = 0
+      pageShowCallbacks.forEach((cb) => cb())
+      await flushTicks()
+      expect(pendingViewportCallbacks).toHaveLength(2)
+      vi.advanceTimersByTime(250)
+      await flushTicks()
+      expect(vi.getTimerCount()).toBe(1)
+
+      rectWidth = 250
+      stripe.value = true
+      await flushTicks()
+
+      vi.advanceTimersByTime(350)
+      pendingViewportCallbacks[1]({ width: 320 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+      expect(vi.getTimerCount()).toBe(0)
+
+      wrapper.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.skipIf(!native)('App 120ms 滚动保护期间跳过布局读取后，在滚动停止后单次合并补测并支持连续滚动延后与卸载清理', async () => {
+    vi.useFakeTimers()
+    let rectWidth = 300
+    const rect = vi.fn(() => ({ width: rectWidth }))
+    const nativeScroll = defineComponent({
+      setup(_props, { expose }) {
+        expose({ getBoundingClientRect: rect })
+      },
+      template: '<view><slot /></view>'
+    })
+
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 375 }),
+      createSelectorQuery: () => {
+        let isCellMeasure = false
+        let fieldsCb: ((result: unknown) => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => {
+            isCellMeasure = false
+            return query
+          },
+          selectAll: (sel: string) => {
+            isCellMeasure = sel === '.wd-table__cell-content'
+            return query
+          },
+          fields: (_opts: unknown, cb: (result: unknown) => void) => {
+            fieldsCb = cb
+            return query
+          },
+          boundingClientRect: () => query,
+          exec: () => {
+            if (isCellMeasure) fieldsCb?.([])
+          }
+        }
+        return query
+      }
+    })
+
+    const flushTicks = async (count = 6) => {
+      for (let i = 0; i < count; i += 1) {
+        await nextTick()
+      }
+    }
+
+    try {
+      const stripe = ref(true)
+      const data = ref(rows)
+      const wrapper = mount(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ data, stripe }),
+          template: `
+            <wd-table :data="data" :height="200" :stripe="stripe">
+              <wd-table-column prop="name" label="说明" :width="500" sortable />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        }),
+        { global: { stubs: { 'scroll-view': nativeScroll } } }
+      )
+      await flushTicks()
+      vi.advanceTimersByTime(300)
+      await flushTicks()
+
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+      const hscroll = wrapper.get('.wd-table__hscroll').element
+      expect(rightCol().style.transform).toBe('translateX(-300px)')
+
+      // A. 滚动保护期内跳过同步读取，连续滚动延后补测，窗口结束后仅单次补测更新宽度
+      rect.mockClear()
+      scrolled(hscroll, { scrollLeft: 60 })
+      await flushTicks()
+      expect(rightCol().style.transform).toBe('translateX(-240px)')
+
+      vi.advanceTimersByTime(30)
+      rectWidth = 250
+      stripe.value = false
+      await flushTicks()
+      vi.advanceTimersByTime(30)
+      stripe.value = true
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(0)
+      expect(rightCol().style.transform).toBe('translateX(-240px)')
+
+      // 第 2 次滚动延长 120ms 保护窗口
+      scrolled(hscroll, { scrollLeft: 80 })
+      vi.advanceTimersByTime(70)
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(0)
+
+      vi.advanceTimersByTime(60)
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(1)
+      expect(rightHeader().style.transform).toBe('translateX(-270px)')
+      expect(rightCol().style.transform).toBe('translateX(-270px)')
+
+      // B. 保持固定列阴影、空表、row-click 与 sort-method 语义完整
+      scrolled(hscroll, { scrollLeft: 350 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(false)
+      scrolled(hscroll, { scrollLeft: 80 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(true)
+
+      const table = wrapper.findComponent(WdTable)
+      await wrapper.findAll('.wd-table__cell')[0].trigger('click')
+      expect(table.emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 0 }])
+      await wrapper.findComponent(WdSortButton).trigger('click')
+      await flushTicks()
+      expect(table.emitted('sort-method')?.at(-1)?.[0]).toMatchObject({
+        prop: 'name',
+        sortDirection: 1
+      })
+
+      data.value = []
+      await flushTicks()
+      expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
+
+      // C. 滚动保护期内卸载应立即取消待执行补测定时器
+      data.value = rows
+      await flushTicks()
+      vi.advanceTimersByTime(300)
+      await flushTicks()
+
+      scrolled(hscroll, { scrollLeft: 40 })
+      vi.advanceTimersByTime(20)
+      rectWidth = 220
+      stripe.value = !stripe.value
+      await flushTicks()
+      rect.mockClear()
+
+      wrapper.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+      vi.advanceTimersByTime(300)
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(0)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
 })

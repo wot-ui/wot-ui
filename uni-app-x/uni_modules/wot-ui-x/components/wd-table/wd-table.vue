@@ -214,6 +214,33 @@ function clearViewportTimer() {
   }
 }
 
+// #ifdef APP
+let viewportScrollTimer: ReturnType<typeof setTimeout> | undefined
+
+function clearViewportScrollTimer() {
+  if (viewportScrollTimer !== undefined) {
+    clearTimeout(viewportScrollTimer)
+    viewportScrollTimer = undefined
+  }
+}
+
+function scheduleViewportAfterScroll() {
+  if (!mounted) return
+  const elapsed = Date.now() - lastScrollAt
+  const remaining = Math.max(0, 121 - elapsed)
+  clearViewportScrollTimer()
+  viewportScrollTimer = setTimeout(() => {
+    viewportScrollTimer = undefined
+    if (!mounted) return
+    if (Date.now() - lastScrollAt <= 120) {
+      scheduleViewportAfterScroll()
+      return
+    }
+    measureViewport()
+  }, remaining)
+}
+// #endif
+
 function readWindowWidth() {
   try {
     if (typeof uni !== 'undefined' && typeof uni.getWindowInfo === 'function') {
@@ -664,6 +691,9 @@ function startViewportObserver() {
 function measureViewport() {
   if (!mounted) return
   // #ifdef APP
+  clearViewportScrollTimer()
+  // #endif
+  // #ifdef APP
   // 原生挂载后直接读容器宽度，首轮列布局不先按窗口宽度生成再纠正。
   // 隐藏、尚未布局或 API 不可用时仍走异步查询与原有回退。
   try {
@@ -768,15 +798,24 @@ watch(
 onUpdated(() => {
   scheduleUpdateOrder()
   // #ifdef APP
-  if (mounted && Date.now() - lastScrollAt > 120) {
-    try {
-      const element = viewportRef.value as { getBoundingClientRect?: () => { width: number } } | null
-      const width = element?.getBoundingClientRect?.().width
-      if (typeof width === 'number' && Number.isFinite(width) && width > 0 && Math.abs(width - viewportWidth.value) > 0.5) {
-        viewportWidth.value = width
+  if (mounted) {
+    if (Date.now() - lastScrollAt > 120) {
+      clearViewportScrollTimer()
+      try {
+        const element = viewportRef.value as { getBoundingClientRect?: () => { width: number } } | null
+        const width = element?.getBoundingClientRect?.().width
+        if (typeof width === 'number' && Number.isFinite(width) && width > 0) {
+          viewportRequest++
+          clearViewportTimer()
+          if (Math.abs(width - viewportWidth.value) > 0.5) {
+            viewportWidth.value = width
+          }
+        }
+      } catch {
+        // 查询失败不阻塞渲染更新。
       }
-    } catch {
-      // 查询失败不阻塞渲染更新。
+    } else {
+      scheduleViewportAfterScroll()
     }
   }
   // #endif
@@ -819,6 +858,9 @@ onBeforeUnmount(() => {
   viewportRequest++
   measureGeneration++
   clearViewportTimer()
+  // #ifdef APP
+  clearViewportScrollTimer()
+  // #endif
   if (updateTimer !== undefined) {
     clearTimeout(updateTimer)
     updateTimer = undefined
