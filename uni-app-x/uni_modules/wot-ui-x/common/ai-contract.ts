@@ -188,23 +188,26 @@ export function sanitizeAiUrl(rawUrl: string, options: AiUrlSanitizeOptions = {}
   for (const variant of variants) {
     if (hasAiControlCharacter(variant)) return { safe: false, url: '', reason: 'blocked-protocol' }
     if (variant.includes('\\')) return { safe: false, url: '', reason: 'invalid-scheme' }
-    if (variant.startsWith('//') && options.allowProtocolRelative !== true) {
+    const trimmed = variant.trim()
+    if (!trimmed) return { safe: false, url: '', reason: 'empty' }
+    if (trimmed.startsWith('//') && options.allowProtocolRelative !== true) {
       return { safe: false, url: '', reason: 'protocol-relative' }
     }
   }
   let hasAllowedScheme = false
   for (const variant of variants) {
-    const scheme = /^[a-z][a-z0-9+.-]*:/i.exec(variant)
+    const trimmed = variant.trim()
+    const scheme = /^[a-z][a-z0-9+.-]*:/i.exec(trimmed)
     if (!scheme) continue
     if (!ALLOWED_URL_PROTOCOLS.has(scheme[0].toLowerCase())) {
       return { safe: false, url: '', reason: 'blocked-protocol' }
     }
-    hasAllowedScheme = true
+    if (variant === trimmed) hasAllowedScheme = true
   }
   if (hasAllowedScheme) return { safe: true, url }
   if (options.allowRelative === false) return { safe: false, url: '', reason: 'invalid-scheme' }
   for (const variant of variants) {
-    if (/^[^/?#]*:/.test(variant)) return { safe: false, url: '', reason: 'invalid-scheme' }
+    if (/^[^/?#]*:/.test(variant.trim())) return { safe: false, url: '', reason: 'invalid-scheme' }
   }
   return { safe: true, url }
 }

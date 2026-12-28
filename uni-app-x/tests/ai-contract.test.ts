@@ -143,6 +143,32 @@ describe('AI series shared contract (uni-app x)', () => {
     })
   })
 
+  it('trims entity-decoded whitespace before checking empty, protocol-relative, and scheme forms', () => {
+    for (const url of [
+      '&#32;//evil.example/a',
+      '&#x20;//evil.example/a',
+      '&#32//evil.example/a',
+      '&#32;&#x2f;&#x2f;evil.example/a',
+      '&amp;#32;//evil.example/a'
+    ]) {
+      expect(sanitizeAiUrl(url)).toEqual({ safe: false, url: '', reason: 'protocol-relative' })
+    }
+    for (const url of ['&#32;javascript:alert(1)', '&#x20;javascript:alert(1)']) {
+      expect(sanitizeAiUrl(url)).toEqual({ safe: false, url: '', reason: 'blocked-protocol' })
+    }
+    for (const url of ['&#32;', '&#x20;&#32;']) {
+      expect(sanitizeAiUrl(url)).toEqual({ safe: false, url: '', reason: 'empty' })
+    }
+    expect(sanitizeAiUrl('&#32;https://wot-ui.cn')).toEqual({ safe: false, url: '', reason: 'invalid-scheme' })
+    for (const url of ['/a&#32;b', 'https://wot-ui.cn/?q=a&#32;b']) {
+      expect(sanitizeAiUrl(url)).toEqual({ safe: true, url })
+    }
+    expect(sanitizeAiUrl('&#32;//cdn.example/a.png', { allowProtocolRelative: true })).toEqual({
+      safe: true,
+      url: '&#32;//cdn.example/a.png'
+    })
+  })
+
   it('reports X route capabilities without claiming runtime permission', () => {
     const common = { basis: 'conservative-route-default' as const, permission: 'runtime-managed' as const, runtimeVerified: false }
     for (const platform of ['h5', 'mp-weixin', 'app-android', 'app-ios', 'app-harmony'] as const) {
