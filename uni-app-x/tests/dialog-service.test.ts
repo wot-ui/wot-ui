@@ -7,6 +7,7 @@ import {
   defaultOptions,
   getDialogDefaultOptionKey,
   useDialog,
+  useDialogChannel,
   type Dialog,
   type DialogOptions,
   type DialogResult
@@ -68,6 +69,38 @@ function deferred<T>() {
 describe('useDialog 函数式契约（仅逻辑，不证明 Vapor/原生渲染）', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('调用方和宿主使用独立模块副本时，按最近的 provider 和 selector 分发并随作用域销毁', async () => {
+    vi.resetModules()
+    const caller = await import('../uni_modules/wot-ui-x/components/wd-dialog')
+    expect(caller.useDialogChannel).not.toBe(useDialogChannel)
+    const scopes: Dialog[][] = []
+    const Page = defineComponent({
+      setup() {
+        scopes.push([caller.useDialog(), caller.useDialog('extra')])
+        return () => h('div', [h(WdDialog), h(WdDialog, { selector: 'extra' })])
+      }
+    })
+    const wrapper = mount(defineComponent({ render: () => [h(Page), h(Page)] }), { global: pageGlobal })
+    const [first, second] = wrapper.findAllComponents(Page)
+    const late = deferred<boolean>()
+    const beforeConfirm = vi.fn(() => late.promise)
+    const pending = outcome(scopes[0][0].confirm({ title: '第一页', beforeConfirm }))
+    const extra = outcome(scopes[0][1].show('另一通道'))
+    const adjacent = outcome(scopes[1][0].show('第二页'))
+    await flush()
+    expect(first.findAll('.wd-dialog__title-text').map((title) => title.text())).toEqual(['第一页', '另一通道'])
+    expect(second.get('.wd-dialog__title-text').text()).toBe('第二页')
+    await first.findAll('.wd-dialog__actions-btn--confirm .wd-button__native')[0].trigger('click')
+    expect(beforeConfirm).toHaveBeenCalledOnce()
+    await clickSelector(second, '.wd-dialog__actions-btn--confirm')
+    expect(await adjacent).toEqual({ status: 'resolved', value: { action: 'confirm', value: '' } })
+    wrapper.unmount()
+    late.resolve(true)
+    for (const result of [pending, extra, outcome(scopes[0][0].show('已卸载'))]) {
+      expect(await result).toEqual({ status: 'rejected', value: { action: 'close' } })
+    }
   })
 
   it('保留旧字符串 key 生成器返回值，但内部不再使用全局 key', () => {

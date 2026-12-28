@@ -224,7 +224,7 @@ interface DialogProvider {
   dispose: () => void
 }
 
-const dialogProviderKey: InjectionKey<DialogProvider> = Symbol('wot-ui-x-dialog-provider')
+const dialogProviderKey = '__WOT_X_DIALOG_PROVIDER__' as unknown as InjectionKey<DialogProvider>
 /** 只按公开作用域身份复用同一 setup 内的 provider，不按 selector 建立全局活动状态。 */
 const scopeProviders = new WeakMap<object, DialogProvider>()
 
