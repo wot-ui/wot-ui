@@ -1,0 +1,119 @@
+@use '../../styles/mixin/mixin.scss' as *;
+@use '../../styles/variable.scss' as *;
+
+$sender-surface: var(--wot-sender-surface, $filled-oppo) !default;
+$sender-border: var(--wot-sender-border, $border-main) !default;
+$sender-accent: var(--wot-sender-accent, $primary-6) !default;
+$sender-text: var(--wot-sender-text, $text-main) !default;
+$sender-text-secondary: var(--wot-sender-text-secondary, $text-secondary) !default;
+$sender-neutral: var(--wot-sender-neutral, $filled-content) !default;
+$sender-stop: var(--wot-sender-stop-bg, $text-main) !default;
+$sender-on-accent: var(--wot-sender-on-accent, $base-white) !default;
+$sender-disabled-opacity: var(--wot-sender-disabled-opacity, $opacity-disabled) !default;
+$sender-radius: var(--wot-sender-radius, $radius-super-large) !default;
+$sender-radius-focused: var(--wot-sender-radius-focused, $radius-ultra-large) !default;
+$sender-font-size: var(--wot-sender-font-size, $typography-body-size-extra-large) !default;
+$sender-line-height: var(--wot-sender-line-height, $typography-body-line-height-size-extra-large) !default;
+$sender-min-height: var(--wot-sender-min-height, $n-44) !default;
+$sender-focused-min-height: var(--wot-sender-focused-min-height, $n-88) !default;
+$sender-action-size: var(--wot-sender-action-size, $n-44) !default;
+$sender-spacing: var(--wot-sender-spacing, $spacing-super-tight) !default;
+
+@include b(sender) {
+  box-sizing: border-box;
+  width: 100%;
+  -webkit-tap-highlight-color: transparent;
+
+  @include when(disabled) {
+    opacity: $sender-disabled-opacity;
+  }
+
+  @include when(readonly) {
+    .wd-sender__action,
+    .wd-sender__primary {
+      opacity: $sender-disabled-opacity;
+    }
+  }
+
+  @include e(composer) {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: $sender-min-height;
+    padding: $sender-spacing;
+    background: $sender-surface;
+    border: $stroke-main solid $sender-border;
+    border-radius: $sender-radius;
+
+    @include m(focused) {
+      min-height: $sender-focused-min-height;
+      border-color: $sender-accent;
+      border-radius: $sender-radius-focused;
+    }
+  }
+
+  @include e(input) {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-top: $spacing-tight;
+    padding-bottom: $spacing-tight;
+
+    .wd-sender__textarea-inner {
+      font-size: $sender-font-size;
+      line-height: $sender-line-height;
+      color: $sender-text;
+    }
+  }
+
+  @include e(action, primary) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    flex: none;
+    width: $sender-action-size;
+    height: $sender-action-size;
+    margin: 0;
+    padding: 0;
+    background-color: transparent;
+    background-clip: padding-box;
+    border: $spacing-super-tight solid transparent;
+    border-radius: $radius-full;
+    color: $sender-text-secondary;
+    line-height: 1;
+
+    &::after {
+      border: none;
+    }
+
+    .wd-sender__action-icon {
+      font-size: $n-22;
+    }
+
+    .wd-sender__primary-icon {
+      font-size: $n-20;
+    }
+  }
+
+  @include e(primary) {
+    background-color: $sender-neutral;
+
+    @include m(active) {
+      background-color: $sender-accent;
+      color: $sender-on-accent;
+    }
+
+    @include m(stop) {
+      background-color: $sender-stop;
+      color: $sender-surface;
+    }
+
+    @include m(disabled) {
+      opacity: $sender-disabled-opacity;
+    }
+  }
+}

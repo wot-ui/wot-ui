@@ -1,0 +1,64 @@
+@use '../../styles/bem' as *;
+
+@include b(sender) {
+  box-sizing: border-box;
+  width: 100%;
+
+  @include e(composer) {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    box-sizing: border-box;
+    width: 100%;
+    border-style: solid;
+  }
+
+  @include e(input) {
+    flex: 1;
+    min-width: 0px;
+    box-sizing: border-box;
+  }
+
+  @include e(action-wrap) {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  @include e(action) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @include e(primary) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @include e(native) {
+    position: absolute;
+    z-index: 1;
+    top: 0px;
+    right: 0px;
+    bottom: 0px;
+    left: 0px;
+    width: 100%;
+    height: 100%;
+    margin: 0px;
+    padding: 0px;
+    overflow: hidden;
+  }
+}
+
+/* #ifdef WEB || MP-WEIXIN */
+.wd-sender__native::after {
+  border: none;
+}
+/* #endif */
