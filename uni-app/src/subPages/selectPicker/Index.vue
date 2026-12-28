@@ -184,7 +184,7 @@ const columns3 = ref<Record<string, any>[]>([
     value: '101',
     label: t('nan-zhuang'),
     desc: t('ji-chu-fen-lei-miao-shu'),
-    icon: 'goods'
+    icon: 'tag'
   },
   {
     value: '102',
@@ -196,7 +196,7 @@ const columns3 = ref<Record<string, any>[]>([
     value: '103',
     label: t('nv-zhuang'),
     desc: t('dang-ji-xin-pin-miao-shu'),
-    icon: 'bag',
+    icon: 'gift',
     disabled: true
   }
 ])

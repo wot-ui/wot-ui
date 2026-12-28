@@ -41,7 +41,7 @@
               placement="right"
               @change="handleChange"
             >
-              <template v-if="hasOptionContentSlot">
+              <template v-if="slots['option-content']">
                 <view
                   v-for="row in rows"
                   :id="rowId(row.index)"
@@ -86,7 +86,7 @@
               type="dot"
               @change="handleChange"
             >
-              <template v-if="hasOptionContentSlot">
+              <template v-if="slots['option-content']">
                 <view
                   v-for="row in rows"
                   :id="rowId(row.index)"
@@ -184,7 +184,6 @@ defineSlots<{
   'option-content'?: (props: SelectPickerOptionContentSlotProps) => any
 }>()
 const slots = useSlots()
-const hasOptionContentSlot = computed(() => !!slots['option-content'])
 const emit = defineEmits<{
   'update:modelValue': [value: SelectPickerValue]
   'update:visible': [value: boolean]

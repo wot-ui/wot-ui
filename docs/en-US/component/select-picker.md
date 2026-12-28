@@ -212,7 +212,7 @@ Use the `option-content` scoped slot to render icons, descriptions, or other ext
 - `option`: The original option object from `columns` (never mutated into highlight token arrays while searching).
 - `index`: Index within the currently displayed list.
 - `selected`: Whether the option is selected in the current draft.
-- `disabled`: Whether the option is disabled (including form `disabled`, `option.disabled`, and checkbox `min`/`max` constraints).
+- `disabled`: Whether the option is disabled, matching the internal controls' precedence: form `disabled` > explicit `option.disabled` (following the legacy `wd-checkbox` contract, explicit `false` skips `min`/`max` auto-disabling, while `max` still blocks adding beyond the limit) > checkbox `min`/`max` auto-disabling.
 
 ## Methods
 

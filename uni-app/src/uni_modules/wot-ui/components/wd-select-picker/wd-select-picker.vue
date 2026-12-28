@@ -220,7 +220,13 @@ function getModelValueWatchKey(value: string | number | boolean | (string | numb
 
 function getColumnsWatchKey(columns: Record<string, any>[]) {
   const { valueKey, labelKey } = props
-  return JSON.stringify(columns.map((item) => [getModelValueWatchKey(item[valueKey]), String(item[labelKey] ?? ''), !!item.disabled]))
+  return JSON.stringify(
+    columns.map((item) => [
+      getModelValueWatchKey(item[valueKey]),
+      String(item[labelKey] ?? ''),
+      item.disabled === undefined ? 'undefined' : item.disabled === null ? 'null' : Boolean(item.disabled)
+    ])
+  )
 }
 
 watch(
@@ -241,7 +247,7 @@ watch(
 )
 
 watch(
-  () => getColumnsWatchKey(props.columns),
+  [() => getColumnsWatchKey(props.columns), () => props.filterable],
   () => {
     invalidateScroll()
     const newValue = props.columns

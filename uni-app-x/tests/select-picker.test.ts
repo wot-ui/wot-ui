@@ -1019,4 +1019,156 @@ describe('SelectPicker option-content 插槽', () => {
     expect(customPicker.emitted('change')).toEqual([[{ value: 'ok' }]])
     expect(customPicker.emitted('confirm')?.[0]?.[0]).toEqual({ value: 'ok', selectedItems: nullableColumns[2] })
   })
+
+  it.each([false, true])('动态条件添加/移除 option-content 插槽可正确切换（virtual=%s）', async (virtual) => {
+    const useCustom = ref(false)
+    const modelValue = ref<SelectPickerValue>(['a'])
+    const hostColumns = [
+      { value: 'a', label: '标准版', desc: '基础描述' },
+      { value: 'b', label: '专业版', desc: '高级描述' }
+    ]
+    const host = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              WdSelectPicker,
+              {
+                type: 'checkbox',
+                columns: hostColumns,
+                modelValue: modelValue.value,
+                visible: true,
+                virtual,
+                virtualItemHeight: 48,
+                scrollIntoView: false
+              },
+              useCustom.value
+                ? {
+                    'option-content': ({ option, selected }: SelectPickerOptionContentSlotProps) =>
+                      h('view', { class: 'dyn-opt' }, `${option.label}:${option.desc}:${selected}`)
+                  }
+                : {}
+            )
+        }
+      }),
+      { global, attachTo: document.body }
+    )
+    await settle()
+    const picker = host.findComponent(WdSelectPicker)
+    // 初始无插槽 → 默认文案
+    expect(picker.findAll('.wd-select-picker__option-content')).toHaveLength(0)
+    expect(picker.text()).toContain('标准版')
+
+    // 动态添加插槽 → 切换自定义内容且点击可切换草稿
+    useCustom.value = true
+    await settle()
+    const added = picker.findAll('.wd-select-picker__option-content')
+    expect(added).toHaveLength(2)
+    expect(added[0].text()).toBe('标准版:基础描述:true')
+    await added[1].trigger('click')
+    await settle()
+    expect(picker.emitted('change')?.at(-1)).toEqual([{ value: ['a', 'b'] }])
+
+    // 动态移除插槽 → 恢复默认文案且不留空白，控件仍可点击
+    useCustom.value = false
+    await settle()
+    expect(picker.findAll('.wd-select-picker__option-content')).toHaveLength(0)
+    expect(picker.text()).toContain('专业版')
+    await picker.findAllComponents(WdCheckbox)[0].trigger('click')
+    await settle()
+    expect(picker.emitted('change')?.at(-1)).toEqual([{ value: ['b'] }])
+  })
+
+  it('初始存在 option-content 后动态移除可恢复默认文案', async () => {
+    const useCustom = ref(true)
+    const hostColumns = [
+      { value: 'a', label: '甲', desc: '说明甲' },
+      { value: 'b', label: '乙', desc: '说明乙' }
+    ]
+    const host = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              WdSelectPicker,
+              {
+                type: 'radio',
+                columns: hostColumns,
+                modelValue: 'a',
+                visible: true,
+                scrollIntoView: false
+              },
+              useCustom.value
+                ? {
+                    'option-content': ({ option }: SelectPickerOptionContentSlotProps) => h('view', `${option.label}:${option.desc}`)
+                  }
+                : {}
+            )
+        }
+      }),
+      { global, attachTo: document.body }
+    )
+    await settle()
+    const picker = host.findComponent(WdSelectPicker)
+    expect(picker.findAll('.wd-select-picker__option-content')).toHaveLength(2)
+    useCustom.value = false
+    await settle()
+    expect(picker.findAll('.wd-select-picker__option-content')).toHaveLength(0)
+    expect(picker.text()).toContain('甲')
+    expect(picker.text()).toContain('乙')
+  })
+
+  it('显式 option.disabled=false 遵循历史 wd-checkbox 契约：min 可取消，max 绕过自动禁用但仍拦截新增', async () => {
+    const boundaryColumns = [
+      { value: 'a', label: 'A', disabled: false },
+      { value: 'b', label: 'B' },
+      { value: 'c', label: 'C', disabled: false }
+    ]
+    // min=1 场景：显式 false 项的槽参和右侧控件均不为 disabled，且允许取消
+    const minPicker = mount(WdSelectPicker, {
+      props: {
+        type: 'checkbox',
+        columns: boundaryColumns,
+        modelValue: ['a'],
+        min: 1,
+        visible: true,
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => h('view', `${option.label}:${disabled}`)
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    expect(minPicker.findAll('.wd-select-picker__option-content').map((n) => n.text())).toEqual(['A:false', 'B:false', 'C:false'])
+    expect(minPicker.findAllComponents(WdCheckbox)[0].classes()).not.toContain('is-disabled')
+    await minPicker.findAll('.wd-select-picker__option-content')[0].trigger('click')
+    await settle()
+    expect(minPicker.emitted('change')?.at(-1)).toEqual([{ value: [] }])
+
+    // max=2 场景：显式 false 项槽参和右侧控件均非 is-disabled，但行点击与控件点击均被 max 守卫拒绝新增
+    const maxPicker = mount(WdSelectPicker, {
+      props: {
+        type: 'checkbox',
+        columns: boundaryColumns,
+        modelValue: ['a', 'b'],
+        max: 2,
+        visible: true,
+        scrollIntoView: false
+      },
+      slots: {
+        'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => h('view', `${option.label}:${disabled}`)
+      },
+      global,
+      attachTo: document.body
+    })
+    await settle()
+    expect(maxPicker.findAll('.wd-select-picker__option-content').map((n) => n.text())).toEqual(['A:false', 'B:false', 'C:false'])
+    expect(maxPicker.findAllComponents(WdCheckbox)[2].classes()).not.toContain('is-disabled')
+    await maxPicker.findAll('.wd-select-picker__option-content')[2].trigger('click')
+    await maxPicker.findAllComponents(WdCheckbox)[2].trigger('click')
+    await settle()
+    expect(maxPicker.emitted('change')).toBeUndefined()
+  })
 })

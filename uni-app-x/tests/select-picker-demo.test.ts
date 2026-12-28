@@ -162,6 +162,9 @@ describe('SelectPicker 正式 Demo 与旧版四组十项对齐', () => {
     const picker = wrapper.findAllComponents(WdSelectPicker)[10]
     const options = picker.findAll('.page-select-picker__option')
     expect(options).toHaveLength(3)
+    const glyphs = picker.findAll('.page-select-picker__option .wd-icon__glyph')
+    expect(glyphs).toHaveLength(3)
+    expect(glyphs.every((node) => node.text().trim().length > 0)).toBe(true)
     expect(options[1].text()).toContain('高端箱包与腕表配饰')
     await options[1].trigger('click')
     await options[2].trigger('click')

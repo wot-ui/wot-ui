@@ -270,9 +270,9 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 - `option`: 来自 `columns` 的原始选项对象（搜索筛选时不会被拆分数组替换）。在 UTS/uni-app x 中读取附加字段前请确保数据结构一致或进行安全访问。
 - `index`: 当前筛选结果列表中的真实索引（开启 `virtual` 时仍为筛选列表全局索引，而非窗口局部偏移）。
 - `selected`: 当前选项在草稿选择中的选中状态。
-- `disabled`: 当前选项是否处于禁用状态（包含表单 `disabled`、选项 `disabled` 与多选 `min`/`max` 约束）。
-- 文本节点请显式使用 `<text>` 并指定颜色与字号；需要多行描述或不定高内容时请保持默认 `virtual="false"`。
+- `disabled`: 当前选项是否处于禁用状态，优先级与内部控件一致：表单 `disabled` > 显式 `option.disabled`（遵循 `wd-checkbox` 历史约定，显式 `false` 跳过 `min`/`max` 自动禁用，但 `max` 仍会拦截超出上限的新增）> 多选 `min`/`max` 自动禁用。
+- 文本节点请显式使用 `<text>` 并指定颜色与字号；需要多行描述或不定高内容时请保持默认 `:virtual="false"`。
 
 ## 平台说明
 
-`virtual` 适合固定行高、大数量的一维列表。使用 `option-content` 且开启 `virtual="true"` 时，每行仍严格按 `virtual-item-height` 固定高度并裁剪溢出（不支持默认任意高度）；如需展示多行图标/描述，请保持 `virtual="false"` 或将 `virtual-item-height` 调大到匹配实际行高。启用 `root-portal` 时需要页面接入 X 页面级浮层宿主。
+`virtual` 适合固定行高、大数量的一维列表。使用 `option-content` 且开启 `:virtual="true"` 时，每行仍严格按 `virtual-item-height` 固定高度并裁剪溢出（不支持默认任意高度）；如需展示多行图标/描述，请保持 `:virtual="false"` 或将 `virtual-item-height` 调大到匹配实际行高。启用 `root-portal` 时需要页面接入 X 页面级浮层宿主。

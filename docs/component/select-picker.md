@@ -212,7 +212,7 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 - `option`: 来自 `columns` 的原始选项对象（搜索筛选时不会被高亮片段数组替换）。
 - `index`: 当前展示列表中的索引。
 - `selected`: 当前选项是否已选中（草稿态）。
-- `disabled`: 当前选项是否处于禁用状态（包含表单 `disabled`、选项 `disabled` 与多选 `min`/`max` 约束）。
+- `disabled`: 当前选项是否处于禁用状态，优先级与内部控件一致：表单 `disabled` > 显式 `option.disabled`（遵循 `wd-checkbox` 历史约定，显式 `false` 跳过 `min`/`max` 自动禁用，但 `max` 仍会拦截超出上限的新增）> 多选 `min`/`max` 自动禁用。
 
 ## Methods
 

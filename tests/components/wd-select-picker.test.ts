@@ -1229,4 +1229,136 @@ describe('WdSelectPicker option-content 插槽', () => {
       }
     }
   )
+
+  test('columns 将 disabled 从缺省改为显式 false 时，槽参和内部控件同步刷新（checkbox min=1 与 radio）', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        visible: true,
+        scrollIntoView: false,
+        type: 'checkbox',
+        min: 1,
+        modelValue: ['a'],
+        columns: [
+          { value: 'a', label: 'A' },
+          { value: 'b', label: 'B' }
+        ]
+      },
+      slots: {
+        'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => `${option.label}:${disabled}`
+      },
+      global: { components: globalComponents }
+    })
+    await settleOpen()
+    expect(wrapper.findAll('.wd-select-picker__option-content').map((n) => n.text())).toEqual(['A:true', 'B:false'])
+    expect(wrapper.findAll('.wd-checkbox')[0].classes()).toContain('is-disabled')
+
+    // 缺省 -> 显式 false：槽参与内部控件必须同步刷新，并保留历史显式 false 可取消契约
+    await wrapper.setProps({
+      columns: [
+        { value: 'a', label: 'A', disabled: false },
+        { value: 'b', label: 'B' }
+      ]
+    })
+    await nextTick()
+    expect(wrapper.findAll('.wd-select-picker__option-content').map((n) => n.text())).toEqual(['A:false', 'B:false'])
+    expect(wrapper.findAll('.wd-checkbox')[0].classes()).not.toContain('is-disabled')
+    await wrapper.findAll('.wd-select-picker__option-content')[0].trigger('click')
+    await nextTick()
+    expect(wrapper.emitted('change')?.at(-1)).toEqual([{ value: [] }])
+
+    // radio 下缺省 -> 显式 false -> true 同步
+    const radioWrapper = mount(WdSelectPicker, {
+      props: {
+        visible: true,
+        scrollIntoView: false,
+        type: 'radio',
+        modelValue: 'a',
+        columns: [{ value: 'a', label: 'A' }]
+      },
+      slots: {
+        'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => `${option.label}:${disabled}`
+      },
+      global: { components: globalComponents }
+    })
+    await settleOpen()
+    await radioWrapper.setProps({ columns: [{ value: 'a', label: 'A', disabled: false }] })
+    await nextTick()
+    expect(radioWrapper.find('.wd-select-picker__option-content').text()).toBe('A:false')
+    expect(radioWrapper.find('.wd-radio').classes()).not.toContain('is-disabled')
+    await radioWrapper.setProps({ columns: [{ value: 'a', label: 'A', disabled: true }] })
+    await nextTick()
+    expect(radioWrapper.find('.wd-select-picker__option-content').text()).toBe('A:true')
+    expect(radioWrapper.find('.wd-radio').classes()).toContain('is-disabled')
+  })
+
+  test('动态切换 filterable 时，option-content 原始 option 与控件保持同步不出错位', async () => {
+    vi.useFakeTimers()
+    const columns = [
+      { id: '1', name: '苹果', desc: '红富士' },
+      { id: '2', name: '香蕉', desc: '海南产' }
+    ]
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        visible: true,
+        scrollIntoView: false,
+        filterable: true,
+        valueKey: 'id',
+        labelKey: 'name',
+        modelValue: [],
+        columns
+      },
+      slots: {
+        'option-content': ({ option, index, selected }: SelectPickerOptionContentSlotProps) => `${index}:${option.id}:${option.name}:${selected}`
+      },
+      global: { components: globalComponents }
+    })
+    await settleOpen()
+    ;(wrapper.vm as any).handleFilterChange({ value: '香' })
+    await nextTick()
+    expect(wrapper.findAll('.wd-select-picker__option-content').map((n) => n.text())).toEqual(['0:2:香蕉:false'])
+
+    // 关闭 filterable：插槽和控件都应立即恢复全量两项且点击第 2 项选中 id='2'
+    await wrapper.setProps({ filterable: false })
+    await nextTick()
+    const fullItems = wrapper.findAll('.wd-select-picker__option-content')
+    expect(fullItems.map((n) => n.text())).toEqual(['0:1:苹果:false', '1:2:香蕉:false'])
+    await fullItems[1].trigger('click')
+    await nextTick()
+    expect(wrapper.emitted('change')?.at(-1)).toEqual([{ value: ['2'] }])
+
+    // 重新开启 filterable：恢复保留的筛选词 '香'，插槽和控件再次同步
+    await wrapper.setProps({ filterable: true })
+    await nextTick()
+    expect(wrapper.findAll('.wd-select-picker__option-content').map((n) => n.text())).toEqual(['0:2:香蕉:true'])
+  })
+
+  test('显式 option.disabled=false 遵循历史 wd-checkbox 契约：max=2 时不标禁用但仍拦截新增', async () => {
+    vi.useFakeTimers()
+    const columns = [
+      { value: 'a', label: 'A', disabled: false },
+      { value: 'b', label: 'B' },
+      { value: 'c', label: 'C', disabled: false }
+    ]
+    const wrapper = mount(WdSelectPicker, {
+      props: {
+        visible: true,
+        scrollIntoView: false,
+        type: 'checkbox',
+        max: 2,
+        modelValue: ['a', 'b'],
+        columns
+      },
+      slots: {
+        'option-content': ({ option, disabled }: SelectPickerOptionContentSlotProps) => `${option.label}:${disabled}`
+      },
+      global: { components: globalComponents }
+    })
+    await settleOpen()
+    expect(wrapper.findAll('.wd-select-picker__option-content').map((n) => n.text())).toEqual(['A:false', 'B:false', 'C:false'])
+    expect(wrapper.findAll('.wd-checkbox')[2].classes()).not.toContain('is-disabled')
+    await wrapper.findAll('.wd-select-picker__option-content')[2].trigger('click')
+    await nextTick()
+    expect(wrapper.emitted('change')).toBeUndefined()
+  })
 })

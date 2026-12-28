@@ -198,7 +198,7 @@ const columns3 = ref<Record<string, any>[]>([
     value: '101',
     label: '男装',
     desc: '基础服饰与日常穿搭',
-    icon: 'goods'
+    icon: 'tag'
   },
   {
     value: '102',
@@ -210,7 +210,7 @@ const columns3 = ref<Record<string, any>[]>([
     value: '103',
     label: '女装',
     desc: '当季新品与热门风格',
-    icon: 'bag',
+    icon: 'gift',
     disabled: true
   }
 ])
