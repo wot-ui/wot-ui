@@ -255,11 +255,18 @@ describe('Bubble 状态、复制与重试', () => {
     }
   })
 
-  it('兼容 Map dataset、kebab-case、getAttribute 与缺失 dataset 的 X 事件，并保留过期与卸载拦截', async () => {
+  it('兼容 Map dataset、kebab-case 与 getAttribute，并 fail-closed 拦截无元数据/过期/卸载事件', async () => {
     const dispatchWithTarget = (element: Element, type: 'click' | 'longpress' | 'keydown', currentTarget: unknown, init?: KeyboardEventInit) => {
       const event = type === 'keydown' ? new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }) : new Event(type)
       Object.defineProperty(event, 'currentTarget', { value: currentTarget, configurable: true })
       element.dispatchEvent(event)
+    }
+
+    const getVeiHandler = (element: Element, key: 'onClick' | 'onLongpress') => {
+      const record = element as unknown as Record<PropertyKey, unknown>
+      const sym = Object.getOwnPropertySymbols(element).find((item) => String(item).includes('vei'))
+      const vei = (sym ? record[sym] : record._vei) as Record<string, { value?: (event: unknown) => void }> | undefined
+      return vei?.[key]?.value
     }
 
     const wrapper = mount(WdBubble, {
@@ -303,16 +310,6 @@ describe('Bubble 状态、复制与重试', () => {
           getAttribute: (attr: string) =>
             attr === 'data-bubble-key' ? 'business:string:other' : attr === 'data-bubble-version' ? currentVersion : null
         }
-      },
-      {
-        name: 'null currentTarget',
-        validTarget: null,
-        staleTarget: { dataset: { bubbleKey: currentKey } }
-      },
-      {
-        name: 'empty currentTarget',
-        validTarget: {},
-        staleTarget: { dataset: { bubbleVersion: currentVersion } }
       }
     ]
 
@@ -334,36 +331,73 @@ describe('Bubble 状态、复制与重试', () => {
       expect(wrapper.emitted('longpress') ?? [], `${item.name} valid longpress`).toHaveLength(index + 1)
     }
 
-    await wrapper.setProps({ status: 'streaming' })
-    dispatchWithTarget(copyEl, 'click', null)
-    dispatchWithTarget(retryEl, 'click', {})
-    expect(wrapper.emitted('copy')).toHaveLength(cases.length * 2)
-    expect(wrapper.emitted('retry')).toHaveLength(cases.length)
+    const expectedCopyCount = cases.length * 2
+    const expectedRetryCount = cases.length
+    const expectedLongpressCount = cases.length
 
-    await wrapper.setProps({ status: 'done', copyable: false, retryable: false, selectable: true })
-    dispatchWithTarget(copyEl, 'click', null)
-    dispatchWithTarget(retryEl, 'click', null)
-    dispatchWithTarget(bodyEl, 'longpress', null)
-    expect(wrapper.emitted('copy')).toHaveLength(cases.length * 2)
-    expect(wrapper.emitted('retry')).toHaveLength(cases.length)
-    expect(wrapper.emitted('longpress')).toHaveLength(cases.length)
+    // 单字段缺失与完全无元数据在当前节点上都必须 fail-closed 拒绝
+    for (const target of [{ dataset: { bubbleKey: currentKey } }, { dataset: { bubbleVersion: currentVersion } }, null, {}]) {
+      dispatchWithTarget(copyEl, 'click', target)
+      dispatchWithTarget(retryEl, 'click', target)
+      dispatchWithTarget(bodyEl, 'longpress', target)
+      dispatchWithTarget(copyEl, 'keydown', target, { key: 'Enter' })
+    }
+    expect(wrapper.emitted('copy') ?? []).toHaveLength(expectedCopyCount)
+    expect(wrapper.emitted('retry') ?? []).toHaveLength(expectedRetryCount)
+    expect(wrapper.emitted('longpress') ?? []).toHaveLength(expectedLongpressCount)
 
-    const actionsCustom = ref(false)
-    const controlled = mount({
-      setup: () => () =>
-        h(
-          WdBubble,
-          { messageId: 'm-2', role: 'user', content: '原文', copyable: true, retryable: true },
-          actionsCustom.value ? { actions: () => h('view') } : {}
-        )
+    // 真实 SFC 场景：消息键切换、旧 DOM/旧 handler 保留、流式替换、往返切换、权限恢复后，无元数据事件不得作用于新消息
+    const lifecycleEvents: string[] = []
+    const lifecycle = mount(WdBubble, {
+      attachTo: document.body,
+      props: {
+        messageId: 0,
+        role: 'user',
+        content: '旧消息',
+        status: 'done',
+        copyable: true,
+        retryable: true,
+        onCopy: (payload) => lifecycleEvents.push(`copy:${payload.messageKey}:${payload.content}`),
+        onRetry: (payload) => lifecycleEvents.push(`retry:${payload.messageKey}:${payload.content}`),
+        onLongpress: (payload) => lifecycleEvents.push(`longpress:${payload.messageKey}:${payload.content}`)
+      }
     })
-    const controlledBubble = controlled.getComponent(WdBubble)
-    const controlledCopy = controlledBubble.get('.wd-bubble__action--copy').element
-    actionsCustom.value = true
-    await nextTick()
-    dispatchWithTarget(controlledCopy, 'click', null)
-    expect(controlledBubble.emitted('copy')).toBeUndefined()
+    const oldCopy = lifecycle.get('.wd-bubble__action--copy').element
+    const oldRetry = lifecycle.get('.wd-bubble__action--retry').element
+    const oldBody = lifecycle.get('.wd-bubble__body').element
+    const oldCopyHandler = getVeiHandler(oldCopy, 'onClick')
+    const oldBodyHandler = getVeiHandler(oldBody, 'onLongpress')
+    expect(oldCopyHandler).toBeTypeOf('function')
+    expect(oldBodyHandler).toBeTypeOf('function')
 
+    await lifecycle.setProps({ messageId: '0', content: '新消息' })
+    dispatchWithTarget(oldCopy, 'click', null)
+    dispatchWithTarget(oldRetry, 'click', {})
+    dispatchWithTarget(oldBody, 'longpress', null)
+    oldCopyHandler!({ currentTarget: null, stopPropagation() {} })
+    oldBodyHandler!({ currentTarget: {}, stopPropagation() {} })
+    expect(lifecycleEvents, 'old DOM/handler after messageId 0 -> "0"').toEqual([])
+
+    const liveCopy = lifecycle.get('.wd-bubble__action--copy').element
+    const liveCopyHandlerBeforeStream = getVeiHandler(liveCopy, 'onClick')
+    expect(liveCopyHandlerBeforeStream).toBeTypeOf('function')
+    await lifecycle.setProps({ status: 'streaming', content: '流式片段' })
+    await lifecycle.setProps({ status: 'done', content: '流式完成正文' })
+    liveCopyHandlerBeforeStream!({ currentTarget: null, stopPropagation() {} })
+    dispatchWithTarget(lifecycle.get('.wd-bubble__action--copy').element, 'click', null)
+    dispatchWithTarget(lifecycle.get('.wd-bubble__action--copy').element, 'click', {})
+    expect(lifecycleEvents, 'old handler/event across streaming content update').toEqual([])
+
+    // 往返切换与权限恢复后的无元数据延迟事件同样被拦截
+    await lifecycle.setProps({ messageId: 0 })
+    await lifecycle.setProps({ messageId: '0', copyable: false, retryable: false, selectable: true })
+    await lifecycle.setProps({ copyable: true, retryable: true, selectable: false })
+    dispatchWithTarget(lifecycle.get('.wd-bubble__action--copy').element, 'click', null)
+    dispatchWithTarget(lifecycle.get('.wd-bubble__action--retry').element, 'click', {})
+    dispatchWithTarget(lifecycle.get('.wd-bubble__body').element, 'longpress', null)
+    expect(lifecycleEvents, 'round-trip and permission restore without metadata').toEqual([])
+
+    // 卸载后无论有无元数据均不触发
     const afterUnmount: string[] = []
     const unmounting = mount(WdBubble, {
       attachTo: document.body,
@@ -381,10 +415,18 @@ describe('Bubble 状态、复制与重试', () => {
     const unmountCopy = unmounting.get('.wd-bubble__action--copy').element
     const unmountRetry = unmounting.get('.wd-bubble__action--retry').element
     const unmountBody = unmounting.get('.wd-bubble__body').element
+    const unmountKey = unmountCopy.getAttribute('data-bubble-key')!
+    const unmountVersion = unmountCopy.getAttribute('data-bubble-version')!
     unmounting.unmount()
     dispatchWithTarget(unmountCopy, 'click', null)
     dispatchWithTarget(unmountRetry, 'click', {})
     dispatchWithTarget(unmountBody, 'longpress', null)
+    dispatchWithTarget(unmountCopy, 'click', {
+      dataset: new Map([
+        ['bubbleKey', unmountKey],
+        ['bubbleVersion', unmountVersion]
+      ])
+    })
     expect(afterUnmount).toEqual([])
   })
 

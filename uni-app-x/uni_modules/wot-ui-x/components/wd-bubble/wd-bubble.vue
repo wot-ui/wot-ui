@@ -271,8 +271,7 @@ function matchesMessage(event: unknown) {
   const target = (event as { currentTarget?: BubbleEventTarget | null } | null)?.currentTarget
   const key = readDataValue(target, 'bubbleKey', 'data-bubble-key')
   const version = readDataValue(target, 'bubbleVersion', 'data-bubble-version')
-  if (key === undefined && version === undefined) return true
-  return key === messageKey.value && String(version) === String(currentVersion)
+  return key === messageKey.value && version !== undefined && String(version) === String(currentVersion)
 }
 
 function handleAction(action: 'copy' | 'retry', event: unknown) {
