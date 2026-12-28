@@ -6,6 +6,7 @@ import {
   provide,
   ref,
   shallowRef,
+  type EffectScope,
   type InjectionKey,
   type Ref,
   type ShallowRef
@@ -225,8 +226,11 @@ interface DialogProvider {
 }
 
 const dialogProviderKey = '__WOT_X_DIALOG_PROVIDER__' as unknown as InjectionKey<DialogProvider>
-/** 只按公开作用域身份复用同一 setup 内的 provider，不按 selector 建立全局活动状态。 */
-const scopeProviders = new WeakMap<object, DialogProvider>()
+
+/** inject 只查祖先。把本级 provider 记在当前作用域上，让不同模块副本也能复用它。 */
+interface DialogScope extends EffectScope {
+  __wotUiXDialogProvider?: DialogProvider
+}
 
 function createDialogProvider(): DialogProvider {
   const channels = new Map<string, DialogChannel>()
@@ -258,19 +262,16 @@ function createDialogProvider(): DialogProvider {
  * 3. 都没有时创建新 provider，并在作用域销毁时以 close 结束未完成请求。
  */
 function resolveProvider(): DialogProvider {
-  const scope = getCurrentScope()
-  if (scope) {
-    const existing = scopeProviders.get(scope)
-    if (existing) return existing
-  }
+  const scope: DialogScope | undefined = getCurrentScope()
+  if (scope?.__wotUiXDialogProvider) return scope.__wotUiXDialogProvider
   const injected = getCurrentInstance() ? inject(dialogProviderKey, null) : null
   if (injected) return injected
   const provider = createDialogProvider()
   provide(dialogProviderKey, provider)
   if (scope) {
-    scopeProviders.set(scope, provider)
+    scope.__wotUiXDialogProvider = provider
     onScopeDispose(() => {
-      if (scopeProviders.get(scope) === provider) scopeProviders.delete(scope)
+      delete scope.__wotUiXDialogProvider
       provider.dispose()
     })
   }
