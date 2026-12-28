@@ -134,8 +134,11 @@ const rightInset = computed(() => resolveNavbarRightInset(windowInfo.value, caps
 // 只有固定到页面顶部的条形才可能和微信系统胶囊重叠；滚动内容里的普通 Navbar 不避让。
 const capsuleInset = computed(() => (props.fixed ? rightInset.value : 0))
 const measureTitle = computed(() => capsuleInset.value > 0 && !hasTitleSlot.value)
-// 自定义标题插槽（如搜索框）始终走弹性流式布局；纯文本标题仅在测量失败时退回流式避让，首帧直接按整栏居中。
-const useTitleFlow = computed(() => capsuleInset.value > 0 && (hasTitleSlot.value || titleMeasureFailed.value))
+const hasUnknownSideSlot = computed(() => hasCapsuleSlot.value || hasLeftSlot.value || hasRightSlot.value)
+// 自定义标题插槽（如搜索框）始终走弹性流式布局；未知宽度的自定义侧栏插槽在测量完成前以及任意测量失败时保守退回流式避让，纯属性导航首帧直接按整栏居中。
+const useTitleFlow = computed(
+  () => capsuleInset.value > 0 && (hasTitleSlot.value || titleMeasureFailed.value || (hasUnknownSideSlot.value && !titleGeometry.value))
+)
 const zIndex = computed(() => (props.zIndex !== undefined && Number.isFinite(props.zIndex) ? props.zIndex : Number(tokens.value['navbar-z-index'])))
 
 /**
@@ -237,39 +240,33 @@ function parseNavbarPx(value: string | undefined, windowWidth: number): number {
   return amount
 }
 
-/** 测量前按字符宽度估算纯文本占位，避免宽侧栏文案在首帧覆盖居中标题。 */
+const WIDE_ASCII_RE = /[WM@%mw&#]/
+const UPPER_ASCII_RE = /[A-Z]/
+
+/** 测量前按字符类别保守估算纯文本占位，避免宽字形（如 W/M/@）在首帧覆盖居中标题。 */
 function estimateNavbarTextWidth(text: string | undefined, fontSize: number): number {
   if (!text || !(fontSize > 0)) return 0
   let units = 0
   for (const ch of text) {
-    units += (ch.codePointAt(0) ?? 0) > 0xff ? 1 : 0.65
+    if ((ch.codePointAt(0) ?? 0) > 0xff || WIDE_ASCII_RE.test(ch)) units += 1
+    else if (UPPER_ASCII_RE.test(ch)) units += 0.75
+    else units += 0.65
   }
   return Math.ceil(units * fontSize)
 }
 
-/** 首帧尚未拿到节点测量结果时，基于主题令牌给出左右侧栏的保守宽度下界。 */
+/** 首帧尚未拿到节点测量结果时，仅基于主题令牌估算已知纯属性侧栏（未知宽度自定义插槽已退回流式避让）。 */
 const pendingSideWidths = computed(() => {
   const width = windowInfo.value?.windowWidth ?? 0
   const sides = componentBoxSides(componentStyleToken(tokens.value, 'navbar-left-padding', 'navbar.side'), 'padding')
   const sidePadding = parseNavbarPx(sides['padding-left'], width) + parseNavbarPx(sides['padding-right'], width)
   const descFontSize = parseNavbarPx(componentStyleToken(tokens.value, 'navbar-desc-font-size', 'navbar.side'), width)
 
-  let left = 0
-  if (hasCapsuleSlot.value) {
-    left = sidePadding + parseNavbarPx(componentStyleToken(tokens.value, 'navbar-capsule-width', 'navbar.side'), width)
-  } else if (hasLeftSlot.value) {
-    left = sidePadding
-  } else if (props.leftArrow || props.leftText) {
-    const arrow = props.leftArrow ? parseNavbarPx(arrowSize.value, width) : 0
-    left = sidePadding + arrow + estimateNavbarTextWidth(props.leftText, descFontSize)
-  }
-
-  let right = 0
-  if (hasRightSlot.value) {
-    right = sidePadding
-  } else if (props.rightText) {
-    right = sidePadding + estimateNavbarTextWidth(props.rightText, descFontSize)
-  }
+  const left =
+    props.leftArrow || props.leftText
+      ? sidePadding + (props.leftArrow ? parseNavbarPx(arrowSize.value, width) : 0) + estimateNavbarTextWidth(props.leftText, descFontSize)
+      : 0
+  const right = props.rightText ? sidePadding + estimateNavbarTextWidth(props.rightText, descFontSize) : 0
 
   return { left, right }
 })
@@ -411,7 +408,7 @@ async function runMeasure() {
   placeholderHeight.value = height
 }
 
-watch([capsuleInset, hasTitleSlot], () => {
+watch([capsuleInset, hasTitleSlot, hasCapsuleSlot, hasLeftSlot, hasRightSlot], () => {
   cancelTitleMeasure()
   titleGeometry.value = null
   titleMeasureFailed.value = false
