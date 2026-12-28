@@ -1,0 +1,60 @@
+@use '../../styles/variable.scss' as *;
+
+.wd-markdown {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+
+  &__code {
+    background-color: $filled-content;
+    border-radius: $radius-large;
+    padding: 0 $n-12 $n-12;
+    margin-bottom: $n-12;
+  }
+
+  &__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: $n-40;
+  }
+
+  &__language {
+    color: $text-secondary;
+    font-size: $typography-body-size-main;
+  }
+
+  &__copy {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $n-40;
+    height: $n-40;
+    color: $text-secondary;
+  }
+
+  &__plain,
+  &__source {
+    display: block;
+    white-space: pre-wrap;
+    color: $text-main;
+    font-size: $typography-body-size-main;
+    line-height: $typography-body-line-height-size-extra-large;
+  }
+
+  &__source {
+    font-family: monospace;
+  }
+
+  &__token--keyword {
+    color: $primary-6;
+  }
+
+  &__token--comment {
+    color: $text-secondary;
+  }
+
+  &__token--string {
+    color: $success-main;
+  }
+}
