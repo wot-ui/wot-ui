@@ -822,6 +822,8 @@ it('currentColor 默认文字色跟随 customStyle 的显式颜色', async () =>
 })
 
 describe('中心文字样式 textSize / textColor', () => {
+  const isAppPlatform = ['app', 'app-harmony'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin')
+
   it('未传 textSize / textColor 时保留既有 color / customStyle / ConfigProvider 优先级', async () => {
     const plain = await mountCircle({ text: '40%', color: '#123456' })
     expect(plain.get('.wd-circle__text').attributes('style')).toContain('color: rgb(18, 52, 86)')
@@ -850,7 +852,7 @@ describe('中心文字样式 textSize / textColor', () => {
     expect(textStyle).toContain('line-height: 44px')
   })
 
-  it('显式 textColor / textSize 覆盖 ConfigProvider / customStyle / color，且保留 line-height', async () => {
+  it('显式 textColor / textSize 覆盖 ConfigProvider / customStyle / color，且保留 line-height 与分端单位边界', async () => {
     const textSize = ref<string | number>(16)
     const provider = mount(WdConfigProvider, {
       props: {
@@ -881,16 +883,35 @@ describe('中心文字样式 textSize / textColor', () => {
     await flush()
     expect(textEl.attributes('style')).toContain('font-size: 18px')
 
-    textSize.value = '1.5em'
-    await flush()
-    expect(textEl.attributes('style')).toContain('font-size: 1.5em')
-
     // jsdom 会丢弃 rpx 声明，捕获 Vue 写入 style.cssText 的原始样式字符串以核对 rpx 保留
     const cssTextSpy = vi.spyOn(CSSStyleDeclaration.prototype, 'cssText', 'set')
     textSize.value = '32rpx'
     await flush()
     expect(cssTextSpy.mock.calls.some(([css]) => css.includes('font-size:32rpx'))).toBe(true)
     cssTextSpy.mockRestore()
+
+    if (isAppPlatform) {
+      // 官方 uni-app x 文档：App 原生端 font-size 仅支持 px 与 rpx，不支持 em/rem/%/vw/vh/vmin/vmax/upx。
+      // 在 vitest 预处理环境（未启用 VUE3_VAPOR CSS 准入）下，拒绝不支持单位后回退至主题具体值 22px。
+      const appUnsupported = ['1.5em', '1.2rem', '50%', '4vw', '4vh', '4vmin', '4vmax', '32upx']
+      for (const unitValue of appUnsupported) {
+        textSize.value = unitValue
+        await flush()
+        expect(textEl.attributes('style')).toContain('font-size: 22px')
+      }
+    } else {
+      textSize.value = '1.5em'
+      await flush()
+      expect(textEl.attributes('style')).toContain('font-size: 1.5em')
+
+      textSize.value = '1.2rem'
+      await flush()
+      expect(textEl.attributes('style')).toContain('font-size: 1.2rem')
+
+      textSize.value = '50%'
+      await flush()
+      expect(textEl.attributes('style')).toContain('font-size: 50%')
+    }
 
     textSize.value = 36
     await flush()
@@ -914,6 +935,7 @@ describe('中心文字样式 textSize / textColor', () => {
       '0',
       '0px',
       '-10px',
+      '16.',
       'abc',
       '16foo',
       '16 px'

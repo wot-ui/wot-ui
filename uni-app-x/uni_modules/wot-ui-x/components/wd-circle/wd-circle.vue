@@ -49,7 +49,11 @@ const textColor = computed(() => {
   return value === 'currentColor' ? rootColor.value : value
 })
 const rootStyle = computed(() => `color:${rootColor.value};${props.customStyle}`)
-const VALID_TEXT_SIZE_RE = /^(\d+(?:\.\d+)?|\.\d+)(px|rpx|upx|em|rem|vw|vh|vmin|vmax|%)?$/i
+let VALID_TEXT_SIZE_RE = /^(\d+(?:\.\d+)?|\.\d+)(px|rpx|upx|em|rem|vw|vh|vmin|vmax|%)?$/i
+// #ifdef APP
+// 官方 uni-app x 文档：App 原生端（Android/iOS/HarmonyOS）font-size 仅支持 px 与 rpx。
+VALID_TEXT_SIZE_RE = /^(\d+(?:\.\d+)?|\.\d+)(px|rpx)?$/i
+// #endif
 
 function normalizeCircleTextColor(value: unknown): string {
   return typeof value === 'string' ? value.trim() : ''

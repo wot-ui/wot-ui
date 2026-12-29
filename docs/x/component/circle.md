@@ -83,7 +83,7 @@ const gradientColor = {
 
 - **仅作用于 `text`**：使用默认插槽时不会改写插槽容器样式。请直接在插槽节点上设置样式；在 Native Vapor 原生端，`<view>` 的 `color` 和 `font-size` 不会继承给子 `<text>`。
 - **优先级**：`text-color` > `ConfigProvider` 的 `circleTextColor` > `custom-style` 中的 `color` > 字符串 `color` > 渐变色回退 `text-main`；`text-size` > `ConfigProvider` 的 `circleTextFontSize` > 默认 `20px`。留空或传入非法值（如 `0`、负数、`NaN`、`Infinity`、空白或无效单位）时回退现有默认规则。
-- **单位与行高**：`text-size` 传数字按 `px` 处理，字符串支持 `px`、`rpx`、`upx`、`em`、`rem`、`vw`、`vh`、`vmin`、`vmax`、`%`；`text-color` 须为具体颜色值。默认 `line-height` 保持 `28px`；传入较大字号（如大于 `28px`）时，在 Native Vapor 上可能因行高小于字号产生上下裁切，建议同步通过 `ConfigProvider` 的 `circleTextLineHeight` 调整行高，或改用默认插槽自定义排版。
+- **单位与行高**：`text-size` 传数字按 `px` 处理；**App 原生端（Android / iOS / HarmonyOS）**按 uni-app x 官方 `font-size` 规范仅支持 `px` 与 `rpx`（推荐使用 `px`），传入 `em`、`rem`、`vw`、`vh`、`vmin`、`vmax`、`%`、`upx` 等不支持单位时不输出显式 `font-size`，回退既有主题 / `ConfigProvider` 字号；**Web / 小程序端**支持 `px`、`rpx`、`upx`、`em`、`rem`、`vw`、`vh`、`vmin`、`vmax`、`%`。`text-color` 须为具体颜色值。默认 `line-height` 保持 `28px`；传入较大字号（如大于 `28px`）时，在 Native Vapor 上可能因行高小于字号产生上下裁切，建议同步通过 `ConfigProvider` 的 `circleTextLineHeight` 调整行高，或改用默认插槽自定义排版。
 
 ## 内容形态
 

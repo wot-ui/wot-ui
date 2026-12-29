@@ -57,7 +57,7 @@ export const circleProps = {
    */
   text: { type: String, default: '' },
   /**
-   * 环中心内置文字字号，仅对 text 生效；数字按 px 处理，支持带单位字符串，留空或非法值沿用主题默认。
+   * 环中心内置文字字号，仅对 text 生效；数字按 px 处理，App 原生端仅支持 px / rpx，Web 与小程序支持常见 CSS 字号单位，留空或不支持的值回退主题默认。
    * 类型: string | number
    * 默认值: ''
    */
