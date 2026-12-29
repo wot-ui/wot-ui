@@ -35,6 +35,39 @@ function normalize(property: string, value: string): string {
 }
 
 describe('Text 格式化与动态属性契约', () => {
+  it('align 随属性更新实际文本和外层容器，移除后不强制对齐或占宽', async () => {
+    const wrapper = mount(WdText, { props: { text: '正文', prefix: '前', suffix: '后' } })
+    const content = wrapper.get('.wd-text__content')
+    for (const align of [undefined, 'left', 'center', 'right', undefined] as const) {
+      await wrapper.setProps({ align })
+      expect(content.text()).toBe('前正文后')
+      expect(css(wrapper, 'text-align')).toBe(align ?? '')
+      expect(css(content, 'text-align')).toBe(align ?? '')
+      expect(content.classes().includes('wd-text__content--aligned')).toBe(!!align)
+    }
+  })
+
+  it('前缀插槽与后缀属性共用对齐和截断，customStyle 优先覆盖 align', async () => {
+    const wrapper = mount(WdText, {
+      props: { text: '正文', suffix: '后', align: 'right', lines: 2, customStyle: 'width: 180px; text-align: center;' },
+      slots: { prefix: () => h('text', '前') }
+    })
+    const content = wrapper.get('.wd-text__content')
+    expect(content.text()).toBe('前正文后')
+    expect(content.attributes('max-lines')).toBe('2')
+    expect(css(wrapper, 'width')).toBe('180px')
+    expect(css(wrapper, 'text-align')).toBe('center')
+    expect(css(content, 'text-align')).toBe('center')
+    if (!['app', 'app-harmony'].includes(process.env.WOT_X_TEST_PLATFORM || 'mp-weixin')) {
+      expect(css(wrapper, 'display')).toBe('-webkit-box')
+      expect(css(wrapper, '-webkit-line-clamp')).toBe('2')
+    }
+    await wrapper.setProps({ customStyle: '', lines: undefined })
+    expect(css(content, 'text-align')).toBe('right')
+    expect(content.attributes('max-lines')).toBe('-1')
+    expect(css(wrapper, '-webkit-line-clamp')).toBe('')
+  })
+
   it('实际文本节点消费颜色与装饰，customStyle 和动态取消截断不会遗留旧值', async () => {
     const wrapper = mount(WdText, { props: { text: '金额', type: 'success', decoration: 'line-through', lines: 2 } })
     const content = () => wrapper.get('.wd-text__content')

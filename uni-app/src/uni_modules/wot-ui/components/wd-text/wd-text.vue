@@ -56,7 +56,7 @@ watch(
 
 // 计算根元素的类名
 const rootClass = computed(() => {
-  return `wd-text ${props.customClass} ${textClass.value}`
+  return `wd-text ${props.customClass} ${textClass.value}${props.align ? ' is-aligned' : ''}`
 })
 
 // 计算根元素的样式
@@ -67,6 +67,9 @@ const rootStyle = computed(() => {
   }
   if (props.size) {
     rootStyle['font-size'] = `${props.size}`
+  }
+  if (props.align) {
+    rootStyle['text-align'] = props.align
   }
   if (props.lineHeight) {
     rootStyle['line-height'] = `${props.lineHeight}`

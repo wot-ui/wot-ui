@@ -69,6 +69,18 @@ const text = ref('芦叶满汀洲，寒沙带浅流。')
 <wd-text :text="text" size="16px" />
 ```
 
+### 水平对齐
+
+通过 `align` 设置文本的水平对齐方式，前后缀与正文一起对齐。未设置时保留原有对齐方式。`custom-style` 中的 `text-align` 优先。
+
+组件宽度大于文本宽度时才能看出对齐效果。在横向 Flex 布局中，可以像下面这样指定宽度。
+
+```html
+<wd-text text="左对齐" align="left" custom-style="width: 100%;" />
+<wd-text text="居中对齐" align="center" custom-style="width: 100%;" />
+<wd-text text="右对齐" align="right" custom-style="width: 100%;" />
+```
+
 ### 限制行数
 
 `lines` 仅支持整数 `1` 到 `5`，超出后显示省略号。
@@ -129,6 +141,7 @@ const text = ref('芦叶满汀洲，寒沙带浅流。')
 | type | 主题类型，可选值为 `default`、`primary`、`success`、`warning`、`error` | `TextType` | `default` |
 | text | 文本内容 | `string \| number` | `''` |
 | size | 字体大小，须为具体 CSS 值 | `string` | `''` |
+| align | 水平对齐方式，可选值为 `left`、`center`、`right` | `TextAlign` | - |
 | mode | 文本处理模式，可选值为 `text`、`date`、`phone`、`name`、`price` | `TextMode` | `text` |
 | decoration | 文字装饰，可选值为 `none`、`underline`、`line-through`、`overline` | `TextDecoration` | `none` |
 | call | `mode` 为 `phone` 时点击是否拨号 | `boolean` | `false` |

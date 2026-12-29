@@ -24,6 +24,11 @@ $text-default-color: var(--wot-text-default-color, $text-auxiliary) !default;
     font-weight: bold;
   }
 
+  // 行内 text 没有多余的对齐空间，限制行数时仍由下方的 -webkit-box 排版。
+  @include when(aligned) {
+    display: block;
+  }
+
   @for $i from 1 through 5 {
     &.is-lines-#{$i} {
       @include multiEllipsis($i);

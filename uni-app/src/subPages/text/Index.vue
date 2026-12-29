@@ -35,6 +35,11 @@
       <demo-group-item :title="$t('zi-ti-da-xiao')">
         <wd-text :text="text" size="var(--wot-typography-body-size-extra-large)"></wd-text>
       </demo-group-item>
+      <demo-group-item title="align">
+        <wd-text text="left" align="left" custom-style="width: 100%;" />
+        <wd-text text="center" align="center" custom-style="width: 100%;" />
+        <wd-text text="right" align="right" custom-style="width: 100%;" />
+      </demo-group-item>
       <demo-group-item title="lines">
         <wd-text :text="text" :lines="2" size="var(--wot-typography-body-size-extra-large)"></wd-text>
       </demo-group-item>

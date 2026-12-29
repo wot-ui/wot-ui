@@ -72,6 +72,18 @@ Set font size through `size`.
 <wd-text :text="text" size="16px"></wd-text>
 ```
 
+### Horizontal Alignment
+
+Use `align` to align the text, including its prefix and suffix. Omit it to keep the existing alignment. A `text-align` value in `custom-style` takes precedence.
+
+The component needs to be wider than its text for alignment to be visible. In a flex row, give it an explicit width, as shown below.
+
+```html
+<wd-text text="Left" align="left" custom-style="width: 100%;" />
+<wd-text text="Center" align="center" custom-style="width: 100%;" />
+<wd-text text="Right" align="right" custom-style="width: 100%;" />
+```
+
 ### Lines
 
 Set `lines` to limit the number of displayed lines, showing ellipsis when exceeded.
@@ -129,6 +141,7 @@ Extend front and back content through `prefix`, `suffix` properties or slots wit
 | type | Theme type, optional values are `default`, `primary`, `success`, `warning`, `error` | `TextType` | `default` |
 | text | Text content | `string \| number` | `''` |
 | size | Font size | `string` | `''` |
+| align | Horizontal alignment. Options are `left`, `center`, and `right` | `TextAlign` | - |
 | mode | Text processing mode, optional values are `text`, `date`, `phone`, `name`, `price` | `TextMode` | `text` |
 | decoration | Text decoration, optional values are `none`, `underline`, `line-through`, `overline` | `TextDecoration` | `none` |
 | call | Whether to dial when clicking text when `mode="phone"` | `boolean` | `false` |

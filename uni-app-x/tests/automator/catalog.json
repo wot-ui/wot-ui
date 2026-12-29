@@ -765,6 +765,19 @@
         },
         {
           "kind": "prop",
+          "name": "align",
+          "source": "uni_modules/wot-ui-x/components/wd-text/types.ts",
+          "scenarios": [
+            "text.typography",
+            "text.slots",
+            "text.lines"
+          ],
+          "contracts": [
+            "tests/text.test.ts"
+          ]
+        },
+        {
+          "kind": "prop",
           "name": "mode",
           "source": "uni_modules/wot-ui-x/components/wd-text/types.ts",
           "scenarios": [

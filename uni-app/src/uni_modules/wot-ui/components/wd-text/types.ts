@@ -1,4 +1,4 @@
-import type { ExtractPropTypes } from 'vue'
+import type { ExtractPropTypes, PropType } from 'vue'
 import { baseProps, makeBooleanProp, makeNumericProp, makeStringProp } from '../../common/props'
 
 /**
@@ -15,6 +15,9 @@ export type TextMode = 'text' | 'date' | 'phone' | 'name' | 'price'
  * 文本装饰类型
  */
 export type TextDecoration = 'none' | 'underline' | 'line-through' | 'overline'
+
+/** 文本水平对齐方式。 */
+export type TextAlign = 'left' | 'center' | 'right'
 
 export const textProps = {
   ...baseProps,
@@ -35,6 +38,11 @@ export const textProps = {
    * 类型: string
    */
   size: makeStringProp(''),
+  /**
+   * 水平对齐方式，未设置时保留原有对齐方式。
+   * 可选值: 'left' | 'center' | 'right'
+   */
+  align: String as PropType<TextAlign>,
   /**
    * 文本处理的匹配模式
    * 类型: TextMode

@@ -18,7 +18,7 @@
       <button id="unclamp" @click="lineLimit = 0">解除截断</button>
       <button id="blank-call" @click="mode = 'blank-call'">空号码保护</button>
     </view>
-    <wd-text v-if="mode === 'slots'" text="123" prefix="属性前" suffix="属性后" @click="onClick">
+    <wd-text v-if="mode === 'slots'" text="123" prefix="属性前" suffix="属性后" align="center" custom-style="width:180px;" @click="onClick">
       <template #prefix><text>槽前</text></template>
       <template #suffix><text>槽后</text></template>
     </wd-text>
@@ -34,6 +34,7 @@
       :prefix="mode === 'basic' ? '前:' : ''"
       :suffix="mode === 'basic' ? ':后' : ''"
       :type="types[typeIndex]"
+      :align="mode === 'long' ? 'center' : mode === 'style' || mode === 'custom' ? 'right' : undefined"
       :bold="mode === 'style' || mode === 'custom'"
       :decoration="mode === 'style' ? 'underline' : 'none'"
       :lines="mode === 'long' ? lineLimit : undefined"
@@ -76,7 +77,9 @@ const textMode = computed<TextMode>(() => {
 })
 const customStyle = computed(() => {
   if (mode.value === 'long') return 'width:120px;'
-  if (mode.value === 'custom') return 'color:#123456;font-size:22px;line-height:32px;font-weight:400;text-decoration:line-through;'
+  if (mode.value === 'style') return 'width:180px;'
+  if (mode.value === 'custom')
+    return 'width:180px;text-align:left;color:#123456;font-size:22px;line-height:32px;font-weight:400;text-decoration:line-through;'
   return ''
 })
 function onClick(event: unknown) {
