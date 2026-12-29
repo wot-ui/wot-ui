@@ -13,7 +13,7 @@ import Search from '../uni_modules/wot-ui-x/components/wd-search/wd-search.vue'
 import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 import { tokenDefinitions } from '../uni_modules/wot-ui-x/styles/generated/tokens.generated'
 
-vi.mock('@dcloudio/uni-app', () => ({ onShow: () => {}, onHide: () => {} }))
+vi.mock('@dcloudio/uni-app', () => ({ onShow: () => {}, onHide: () => {}, onResize: () => {} }))
 enableAutoUnmount(afterEach)
 afterEach(() => {
   vi.useRealTimers()

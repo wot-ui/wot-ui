@@ -9,7 +9,8 @@ import WdNavbarCapsule from '../uni_modules/wot-ui-x/components/wd-navbar-capsul
 
 vi.mock('@dcloudio/uni-app', () => ({
   onShow: () => {},
-  onHide: () => {}
+  onHide: () => {},
+  onResize: () => {}
 }))
 
 enableAutoUnmount(afterEach)

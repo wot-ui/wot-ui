@@ -9,10 +9,11 @@ import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provi
 import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 import type { NavbarCapsuleRect, NavbarWindowInfo } from '../uni_modules/wot-ui-x/components/wd-navbar/device-info'
 
-const pageHooks = vi.hoisted(() => ({ show: [] as (() => void)[], hide: [] as (() => void)[] }))
+const pageHooks = vi.hoisted(() => ({ show: [] as (() => void)[], hide: [] as (() => void)[], resize: [] as (() => void)[] }))
 vi.mock('@dcloudio/uni-app', () => ({
   onShow: (callback: () => void) => pageHooks.show.push(callback),
-  onHide: (callback: () => void) => pageHooks.hide.push(callback)
+  onHide: (callback: () => void) => pageHooks.hide.push(callback),
+  onResize: (callback: () => void) => pageHooks.resize.push(callback)
 }))
 
 enableAutoUnmount(afterEach)
@@ -32,8 +33,6 @@ interface UniState {
   selectors: string[]
   deferCallbacks: ((value: unknown) => void)[]
   queryCount: number
-  resizeHandler: (() => void) | undefined
-  offResize: ReturnType<typeof vi.fn>
   navigateBack: ReturnType<typeof vi.fn>
   reLaunch: ReturnType<typeof vi.fn>
 }
@@ -53,8 +52,6 @@ function resetState() {
     selectors: [],
     deferCallbacks: [],
     queryCount: 0,
-    resizeHandler: undefined,
-    offResize: vi.fn(),
     navigateBack: vi.fn(),
     reLaunch: vi.fn()
   }
@@ -86,10 +83,6 @@ function resetState() {
       }
       return query
     },
-    onWindowResize: (handler: () => void) => {
-      state.resizeHandler = handler
-    },
-    offWindowResize: state.offResize,
     navigateBack: state.navigateBack,
     reLaunch: state.reLaunch
   })
@@ -115,8 +108,13 @@ beforeEach(() => {
   resetState()
   pageHooks.show.length = 0
   pageHooks.hide.length = 0
+  pageHooks.resize.length = 0
   document.body.innerHTML = ''
 })
+
+function triggerResize() {
+  pageHooks.resize.forEach((hook) => hook())
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -311,7 +309,7 @@ describe('Navbar 安全区、固定占位与重测', () => {
     expect(right.position).toBe('')
     expect(title.minWidth).toBe('0px')
     state.mode = 'sync'
-    state.resizeHandler?.()
+    triggerResize()
     await flush()
     expect(title.maxWidth).toBe('67px')
     expect(right.right).toBe('102px')
@@ -327,11 +325,11 @@ describe('Navbar 安全区、固定占位与重测', () => {
     await flush()
     expect(title.maxWidth).toBe('0px')
     state.leftWidth = 0
-    state.resizeHandler?.()
+    triggerResize()
     await flush()
     expect(title.maxWidth).toBe('171px')
     state.defaultHeight = 0
-    state.resizeHandler?.()
+    triggerResize()
     await flush()
     expect(title.flexGrow).toBe('1')
   })
@@ -405,7 +403,7 @@ describe('Navbar 安全区、固定占位与重测', () => {
     state.windowInfo.windowWidth = 400
     state.leftWidth = 168
     state.capsule = { width: 87, height: 32, left: 306, right: 393, top: 24, bottom: 56 }
-    state.resizeHandler?.()
+    triggerResize()
     await flush()
     expect((wrapper.find('.wd-navbar__title').element as HTMLElement).style.maxWidth).toBe('64px')
     expect((wrapper.find('.wd-navbar__right').element as HTMLElement).style.right).toBe('102px')
@@ -482,26 +480,79 @@ describe('Navbar 安全区、固定占位与重测', () => {
     expect(rootHeight(wrapper)).toBe('64px')
   })
 
-  it('窗口尺寸变化会重测；卸载时取消订阅与在途计时器，迟到查询不再写占位', async () => {
+  it('页面 onResize 在无全局 API 时更新横竖屏高度和占位，重复回调与卸载后的迟到调用无效', async () => {
     vi.useFakeTimers()
-    state.mode = 'defer'
+    state.mode = 'sync'
+    state.windowInfo = {
+      ...state.windowInfo,
+      statusBarHeight: 48,
+      safeAreaTop: 48,
+      windowWidth: 375,
+      windowHeight: 812,
+      screenWidth: 375,
+      screenHeight: 812
+    }
+    state.defaultHeight = 64
     const wrapper = mount(WdNavbar, { props: { title: '标题', fixed: true, placeholder: true, safeAreaInsetTop: true } })
     await flush()
+    const bar = barOf(wrapper).element as HTMLElement
     expect(rootHeight(wrapper)).toBe('64px')
-    expect(typeof state.resizeHandler).toBe('function')
-    expect(vi.getTimerCount()).toBe(1)
+    expect(bar.style.height).toBe('92px')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__status').element.style.height).toBe('48px')
+    expect(pageHooks.resize).toHaveLength(1)
+    const queriesBeforeResize = state.queryCount
 
-    state.windowInfo = { ...state.windowInfo, statusBarHeight: 30 }
-    state.resizeHandler?.()
+    state.windowInfo = {
+      ...state.windowInfo,
+      statusBarHeight: 0,
+      safeAreaTop: 0,
+      windowWidth: 812,
+      windowHeight: 375,
+      screenWidth: 812,
+      screenHeight: 375
+    }
+    state.defaultHeight = 32
+    triggerResize()
+    triggerResize()
     await flush()
-    expect(rootHeight(wrapper)).toBe('74px')
+    expect(bar.style.height).toBe('44px')
+    expect(wrapper.find('.wd-navbar__status').exists()).toBe(false)
+    expect(rootHeight(wrapper)).toBe('32px')
+    expect(state.queryCount).toBe(queriesBeforeResize + 2)
+
+    state.mode = 'sync'
+    state.defaultHeight = 64
+    state.windowInfo = {
+      ...state.windowInfo,
+      statusBarHeight: 48,
+      safeAreaTop: 48,
+      windowWidth: 375,
+      windowHeight: 812,
+      screenWidth: 375,
+      screenHeight: 812
+    }
+    triggerResize()
+    await flush()
+    expect(bar.style.height).toBe('92px')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__status').element.style.height).toBe('48px')
+    expect(rootHeight(wrapper)).toBe('64px')
 
     // 迟到的查询结果在卸载后不再写入；dispose 清掉未完成的超时。
+    state.mode = 'defer'
+    state.windowInfo = { ...state.windowInfo, statusBarHeight: 32, safeAreaTop: 32 }
+    triggerResize()
+    await flush()
+    expect(rootHeight(wrapper)).toBe('64px')
+    expect(vi.getTimerCount()).toBe(1)
+    const queriesBeforeUnmount = state.queryCount
     wrapper.unmount()
-    expect(state.offResize).toHaveBeenCalledWith(state.resizeHandler)
     expect(vi.getTimerCount()).toBe(0)
+    triggerResize()
+    triggerResize()
+    expect(state.queryCount).toBe(queriesBeforeUnmount)
     state.deferCallbacks.forEach((callback) => callback([{ left: 0, top: 0, width: 375, height: 200 }]))
     await flush(2)
+    expect(rootHeight(wrapper)).toBe('64px')
   })
 
   it('固定 + 占位时测量节点使用实例作用域，零尺寸结果不写入 0 高占位', async () => {

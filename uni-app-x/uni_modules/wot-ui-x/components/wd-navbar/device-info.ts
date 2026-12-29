@@ -17,7 +17,6 @@ export interface NavbarWindowInfo {
   screenWidth: number
   screenHeight: number
 }
-
 /** 小程序胶囊按钮的公开矩形。 */
 export interface NavbarCapsuleRect {
   width: number
@@ -63,8 +62,6 @@ interface NavbarUniApi {
   getWindowInfo?: () => RawWindowInfo | undefined
   getSystemInfoSync?: () => RawWindowInfo | undefined
   getMenuButtonBoundingClientRect?: () => RawCapsuleRect | undefined
-  onWindowResize?: (handler: () => void) => void
-  offWindowResize?: (handler: () => void) => void
 }
 
 declare const uni: NavbarUniApi
@@ -178,24 +175,4 @@ export function resolveNavbarRightInset(windowInfo: NavbarWindowInfo | null, cap
 export function resolveNavbarCenteredTitleWidth(barWidth: number, leftWidth: number, rightWidth: number, capsuleInset: number): number {
   const side = Math.max(leftWidth, rightWidth + capsuleInset)
   return Math.max(0, barWidth - 2 * side)
-}
-
-/**
- * 订阅公开的窗口尺寸变化事件；不可用时返回空清理函数。
- * 组件卸载必须调用返回值，避免页面切换后仍触发重测。
- */
-export function onNavbarWindowResize(handler: () => void): () => void {
-  try {
-    if (typeof uni === 'undefined' || typeof uni.onWindowResize !== 'function') return () => {}
-    uni.onWindowResize(handler)
-    return () => {
-      try {
-        if (typeof uni.offWindowResize === 'function') uni.offWindowResize(handler)
-      } catch {
-        // 取消订阅失败不应阻断卸载。
-      }
-    }
-  } catch {
-    return () => {}
-  }
 }

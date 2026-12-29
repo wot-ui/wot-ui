@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   NAVBAR_CAPSULE_GAP,
-  onNavbarWindowResize,
   readNavbarCapsule,
   readNavbarWindowInfo,
   resolveNavbarHeights,
@@ -131,21 +130,6 @@ describe('Navbar 窗口/胶囊信息与高度计算（纯函数）', () => {
     expect(resolveNavbarRightInset(windowInfo, null)).toBe(0)
     expect(resolveNavbarRightInset({ ...windowInfo, windowWidth: 0 }, capsule())).toBe(0)
     expect(resolveNavbarRightInset(null, capsule())).toBe(0)
-  })
-
-  it('窗口尺寸变化订阅在 API 缺失时返回空清理函数，可用时成对注册/取消', () => {
-    const unsubscribeMissing = onNavbarWindowResize(() => {})
-    expect(typeof unsubscribeMissing).toBe('function')
-    unsubscribeMissing()
-
-    const handler = vi.fn()
-    const onWindowResize = vi.fn()
-    const offWindowResize = vi.fn()
-    vi.stubGlobal('uni', { onWindowResize, offWindowResize })
-    const unsubscribe = onNavbarWindowResize(handler)
-    expect(onWindowResize).toHaveBeenCalledWith(handler)
-    unsubscribe()
-    expect(offWindowResize).toHaveBeenCalledWith(handler)
   })
 })
 
