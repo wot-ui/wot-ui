@@ -61,6 +61,18 @@ Control circle diameter through `size`.
 <wd-circle v-model="current" :size="120" />
 ```
 
+### Center Text Style
+
+Use `text-size` and `text-color` to customize the built-in center `text` font size and color without affecting the default slot.
+
+```html
+<wd-circle v-model="current" :text="`${current}%`" :text-size="16" text-color="#F14646" />
+```
+
+- **Built-in `text` only**: Custom content passed via the default slot is not styled by these props; apply styles directly inside your slot content.
+- **Precedence**: `text-color` > `--wot-circle-text-color` / `ConfigProvider` `circleTextColor` > `color` in `custom-style` > string `color` > gradient fallback text color; `text-size` > `--wot-circle-text-font-size` / `ConfigProvider` `circleTextFontSize` > default `20px`. Empty or invalid values (`0`, negative numbers, `NaN`, `Infinity`, whitespace, or unsupported units) fall back to existing defaults.
+- **Units & line height**: Numeric `text-size` values default to `px`; strings support `px`, `rpx`, `upx`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, and `%`. The default `line-height` remains `28px`. For larger font sizes (e.g. `> 28px`), customize `--wot-circle-text-line-height` / `ConfigProvider` `circleTextLineHeight` or use the default slot.
+
 ## Content Form
 
 ### Use Default Slot
@@ -93,6 +105,8 @@ When `text` is not passed, default slot can be used to customize center content.
 | fill | Fill color | string | - |
 | speed | Animation speed, unit rate/s | number | 50 |
 | text | Circle center text | string | - |
+| text-size | Built-in center text font size (`text` prop only); numbers default to `px` | `string \| number` | `''` |
+| text-color | Built-in center text color (`text` prop only) | string | `''` |
 | stroke-width | Progress bar width, unit px | number | 18 |
 | stroke-linecap | Endpoint shape, optional values are `butt`, `round`, `square` | string | round |
 | clockwise | Whether to increase clockwise | boolean | true |

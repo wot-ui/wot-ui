@@ -61,6 +61,18 @@ const gradientColor = {
 <wd-circle v-model="current" :size="120" />
 ```
 
+### 文字样式
+
+通过 `text-size` 和 `text-color` 单独设置内置中心文字 `text` 的字号与颜色，不影响默认插槽。
+
+```html
+<wd-circle v-model="current" :text="`${current}%`" :text-size="16" text-color="#F14646" />
+```
+
+- **仅作用于 `text`**：使用默认插槽时不会修改插槽内容样式，请直接在插槽节点上自行设置样式。
+- **优先级**：`text-color` > `--wot-circle-text-color` / `ConfigProvider` 的 `circleTextColor` > `custom-style` 中的 `color` > 字符串 `color` > 渐变色默认文字回退色；`text-size` > `--wot-circle-text-font-size` / `ConfigProvider` 的 `circleTextFontSize` > 默认 `20px`。留空或传入非法值（如 `0`、负数、`NaN`、`Infinity`、空白或无效单位）时回退现有默认规则。
+- **单位与行高**：`text-size` 传数字时默认按 `px` 处理，字符串支持 `px`、`rpx`、`upx`、`em`、`rem`、`vw`、`vh`、`vmin`、`vmax`、`%`。组件默认 `line-height` 保持 `28px`，传入较大字号（如大于 `28px`）时，建议同步通过 `--wot-circle-text-line-height` 或 `ConfigProvider` 的 `circleTextLineHeight` 调整行高，或改用默认插槽自定义排版。
+
 ## 内容形态
 
 ### 使用默认插槽
@@ -93,6 +105,8 @@ const gradientColor = {
 | fill | 填充颜色 | string | - |
 | speed | 动画速度，单位 rate/s | number | 50 |
 | text | 圆环中间文字 | string | - |
+| text-size | 环中心内置文字字号，仅对 `text` 生效；数字默认按 `px` 处理 | `string \| number` | `''` |
+| text-color | 环中心内置文字颜色，仅对 `text` 生效 | string | `''` |
 | stroke-width | 进度条宽度，单位 px | number | 18 |
 | stroke-linecap | 端点形状，可选值为 `butt`、`round`、`square` | string | round |
 | clockwise | 是否顺时针增加 | boolean | true |

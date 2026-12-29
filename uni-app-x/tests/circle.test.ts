@@ -1,7 +1,8 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import WdCircle from '../uni_modules/wot-ui-x/components/wd-circle/wd-circle.vue'
+import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import {
   CIRCLE_DEFAULT_COLOR,
   drawCircle,
@@ -818,4 +819,146 @@ it('上下文没有重置变换 API 时按比例缩放，重复绘制不累乘 D
 it('currentColor 默认文字色跟随 customStyle 的显式颜色', async () => {
   const wrapper = await mountCircle({ text: '40%', color: '#123456', customStyle: 'color:#abcdef' })
   expect(wrapper.get('.wd-circle__text').attributes('style')).toContain('color: rgb(171, 205, 239)')
+})
+
+describe('中心文字样式 textSize / textColor', () => {
+  it('未传 textSize / textColor 时保留既有 color / customStyle / ConfigProvider 优先级', async () => {
+    const plain = await mountCircle({ text: '40%', color: '#123456' })
+    expect(plain.get('.wd-circle__text').attributes('style')).toContain('color: rgb(18, 52, 86)')
+    expect(plain.get('.wd-circle__text').attributes('style')).toContain('font-size: 20px')
+    expect(plain.get('.wd-circle__text').attributes('style')).toContain('line-height: 28px')
+
+    const gradient = await mountCircle({ text: '40%', color: { '0': '#F14646', '100': '#FFFFFF' } })
+    expect(gradient.get('.wd-circle__text').attributes('style')).toContain('color: rgb(29, 31, 41)')
+
+    const provider = mount(WdConfigProvider, {
+      props: {
+        themeVars: {
+          circleTextColor: '#223344',
+          circleTextFontSize: '22px',
+          circleTextLineHeight: '44px'
+        }
+      },
+      slots: {
+        default: () => h(WdCircle, { text: '40%', color: '#123456', customStyle: 'color:#abcdef' })
+      }
+    })
+    await flush()
+    const textStyle = provider.get('.wd-circle__text').attributes('style') || ''
+    expect(textStyle).toContain('color: rgb(34, 51, 68)')
+    expect(textStyle).toContain('font-size: 22px')
+    expect(textStyle).toContain('line-height: 44px')
+  })
+
+  it('显式 textColor / textSize 覆盖 ConfigProvider / customStyle / color，且保留 line-height', async () => {
+    const textSize = ref<string | number>(16)
+    const provider = mount(WdConfigProvider, {
+      props: {
+        themeVars: {
+          circleTextColor: '#223344',
+          circleTextFontSize: '22px',
+          circleTextLineHeight: '44px'
+        }
+      },
+      slots: {
+        default: () =>
+          h(WdCircle, {
+            text: '60%',
+            color: { '0': '#F14646', '100': '#FFFFFF' },
+            customStyle: 'color:#abcdef',
+            textColor: '#ff4d4f',
+            textSize: textSize.value
+          })
+      }
+    })
+    await flush()
+    const textEl = provider.get('.wd-circle__text')
+    expect(textEl.attributes('style')).toContain('color: rgb(255, 77, 79)')
+    expect(textEl.attributes('style')).toContain('font-size: 16px')
+    expect(textEl.attributes('style')).toContain('line-height: 44px')
+
+    textSize.value = '18'
+    await flush()
+    expect(textEl.attributes('style')).toContain('font-size: 18px')
+
+    textSize.value = '1.5em'
+    await flush()
+    expect(textEl.attributes('style')).toContain('font-size: 1.5em')
+
+    // jsdom 会丢弃 rpx 声明，捕获 Vue 写入 style.cssText 的原始样式字符串以核对 rpx 保留
+    const cssTextSpy = vi.spyOn(CSSStyleDeclaration.prototype, 'cssText', 'set')
+    textSize.value = '32rpx'
+    await flush()
+    expect(cssTextSpy.mock.calls.some(([css]) => css.includes('font-size:32rpx'))).toBe(true)
+    cssTextSpy.mockRestore()
+
+    textSize.value = 36
+    await flush()
+    expect(textEl.attributes('style')).toContain('font-size: 36px')
+    expect(textEl.attributes('style')).toContain('line-height: 44px')
+  })
+
+  it('非法或空值回退既有规则，动态清空后恢复原优先级', async () => {
+    const wrapper = await mountCircle({ text: '60%', color: '#123456', customStyle: 'color:#abcdef', textColor: '   ', textSize: '' })
+    const textEl = wrapper.get('.wd-circle__text')
+    expect(textEl.attributes('style')).toContain('color: rgb(171, 205, 239)')
+    expect(textEl.attributes('style')).toContain('font-size: 20px')
+
+    const invalidSizes: Array<string | number> = [
+      0,
+      -12,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      '',
+      '   ',
+      '0',
+      '0px',
+      '-10px',
+      'abc',
+      '16foo',
+      '16 px'
+    ]
+    for (const invalid of invalidSizes) {
+      await wrapper.setProps({ textSize: invalid })
+      await flush()
+      expect(textEl.attributes('style')).toContain('font-size: 20px')
+    }
+
+    await wrapper.setProps({ textColor: '#ff4d4f', textSize: 24 })
+    await flush()
+    expect(textEl.attributes('style')).toContain('color: rgb(255, 77, 79)')
+    expect(textEl.attributes('style')).toContain('font-size: 24px')
+
+    await wrapper.setProps({ textColor: '', textSize: '' })
+    await flush()
+    expect(textEl.attributes('style')).toContain('color: rgb(171, 205, 239)')
+    expect(textEl.attributes('style')).toContain('font-size: 20px')
+  })
+
+  it('默认插槽渲染分支的 contentStyle 不受 textSize / textColor 影响', async () => {
+    const baseline = mount(WdCircle, {
+      props: { text: '', color: '#123456' },
+      slots: { default: '<text class="slot-node">42%</text>' }
+    })
+    await flush()
+    const baseStyle = baseline.get('.wd-circle__content').attributes('style')
+
+    const withTextProps = mount(WdCircle, {
+      props: { text: '', color: '#123456', textColor: '#ff4d4f', textSize: 32 },
+      slots: { default: '<text class="slot-node">42%</text>' }
+    })
+    await flush()
+    expect(withTextProps.get('.wd-circle__content').attributes('style')).toBe(baseStyle)
+    expect(withTextProps.get('.slot-node').text()).toBe('42%')
+  })
+
+  it('更新 textSize / textColor 不触发 Canvas 重绘', async () => {
+    const wrapper = await mountCircle({ modelValue: 40, text: '40%' })
+    const context = lastContext()
+    const clears = context.clears.length
+
+    await wrapper.setProps({ textColor: '#ff4d4f', textSize: 22 })
+    await flush()
+    expect(context.clears.length).toBe(clears)
+  })
 })

@@ -18,6 +18,7 @@
           <wd-circle custom-class="page-circle__circle" v-model="current" :color="gradientColor" :text="$t('jian-bian-se')" />
           <wd-circle custom-class="page-circle__circle" v-model="current" color="#12B886" :clockwise="false" :text="$t('ni-shi-zhen')" />
           <wd-circle custom-class="page-circle__circle" v-model="current" :size="120" :text="$t('da-xiao-ding-zhi')" />
+          <wd-circle custom-class="page-circle__circle" v-model="current" :text-size="16" text-color="#F14646" :text="$t('wen-zi-yang-shi')" />
         </demo-group-item>
       </demo-group>
 

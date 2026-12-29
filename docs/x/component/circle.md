@@ -73,6 +73,18 @@ const gradientColor = {
 <wd-circle v-model="current" :size="160" stroke-linecap="butt" text="大小定制" />
 ```
 
+### 文字样式
+
+通过 `text-size` 和 `text-color` 单独设置内置中心文字 `text` 的字号与颜色，不影响默认插槽。
+
+```html
+<wd-circle v-model="current" :text-size="16" text-color="#F14646" text="文字样式" />
+```
+
+- **仅作用于 `text`**：使用默认插槽时不会改写插槽容器样式。请直接在插槽节点上设置样式；在 Native Vapor 原生端，`<view>` 的 `color` 和 `font-size` 不会继承给子 `<text>`。
+- **优先级**：`text-color` > `ConfigProvider` 的 `circleTextColor` > `custom-style` 中的 `color` > 字符串 `color` > 渐变色回退 `text-main`；`text-size` > `ConfigProvider` 的 `circleTextFontSize` > 默认 `20px`。留空或传入非法值（如 `0`、负数、`NaN`、`Infinity`、空白或无效单位）时回退现有默认规则。
+- **单位与行高**：`text-size` 传数字按 `px` 处理，字符串支持 `px`、`rpx`、`upx`、`em`、`rem`、`vw`、`vh`、`vmin`、`vmax`、`%`；`text-color` 须为具体颜色值。默认 `line-height` 保持 `28px`；传入较大字号（如大于 `28px`）时，在 Native Vapor 上可能因行高小于字号产生上下裁切，建议同步通过 `ConfigProvider` 的 `circleTextLineHeight` 调整行高，或改用默认插槽自定义排版。
+
 ## 内容形态
 
 ### 使用默认插槽
@@ -114,6 +126,8 @@ function increase() {
 | fill | 轨道填充颜色 | `string` | `''` |
 | speed | 动画速度，单位为进度/秒 | `number` | `50` |
 | text | 圆环中心文字，非空时优先于默认插槽 | `string` | `''` |
+| text-size | 环中心内置文字字号，仅对 `text` 生效；数字按 `px` 处理 | `string \| number` | `''` |
+| text-color | 环中心内置文字颜色，仅对 `text` 生效；须为具体颜色值 | `string` | `''` |
 | stroke-width | 进度条宽度，单位为 `px`；未设置 `fill` 时 Canvas 实际描边宽度为该值的一半 | `number` | `18` |
 | stroke-linecap | 端点形状，可选值为 `butt`、`round`、`square` | `StrokeLinecapType` | `round` |
 | clockwise | 是否顺时针增加 | `boolean` | `true` |

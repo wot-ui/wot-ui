@@ -17,6 +17,7 @@
             <wd-circle custom-class="page-circle__circle" v-model="current" :color="gradientColor" text="渐变色" />
             <wd-circle custom-class="page-circle__circle" v-model="current" color="#12B886" :clockwise="false" text="逆时针" />
             <wd-circle custom-class="page-circle__circle" v-model="current" :size="120" text="大小定制" />
+            <wd-circle custom-class="page-circle__circle" v-model="current" :text-size="16" text-color="#F14646" text="文字样式" />
           </demo-group-item>
         </demo-group>
 
