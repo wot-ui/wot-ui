@@ -152,3 +152,82 @@ test('区分不同 API 章节的同名键并稳定对齐中英文章节标题', 
   ].join('\n')
   assert.deepEqual(checkVersionBadgeParity('tabs', zhLocalized, enLocalized), [])
 })
+
+test('按列表容器相对缩进识别围栏，且不误判普通四空格缩进块', () => {
+  const doc = [
+    '- example',
+    '',
+    '    ```md',
+    '    example ^(2.5.1)',
+    '    ^(invalid) <Badge />',
+    '    ```',
+    '',
+    'outside ^(2.5.1)',
+    '',
+    '- outer',
+    '  - inner',
+    '      ~~~md',
+    '      ```',
+    '      nested ^(invalid) <Badge />',
+    '      ~~~',
+    '',
+    'after-nested ^(2.5.1)',
+    '',
+    'normal paragraph',
+    '',
+    '    ```md',
+    '',
+    'after-indented ^(2.5.1)'
+  ].join('\n')
+
+  const result = scanDocVersionBadges(doc)
+  assert.deepEqual(result.invalidMarkers, [])
+  assert.deepEqual(result.rawBadgeLines, [])
+  assert.deepEqual(
+    result.entries.map(({ line, apiName, version }) => ({ line, apiName, version })),
+    [
+      { line: 8, apiName: 'prose', version: '2.5.1' },
+      { line: 17, apiName: 'prose', version: '2.5.1' },
+      { line: 23, apiName: 'prose', version: '2.5.1' }
+    ]
+  )
+})
+
+test('更新章节后仍扫描 ATX 标题行中的有效标记、非法标记与手写 Badge', () => {
+  const missing = checkVersionBadgeParity('tabs', '## Title ^(2.5.1)', '')
+  assert.equal(missing.length, 1)
+  assert.match(missing[0], /prose@2\.5\.1/)
+
+  assert.deepEqual(checkVersionBadgeParity('tabs', '## 标题 ^(2.5.1)', '## Title ^(2.5.1)'), [])
+
+  const badHeading = scanDocVersionBadges('## Heading ^(invalid) <Badge />')
+  assert.deepEqual(badHeading.invalidMarkers, [{ line: 1, raw: '^(invalid)' }])
+  assert.deepEqual(badHeading.rawBadgeLines, [1])
+  assert.deepEqual(badHeading.entries, [])
+
+  const codeInHeading = scanDocVersionBadges('## Heading `^(invalid)` `<Badge />`')
+  assert.deepEqual(codeInHeading.invalidMarkers, [])
+  assert.deepEqual(codeInHeading.rawBadgeLines, [])
+  assert.deepEqual(codeInHeading.entries, [])
+
+  const sectionHeading = checkVersionBadgeParity('tabs', '## Tabs Attributes ^(2.5.1)', '## Tab Attributes ^(2.5.1)')
+  assert.equal(sectionHeading.length, 2)
+})
+
+test('未识别的表格章节不得静默合并，ASCII 类型章节精确对齐', () => {
+  const zhAlpha = ['## Alpha Data Types', '| custom-class ^(2.5.1) | a |'].join('\n')
+  const enBeta = ['## Beta Data Types', '| custom-class ^(2.5.1) | b |'].join('\n')
+  const unknownIssues = checkVersionBadgeParity('tabs', zhAlpha, enBeta)
+  assert.equal(unknownIssues.length, 2)
+  assert.ok(unknownIssues.some((msg) => msg.includes('alpha data types::custom-class@2.5.1')))
+  assert.ok(unknownIssues.some((msg) => msg.includes('beta data types::custom-class@2.5.1')))
+
+  const zhPayload = ['## ActionSheetSelectPayload', '| name ^(2.5.1) | a |'].join('\n')
+  const enPayload = ['## ActionSheetSelectPayload', '| name ^(2.5.1) | a |'].join('\n')
+  assert.deepEqual(checkVersionBadgeParity('action-sheet', zhPayload, enPayload), [])
+
+  const zhUnmapped = ['## 格式化令牌', '| DD ^(2.5.1) | 天 |'].join('\n')
+  const enUnmapped = ['## Format Tokens', '| DD ^(2.5.1) | Day |'].join('\n')
+  const unmappedIssues = checkVersionBadgeParity('count-down', zhUnmapped, enUnmapped)
+  assert.equal(unmappedIssues.length, 2)
+})

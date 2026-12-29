@@ -1,8 +1,10 @@
 const SEMVER_VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/
 const VERSION_MARKER_RE = /\^\(([^)]*)\)/g
-const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/
-const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
-const ATX_HEADING_RE = /^ {0,3}#{1,6}\s+(.+?)\s*#*$/
+const FENCE_OPEN_RE = /^(`{3,}|~{3,})(.*)$/
+const FENCE_CLOSE_RE = /^(`{3,}|~{3,})[ \t]*$/
+const LIST_ITEM_RE = /^([-+*]|\d{1,9}[.)])(?:([ \t]+)(.*)|()())$/
+const ATX_HEADING_RE = /^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/
+const ASCII_ONLY_RE = /^[ -~]+$/
 const CANONICAL_API_SECTION_RE =
   /^(?:([A-Za-z][A-Za-z0-9._-]*(?:\s+[A-Za-z][A-Za-z0-9._-]*)*)\s+)?(external\s+style\s+classes|external\s+classes|外部样式类|css\s+variables|css\s*变量|data\s+structure|数据结构|event\s+payload|事件载荷|attributes|props|属性|events|事件|slots|插槽|methods|expose|方法|options|配置项)$/i
 const LOWEST_VERSION_PLACEHOLDER = '$LOWEST_VERSION$'
@@ -10,6 +12,12 @@ const LOWEST_VERSION_PLACEHOLDER = '$LOWEST_VERSION$'
 interface CodeFenceState {
   char: '`' | '~'
   length: number
+  containerIndent: number
+}
+
+interface MarkdownBlockState {
+  fence: CodeFenceState | null
+  listIndents: number[]
 }
 
 export interface DocVersionBadgeEntry {
@@ -25,21 +33,90 @@ export interface DocVersionBadgeAudit {
   rawBadgeLines: number[]
 }
 
-function updateFenceState(line: string, current: CodeFenceState | null): { state: CodeFenceState | null; isFenceLine: boolean } {
-  const cleanLine = line.replace(/\r$/, '')
-  if (current) {
-    const closeMatch = cleanLine.match(FENCE_CLOSE_RE)
-    if (closeMatch && closeMatch[1][0] === current.char && closeMatch[1].length >= current.length) {
-      return { state: null, isFenceLine: true }
+function measureIndent(text: string, startCol = 0) {
+  let col = startCol
+  let index = 0
+  while (index < text.length) {
+    const ch = text[index]
+    if (ch === ' ') {
+      col += 1
+      index += 1
+    } else if (ch === '\t') {
+      col += 4 - (col % 4)
+      index += 1
+    } else {
+      break
     }
-    return { state: current, isFenceLine: false }
   }
-  const openMatch = cleanLine.match(FENCE_OPEN_RE)
-  if (!openMatch) return { state: null, isFenceLine: false }
+  return { indent: col, rest: text.slice(index), index }
+}
+
+function tryOpenFence(rest: string, containerIndent: number): CodeFenceState | null {
+  const openMatch = rest.match(FENCE_OPEN_RE)
+  if (!openMatch) return null
   const marker = openMatch[1]
   const info = openMatch[2]
-  if (marker[0] === '`' && info.includes('`')) return { state: null, isFenceLine: false }
-  return { state: { char: marker[0] as '`' | '~', length: marker.length }, isFenceLine: true }
+  if (marker[0] === '`' && info.includes('`')) return null
+  return { char: marker[0] as '`' | '~', length: marker.length, containerIndent }
+}
+
+function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
+  const cleanLine = line.replace(/\r$/, '')
+  const { indent, rest } = measureIndent(cleanLine)
+  const isBlank = rest.length === 0
+
+  if (state.fence) {
+    if (isBlank) return true
+    if (indent < state.fence.containerIndent) {
+      state.fence = null
+    } else {
+      if (indent - state.fence.containerIndent <= 3) {
+        const closeMatch = rest.match(FENCE_CLOSE_RE)
+        if (closeMatch && closeMatch[1][0] === state.fence.char && closeMatch[1].length >= state.fence.length) {
+          state.fence = null
+          return true
+        }
+      }
+      return true
+    }
+  }
+
+  if (isBlank) return false
+
+  while (state.listIndents.length > 0 && indent < state.listIndents[state.listIndents.length - 1]) {
+    state.listIndents.pop()
+  }
+
+  const containerIndent = state.listIndents.length > 0 ? state.listIndents[state.listIndents.length - 1] : 0
+  const relIndent = indent - containerIndent
+  if (relIndent <= 3) {
+    const opened = tryOpenFence(rest, containerIndent)
+    if (opened) {
+      state.fence = opened
+      return true
+    }
+
+    const listMatch = rest.match(LIST_ITEM_RE)
+    if (listMatch) {
+      const marker = listMatch[1]
+      const spaces = listMatch[2] ?? ''
+      const afterSpaces = listMatch[3] ?? ''
+      const markerEndCol = indent + marker.length
+      const spaceCols = measureIndent(spaces, markerEndCol).indent - markerEndCol
+      const contentIndent = afterSpaces.length === 0 || spaceCols >= 5 ? markerEndCol + 1 : markerEndCol + spaceCols
+      state.listIndents.push(contentIndent)
+
+      if (afterSpaces.length > 0 && spaceCols - (contentIndent - markerEndCol) <= 3) {
+        const inlineFence = tryOpenFence(afterSpaces, contentIndent)
+        if (inlineFence) {
+          state.fence = inlineFence
+          return true
+        }
+      }
+    }
+  }
+
+  return false
 }
 
 function findInlineCodeRanges(line: string) {
@@ -103,13 +180,25 @@ function normalizeSectionKind(rawKind: string): string {
   return normalized
 }
 
-function normalizeApiSection(rawHeading: string): string {
-  const cleaned = rawHeading.replace(VERSION_MARKER_RE, '').replace(/`/g, '').replace(/\s+/g, ' ').trim()
+function cleanHeadingText(rawHeading: string): string {
+  return rawHeading.replace(VERSION_MARKER_RE, '').replace(/`/g, '').replace(/\s+/g, ' ').trim()
+}
+
+function normalizeCanonicalApiSection(rawHeading: string): string {
+  const cleaned = cleanHeadingText(rawHeading)
   const match = cleaned.match(CANONICAL_API_SECTION_RE)
   if (!match) return ''
   const prefix = match[1]?.replace(/\s+/g, ' ').trim().toLowerCase() ?? ''
   const kind = normalizeSectionKind(match[2])
   return prefix ? `${prefix} ${kind}` : kind
+}
+
+function normalizeTableSection(rawHeading: string, canonicalSection: string): string {
+  if (canonicalSection) return canonicalSection
+  const cleaned = cleanHeadingText(rawHeading)
+  if (!cleaned) return ''
+  if (ASCII_ONLY_RE.test(cleaned)) return cleaned.toLowerCase()
+  return `unmapped:${cleaned.toLowerCase()}`
 }
 
 function formatEntryKey(entry: DocVersionBadgeEntry) {
@@ -134,21 +223,19 @@ export function scanDocVersionBadges(content: string): DocVersionBadgeAudit {
   const invalidMarkers: Array<{ line: number; raw: string }> = []
   const rawBadgeLines: number[] = []
   const lines = content.split(/\r?\n/)
-  let fence: CodeFenceState | null = null
-  let currentSection = ''
+  const blockState: MarkdownBlockState = { fence: null, listIndents: [] }
+  let currentCanonicalSection = ''
+  let currentTableSection = ''
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]
-    const wasInFence = fence !== null
-    const next = updateFenceState(line, fence)
-    fence = next.state
-    if (next.isFenceLine || wasInFence) continue
+    if (advanceBlockState(line, blockState)) continue
 
     const cleanLine = line.replace(/\r$/, '')
     const headingMatch = cleanLine.match(ATX_HEADING_RE)
     if (headingMatch) {
-      currentSection = normalizeApiSection(headingMatch[1])
-      continue
+      currentCanonicalSection = normalizeCanonicalApiSection(headingMatch[1])
+      currentTableSection = normalizeTableSection(headingMatch[1], currentCanonicalSection)
     }
 
     const trimmed = cleanLine.trim()
@@ -176,8 +263,11 @@ export function scanDocVersionBadges(content: string): DocVersionBadgeAudit {
         .trim()
         .replace(/^`+|`+$/g, '')
         .trim()
-      const apiName = cleanedFirstCell || 'prose'
-      entries.push({ line: index + 1, section: currentSection, apiName, version })
+      if (cleanedFirstCell) {
+        entries.push({ line: index + 1, section: currentTableSection, apiName: cleanedFirstCell, version })
+      } else {
+        entries.push({ line: index + 1, section: currentCanonicalSection, apiName: 'prose', version })
+      }
     }
   }
 

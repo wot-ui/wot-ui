@@ -109,4 +109,66 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
       ].join('\n')
     )
   })
+
+  test('keeps exact double-backtick Badge and marker example literal', async () => {
+    const sample = '`` `<Badge />` ^(2.5.1) `` and real ^(2.5.1)'
+    const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
+    expect(transformed).toBe('`` `<Badge />` ^(2.5.1) `` and real <Badge type="tip" text="v2.5.1" />')
+  })
+
+  test('handles list-container relative-indented fences without treating standalone 4-space blocks as fences', async () => {
+    const sample = [
+      '- example',
+      '',
+      '    ```md',
+      '    example ^(2.5.1)',
+      '    ^(invalid) <Badge />',
+      '    ```',
+      '',
+      'outside ^(2.5.1)',
+      '',
+      '- outer',
+      '  - inner',
+      '      ~~~md',
+      '      ```',
+      '      nested ^(2.5.1)',
+      '      ~~~',
+      '',
+      'after-nested ^(2.5.1)',
+      '',
+      'normal paragraph',
+      '',
+      '    ```md',
+      '',
+      'after-indented ^(2.5.1)'
+    ].join('\n')
+    const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
+    expect(transformed).toBe(
+      [
+        '- example',
+        '',
+        '    ```md',
+        '    example ^(2.5.1)',
+        '    ^(invalid) <Badge />',
+        '    ```',
+        '',
+        'outside <Badge type="tip" text="v2.5.1" />',
+        '',
+        '- outer',
+        '  - inner',
+        '      ~~~md',
+        '      ```',
+        '      nested ^(2.5.1)',
+        '      ~~~',
+        '',
+        'after-nested <Badge type="tip" text="v2.5.1" />',
+        '',
+        'normal paragraph',
+        '',
+        '    ```md',
+        '',
+        'after-indented <Badge type="tip" text="v2.5.1" />'
+      ].join('\n')
+    )
+  })
 })

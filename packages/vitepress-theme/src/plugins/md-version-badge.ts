@@ -6,29 +6,105 @@ import { type Plugin } from 'vite'
 
 const VERSION_MARK_RE = /\^\((\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)\)/g
 const RAW_BADGE_TAG_RE = /<Badge\b/g
-const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/
-const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
+const FENCE_OPEN_RE = /^(`{3,}|~{3,})(.*)$/
+const FENCE_CLOSE_RE = /^(`{3,}|~{3,})[ \t]*$/
+const LIST_ITEM_RE = /^([-+*]|\d{1,9}[.)])(?:([ \t]+)(.*)|()())$/
 
 interface CodeFenceState {
   char: '`' | '~'
   length: number
+  containerIndent: number
 }
 
-function updateFenceState(line: string, current: CodeFenceState | null): { state: CodeFenceState | null; isFenceLine: boolean } {
-  const cleanLine = line.replace(/\r$/, '')
-  if (current) {
-    const closeMatch = cleanLine.match(FENCE_CLOSE_RE)
-    if (closeMatch && closeMatch[1][0] === current.char && closeMatch[1].length >= current.length) {
-      return { state: null, isFenceLine: true }
+interface MarkdownBlockState {
+  fence: CodeFenceState | null
+  listIndents: number[]
+}
+
+function measureIndent(text: string, startCol = 0) {
+  let col = startCol
+  let index = 0
+  while (index < text.length) {
+    const ch = text[index]
+    if (ch === ' ') {
+      col += 1
+      index += 1
+    } else if (ch === '\t') {
+      col += 4 - (col % 4)
+      index += 1
+    } else {
+      break
     }
-    return { state: current, isFenceLine: false }
   }
-  const openMatch = cleanLine.match(FENCE_OPEN_RE)
-  if (!openMatch) return { state: null, isFenceLine: false }
+  return { indent: col, rest: text.slice(index), index }
+}
+
+function tryOpenFence(rest: string, containerIndent: number): CodeFenceState | null {
+  const openMatch = rest.match(FENCE_OPEN_RE)
+  if (!openMatch) return null
   const marker = openMatch[1]
   const info = openMatch[2]
-  if (marker[0] === '`' && info.includes('`')) return { state: null, isFenceLine: false }
-  return { state: { char: marker[0] as '`' | '~', length: marker.length }, isFenceLine: true }
+  if (marker[0] === '`' && info.includes('`')) return null
+  return { char: marker[0] as '`' | '~', length: marker.length, containerIndent }
+}
+
+function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
+  const cleanLine = line.replace(/\r$/, '')
+  const { indent, rest } = measureIndent(cleanLine)
+  const isBlank = rest.length === 0
+
+  if (state.fence) {
+    if (isBlank) return true
+    if (indent < state.fence.containerIndent) {
+      state.fence = null
+    } else {
+      if (indent - state.fence.containerIndent <= 3) {
+        const closeMatch = rest.match(FENCE_CLOSE_RE)
+        if (closeMatch && closeMatch[1][0] === state.fence.char && closeMatch[1].length >= state.fence.length) {
+          state.fence = null
+          return true
+        }
+      }
+      return true
+    }
+  }
+
+  if (isBlank) return false
+
+  while (state.listIndents.length > 0 && indent < state.listIndents[state.listIndents.length - 1]) {
+    state.listIndents.pop()
+  }
+
+  const containerIndent = state.listIndents.length > 0 ? state.listIndents[state.listIndents.length - 1] : 0
+  const relIndent = indent - containerIndent
+  if (relIndent <= 3) {
+    const opened = tryOpenFence(rest, containerIndent)
+    if (opened) {
+      state.fence = opened
+      return true
+    }
+
+    const listMatch = rest.match(LIST_ITEM_RE)
+    if (listMatch) {
+      const marker = listMatch[1]
+      const spaces = listMatch[2] ?? ''
+      const afterSpaces = listMatch[3] ?? ''
+      const markerEndCol = indent + marker.length
+      const spaceCols = measureIndent(spaces, markerEndCol).indent - markerEndCol
+      const contentIndent = afterSpaces.length === 0 || spaceCols >= 5 ? markerEndCol + 1 : markerEndCol + spaceCols
+      state.listIndents.push(contentIndent)
+
+      if (afterSpaces.length > 0 && spaceCols - (contentIndent - markerEndCol) <= 3) {
+        const inlineFence = tryOpenFence(afterSpaces, contentIndent)
+        if (inlineFence) {
+          state.fence = inlineFence
+          return true
+        }
+      }
+    }
+  }
+
+  return false
 }
 
 function findInlineCodeRanges(line: string) {
@@ -98,13 +174,10 @@ export function mdVersionBadgePlugin(): Plugin {
       if (!/\^\([^)]+\)/.test(code)) return
 
       const lines = code.split('\n')
-      let fence: CodeFenceState | null = null
+      const blockState: MarkdownBlockState = { fence: null, listIndents: [] }
 
       const transformed = lines.map((line) => {
-        const wasInFence = fence !== null
-        const next = updateFenceState(line, fence)
-        fence = next.state
-        if (next.isFenceLine || wasInFence) return line
+        if (advanceBlockState(line, blockState)) return line
         return replaceVersionMarkerOutsideInlineCode(line)
       })
 
