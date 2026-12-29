@@ -23,16 +23,31 @@
       @click="handleItemClick(entry)"
     >
       <view class="wd-sortable__content">
-        <slot
-          name="item"
-          :item="entry.item"
-          :index="entry.index"
-          :visual-index="getVisualIndex(entry.index)"
-          :dragging="activeIndex === entry.index"
-          :disabled="props.disabled"
-        >
-          <text class="wd-sortable__label" :style="labelStyle">{{ resolveSortableItemLabel(entry.item, entry.rawKey) }}</text>
-        </slot>
+        <!-- #ifdef MP-ALIPAY -->
+        <!-- 支付宝原生 slot 的后备节点重排后仍显示旧值，默认文本直接绑定当前行。 -->
+        <text v-if="!slots.item" class="wd-sortable__label" :style="labelStyle">{{ resolveSortableItemLabel(entry.item, entry.rawKey) }}</text>
+        <template v-else>
+          <!-- #endif -->
+          <slot
+            name="item"
+            :item="entry.item"
+            :index="entry.index"
+            :visual-index="getVisualIndex(entry.index)"
+            :dragging="activeIndex === entry.index"
+            :disabled="props.disabled"
+          >
+            <text class="wd-sortable__label" :style="labelStyle">{{ resolveSortableItemLabel(entry.item, entry.rawKey) }}</text>
+          </slot>
+          <!-- #ifdef MP-ALIPAY -->
+          <text
+            v-if="typeof slots.item === 'boolean' && resolveSortableItemLabel(entry.item, entry.rawKey).length > 0"
+            class="wd-sortable__label wd-sortable__fallback"
+            :style="labelStyle"
+          >
+            {{ resolveSortableItemLabel(entry.item, entry.rawKey) }}
+          </text>
+        </template>
+        <!-- #endif -->
       </view>
 
       <view
@@ -84,6 +99,9 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+// #ifdef MP-ALIPAY
+import { useSlots } from 'vue'
+// #endif
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { resolveSortableItemLabel } from './engine'
@@ -108,6 +126,9 @@ defineOptions({
 })
 
 const props = defineProps(sortableProps)
+// #ifdef MP-ALIPAY
+const slots = useSlots()
+// #endif
 
 const emit = defineEmits<{
   'update:modelValue': [value: SortableItem[]]
@@ -226,4 +247,19 @@ defineExpose<SortableExpose>({
 
 <style lang="scss">
 @use './index.scss';
+
+/* #ifdef MP-ALIPAY */
+.wd-sortable__label {
+  width: 100%;
+}
+
+// 小程序插槽标记只表示是否声明。行内 v-if 为假时，编译器仍生成空的插槽容器。
+.wd-sortable__fallback {
+  display: none;
+}
+
+.wd-sortable__content:has(> :not(.wd-sortable__fallback):empty) > .wd-sortable__fallback {
+  display: block;
+}
+/* #endif */
 </style>
