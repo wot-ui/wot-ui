@@ -6,7 +6,7 @@ import { defineComponent, h, nextTick } from 'vue'
 import DevIconPage from '../pages/icon/index.uvue'
 
 const STORAGE_KEY = 'wot-ui-icon-copy-full-code'
-const IS_WEB = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'h5'
+const isWeb = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'h5'
 
 const notifyMock = vi.fn()
 
@@ -80,7 +80,7 @@ describe('X Icon Demo (pages) copy mode (#340)', () => {
     })
   }
 
-  if (IS_WEB) {
+  if (isWeb) {
     it('默认仅复制图标名，切换开关后复制完整语句并回显实际内容', async () => {
       const wrapper = mountPage()
       await flush()
@@ -143,32 +143,39 @@ describe('X Icon Demo (pages) copy mode (#340)', () => {
       await flush()
 
       const item = wrapper.get('[role="button"][aria-label="arrow-down"]')
+      notifyMock.mockClear()
       await item.trigger('click')
-      expect(notifyMock).toHaveBeenLastCalledWith({
+      expect(notifyMock).toHaveBeenCalledTimes(1)
+      expect(notifyMock).toHaveBeenCalledWith({
         type: 'danger',
         duration: 1500,
         message: '复制失败，请重试'
       })
+      expect(notifyMock.mock.calls.some(([arg]) => arg?.type === 'success')).toBe(false)
 
       notifyMock.mockClear()
       uniMock.setClipboardData = vi.fn(() => {
         throw new Error('boom')
       })
       await item.trigger('click')
-      expect(notifyMock).toHaveBeenLastCalledWith({
+      expect(notifyMock).toHaveBeenCalledTimes(1)
+      expect(notifyMock).toHaveBeenCalledWith({
         type: 'danger',
         duration: 1500,
         message: '复制失败，请重试'
       })
+      expect(notifyMock.mock.calls.some(([arg]) => arg?.type === 'success')).toBe(false)
 
       notifyMock.mockClear()
       uniMock.setClipboardData = undefined
       await item.trigger('click')
-      expect(notifyMock).toHaveBeenLastCalledWith({
+      expect(notifyMock).toHaveBeenCalledTimes(1)
+      expect(notifyMock).toHaveBeenCalledWith({
         type: 'danger',
         duration: 1500,
         message: '复制失败，请重试'
       })
+      expect(notifyMock.mock.calls.some(([arg]) => arg?.type === 'success')).toBe(false)
     })
 
     it('模式持久化在重挂载后生效，脏值或存储抛错时安全回退', async () => {

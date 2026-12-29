@@ -5,7 +5,7 @@ import zhCN from '@/locale/zh-CN.json'
 import enUS from '@/locale/en-US.json'
 
 const STORAGE_KEY = 'wot-ui-icon-copy-full-code'
-const IS_H5 = (process.env.UNI_PLATFORM || 'h5') === 'h5'
+const isH5 = (process.env.UNI_PLATFORM || 'h5') === 'h5'
 
 const notifyMock = vi.fn()
 const localeState = { current: 'zh-CN' as 'zh-CN' | 'en-US' }
@@ -109,7 +109,7 @@ describe('Classic Icon Demo copy mode (#340)', () => {
     vi.restoreAllMocks()
   })
 
-  if (IS_H5) {
+  if (isH5) {
     it('默认仅复制图标名（区分大小写），切换开关后复制完整语句，Notify 显示实际内容', async () => {
       const wrapper = mountPage('zh-CN')
       await flush()
@@ -175,32 +175,39 @@ describe('Classic Icon Demo copy mode (#340)', () => {
       await flush()
 
       const item = wrapper.get('[role="button"][aria-label="arrow-down"]')
+      notifyMock.mockClear()
       await item.trigger('click')
-      expect(notifyMock).toHaveBeenLastCalledWith({
+      expect(notifyMock).toHaveBeenCalledTimes(1)
+      expect(notifyMock).toHaveBeenCalledWith({
         type: 'danger',
         duration: 1500,
         message: enUS['fu-zhi-shi-bai']
       })
+      expect(notifyMock.mock.calls.some(([arg]) => arg?.type === 'success')).toBe(false)
 
       notifyMock.mockClear()
       uniApi.setClipboardData = vi.fn(() => {
         throw new Error('boom')
       })
       await item.trigger('click')
-      expect(notifyMock).toHaveBeenLastCalledWith({
+      expect(notifyMock).toHaveBeenCalledTimes(1)
+      expect(notifyMock).toHaveBeenCalledWith({
         type: 'danger',
         duration: 1500,
         message: enUS['fu-zhi-shi-bai']
       })
+      expect(notifyMock.mock.calls.some(([arg]) => arg?.type === 'success')).toBe(false)
 
       notifyMock.mockClear()
       uniApi.setClipboardData = undefined
       await item.trigger('click')
-      expect(notifyMock).toHaveBeenLastCalledWith({
+      expect(notifyMock).toHaveBeenCalledTimes(1)
+      expect(notifyMock).toHaveBeenCalledWith({
         type: 'danger',
         duration: 1500,
         message: enUS['fu-zhi-shi-bai']
       })
+      expect(notifyMock.mock.calls.some(([arg]) => arg?.type === 'success')).toBe(false)
     })
 
     it('持久化在重挂载后保留，脏值或存储抛错时安全回退为仅复制图标名', async () => {
