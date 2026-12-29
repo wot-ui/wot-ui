@@ -14,8 +14,8 @@ async function runTransform(code: string, id: string): Promise<string> {
   return typeof result === 'string' ? result : result.code ?? code
 }
 
-describe('mdVersionBadgePlugin on Wot UI X docs', () => {
-  test('renders ^(2.5.1) badges in X zh-CN and en-US Tabs docs while preserving $LOWEST_VERSION$', async () => {
+describe('mdVersionBadgePlugin 对 Wot UI X 文档的转换', () => {
+  test('在 X 中英文 Tabs 文档渲染 ^(2.5.1) 徽标并保留 $LOWEST_VERSION$', async () => {
     for (const relPath of ['docs/x/component/tabs.md', 'docs/en-US/x/component/tabs.md']) {
       const fullPath = resolve(repoRoot, relPath)
       const source = readFileSync(fullPath, 'utf8')
@@ -27,7 +27,7 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
     }
   })
 
-  test('does not inject badges into baseline X Search docs', async () => {
+  test('不在基准 X Search 文档注入徽标', async () => {
     for (const relPath of ['docs/x/component/search.md', 'docs/en-US/x/component/search.md']) {
       const fullPath = resolve(repoRoot, relPath)
       const source = readFileSync(fullPath, 'utf8')
@@ -37,7 +37,7 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
     }
   })
 
-  test('skips inline code and fenced code blocks', async () => {
+  test('跳过行内代码与围栏代码块', async () => {
     const sample = ['| slidable ^(2.5.1) | desc |', 'inline `^(2.5.1)` stays literal', '```md', '| fenced ^(2.5.1) | stays literal |', '```'].join(
       '\n'
     )
@@ -47,7 +47,7 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
     expect(transformed).toContain('| fenced ^(2.5.1) | stays literal |')
   })
 
-  test('transforms markers on lines with Badge inside inline code while skipping hand-written Badge tags', async () => {
+  test('行内代码中包含 Badge 时正常转换标记，同时跳过手写 Badge 标签', async () => {
     const sample = ['| badge-props ^(2.5.1) | desc | `Partial<BadgeProps>` | - |', '| manual ^(2.5.1) | <Badge type="tip" text="v2.5.1" /> |'].join(
       '\n'
     )
@@ -56,7 +56,7 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
     expect(transformed).toContain('| manual ^(2.5.1) | <Badge type="tip" text="v2.5.1" /> |')
   })
 
-  test('handles multi-backtick inline code spans without breaking markers or Badge detection', async () => {
+  test('正确处理多反引号行内代码而不破坏标记与 Badge 检测', async () => {
     const sample = [
       '| prop ^(2.5.1) | see `` prefix `x` ^(2.5.1) `` and `` prefix `x` <Badge /> `` and ``` ``^(2.5.1)`` ``` |',
       '| real-badge ^(2.5.1) | `` prefix `code` `` <Badge type="tip" text="v2.5.1" /> |'
@@ -70,13 +70,13 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
     )
   })
 
-  test('leaves empty and whitespace-padded markers unrendered', async () => {
+  test('空标记与带空白标记保持原样不渲染', async () => {
     const sample = '| empty ^() | padded ^( 2.5.1 ) |'
     const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
     expect(transformed).toBe(sample)
   })
 
-  test('handles tilde fences, variable-length fences, and column-0 multi-backtick inline code', async () => {
+  test('正确处理波浪线围栏、变长围栏与行首多反引号行内代码', async () => {
     const sample = [
       '~~~md',
       '| tilde ^(2.5.1) | stays literal |',
@@ -110,13 +110,13 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
     )
   })
 
-  test('keeps exact double-backtick Badge and marker example literal', async () => {
+  test('双反引号内的 Badge 与标记示例保持字面量', async () => {
     const sample = '`` `<Badge />` ^(2.5.1) `` and real ^(2.5.1)'
     const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
     expect(transformed).toBe('`` `<Badge />` ^(2.5.1) `` and real <Badge type="tip" text="v2.5.1" />')
   })
 
-  test('handles list-container relative-indented fences without treating standalone 4-space blocks as fences', async () => {
+  test('按列表容器相对缩进识别围栏，且不将独立四空格缩进块误判为围栏', async () => {
     const sample = [
       '- example',
       '',
@@ -169,6 +169,32 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
         '',
         'after-indented <Badge type="tip" text="v2.5.1" />'
       ].join('\n')
+    )
+  })
+
+  test('分隔线不建立列表状态，其后的两空格缩进围栏正常闭合', async () => {
+    for (const hr of ['- - -', '* * *']) {
+      const sample = [hr, '', '  ```md', '  literal ^(2.5.1)', '```', '', 'outside ^(2.5.1)'].join('\n')
+      const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
+      expect(transformed).toBe([hr, '', '  ```md', '  literal ^(2.5.1)', '```', '', 'outside <Badge type="tip" text="v2.5.1" />'].join('\n'))
+    }
+  })
+
+  test('非 1 起始有序列表不中断段落，其后的缩进围栏正常闭合', async () => {
+    const interrupted = ['text', '2. item', '', '   ```md', '   literal ^(2.5.1)', '```', '', 'outside ^(2.5.1)'].join('\n')
+    const transformed = await runTransform(interrupted, '/repo/docs/x/component/tabs.md')
+    expect(transformed).toBe(
+      ['text', '2. item', '', '   ```md', '   literal ^(2.5.1)', '```', '', 'outside <Badge type="tip" text="v2.5.1" />'].join('\n')
+    )
+
+    const startOne = ['text', '1. item', '', '    ```md', '    literal ^(2.5.1)', '    ```', '', 'outside ^(2.5.1)'].join('\n')
+    expect(await runTransform(startOne, '/repo/docs/x/component/tabs.md')).toBe(
+      ['text', '1. item', '', '    ```md', '    literal ^(2.5.1)', '    ```', '', 'outside <Badge type="tip" text="v2.5.1" />'].join('\n')
+    )
+
+    const afterBlank = ['text', '', '2. item', '', '    ```md', '    literal ^(2.5.1)', '    ```', '', 'outside ^(2.5.1)'].join('\n')
+    expect(await runTransform(afterBlank, '/repo/docs/x/component/tabs.md')).toBe(
+      ['text', '', '2. item', '', '    ```md', '    literal ^(2.5.1)', '    ```', '', 'outside <Badge type="tip" text="v2.5.1" />'].join('\n')
     )
   })
 })

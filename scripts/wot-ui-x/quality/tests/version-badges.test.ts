@@ -231,3 +231,48 @@ test('未识别的表格章节不得静默合并，ASCII 类型章节精确对�
   const unmappedIssues = checkVersionBadgeParity('count-down', zhUnmapped, enUnmapped)
   assert.equal(unmappedIssues.length, 2)
 })
+
+test('分隔线不建立列表状态，其后的两空格围栏闭合后继续审计外部标记', () => {
+  for (const hr of ['- - -', '* * *']) {
+    const zh = [hr, '', '  ```md', '  literal ^(2.5.1)', '```', '', 'outside ^(2.5.1)'].join('\n')
+    const en = [hr, '', '  ```md', '  literal ^(2.5.1)', '```', '', 'outside'].join('\n')
+    const scanned = scanDocVersionBadges(zh)
+    assert.deepEqual(scanned.invalidMarkers, [])
+    assert.deepEqual(scanned.rawBadgeLines, [])
+    assert.deepEqual(
+      scanned.entries.map(({ line, apiName, version }) => ({ line, apiName, version })),
+      [{ line: 7, apiName: 'prose', version: '2.5.1' }]
+    )
+    const parity = checkVersionBadgeParity('tabs', zh, en)
+    assert.equal(parity.length, 1)
+    assert.match(parity[0], /prose@2\.5\.1/)
+  }
+})
+
+test('非 1 起始有序列表不中断段落，其后的缩进围栏闭合后继续审计外部标记', () => {
+  const zh = ['text', '2. item', '', '   ```md', '   literal ^(2.5.1)', '```', '', 'outside ^(2.5.1)'].join('\n')
+  const en = ['text', '2. item', '', '   ```md', '   literal ^(2.5.1)', '```', '', 'outside'].join('\n')
+  const scanned = scanDocVersionBadges(zh)
+  assert.deepEqual(scanned.invalidMarkers, [])
+  assert.deepEqual(scanned.rawBadgeLines, [])
+  assert.deepEqual(
+    scanned.entries.map(({ line, apiName, version }) => ({ line, apiName, version })),
+    [{ line: 8, apiName: 'prose', version: '2.5.1' }]
+  )
+  const parity = checkVersionBadgeParity('tabs', zh, en)
+  assert.equal(parity.length, 1)
+  assert.match(parity[0], /prose@2\.5\.1/)
+
+  for (const validList of [
+    ['text', '1. item', '', '    ```md', '    literal ^(2.5.1)', '    ```', '', 'outside ^(2.5.1)'].join('\n'),
+    ['text', '', '2. item', '', '    ```md', '    literal ^(2.5.1)', '    ```', '', 'outside ^(2.5.1)'].join('\n')
+  ]) {
+    const res = scanDocVersionBadges(validList)
+    assert.deepEqual(res.invalidMarkers, [])
+    assert.deepEqual(res.rawBadgeLines, [])
+    assert.deepEqual(
+      res.entries.map(({ apiName, version }) => ({ apiName, version })),
+      [{ apiName: 'prose', version: '2.5.1' }]
+    )
+  }
+})

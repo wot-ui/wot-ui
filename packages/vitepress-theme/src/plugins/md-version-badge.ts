@@ -8,7 +8,11 @@ const VERSION_MARK_RE = /\^\((\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-
 const RAW_BADGE_TAG_RE = /<Badge\b/g
 const FENCE_OPEN_RE = /^(`{3,}|~{3,})(.*)$/
 const FENCE_CLOSE_RE = /^(`{3,}|~{3,})[ \t]*$/
+const THEMATIC_BREAK_RE = /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/
+const ATX_HEADING_LINE_RE = /^#{1,6}(?:[ \t]|$)/
 const LIST_ITEM_RE = /^([-+*]|\d{1,9}[.)])(?:([ \t]+)(.*)|()())$/
+const ORDERED_MARKER_RE = /^\d+[.)]$/
+const ORDERED_START_ONE_RE = /^1[.)]$/
 
 interface CodeFenceState {
   char: '`' | '~'
@@ -19,6 +23,7 @@ interface CodeFenceState {
 interface MarkdownBlockState {
   fence: CodeFenceState | null
   listIndents: number[]
+  inParagraph: boolean
 }
 
 function measureIndent(text: string, startCol = 0) {
@@ -54,7 +59,10 @@ function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
   const isBlank = rest.length === 0
 
   if (state.fence) {
-    if (isBlank) return true
+    if (isBlank) {
+      state.inParagraph = false
+      return true
+    }
     if (indent < state.fence.containerIndent) {
       state.fence = null
     } else {
@@ -62,6 +70,7 @@ function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
         const closeMatch = rest.match(FENCE_CLOSE_RE)
         if (closeMatch && closeMatch[1][0] === state.fence.char && closeMatch[1].length >= state.fence.length) {
           state.fence = null
+          state.inParagraph = false
           return true
         }
       }
@@ -69,7 +78,10 @@ function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
     }
   }
 
-  if (isBlank) return false
+  if (isBlank) {
+    state.inParagraph = false
+    return false
+  }
 
   while (state.listIndents.length > 0 && indent < state.listIndents[state.listIndents.length - 1]) {
     state.listIndents.pop()
@@ -81,7 +93,18 @@ function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
     const opened = tryOpenFence(rest, containerIndent)
     if (opened) {
       state.fence = opened
+      state.inParagraph = false
       return true
+    }
+
+    if (THEMATIC_BREAK_RE.test(rest)) {
+      state.inParagraph = false
+      return false
+    }
+
+    if (ATX_HEADING_LINE_RE.test(rest)) {
+      state.inParagraph = false
+      return false
     }
 
     const listMatch = rest.match(LIST_ITEM_RE)
@@ -89,21 +112,30 @@ function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
       const marker = listMatch[1]
       const spaces = listMatch[2] ?? ''
       const afterSpaces = listMatch[3] ?? ''
-      const markerEndCol = indent + marker.length
-      const spaceCols = measureIndent(spaces, markerEndCol).indent - markerEndCol
-      const contentIndent = afterSpaces.length === 0 || spaceCols >= 5 ? markerEndCol + 1 : markerEndCol + spaceCols
-      state.listIndents.push(contentIndent)
+      const isOrdered = ORDERED_MARKER_RE.test(marker)
+      const canInterruptParagraph = afterSpaces.length > 0 && (!isOrdered || ORDERED_START_ONE_RE.test(marker))
+      if (!state.inParagraph || canInterruptParagraph) {
+        const markerEndCol = indent + marker.length
+        const spaceCols = measureIndent(spaces, markerEndCol).indent - markerEndCol
+        const contentIndent = afterSpaces.length === 0 || spaceCols >= 5 ? markerEndCol + 1 : markerEndCol + spaceCols
+        state.listIndents.push(contentIndent)
 
-      if (afterSpaces.length > 0 && spaceCols - (contentIndent - markerEndCol) <= 3) {
-        const inlineFence = tryOpenFence(afterSpaces, contentIndent)
-        if (inlineFence) {
-          state.fence = inlineFence
-          return true
+        if (afterSpaces.length > 0 && spaceCols - (contentIndent - markerEndCol) <= 3) {
+          const inlineFence = tryOpenFence(afterSpaces, contentIndent)
+          if (inlineFence) {
+            state.fence = inlineFence
+            state.inParagraph = false
+            return true
+          }
         }
+
+        state.inParagraph = afterSpaces.length > 0 && !THEMATIC_BREAK_RE.test(afterSpaces) && !ATX_HEADING_LINE_RE.test(afterSpaces)
+        return false
       }
     }
   }
 
+  state.inParagraph = true
   return false
 }
 
@@ -174,7 +206,7 @@ export function mdVersionBadgePlugin(): Plugin {
       if (!/\^\([^)]+\)/.test(code)) return
 
       const lines = code.split('\n')
-      const blockState: MarkdownBlockState = { fence: null, listIndents: [] }
+      const blockState: MarkdownBlockState = { fence: null, listIndents: [], inParagraph: false }
 
       const transformed = lines.map((line) => {
         if (advanceBlockState(line, blockState)) return line
