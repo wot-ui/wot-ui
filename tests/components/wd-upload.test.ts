@@ -466,7 +466,12 @@ describe('WdUpload', () => {
     expect(preview.classes()).toContain('custom-preview')
   })
 
-  test.each([0, 1])('重传第二项期间删除索引 %i，仅替换仍存在的原文件', async (index) => {
+  const replacement = 'https://example.com/image.jpg'
+  test.each([
+    { action: '删除前项', expected: [replacement, 'c.jpg'] },
+    { action: '删除目标', expected: ['a.jpg', 'c.jpg'] },
+    { action: '父组件追加', expected: ['a.jpg', replacement, 'c.jpg', 'd.jpg'] }
+  ])('重传第二项期间$action，仅替换仍存在的原文件', async ({ action, expected }) => {
     let resume!: (allowed: boolean) => void
     const beforeUpload = () => new Promise<boolean>((resolve) => (resume = resolve))
     const uploadMethod = vi.fn()
@@ -476,12 +481,13 @@ describe('WdUpload', () => {
     })
     await wrapper.findAll('.wd-upload__picture')[1].trigger('click')
     await flushPromises()
-    await wrapper.findAll('.wd-upload__close')[index].trigger('click')
+    if (action === '父组件追加') await wrapper.setProps({ fileList: [...fileList, { url: 'd.jpg' }] })
+    else await wrapper.findAll('.wd-upload__close')[action === '删除目标' ? 1 : 0].trigger('click')
     resume(true)
     await flushPromises()
     const urls = wrapper.findAll('.wd-upload__picture').map((item) => item.attributes('src'))
-    expect(urls).toEqual([index === 0 ? 'https://example.com/image.jpg' : 'a.jpg', 'c.jpg'])
-    expect(uploadMethod).toHaveBeenCalledTimes(index === 0 ? 1 : 0)
+    expect(urls).toEqual(expected)
+    expect(uploadMethod).toHaveBeenCalledTimes(expected.includes(replacement) ? 1 : 0)
   })
 
   // 测试extension属性

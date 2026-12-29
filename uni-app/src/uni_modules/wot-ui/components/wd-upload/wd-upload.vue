@@ -101,7 +101,7 @@ import wdIcon from '../wd-icon/wd-icon.vue'
 import wdVideoPreview from '../wd-video-preview/wd-video-preview.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { context, isEqual, isImageUrl, isVideoUrl, isFunction, isDef, deepClone, uuid, isPromise } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
@@ -109,6 +109,7 @@ import { useFormDisabled } from '../../composables/useFormDisabled'
 import { useUpload } from '../../composables/useUpload'
 import {
   uploadProps,
+  type UploadFile,
   type UploadFileItem,
   type UploadFormData,
   type ChooseFile,
@@ -144,6 +145,7 @@ defineExpose<UploadExpose>({
 const { translate } = useTranslate('upload')
 
 const uploadFiles = ref<UploadFileItem[]>([])
+const fileUids = new WeakMap<UploadFile, number>()
 
 const showUpload = computed(() => !props.limit || uploadFiles.value.length < props.limit)
 
@@ -157,12 +159,15 @@ watch(
   (val) => {
     const { statusKey } = props
     if (isEqual(val, uploadFiles.value)) return
-    uploadFiles.value = val.map((item) => ({
-      ...item,
-      [statusKey]: item[statusKey] || 'success',
-      response: item.response || '',
-      uid: context.id++
-    }))
+    // 保留父组件沿用的文件和回传的 uid。相同路径可能对应多个条目。
+    const remaining = new Set(uploadFiles.value.map((file) => file.uid))
+    uploadFiles.value = val.map((item) => {
+      const source = toRaw(item)
+      const previous = fileUids.get(source) ?? item.uid
+      const uid = isDef(previous) && remaining.delete(previous) ? previous : context.id++
+      fileUids.set(source, uid)
+      return { ...item, [statusKey]: item[statusKey] || 'success', response: item.response || '', uid }
+    })
   },
   {
     deep: true,
