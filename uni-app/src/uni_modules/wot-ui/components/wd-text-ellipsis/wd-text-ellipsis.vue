@@ -366,6 +366,8 @@ function measure(): Promise<void> {
       return
     }
     waiters.push(resolve)
+    // 显式重测通常发生在组件无法感知的变化之后（例如主题变量改了字号），插槽操作宽度一并重新测量。
+    actionWidth = 0
     if (mounted) invalidate(true)
   })
 }

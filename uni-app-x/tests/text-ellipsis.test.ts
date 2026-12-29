@@ -730,27 +730,34 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
     }
   })
 
-  it.runIf(!isApp)('排版变化后作废插槽操作宽度：展开期间只判断溢出，收起后重新测量插槽宽度', async () => {
-    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1 }, { action: ({ expanded }) => (expanded ? '收起全文' : '展开全文') })
-    await settle()
-    await wrapper.get('.wd-text-ellipsis__action').trigger('click')
-    await settle()
-    const beforeStyle = layout.queries.length
-    await wrapper.setProps({ customStyle: 'font-size:18px;' })
-    await settle()
-    const styleRuns = layout.queries.slice(beforeStyle)
-    expect(styleRuns.length).toBeGreaterThan(0)
-    expect(styleRuns.some((ops) => ops[0].selector === '.wd-text-ellipsis__probe')).toBe(false)
-    const beforeCollapse = layout.queries.length
-    await wrapper.get('.wd-text-ellipsis__action').trigger('click')
-    await settle()
-    const collapseRuns = layout.queries.slice(beforeCollapse)
-    expect(collapseRuns.length).toBeGreaterThan(0)
-    expect(collapseRuns[0].map((op) => op.selector)).toContain('.wd-text-ellipsis__action')
-    expect(collapseRuns.some((ops) => ops[0].selector === '.wd-text-ellipsis__probe')).toBe(true)
-    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开全文')
-    expect(visibleHeight(wrapper, 160)).toBe(LINE_HEIGHT)
-  })
+  const slotWidthResets: Array<[string, (wrapper: VueWrapper) => Promise<unknown>]> = [
+    ['排版变化', (wrapper) => wrapper.setProps({ customStyle: 'font-size:18px;' })],
+    ['调用 measure()', (wrapper) => exposed(wrapper).measure()]
+  ]
+  for (const [label, trigger] of slotWidthResets) {
+    it.runIf(!isApp)(`展开期间${label}后作废插槽操作宽度：只判断溢出，收起后重新测量插槽宽度`, async () => {
+      const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1 }, { action: ({ expanded }) => (expanded ? '收起全文' : '展开全文') })
+      await settle()
+      await wrapper.get('.wd-text-ellipsis__action').trigger('click')
+      await settle()
+      const beforeReset = layout.queries.length
+      const done = trigger(wrapper)
+      await settle()
+      await done
+      const resetRuns = layout.queries.slice(beforeReset)
+      expect(resetRuns.length).toBeGreaterThan(0)
+      expect(resetRuns.some((ops) => ops[0].selector === '.wd-text-ellipsis__probe')).toBe(false)
+      const beforeCollapse = layout.queries.length
+      await wrapper.get('.wd-text-ellipsis__action').trigger('click')
+      await settle()
+      const collapseRuns = layout.queries.slice(beforeCollapse)
+      expect(collapseRuns.length).toBeGreaterThan(0)
+      expect(collapseRuns[0].map((op) => op.selector)).toContain('.wd-text-ellipsis__action')
+      expect(collapseRuns.some((ops) => ops[0].selector === '.wd-text-ellipsis__probe')).toBe(true)
+      expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开全文')
+      expect(visibleHeight(wrapper, 160)).toBe(LINE_HEIGHT)
+    })
+  }
 
   it('rows 变化后重新计算，非法值按 1 行处理', async () => {
     const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 3 })
