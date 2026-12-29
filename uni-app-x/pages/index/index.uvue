@@ -381,6 +381,10 @@ const categories = [
         path: '/pages/rich-text/index'
       },
       {
+        name: 'TextEllipsis 文本省略',
+        path: '/pages/text-ellipsis/index'
+      },
+      {
         name: 'Img 图片',
         path: '/pages/img/index'
       },

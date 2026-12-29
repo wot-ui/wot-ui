@@ -729,6 +729,14 @@ const categories: CatalogCategory[] = [
         }
       },
       {
+        id: 'textEllipsis',
+        titleKey: 'text-ellipsis-title',
+        docs: {
+          'zh-CN': { slug: 'text-ellipsis', text: 'TextEllipsis 文本省略' },
+          'en-US': { slug: 'text-ellipsis', text: 'TextEllipsis' }
+        }
+      },
+      {
         id: 'img',
         titleKey: 'img-tu-pian',
         docs: {

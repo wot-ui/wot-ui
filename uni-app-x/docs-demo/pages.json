@@ -95,6 +95,7 @@
     { "path": "pages/skeleton/index", "style": { "navigationBarTitleText": "Skeleton 骨架屏" } },
     { "path": "pages/loadmore/index", "style": { "navigationBarTitleText": "Loadmore 加载更多" } },
     { "path": "pages/rich-text/index", "style": { "navigationBarTitleText": "RichText 富文本" } },
+    { "path": "pages/text-ellipsis/index", "style": { "navigationBarTitleText": "TextEllipsis 文本省略" } },
     { "path": "pages/img/index", "style": { "navigationBarTitleText": "Img 图片" } },
     { "path": "pages/image-preview/index", "style": { "navigationBarTitleText": "ImagePreview 图片预览" } },
     { "path": "pages/video-preview/index", "style": { "navigationBarTitleText": "VideoPreview 视频预览" } },

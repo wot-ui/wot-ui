@@ -79,5 +79,9 @@ export default {
   },
   treeSelect: {
     empty: '暫無數據'
+  },
+  textEllipsis: {
+    expand: '展開',
+    collapse: '收起'
   }
 }

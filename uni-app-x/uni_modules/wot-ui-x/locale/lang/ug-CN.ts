@@ -150,5 +150,9 @@ export default {
   },
   treeSelect: {
     empty: 'سانلىق مەلۇمات يوق'
+  },
+  textEllipsis: {
+    expand: 'يايماق',
+    collapse: 'يىغماق'
   }
 }

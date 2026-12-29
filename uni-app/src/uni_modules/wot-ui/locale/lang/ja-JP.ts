@@ -146,5 +146,9 @@ export default {
   },
   treeSelect: {
     empty: 'データがありません'
+  },
+  textEllipsis: {
+    expand: '展開',
+    collapse: '折りたたむ'
   }
 }

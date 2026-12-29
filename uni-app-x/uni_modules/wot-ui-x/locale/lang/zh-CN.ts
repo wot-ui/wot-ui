@@ -150,5 +150,9 @@ export default {
   },
   treeSelect: {
     empty: '暂无数据'
+  },
+  textEllipsis: {
+    expand: '展开',
+    collapse: '收起'
   }
 }

@@ -95,6 +95,7 @@
   "wd-tabs": "tabs",
   "wd-tag": "tag",
   "wd-text": "text",
+  "wd-text-ellipsis": "textEllipsis",
   "wd-textarea": "textarea",
   "wd-toast": "toast",
   "wd-tooltip": "tooltip",

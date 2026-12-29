@@ -1,0 +1,151 @@
+import type { Locator, Page } from '@playwright/test'
+import { test, expect } from '../fixtures/test'
+import { demoItem, openDemo, t } from '../helpers/demo'
+
+interface EllipsisState {
+  /** 内容区按实际行高折算的行数。 */
+  lines: number
+  /** 正文（不含操作文字）。 */
+  body: string
+  action: string | null
+  expanded: string | null
+  /** 正文最后一个字与操作是否重叠；无操作时为 null。 */
+  overlap: boolean | null
+}
+
+function readState(root: Locator): Promise<EllipsisState> {
+  return root.evaluate((element) => {
+    const content = element.querySelector('.wd-text-ellipsis__content') as HTMLElement
+    const text = content.querySelector('.wd-text-ellipsis__text') as HTMLElement
+    const lineHeight = parseFloat(getComputedStyle(text).lineHeight)
+    const action = content.querySelector('.wd-text-ellipsis__action') as HTMLElement | null
+    const actionText = action ? action.textContent || '' : ''
+    const full = content.textContent || ''
+    const body = action && full.endsWith(actionText) ? full.slice(0, full.length - actionText.length) : full
+    let overlap: boolean | null = null
+    if (action) {
+      const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
+      let last: Text | null = null
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!action.contains(node) && node.textContent) last = node as Text
+      }
+      if (last) {
+        const range = document.createRange()
+        const length = (last.textContent || '').length
+        range.setStart(last, Math.max(0, length - 1))
+        range.setEnd(last, length)
+        const rects = range.getClientRects()
+        const tail = rects[rects.length - 1]
+        const box = action.getBoundingClientRect()
+        overlap = !(tail.right <= box.left + 0.5 || tail.bottom <= box.top + 0.5 || box.bottom <= tail.top + 0.5)
+      }
+    }
+    return {
+      lines: Math.round(content.getBoundingClientRect().height / lineHeight),
+      body,
+      action: action ? actionText : null,
+      expanded: action ? action.getAttribute('aria-expanded') : null,
+      overlap
+    }
+  })
+}
+
+function ellipsis(page: Page, titleKey: Parameters<typeof t>[0]) {
+  return demoItem(page, t(titleKey)).locator('.wd-text-ellipsis')
+}
+
+/** 收起态：不超过 rows 行，正文以省略符结尾，操作不遮挡正文。 */
+async function expectCollapsed(root: Locator, rows: number, action: string | null) {
+  await expect.poll(async () => (await readState(root)).action).toBe(action)
+  const state = await readState(root)
+  expect(state.lines).toBeLessThanOrEqual(rows)
+  expect(state.body.endsWith('...')).toBe(true)
+  if (action !== null) expect(state.overlap).toBe(false)
+  return state
+}
+
+test.beforeEach(async ({ page }) => {
+  await openDemo(page, 'textEllipsis', '.page-text-ellipsis .wd-text-ellipsis__action')
+})
+
+test('长文本收起不超过 rows 行且操作不遮挡文字，短文本不显示操作', async ({ page }) => {
+  await expectCollapsed(ellipsis(page, 'jiBenYongFa'), 1, '展开')
+  await expectCollapsed(ellipsis(page, 'text-ellipsis-rows'), 3, '展开')
+  await expectCollapsed(ellipsis(page, 'text-ellipsis-custom-text'), 2, t('text-ellipsis-view-all'))
+  await expectCollapsed(ellipsis(page, 'text-ellipsis-dots-only'), 2, null)
+  await expectCollapsed(ellipsis(page, 'text-ellipsis-action-slot'), 2, t('text-ellipsis-slot-expand'))
+
+  const short = await readState(ellipsis(page, 'text-ellipsis-short'))
+  expect(short).toMatchObject({ lines: 1, body: '芦叶满汀洲，寒沙带浅流。', action: null })
+})
+
+test('点击与键盘切换展开状态，焦点保持在同一操作上', async ({ page }) => {
+  const root = ellipsis(page, 'jiBenYongFa')
+  const action = root.locator('.wd-text-ellipsis__action')
+  await expect(action).toHaveAttribute('role', 'button')
+  await expect(action).toHaveAttribute('tabindex', '0')
+  const handle = await action.elementHandle()
+
+  await action.click()
+  await expect(action).toHaveText('收起')
+  await expect(action).toHaveAttribute('aria-expanded', 'true')
+  const expanded = await readState(root)
+  expect(expanded.lines).toBeGreaterThan(1)
+  expect(expanded.body.endsWith('...')).toBe(false)
+
+  await action.focus()
+  await page.keyboard.press('Enter')
+  await expect(action).toHaveText('展开')
+  await expectCollapsed(root, 1, '展开')
+  expect(await handle!.evaluate((node) => node.isConnected && document.activeElement === node)).toBe(true)
+
+  await page.keyboard.press('Space')
+  await expect(action).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(action).toHaveAttribute('aria-expanded', 'true')
+})
+
+test('受控展开：外部切换不派发 toggle，点击操作派发 toggle 并同步状态', async ({ page }) => {
+  const item = demoItem(page, t('text-ellipsis-controlled'))
+  const root = item.locator('.wd-text-ellipsis')
+  const status = item.locator('[data-testid="controlled-status"]')
+  const count = item.locator('[data-testid="toggle-count"]')
+
+  await expectCollapsed(root, 2, '展开')
+  await item.getByText(t('text-ellipsis-toggle-outside'), { exact: true }).click()
+  await expect(status).toContainText(t('text-ellipsis-expanded'))
+  await expect(root.locator('.wd-text-ellipsis__action')).toHaveText('收起')
+  await expect(count).toContainText('toggle: 0')
+
+  await root.locator('.wd-text-ellipsis__action').click()
+  await expect(status).toContainText(t('text-ellipsis-collapsed'))
+  await expect(count).toContainText('toggle: 1 / false')
+  await expectCollapsed(root, 2, '展开')
+})
+
+test('容器宽度、内容与视口变化后重新计算，始终不超过 rows 行', async ({ page }) => {
+  const item = demoItem(page, t('text-ellipsis-dynamic'))
+  const root = item.locator('.wd-text-ellipsis')
+  const wide = await expectCollapsed(root, 2, '展开')
+
+  await item.getByText(t('text-ellipsis-switch-width'), { exact: true }).click()
+  await expect.poll(async () => (await readState(root)).body.length).toBeLessThan(wide.body.length)
+  await expectCollapsed(root, 2, '展开')
+  await item.getByText(t('text-ellipsis-switch-width'), { exact: true }).click()
+  await expect.poll(async () => (await readState(root)).body).toBe(wide.body)
+
+  await item.getByText(t('text-ellipsis-switch-content'), { exact: true }).click()
+  await expect.poll(async () => (await readState(root)).action).toBeNull()
+  expect((await readState(root)).body).toBe('短内容不显示操作。')
+  await item.getByText(t('text-ellipsis-switch-content'), { exact: true }).click()
+  await expectCollapsed(root, 2, '展开')
+
+  const basic = ellipsis(page, 'jiBenYongFa')
+  const before = await expectCollapsed(basic, 1, '展开')
+  await page.setViewportSize({ width: 300, height: 800 })
+  await expect.poll(async () => (await readState(basic)).body.length).toBeLessThan(before.body.length)
+  await expectCollapsed(basic, 1, '展开')
+  await expectCollapsed(ellipsis(page, 'text-ellipsis-emoji'), 2, '展开')
+  await expectCollapsed(ellipsis(page, 'text-ellipsis-long-word'), 2, '展开')
+  await expectCollapsed(ellipsis(page, 'text-ellipsis-custom-style'), 2, '展开')
+})

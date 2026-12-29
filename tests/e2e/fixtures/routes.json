@@ -398,5 +398,9 @@
   {
     "path": "subPages/waterfall/Index",
     "ready": ".page-waterfall .wd-waterfall"
+  },
+  {
+    "path": "subPages/textEllipsis/Index",
+    "ready": ".page-text-ellipsis .wd-text-ellipsis"
   }
 ]

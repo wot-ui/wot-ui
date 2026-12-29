@@ -47,6 +47,7 @@
     { "path": "pages/img-cropper/index", "style": { "navigationBarTitleText": "ImgCropper 图片裁剪" } },
     { "path": "pages/slide-verify/index", "style": { "navigationBarTitleText": "SlideVerify 滑动验证" } },
     { "path": "pages/rich-text/index", "style": { "navigationBarTitleText": "RichText 富文本" } },
+    { "path": "pages/text-ellipsis/index", "style": { "navigationBarTitleText": "TextEllipsis 文本省略" } },
     { "path": "pages/bar-code/index", "style": { "navigationBarTitleText": "BarCode 条形码" } },
     { "path": "pages/signature/index", "style": { "navigationBarTitleText": "Signature 签名" } },
     {

@@ -1,0 +1,90 @@
+@use '../../styles/bem' as *;
+
+/*
+ * 文字颜色、字号与行高由组件按基础/语义令牌解析为具体值，并内联到每个 text 节点：
+ * 原生 text 不继承父 view 的排版，展示文本与隐藏镜像必须使用同一份内联样式，测得的高度才与展示一致。
+ * 这些名称尚未发布为组件级变量，这里只承接与主题无关的静态布局。
+ */
+@include b(text-ellipsis) {
+  box-sizing: border-box;
+  /* #ifndef APP */
+  display: block;
+  word-break: normal;
+  overflow-wrap: break-word;
+  /* #endif */
+  @include e(body) {
+    position: relative;
+  }
+  @include e(content) {
+    /* #ifndef APP */
+    display: block;
+    /* #endif */
+    @include m(clamped) {
+      /* #ifndef APP */
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      /* #endif */
+    }
+  }
+  @include e(text) {
+    /* #ifndef APP */
+    display: inline;
+    /* #endif */
+    @include m(clamped) {
+      /* #ifdef APP */
+      text-overflow: ellipsis;
+      /* #endif */
+    }
+  }
+  @include e(value) {
+    /* #ifndef APP */
+    display: inline;
+    /* #endif */
+  }
+  @include e(action) {
+    /* #ifndef APP */
+    display: inline;
+    white-space: nowrap;
+    cursor: pointer;
+    /* #endif */
+    @include m(measuring) {
+      /* #ifndef APP */
+      position: absolute;
+      top: 0;
+      left: 0;
+      visibility: hidden;
+      /* #endif */
+    }
+  }
+  @include e(probe-action) {
+    /* #ifndef APP */
+    display: inline;
+    white-space: nowrap;
+    /* #endif */
+  }
+  @include e(placeholder) {
+    /* #ifndef APP */
+    display: inline-block;
+    height: 0;
+    /* #endif */
+  }
+  @include e(mirror) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    visibility: hidden;
+    /* #ifndef APP */
+    height: 0;
+    overflow: hidden;
+    pointer-events: none;
+    /* #endif */
+  }
+  @include e(measure) {
+    flex-shrink: 0;
+    /* #ifndef APP */
+    display: block;
+    /* #endif */
+  }
+}

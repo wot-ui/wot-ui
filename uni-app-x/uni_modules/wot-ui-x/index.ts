@@ -609,3 +609,6 @@ export type {
   WaterfallExpose,
   WaterfallInstance
 } from './components/wd-waterfall/types'
+
+export { default as WdTextEllipsis } from './components/wd-text-ellipsis/wd-text-ellipsis.vue'
+export type { TextEllipsisProps, TextEllipsisToggleEvent, TextEllipsisExpose, TextEllipsisInstance } from './components/wd-text-ellipsis/types'
