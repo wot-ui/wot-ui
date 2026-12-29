@@ -496,10 +496,14 @@ watch(
 watch([content, rows], () => invalidate(false))
 // 文案只改变操作占位宽度，与宽度变化一样保留当前结果直到新结果提交，操作节点与焦点不中断。
 watch(expandLabel, () => invalidate(true))
-// 主题令牌或 customStyle 中的文字排版变化会改变字宽与行高，同样保留当前结果后重新测量。
+// 主题令牌或 customStyle 中的文字排版变化会改变字宽与行高，同样保留当前结果后重新测量；
+// 插槽操作宽度按旧排版测得，一并作废，展开期间只判断是否溢出，收起后重新测量。
 watch(
   () => styleToString(typography.value),
-  () => invalidate(true)
+  () => {
+    actionWidth = 0
+    invalidate(true)
+  }
 )
 
 watch(currentExpanded, (expanded) => {
