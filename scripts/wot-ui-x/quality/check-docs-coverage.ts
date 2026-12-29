@@ -9,6 +9,7 @@ import {
   internalComponents,
   listComponentDirectories
 } from './component-inventory'
+import { checkVersionBadgeParity } from './version-badges'
 
 const repoRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 const classicDocsRoot = join(repoRoot, 'docs/component')
@@ -213,6 +214,10 @@ for (const slug of catalogSlugs) {
   }
   if (cjkText.test(content)) {
     failures.push(`${slug}: 英文 X 文档不应包含中文正文`)
+  }
+  const zhDocPath = join(xDocsRoot, `${slug}.md`)
+  if (existsSync(zhDocPath)) {
+    failures.push(...checkVersionBadgeParity(slug, readFileSync(zhDocPath, 'utf8'), content))
   }
 }
 

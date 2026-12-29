@@ -294,16 +294,16 @@ function handlePopupShow() {
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
 | model-value / v-model | 当前标签名称；没有匹配名称时，数字按索引解析 | `number \| string` | `0` |
-| slidable | 导航布局。可选值为 `auto`、`always` | `TabsSlidable` | `'auto'` |
-| slidable-num | 自动模式下，标签数超过此值时开启滚动布局 | `number` | `6` |
-| show-scrollbar | 滚动时显示导航栏的横向滚动条 | `boolean` | `false` |
-| map-num | 标签数超过此值时显示导航地图入口。设为 `0` 关闭 | `number` | `10` |
-| map-title | 导航地图标题，省略时使用当前语言的“全部” | `string` | - |
-| sticky | 在 Tabs 内容范围内固定导航栏 | `boolean` | `false` |
-| offset-top | 吸顶偏移，单位 px | `number` | `0` |
-| swipeable | 允许在内容区横滑到相邻项 | `boolean` | `false` |
-| animated | 启用面板切换动画 | `boolean` | `false` |
-| duration | 面板切换动画时长，单位 ms | `number` | `300` |
+| slidable ^(2.5.1) | 导航布局。可选值为 `auto`、`always` | `TabsSlidable` | `'auto'` |
+| slidable-num ^(2.5.1) | 自动模式下，标签数超过此值时开启滚动布局 | `number` | `6` |
+| show-scrollbar ^(2.5.1) | 滚动时显示导航栏的横向滚动条 | `boolean` | `false` |
+| map-num ^(2.5.1) | 标签数超过此值时显示导航地图入口。设为 `0` 关闭 | `number` | `10` |
+| map-title ^(2.5.1) | 导航地图标题，省略时使用当前语言的“全部” | `string` | - |
+| sticky ^(2.5.1) | 在 Tabs 内容范围内固定导航栏 | `boolean` | `false` |
+| offset-top ^(2.5.1) | 吸顶偏移，单位 px | `number` | `0` |
+| swipeable ^(2.5.1) | 允许在内容区横滑到相邻项 | `boolean` | `false` |
+| animated ^(2.5.1) | 启用面板切换动画 | `boolean` | `false` |
+| duration ^(2.5.1) | 面板切换动画时长，单位 ms | `number` | `300` |
 | color | 激活标题颜色 | `string` | 主题值 |
 | inactive-color | 非激活标题颜色 | `string` | 主题值 |
 | line-color ^($LOWEST_VERSION$) | 激活指示线颜色，留空时跟随主题 | `string` | `''` |
@@ -328,7 +328,7 @@ function handlePopupShow() {
 | 方法名 | 说明 | 参数 | 返回值 |
 | --- | --- | --- | --- |
 | setActive | 按最新顺序选择可用项。`init` 默认 `false`，`setScroll` 默认 `true` | `(value?: number \| string, init?: boolean, setScroll?: boolean)` | `Promise<void>` |
-| scrollIntoView | 将当前选中的标题滚回可视区域，尽量居中 | - | `Promise<void>` |
+| scrollIntoView ^(2.5.1) | 将当前选中的标题滚回可视区域，尽量居中 | - | `Promise<void>` |
 | updateLineStyle | 重新测量指示线 | `(animation?: boolean)` | `Promise<void>` |
 | refresh | 重新查询成员顺序，用于布局恢复后的显式重查 | - | `Promise<TabsOrderSnapshot>` |
 
@@ -345,7 +345,7 @@ function handlePopupShow() {
 | name | 标签唯一名称；未设置时使用导航栏中的索引 | `number \| string` | - |
 | title | 标签标题 | `string` | `''` |
 | disabled | 是否禁止用户选中 | `boolean` | `false` |
-| badge-props | 标题徽标配置，传给 `wd-badge` | `Partial<BadgeProps>` | - |
+| badge-props ^(2.5.1) | 标题徽标配置，传给 `wd-badge` | `Partial<BadgeProps>` | - |
 | lazy | 首次选中后才创建内容，此后保留实例 | `boolean` | `true` |
 | custom-class | 根节点自定义类名 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |

@@ -294,16 +294,16 @@ function handlePopupShow() {
 | Parameter | Description | Type | Default Value |
 | --- | --- | --- | --- |
 | model-value / v-model | Active tab name. If no name matches, a number is interpreted as an index | `number \| string` | `0` |
-| slidable | Navigation layout. Accepts `auto` or `always` | `TabsSlidable` | `'auto'` |
-| slidable-num | In auto mode, use the scrolling layout when the tab count exceeds this value | `number` | `6` |
-| show-scrollbar | Show the horizontal scrollbar when scrolling the tab bar | `boolean` | `false` |
-| map-num | Show the map control when the tab count exceeds this threshold. Set to `0` to hide it | `number` | `10` |
-| map-title | Map heading. Falls back to the translation of “All” for the current locale | `string` | - |
-| sticky | Pin the bar within the bounds of the Tabs content | `boolean` | `false` |
-| offset-top | Offset above the pinned bar in px | `number` | `0` |
-| swipeable | Allow a horizontal swipe across the content to select the adjacent tab | `boolean` | `false` |
-| animated | Animate panel changes | `boolean` | `false` |
-| duration | Panel transition duration in ms | `number` | `300` |
+| slidable ^(2.5.1) | Navigation layout. Accepts `auto` or `always` | `TabsSlidable` | `'auto'` |
+| slidable-num ^(2.5.1) | In auto mode, use the scrolling layout when the tab count exceeds this value | `number` | `6` |
+| show-scrollbar ^(2.5.1) | Show the horizontal scrollbar when scrolling the tab bar | `boolean` | `false` |
+| map-num ^(2.5.1) | Show the map control when the tab count exceeds this threshold. Set to `0` to hide it | `number` | `10` |
+| map-title ^(2.5.1) | Map heading. Falls back to the translation of “All” for the current locale | `string` | - |
+| sticky ^(2.5.1) | Pin the bar within the bounds of the Tabs content | `boolean` | `false` |
+| offset-top ^(2.5.1) | Offset above the pinned bar in px | `number` | `0` |
+| swipeable ^(2.5.1) | Allow a horizontal swipe across the content to select the adjacent tab | `boolean` | `false` |
+| animated ^(2.5.1) | Animate panel changes | `boolean` | `false` |
+| duration ^(2.5.1) | Panel transition duration in ms | `number` | `300` |
 | color | Active title color | `string` | Theme value |
 | inactive-color | Inactive title color | `string` | Theme value |
 | line-color ^($LOWEST_VERSION$) | Active indicator color. An empty string follows the theme | `string` | `''` |
@@ -328,7 +328,7 @@ function handlePopupShow() {
 | Method Name | Description | Parameters | Return Value |
 | --- | --- | --- | --- |
 | setActive | Select an enabled item using the latest order. Defaults are `false` for `init` and `true` for `setScroll` | `(value?: number \| string, init?: boolean, setScroll?: boolean)` | `Promise<void>` |
-| scrollIntoView | Bring the selected title into view, centered where possible | - | `Promise<void>` |
+| scrollIntoView ^(2.5.1) | Bring the selected title into view, centered where possible | - | `Promise<void>` |
 | updateLineStyle | Measure the indicator again | `(animation?: boolean)` | `Promise<void>` |
 | refresh | Query member order again after layout restoration | - | `Promise<TabsOrderSnapshot>` |
 
@@ -345,7 +345,7 @@ function handlePopupShow() {
 | name | Unique tab name. Uses the index in the tab bar when omitted | `number \| string` | - |
 | title | Tab title | `string` | `''` |
 | disabled | Whether to prevent user selection | `boolean` | `false` |
-| badge-props | Title badge options passed to `wd-badge` | `Partial<BadgeProps>` | - |
+| badge-props ^(2.5.1) | Title badge options passed to `wd-badge` | `Partial<BadgeProps>` | - |
 | lazy | Create content on first selection and retain the instance afterward | `boolean` | `true` |
 | custom-class | Root node custom class | `string` | `''` |
 | custom-style | Root node custom style | `string` | `''` |

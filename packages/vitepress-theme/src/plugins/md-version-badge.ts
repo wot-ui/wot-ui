@@ -6,6 +6,7 @@ import { type Plugin } from 'vite'
 
 const VERSION_MARK_RE = /\^\((\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)\)/g
 const INLINE_CODE_RE = /`[^`]*`/g
+const RAW_BADGE_TAG_RE = /<Badge\b/g
 
 function replaceVersionMarkerOutsideInlineCode(line: string) {
   const ranges: Array<{ start: number; end: number }> = []
@@ -15,10 +16,14 @@ function replaceVersionMarkerOutsideInlineCode(line: string) {
       end: (match.index || 0) + match[0].length
     })
   }
+  const isInsideInlineCode = (offset: number) => ranges.some((range) => offset >= range.start && offset < range.end)
+
+  for (const match of line.matchAll(RAW_BADGE_TAG_RE)) {
+    if (!isInsideInlineCode(match.index ?? 0)) return line
+  }
 
   return line.replace(VERSION_MARK_RE, (full, version, offset) => {
-    const insideInlineCode = ranges.some((range) => offset >= range.start && offset < range.end)
-    if (insideInlineCode) return full
+    if (isInsideInlineCode(offset)) return full
     return `<Badge type="tip" text="v${version}" />`
   })
 }
@@ -42,7 +47,6 @@ export function mdVersionBadgePlugin(): Plugin {
           return line
         }
         if (inFence) return line
-        if (line.includes('<Badge')) return line
         return replaceVersionMarkerOutsideInlineCode(line)
       })
 
