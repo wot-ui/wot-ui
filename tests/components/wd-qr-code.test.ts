@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createCanvasContextMock } from '../mocks/canvas-context'
 import jsQR from 'jsqr'
 import { createCipheriv, createDecipheriv, createHash } from 'node:crypto'
@@ -203,6 +203,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   if (isWechat) vi.mocked(HTMLCanvasElement.prototype.getContext).mockRestore()
 })
 
@@ -271,6 +272,236 @@ describe('WdQrCode', () => {
     expect(source).not.toMatch(/\bmodule\.exports\b/)
   })
 
+  test('size 为零时立即报错，恢复有效尺寸后可以导出', async () => {
+    const wrapper = mount(WdQrCode, { props: { text: '12345', size: 0 } })
+    await expect(wrapper.vm.exportImage()).rejects.toThrow('QR code size must be a positive finite number')
+    if (isWechat) expect(uni.createSelectorQuery).not.toHaveBeenCalled()
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ size: 200 })
+    await expect(wrapper.vm.exportImage()).resolves.toBe('/tmp/wd-qr-code.png')
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('弹窗内零尺寸画布恢复后才绘制并导出最新内容', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const canvas = wrapper.get('canvas').element
+    canvas.width = 0
+    canvas.height = 0
+    const exporting = wrapper.vm.exportImage()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(context.clearRect).not.toHaveBeenCalled()
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ text: '67890' })
+    canvas.width = 400
+    await Promise.resolve()
+    expect(context.clearRect).not.toHaveBeenCalled()
+    canvas.height = 200
+    await vi.advanceTimersByTimeAsync(20)
+    await expect(exporting).resolves.toBe('/tmp/wd-qr-code.png')
+    expect(context.clearRect).toHaveBeenCalledTimes(1)
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('隐藏期间反复更新码值不延长导出期限，重新显示后仍可绘制', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const canvas = wrapper.get('canvas').element
+    canvas.width = 0
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow('Canvas size timed out')
+    for (const value of ['12346', '12347', '12348', '12349']) {
+      await vi.advanceTimersByTimeAsync(1000)
+      await wrapper.setProps({ text: value })
+    }
+    await vi.advanceTimersByTimeAsync(999)
+    expect(wrapper.emitted('error')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    await exporting
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+    canvas.width = 400
+    const recovery = wrapper.vm.exportImage()
+    await vi.advanceTimersByTimeAsync(20)
+    await expect(recovery).resolves.toBe('/tmp/wd-qr-code.png')
+    wrapper.unmount()
+  })
+
+  test('当前背景图和 Logo 都在导出前绘制', async () => {
+    const wrapper = mount(WdQrCode, {
+      props: { text: '12345', backgroundImage: 'background.png', logo: 'logo.png', logoWidth: 40, logoHeight: 40 }
+    })
+    await wrapper.vm.exportImage()
+    expect(context.drawImage.mock.calls).toEqual([
+      ['background.png', 0, 0, 200, 200],
+      ['logo.png', 80, 80, 40, 40]
+    ])
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test.each(['logo', 'backgroundImage'] as const)('过期的 %s 加载回调不会覆盖新的二维码', async (prop) => {
+    let finish!: () => void
+    vi.mocked(uni.getImageInfo).mockImplementationOnce((options: any) => {
+      finish = () => options.success({ path: 'old.png' })
+    })
+    const wrapper = mount(WdQrCode, { props: { text: '12345', [prop]: 'old.png' } })
+    const exporting = wrapper.vm.exportImage()
+    await flushPromises()
+    await wrapper.setProps({ text: '67890', [prop]: '' })
+    await expect(exporting).resolves.toBe('/tmp/wd-qr-code.png')
+    expect(uni.canvasToTempFilePath).toHaveBeenCalledTimes(1)
+    const fills = context.fillRect.mock.calls.length
+    finish()
+    await flushPromises()
+    expect(context.drawImage).not.toHaveBeenCalled()
+    expect(context.fillRect).toHaveBeenCalledTimes(fills)
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test('图片加载期间卸载会结束正在等待的导出', async () => {
+    vi.mocked(uni.getImageInfo).mockImplementationOnce(() => {})
+    const wrapper = mount(WdQrCode, { props: { text: '12345', logo: 'old.png' } })
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow(/disposed/)
+    await flushPromises()
+    expect(uni.getImageInfo).toHaveBeenCalled()
+    wrapper.unmount()
+    await exporting
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+    expect(wrapper.emitted('error')).toBeUndefined()
+  })
+
+  test('Logo 持续未返回时导出超时，恢复后忽略旧回调', async () => {
+    vi.useFakeTimers()
+    let finish!: () => void
+    vi.mocked(uni.getImageInfo).mockImplementationOnce((options: any) => {
+      finish = () => options.success({ path: 'old.png' })
+    })
+    const wrapper = mount(WdQrCode, { props: { text: '12345', logo: 'old.png' } })
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow('QR code image load timed out')
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    await exporting
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+    await wrapper.setProps({ logo: '' })
+    const recovery = wrapper.vm.exportImage()
+    await vi.advanceTimersByTimeAsync(20)
+    await expect(recovery).resolves.toBe('/tmp/wd-qr-code.png')
+    finish()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(context.drawImage).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('隐藏期间卸载不再绘制或导出', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const canvas = wrapper.get('canvas').element
+    canvas.width = 0
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow(/disposed/)
+    await vi.advanceTimersByTimeAsync(20)
+    wrapper.unmount()
+    canvas.width = 400
+    await exporting
+    expect(context.clearRect).not.toHaveBeenCalled()
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+  })
+
+  test.runIf(isWechat)('微信原生图片没有返回时导出可切换到新绘制', async () => {
+    const image = { onload: vi.fn() }
+    const canvas = Object.assign(document.createElement('canvas'), { createImage: vi.fn(() => image) })
+    const query = uni.createSelectorQuery()
+    vi.mocked(query.select('canvas').node).mockImplementationOnce((callback) => {
+      callback({ node: canvas })
+      return query
+    })
+    vi.mocked(uni.createSelectorQuery).mockReturnValueOnce(query)
+    const wrapper = mount(WdQrCode, { props: { text: '12345', logo: 'https://example.com/logo.png' } })
+    const exporting = wrapper.vm.exportImage()
+    await flushPromises()
+    expect(canvas.createImage).toHaveBeenCalledTimes(1)
+    await wrapper.setProps({ logo: '', text: '67890' })
+    await expect(exporting).resolves.toBe('/tmp/wd-qr-code.png')
+    image.onload()
+    await flushPromises()
+    expect(context.drawImage).not.toHaveBeenCalled()
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test.runIf(isWechat)('微信节点尚未返回时尺寸变为零，立即拒绝导出并忽略迟到的节点', async () => {
+    let complete!: (res: { node: HTMLCanvasElement }) => void
+    const query = uni.createSelectorQuery()
+    vi.mocked(query.select('canvas').node).mockImplementationOnce((callback) => {
+      complete = callback
+      return query
+    })
+    vi.mocked(uni.createSelectorQuery).mockReturnValueOnce(query)
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow('QR code size must be a positive finite number')
+    await flushPromises()
+    await wrapper.setProps({ size: 0 })
+    await flushPromises()
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    await exporting
+    complete({ node: wrapper.get('canvas').element })
+    await flushPromises()
+    expect(context.fillRect).not.toHaveBeenCalled()
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ size: 200 })
+    await expect(wrapper.vm.exportImage()).resolves.toBe('/tmp/wd-qr-code.png')
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  test.runIf(isWechat)('立即导出等待微信异步返回 2D 画布', async () => {
+    let complete!: (res: { node: HTMLCanvasElement }) => void
+    const query = uni.createSelectorQuery()
+    vi.mocked(query.select('canvas').node).mockImplementationOnce((callback) => {
+      complete = callback
+      return query
+    })
+    vi.mocked(uni.createSelectorQuery).mockReturnValueOnce(query)
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const exporting = wrapper.vm.exportImage()
+    await flushPromises()
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+    complete({ node: wrapper.get('canvas').element })
+    await expect(exporting).resolves.toBe('/tmp/wd-qr-code.png')
+    expect(context.fillRect).toHaveBeenCalled()
+    expect(wrapper.emitted('error')).toBeUndefined()
+  })
+
+  test('导出失败保留原始错误并触发一次 error', async () => {
+    const error = new Error('export failed')
+    vi.mocked(uni.canvasToTempFilePath).mockImplementationOnce((options: any) => options.fail(error))
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    await expect(wrapper.vm.exportImage()).rejects.toBe(error)
+    expect(wrapper.emitted('error')).toEqual([[error]])
+  })
+
+  test.runIf(isWechat)('节点暂时缺失时重新查询并完成导出', async () => {
+    vi.useFakeTimers()
+    const query = uni.createSelectorQuery()
+    vi.mocked(query.select('canvas').node).mockImplementationOnce((callback) => {
+      callback({ node: null })
+      return query
+    })
+    vi.mocked(uni.createSelectorQuery).mockClear().mockReturnValueOnce(query)
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const exporting = wrapper.vm.exportImage()
+    await vi.advanceTimersByTimeAsync(50)
+    await expect(exporting).resolves.toBe('/tmp/wd-qr-code.png')
+    expect(uni.createSelectorQuery).toHaveBeenCalledTimes(2)
+    expect(wrapper.emitted('error')).toBeUndefined()
+  })
+
   test('基本渲染', async () => {
     const wrapper = mount(WdQrCode, {
       props: {
@@ -278,8 +509,7 @@ describe('WdQrCode', () => {
       }
     })
 
-    await Promise.resolve()
-    await Promise.resolve()
+    await flushPromises()
 
     expect(wrapper.classes()).toContain('wd-qr-code')
     const canvas = wrapper.find('canvas')
@@ -313,8 +543,7 @@ describe('WdQrCode', () => {
       }
     })
 
-    await Promise.resolve()
-    await Promise.resolve()
+    await flushPromises()
 
     expect(context.beginPath).toHaveBeenCalledTimes(1)
     expect(context.fill).toHaveBeenCalledTimes(1)

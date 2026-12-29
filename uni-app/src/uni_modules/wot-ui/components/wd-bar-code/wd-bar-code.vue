@@ -23,7 +23,7 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { computed, getCurrentInstance, nextTick, onBeforeMount, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 import { getSystemInfo, isDef, objToStyle, uuid } from '../../common/util'
 import JsBarcode from './barCode'
 import { drawBarCodeToCanvas, resolveBarCodeRenderSize, type BarCodeRenderEncoding, type BarCodeRenderOptions } from './barCodeRender'
@@ -36,7 +36,16 @@ import {
   type BarCodeFormat
 } from './types'
 // #ifdef MP-WEIXIN
-import { canvas2dAdapter } from '../../common/canvasHelper'
+import { canvas2dAdapter, createWechatCanvasQuery } from '../../common/canvasHelper'
+// #endif
+
+// #ifdef H5
+import { createCanvasSizeWaiter } from '../../common/canvasHelper'
+const canvasSizeWaiter = createCanvasSizeWaiter(() => proxy?.$el)
+// #endif
+
+// #ifdef MP-WEIXIN
+const canvasQuery = createWechatCanvasQuery()
 // #endif
 
 const props = defineProps(barCodeProps)
@@ -127,6 +136,15 @@ onMounted(() => {
   requestDraw()
 })
 
+onBeforeUnmount(() => {
+  disposed = true
+  drawVersion++
+  resetCanvasContext()
+  // #ifdef H5
+  canvasSizeWaiter.cancel()
+  // #endif
+})
+
 /**
  * 判断是否存在可绘制的条码内容
  */
@@ -144,6 +162,7 @@ function resetCanvasContext() {
   // #ifdef MP-WEIXIN
   canvasNode = null
   canvasNodeVersion++
+  canvasQuery.cancel()
   // #endif
 }
 
@@ -162,6 +181,7 @@ function barcodeCanvas2dAdapter(rawCtx: CanvasRenderingContext2D) {
 // #endif
 
 let drawTask: Promise<void> = Promise.resolve()
+let disposed = false
 let drawQueued = false
 let drawVersion = 0
 let drawError: unknown = null
@@ -192,6 +212,9 @@ type ResolvedBarCodeOptions = {
  * 合并同一帧内的重复绘制请求
  */
 function requestDraw() {
+  // #ifdef H5
+  canvasSizeWaiter.cancel()
+  // #endif
   drawVersion++
   renderReady.value = false
   drawError = null
@@ -203,7 +226,7 @@ function requestDraw() {
     .then(async () => {
       await nextTick()
       drawQueued = false
-      await renderBarCode()
+      if (!disposed) await renderBarCode()
     })
 }
 
@@ -243,52 +266,28 @@ function getRenderPixelRatio() {
 /**
  * 获取 canvas 上下文
  */
-function getContext() {
-  return new Promise<UniApp.CanvasContext | null>((resolve) => {
-    if (ctx) {
-      resolve(ctx)
-      return
-    }
+async function getContext(): Promise<UniApp.CanvasContext | null> {
+  if (ctx) return ctx
 
-    // #ifndef MP-WEIXIN
-    if (!proxy) {
-      resolve(null)
-      return
-    }
-    const alipay = (globalThis as any).my
-    ctx = alipay?.createCanvasContext ? alipay.createCanvasContext(canvasId.value) : uni.createCanvasContext(canvasId.value, proxy)
-    resolve(ctx)
-    // #endif
+  // #ifndef MP-WEIXIN
+  if (!proxy) return null
+  const alipay = (globalThis as any).my
+  ctx = alipay?.createCanvasContext ? alipay.createCanvasContext(canvasId.value) : uni.createCanvasContext(canvasId.value, proxy)
+  // #endif
 
-    // #ifdef MP-WEIXIN
-    const nodeVersion = canvasNodeVersion
-    const query = uni.createSelectorQuery()
-    const scopedQuery = proxy && query.in ? query.in(proxy) : query
+  // #ifdef MP-WEIXIN
+  const nodeVersion = canvasNodeVersion
+  const node = await canvasQuery.query(proxy, canvasId.value)
+  if (!node || nodeVersion !== canvasNodeVersion) return null
+  const rawCtx = node.getContext('2d') as unknown as CanvasRenderingContext2D
+  if (!rawCtx) return null
 
-    scopedQuery
-      .select(`#${canvasId.value}`)
-      .node((res) => {
-        if (nodeVersion !== canvasNodeVersion || !res?.node) {
-          resolve(null)
-          return
-        }
-
-        const node = res.node as WechatMiniprogram.Canvas
-        const rawCtx = node.getContext('2d') as unknown as CanvasRenderingContext2D
-        if (!rawCtx) {
-          resolve(null)
-          return
-        }
-
-        const dpr = uni.getWindowInfo ? uni.getWindowInfo().pixelRatio : uni.getSystemInfoSync().pixelRatio
-        canvasNode = node
-        pixelRatio.value = dpr || 1
-        ctx = barcodeCanvas2dAdapter(rawCtx)
-        resolve(ctx)
-      })
-      .exec()
-    // #endif
-  })
+  const dpr = uni.getWindowInfo ? uni.getWindowInfo().pixelRatio : uni.getSystemInfoSync().pixelRatio
+  canvasNode = node
+  pixelRatio.value = dpr || 1
+  ctx = barcodeCanvas2dAdapter(rawCtx)
+  // #endif
+  return ctx
 }
 
 /**
@@ -369,6 +368,10 @@ async function renderBarCode() {
     if (!format) {
       throw new Error(`Unsupported barcode format: ${props.format}`)
     }
+    const height = Number(props.height)
+    if (!Number.isFinite(height) || height <= 0) {
+      throw new Error('Barcode height must be a positive finite number')
+    }
     for (const key of ['margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'textMargin'] as const) {
       const margin = props[key]
       if (margin !== undefined && (!Number.isFinite(margin) || margin < 0)) {
@@ -379,7 +382,7 @@ async function renderBarCode() {
     const options: ResolvedBarCodeOptions = {
       format,
       width: DEFAULT_BAR_CODE_LINE_WIDTH,
-      height: props.height,
+      height,
       text: props.text || undefined,
       font: props.font,
       fontSize: props.fontSize,
@@ -418,6 +421,11 @@ async function renderBarCode() {
     await nextTick()
     await waitCanvasUpdated()
     if (version !== drawVersion) return
+    // #ifdef H5
+    const pendingSize = canvasSizeWaiter.wait()
+    if (pendingSize && !(await pendingSize)) return
+    if (version !== drawVersion) return
+    // #endif
     const displayText = options.text || encodings.map((encoding) => encoding.text).join('')
     drawBarCodeToCanvas(context, encodings, renderOptions, size, displayText, getRenderPixelRatio())
     await flushCanvas(context)
@@ -433,19 +441,31 @@ async function renderBarCode() {
 }
 
 async function exportImage(): Promise<string> {
+  // #ifdef H5
+  const startedAt = Date.now()
+  // #endif
   let task: Promise<void>
   do {
     await nextTick()
     task = drawTask
+    // #ifdef H5
+    await canvasSizeWaiter.waitForExport(task, startedAt).catch((error) => {
+      if (!disposed) emit('error', error)
+      throw error
+    })
+    // #endif
+    // #ifndef H5
     await task
+    // #endif
     await nextTick()
   } while (task !== drawTask)
 
+  if (disposed) throw new Error('Barcode disposed')
   if (!renderReady.value) {
     throw drawError || new Error('Barcode is not ready for export')
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     let sourceWidth = canvasWidth.value
     let sourceHeight = canvasHeight.value
     // #ifdef MP-WEIXIN
@@ -485,6 +505,9 @@ async function exportImage(): Promise<string> {
     exportArgs.push(proxy)
     // #endif
     uni.canvasToTempFilePath(...exportArgs)
+  }).catch((error) => {
+    if (!disposed) emit('error', error)
+    throw error
   })
 }
 

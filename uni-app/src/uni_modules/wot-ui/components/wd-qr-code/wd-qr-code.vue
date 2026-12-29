@@ -23,11 +23,22 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { computed, getCurrentInstance, nextTick, onBeforeMount, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 import { addUnit, getSystemInfo, uuid } from '../../common/util'
-import { canvas2dAdapter } from '../../common/canvasHelper'
+// #ifdef MP-WEIXIN
+import { canvas2dAdapter, createWechatCanvasQuery } from '../../common/canvasHelper'
+// #endif
 import { generateQRCode, QRErrorCorrectLevel } from './qrcode'
 import { qrCodeProps, type QrCodeExpose } from './types'
+
+// #ifdef H5
+import { createCanvasSizeWaiter } from '../../common/canvasHelper'
+const canvasSizeWaiter = createCanvasSizeWaiter(() => proxy?.$el)
+// #endif
+
+// #ifdef MP-WEIXIN
+const canvasQuery = createWechatCanvasQuery()
+// #endif
 
 const props = defineProps(qrCodeProps)
 const emit = defineEmits<{
@@ -46,8 +57,13 @@ const canvasId = ref(props.canvasId || `wd-qr-code-${uuid()}`)
 const canvasNode = ref<any>(null)
 const canvasCtx = ref<UniApp.CanvasContext | null>(null)
 const pixelRatio = ref(1)
-const isCanvasReady = ref(false)
+let initializing = true
+let drawVersion = 0
+let cancelImageLoad: (() => void) | undefined
 let drawTask: Promise<void> = Promise.resolve()
+let drawError: unknown = null
+let drawReady = false
+let disposed = false
 const canvasSize = computed(() => {
   let size = props.size
   // #ifdef MP-ALIPAY
@@ -55,6 +71,11 @@ const canvasSize = computed(() => {
   // #endif
   return size
 })
+
+function hasValidSize() {
+  const size = Number(props.size)
+  return Number.isFinite(size) && size > 0
+}
 
 watch(
   [
@@ -80,7 +101,8 @@ watch(
     () => props.backgroundImage
   ],
   (values, oldValues) => {
-    if (isCanvasReady.value) {
+    // 节点查询期间仍需及时处理无效尺寸，其他更新由查询完成后的绘制读取。
+    if (!initializing || (drawVersion > 0 && !hasValidSize())) {
       // #ifdef MP-ALIPAY
       if (values[1] !== oldValues[1]) {
         canvasCtx.value = null
@@ -99,76 +121,79 @@ onBeforeMount(() => {
 })
 
 onMounted(() => {
-  nextTick(() => {
-    initCanvas()
-  })
+  // 导出也必须等待微信异步节点查询，不能只等待查询完成后的绘制。
+  drawTask = nextTick(draw)
 })
 
-function initCanvas() {
+onBeforeUnmount(() => {
+  disposed = true
+  cancelImageLoad?.()
   // #ifdef MP-WEIXIN
-  uni
-    .createSelectorQuery()
-    .in(proxy)
-    .select(`#${canvasId.value}`)
-    .node((res) => {
-      if (!res?.node) {
-        emit('error', new Error('Canvas node not found'))
-        return
-      }
-
-      const canvas = res.node
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        emit('error', new Error('Failed to get canvas context'))
-        return
-      }
-
-      const dpr = uni.getWindowInfo ? uni.getWindowInfo().pixelRatio : uni.getSystemInfoSync().pixelRatio
-      pixelRatio.value = dpr
-
-      canvasNode.value = canvas
-      canvasCtx.value = canvas2dAdapter(ctx as CanvasRenderingContext2D)
-      isCanvasReady.value = true
-      requestDraw()
-    })
-    .exec()
+  canvasQuery.cancel()
   // #endif
-
-  // #ifndef MP-WEIXIN
-  isCanvasReady.value = true
-  requestDraw()
+  // #ifdef H5
+  canvasSizeWaiter.cancel()
   // #endif
-}
+})
 
 function requestDraw() {
+  // #ifdef H5
+  canvasSizeWaiter.cancel()
+  // #endif
   drawTask = draw()
 }
 
 async function draw() {
-  if (!isCanvasReady.value) return
-
-  // #ifdef MP-WEIXIN
-  syncWechatCanvas()
-  // #endif
-
-  let ctx = canvasCtx.value
-  // #ifndef MP-WEIXIN
-  if (!ctx) {
-    const alipay = (globalThis as any).my
-    ctx = alipay?.createCanvasContext ? alipay.createCanvasContext(canvasId.value) : uni.createCanvasContext(canvasId.value, proxy)
-    // #ifdef MP-ALIPAY
-    ctx?.scale(pixelRatio.value, pixelRatio.value)
-    // #endif
-    canvasCtx.value = ctx
-  }
-  // #endif
-
-  if (!ctx) {
-    emit('error', new Error('Canvas context not available'))
-    return
-  }
+  if (disposed) return
+  cancelImageLoad?.()
+  const version = ++drawVersion
+  const isCurrent = () => !disposed && version === drawVersion
+  drawError = null
+  drawReady = false
 
   try {
+    if (!hasValidSize()) {
+      // #ifdef MP-WEIXIN
+      canvasQuery.cancel()
+      // #endif
+      throw new Error('QR code size must be a positive finite number')
+    }
+    // #ifdef MP-WEIXIN
+    if (!canvasNode.value) {
+      initializing = true
+      const canvas = await canvasQuery.query(proxy, canvasId.value)
+      if (!isCurrent()) return
+      if (!canvas) throw new Error('Canvas node not found')
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Failed to get canvas context')
+      canvasNode.value = canvas
+      canvasCtx.value = canvas2dAdapter(context as unknown as CanvasRenderingContext2D)
+    }
+    syncWechatCanvas()
+    // #endif
+    initializing = false
+
+    // #ifdef H5
+    const pendingSize = canvasSizeWaiter.wait()
+    if (pendingSize && (!(await pendingSize) || !isCurrent())) return
+    // #endif
+
+    let ctx = canvasCtx.value
+    // #ifndef MP-WEIXIN
+    if (!ctx) {
+      const alipay = (globalThis as any).my
+      ctx = alipay?.createCanvasContext ? alipay.createCanvasContext(canvasId.value) : uni.createCanvasContext(canvasId.value, proxy)
+      // #ifdef MP-ALIPAY
+      ctx?.scale(pixelRatio.value, pixelRatio.value)
+      // #endif
+      canvasCtx.value = ctx
+    }
+    // #endif
+
+    if (!ctx) {
+      throw new Error('Canvas context not available')
+    }
+
     ctx.clearRect(0, 0, props.size, props.size)
     ctx.setFillStyle(props.colorLight)
     ctx.fillRect(0, 0, props.size, props.size)
@@ -177,27 +202,23 @@ async function draw() {
       // #ifndef MP-WEIXIN
       await flushCanvas(ctx)
       // #endif
+      if (isCurrent()) drawReady = true
       return
     }
 
-    let modules: boolean[][]
-    try {
-      const errorCorrectLevel = QRErrorCorrectLevel[props.correctLevel as keyof typeof QRErrorCorrectLevel] || QRErrorCorrectLevel.H
-      modules = generateQRCode(props.text, { errorCorrectLevel }).modules
-    } catch (error) {
-      emit('error', error)
-      return
-    }
+    const errorCorrectLevel = QRErrorCorrectLevel[props.correctLevel as keyof typeof QRErrorCorrectLevel] || QRErrorCorrectLevel.H
+    const modules = generateQRCode(props.text, { errorCorrectLevel }).modules
 
     const tileW = (props.size - props.margin * 2) / modules.length
     const tileH = (props.size - props.margin * 2) / modules.length
 
     if (props.backgroundImage) {
       try {
-        await drawImage(ctx, props.backgroundImage, 0, 0, props.size, props.size)
+        await paintImage(props.backgroundImage, isCurrent, (image) => ctx.drawImage(image, 0, 0, props.size, props.size))
       } catch (error) {
-        emit('error', error)
+        if (isCurrent()) emit('error', error)
       }
+      if (!isCurrent()) return
     }
 
     if (props.enableGradient) {
@@ -270,13 +291,18 @@ async function draw() {
     }
 
     if (props.logo) {
-      await drawLogo(ctx)
+      await paintImage(props.logo, isCurrent, (image) => drawLogo(ctx, image))
+      if (!isCurrent()) return
     }
 
     // #ifndef MP-WEIXIN
     await flushCanvas(ctx)
     // #endif
+    if (isCurrent()) drawReady = true
   } catch (error) {
+    if (!isCurrent()) return
+    initializing = false
+    drawError = error
     emit('error', error)
   }
 }
@@ -417,51 +443,53 @@ function drawRoundedRect(
   ctx.closePath()
 }
 
-async function drawImage(ctx: UniApp.CanvasContext, src: string, x: number, y: number, width: number, height: number) {
+// 重绘和卸载时结束旧图片等待，让已开始的导出及时切换到最新任务。
+async function paintImage(src: string, isCurrent: () => boolean, paint: (image: any) => void) {
+  let cancel!: () => void
+  let timer!: ReturnType<typeof setTimeout>
+  const stopped = new Promise<void>((resolve, reject) => {
+    cancel = resolve
+    timer = setTimeout(() => reject(new Error('QR code image load timed out')), 5000)
+  })
+  cancelImageLoad = cancel
+  const canPaint = () => cancelImageLoad === cancel && isCurrent()
+  try {
+    await Promise.race([loadAndPaintImage(src, canPaint, paint), stopped])
+  } finally {
+    clearTimeout(timer)
+    if (cancelImageLoad === cancel) cancelImageLoad = undefined
+  }
+}
+
+// 平台加载回调可能在取消或超时后才返回，写入画布前必须检查任务是否仍有效。
+async function loadAndPaintImage(src: string, isCurrent: () => boolean, paint: (image: any) => void) {
   // #ifdef MP-WEIXIN
   if (canvasNode.value?.createImage) {
     try {
-      await drawImageWithCreateImage(ctx, src, x, y, width, height)
+      const image = await new Promise<WechatMiniprogram.Image>((resolve, reject) => {
+        const image = toRaw(canvasNode.value).createImage()
+        image.crossOrigin = 'anonymous'
+        image.onload = () => resolve(image)
+        image.onerror = reject
+        setImageSource(image, src)
+      })
+      if (isCurrent()) paint(image)
       return
     } catch (error) {
+      if (!isCurrent()) return
       console.warn('[wot ui] warning(wd-qr-code): createImage failed, fallback to getImageInfo', error)
     }
   }
   // #endif
 
   try {
-    await drawImageWithGetImageInfo(ctx, src, x, y, width, height)
-  } catch (error) {
-    ctx.drawImage(src, x, y, width, height)
-    void error
-  }
-}
-
-function drawImageWithCreateImage(ctx: UniApp.CanvasContext, src: string, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    const canvas = toRaw(canvasNode.value)
-    const image = canvas.createImage()
-    image.crossOrigin = 'anonymous'
-    image.onload = () => {
-      ctx.drawImage(image, x, y, width, height)
-      resolve()
-    }
-    image.onerror = (error: unknown) => reject(error)
-    setImageSource(image, src)
-  })
-}
-
-function drawImageWithGetImageInfo(ctx: UniApp.CanvasContext, src: string, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    uni.getImageInfo({
-      src,
-      success: (res) => {
-        ctx.drawImage(res.path, x, y, width, height)
-        resolve()
-      },
-      fail: reject
+    const path = await new Promise<string>((resolve, reject) => {
+      uni.getImageInfo({ src, success: (res) => resolve(res.path), fail: reject })
     })
-  })
+    if (isCurrent()) paint(path)
+  } catch {
+    if (isCurrent()) paint(src)
+  }
 }
 
 function setImageSource(image: any, src: string) {
@@ -482,67 +510,11 @@ function setImageSource(image: any, src: string) {
   image.src = src
 }
 
-async function drawLogo(ctx: UniApp.CanvasContext) {
-  const logoWidth = props.logoWidth || props.size * 0.2
-  const logoHeight = props.logoHeight || logoWidth
-  const logoX = (props.size - logoWidth) / 2
-  const logoY = (props.size - logoHeight) / 2
-
-  // #ifdef MP-WEIXIN
-  if (canvasNode.value?.createImage) {
-    try {
-      await drawLogoWithCreateImage(ctx, logoX, logoY, logoWidth, logoHeight)
-      return
-    } catch (error) {
-      console.warn('[wot ui] warning(wd-qr-code): logo createImage failed, fallback to getImageInfo', error)
-    }
-  }
-  // #endif
-
-  try {
-    await drawLogoWithGetImageInfo(ctx, logoX, logoY, logoWidth, logoHeight)
-  } catch (error) {
-    drawLogoContent(ctx, props.logo, logoX, logoY, logoWidth, logoHeight)
-    void error
-  }
-}
-
-function drawLogoWithCreateImage(ctx: UniApp.CanvasContext, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    const canvas = toRaw(canvasNode.value)
-    const image = canvas.createImage()
-    image.crossOrigin = 'anonymous'
-    image.onload = () => {
-      try {
-        drawLogoContent(ctx, image, x, y, width, height)
-        resolve()
-      } catch (error) {
-        reject(error)
-      }
-    }
-    image.onerror = (error: unknown) => reject(error)
-    setImageSource(image, props.logo)
-  })
-}
-
-function drawLogoWithGetImageInfo(ctx: UniApp.CanvasContext, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    uni.getImageInfo({
-      src: props.logo,
-      success: (res) => {
-        try {
-          drawLogoContent(ctx, res.path, x, y, width, height)
-          resolve()
-        } catch (error) {
-          reject(error)
-        }
-      },
-      fail: reject
-    })
-  })
-}
-
-function drawLogoContent(ctx: UniApp.CanvasContext, image: any, x: number, y: number, width: number, height: number) {
+function drawLogo(ctx: UniApp.CanvasContext, image: any) {
+  const width = props.logoWidth || props.size * 0.2
+  const height = props.logoHeight || width
+  const x = (props.size - width) / 2
+  const y = (props.size - height) / 2
   const padding = 4
   const boxX = x - padding
   const boxY = y - padding
@@ -577,9 +549,28 @@ function drawLogoContent(ctx: UniApp.CanvasContext, image: any, x: number, y: nu
 }
 
 async function exportImage(): Promise<string> {
-  await drawTask
+  // #ifdef H5
+  const startedAt = Date.now()
+  // #endif
+  let task: Promise<void>
+  do {
+    await nextTick()
+    task = drawTask
+    // #ifdef H5
+    await canvasSizeWaiter.waitForExport(task, startedAt).catch((error) => {
+      if (!disposed) emit('error', error)
+      throw error
+    })
+    // #endif
+    // #ifndef H5
+    await task
+    // #endif
+    await nextTick()
+  } while (task !== drawTask)
+  if (disposed) throw new Error('QR code disposed')
+  if (drawError || !drawReady) throw drawError || new Error('QR code is not ready for export')
 
-  return new Promise((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     const exportSize = props.size * pixelRatio.value
     let sourceSize = exportSize
     // #ifdef H5
@@ -596,6 +587,10 @@ async function exportImage(): Promise<string> {
         // #ifdef MP-DINGTALK
         tempFilePath = (res as any).filePath
         // #endif
+        if (typeof tempFilePath !== 'string' || !tempFilePath) {
+          reject(new Error('Canvas export did not return an image path'))
+          return
+        }
         resolve(tempFilePath)
       },
       fail: reject
@@ -612,6 +607,9 @@ async function exportImage(): Promise<string> {
     exportArgs.push(proxy)
     // #endif
     uni.canvasToTempFilePath(...exportArgs)
+  }).catch((error) => {
+    if (!disposed) emit('error', error)
+    throw error
   })
 }
 
