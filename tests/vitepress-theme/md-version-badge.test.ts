@@ -55,4 +55,58 @@ describe('mdVersionBadgePlugin on Wot UI X docs', () => {
     expect(transformed).toContain('| badge-props <Badge type="tip" text="v2.5.1" /> | desc | `Partial<BadgeProps>` | - |')
     expect(transformed).toContain('| manual ^(2.5.1) | <Badge type="tip" text="v2.5.1" /> |')
   })
+
+  test('handles multi-backtick inline code spans without breaking markers or Badge detection', async () => {
+    const sample = [
+      '| prop ^(2.5.1) | see `` prefix `x` ^(2.5.1) `` and `` prefix `x` <Badge /> `` and ``` ``^(2.5.1)`` ``` |',
+      '| real-badge ^(2.5.1) | `` prefix `code` `` <Badge type="tip" text="v2.5.1" /> |'
+    ].join('\n')
+    const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
+    expect(transformed).toBe(
+      [
+        '| prop <Badge type="tip" text="v2.5.1" /> | see `` prefix `x` ^(2.5.1) `` and `` prefix `x` <Badge /> `` and ``` ``^(2.5.1)`` ``` |',
+        '| real-badge ^(2.5.1) | `` prefix `code` `` <Badge type="tip" text="v2.5.1" /> |'
+      ].join('\n')
+    )
+  })
+
+  test('leaves empty and whitespace-padded markers unrendered', async () => {
+    const sample = '| empty ^() | padded ^( 2.5.1 ) |'
+    const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
+    expect(transformed).toBe(sample)
+  })
+
+  test('handles tilde fences, variable-length fences, and column-0 multi-backtick inline code', async () => {
+    const sample = [
+      '~~~md',
+      '| tilde ^(2.5.1) | stays literal |',
+      '```',
+      '| still-in-tilde ^(2.5.1) | stays literal |',
+      '~~~',
+      '| after-tilde ^(2.5.1) | transformed |',
+      '````md',
+      '```',
+      '| still-in-4ticks ^(2.5.1) | stays literal |',
+      '````',
+      '| after-4ticks ^(2.5.1) | transformed |',
+      '``` `^(2.5.1)` ``` and real ^(2.5.1)'
+    ].join('\n')
+    const transformed = await runTransform(sample, '/repo/docs/x/component/tabs.md')
+    expect(transformed).toBe(
+      [
+        '~~~md',
+        '| tilde ^(2.5.1) | stays literal |',
+        '```',
+        '| still-in-tilde ^(2.5.1) | stays literal |',
+        '~~~',
+        '| after-tilde <Badge type="tip" text="v2.5.1" /> | transformed |',
+        '````md',
+        '```',
+        '| still-in-4ticks ^(2.5.1) | stays literal |',
+        '````',
+        '| after-4ticks <Badge type="tip" text="v2.5.1" /> | transformed |',
+        '``` `^(2.5.1)` ``` and real <Badge type="tip" text="v2.5.1" />'
+      ].join('\n')
+    )
+  })
 })
