@@ -27,6 +27,7 @@ interface UniState {
   defaultHeight: number
   leftWidth: number
   rightWidth: number
+  barWidth?: number
   heightsByOrder: number[]
   selectorOrder: Map<string, number>
   selectors: string[]
@@ -48,6 +49,7 @@ function resetState() {
     defaultHeight: 44,
     leftWidth: 48,
     rightWidth: 52,
+    barWidth: undefined,
     heightsByOrder: [],
     selectorOrder: new Map(),
     selectors: [],
@@ -75,7 +77,11 @@ function resetState() {
           state.queryCount += 1
           const order = state.selectorOrder.get(selector) ?? 0
           const height = state.heightsByOrder[order] ?? state.defaultHeight
-          const width = selector.endsWith('-left') ? state.leftWidth : selector.endsWith('-right') ? state.rightWidth : state.windowInfo.windowWidth
+          const width = selector.endsWith('-left')
+            ? state.leftWidth
+            : selector.endsWith('-right')
+            ? state.rightWidth
+            : state.barWidth ?? state.windowInfo.windowWidth
           const payload = [height > 0 ? { left: 0, top: 0, width, height } : { left: 0, top: 0, width: 0, height: 0 }]
           if (state.mode === 'defer') {
             state.deferCallbacks.push(() => callback(payload))
@@ -109,6 +115,37 @@ function rootHeight(wrapper: ReturnType<typeof mount>) {
 
 function barOf(wrapper: ReturnType<typeof mount>) {
   return wrapper.find('.wd-navbar')
+}
+
+/**
+ * 依据当前内联样式推导居中标题盒子的水平区间 [left, right]（px）。
+ * 注意：这是基于 CSS style 的几何边界推导，不等同于真实宿主字体排版或 DOM 实际测量。
+ */
+function resolveTitleBounds(wrapper: ReturnType<typeof mount>, barWidth: number): [number, number] {
+  const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+  const baseWidth = title.width.endsWith('%') ? (barWidth * Number.parseFloat(title.width)) / 100 : Number.parseFloat(title.width || '0')
+  const maxWidth = title.maxWidth ? Number.parseFloat(title.maxWidth) : Number.POSITIVE_INFINITY
+  const effectiveWidth = Math.max(0, Math.min(baseWidth, maxWidth))
+  const left = (barWidth - effectiveWidth) / 2
+  return [left, left + effectiveWidth]
+}
+
+/**
+ * 依据当前内联样式计算标题盒子在导航栏中的水平中心坐标。
+ * 流式模式下标题位于左右占位之间（受单侧 padding-right 挤压）；
+ * 绝对定位居中模式下标题相对整个内容区居中。
+ */
+function resolveTitleCenter(wrapper: ReturnType<typeof mount>, barWidth: number, leftWidth: number, rightWidth: number, hasRight: boolean) {
+  const content = wrapper.get<HTMLElement>('.wd-navbar__content').element.style
+  const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+  const paddingRight = Number.parseFloat(content.paddingRight || '0')
+  const isFlow = title.flexGrow === '1'
+  if (isFlow) {
+    const start = leftWidth
+    const end = barWidth - paddingRight - (hasRight ? rightWidth : 0)
+    return (start + end) / 2
+  }
+  return (barWidth - paddingRight) / 2
 }
 
 beforeEach(() => {
@@ -300,21 +337,462 @@ describe('Navbar 安全区、固定占位与重测', () => {
     expect(title.maxWidth).toBe('')
   })
 
-  it('首次测量未完成或失败时，标题在两侧按钮之间伸缩，重测成功后按整栏居中', async () => {
+  it('纯文本标题首帧即按整栏居中且不压胶囊；测量失败时退回流式避让，重测成功后恢复', async () => {
     state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
     state.mode = 'fail'
     const wrapper = mount(WdNavbar, { props: { fixed: true, title: '长标题', rightText: '设置' } })
+    const content = wrapper.get<HTMLElement>('.wd-navbar__content').element.style
     const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
     const right = wrapper.get<HTMLElement>('.wd-navbar__right').element.style
-    expect(title.flexGrow).toBe('1')
+    expect(content.paddingRight).toBe('')
+    expect(right.position).toBe('absolute')
+    expect(right.right).toBe('102px')
+    expect(title.flexGrow).toBe('')
+    // 默认 navbarLeftPadding = 0px 12px (24), navbarDescFontSize = 16px, '设置' = 32px => right 估算 56px; 375 - 2 * (102 + 56) = 59px
+    expect(title.maxWidth).toBe('59px')
+    expect(title.overflow).toBe('hidden')
     await flush()
+    expect(content.paddingRight).toBe('102px')
     expect(right.position).toBe('')
+    expect(title.flexGrow).toBe('1')
     expect(title.minWidth).toBe('0px')
     state.mode = 'sync'
     state.resizeHandler?.()
     await flush()
+    expect(content.paddingRight).toBe('')
+    expect(title.flexGrow).toBe('')
     expect(title.maxWidth).toBe('67px')
     expect(right.right).toBe('102px')
+  })
+
+  it.each([
+    {
+      name: '微信常见胶囊（无右侧按钮）',
+      windowWidth: 375,
+      capsule: { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 },
+      capsuleInset: 102,
+      rightText: '',
+      expectedPendingMax: '171px',
+      expectedMeasuredMax: '171px'
+    },
+    {
+      name: '微信常见胶囊（有右侧按钮）',
+      windowWidth: 375,
+      capsule: { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 },
+      capsuleInset: 102,
+      rightText: '设置',
+      expectedPendingMax: '59px',
+      expectedMeasuredMax: '67px'
+    },
+    {
+      name: '支付宝常见胶囊（104px 避让）',
+      windowWidth: 375,
+      capsule: { width: 87, height: 32, left: 279, right: 366, top: 24, bottom: 56 },
+      capsuleInset: 104,
+      rightText: '',
+      expectedPendingMax: '167px',
+      expectedMeasuredMax: '167px'
+    },
+    {
+      name: '大胶囊避让（229px）',
+      windowWidth: 600,
+      capsule: { width: 87, height: 32, left: 379, right: 466, top: 24, bottom: 56 },
+      capsuleInset: 229,
+      rightText: '',
+      expectedPendingMax: '142px',
+      expectedMeasuredMax: '142px'
+    }
+  ])(
+    '$name：纯文本标题首帧与测量后中心一致且侧栏层级高于标题',
+    async ({ windowWidth, capsule, capsuleInset, rightText, expectedPendingMax, expectedMeasuredMax }) => {
+      state.windowInfo = { ...state.windowInfo, windowWidth }
+      state.capsule = capsule
+      state.mode = 'defer'
+      const wrapper = mount(WdNavbar, { props: { fixed: true, title: '纯文本标题', leftArrow: true, rightText } })
+      const content = wrapper.get<HTMLElement>('.wd-navbar__content').element.style
+      const left = wrapper.get<HTMLElement>('.wd-navbar__left').element.style
+      const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+      const hasRight = !!rightText
+      const firstCenter = resolveTitleCenter(wrapper, windowWidth, state.leftWidth, state.rightWidth, hasRight)
+      expect(content.paddingRight).toBe('')
+      expect(content.justifyContent).toBe('center')
+      expect(left.position).toBe('absolute')
+      expect(left.left).toBe('0px')
+      expect(left.zIndex).toBe('1')
+      if (hasRight) {
+        const right = wrapper.get<HTMLElement>('.wd-navbar__right').element.style
+        expect(right.position).toBe('absolute')
+        expect(right.right).toBe(`${capsuleInset}px`)
+        expect(right.zIndex).toBe('1')
+      }
+      expect(title.flexGrow).toBe('')
+      expect(title.width).toBe('60%')
+      expect(title.maxWidth).toBe(expectedPendingMax)
+      expect(title.overflow).toBe('hidden')
+      expect(firstCenter).toBe(windowWidth / 2)
+
+      await flush(2)
+      expect(state.deferCallbacks.length).toBeGreaterThan(0)
+      state.deferCallbacks.forEach((callback) => callback(null))
+      await flush()
+      const afterCenter = resolveTitleCenter(wrapper, windowWidth, state.leftWidth, state.rightWidth, hasRight)
+      expect(content.paddingRight).toBe('')
+      expect(title.flexGrow).toBe('')
+      expect(title.maxWidth).toBe(expectedMeasuredMax)
+      expect(afterCenter).toBe(firstCenter)
+    }
+  )
+
+  it('宽 leftText 首帧居中限宽避开左侧文案，且 pending/resolve/fail/retry 时序正确', async () => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 375 }
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.leftWidth = 150
+    state.mode = 'defer'
+
+    // 8 CJK * 16 + 24 padding = 152px => 375 - 2 * 152 = 71px
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '非常长的纯文本居中标题', leftText: '返回上一页并继续' } })
+    const content = wrapper.get<HTMLElement>('.wd-navbar__content').element.style
+    const left = wrapper.get<HTMLElement>('.wd-navbar__left').element.style
+    const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+    expect(content.paddingRight).toBe('')
+    expect(title.flexGrow).toBe('')
+    expect(left.position).toBe('absolute')
+    expect(left.zIndex).toBe('1')
+    expect(title.maxWidth).toBe('71px')
+    expect(resolveTitleCenter(wrapper, 375, state.leftWidth, state.rightWidth, false)).toBe(187.5)
+    const [pendingLeft, pendingRight] = resolveTitleBounds(wrapper, 375)
+    expect(pendingLeft).toBeGreaterThanOrEqual(152)
+    expect(pendingRight).toBeLessThanOrEqual(375 - 102)
+
+    // resolve: 使用真实测量 leftWidth = 150px => 375 - 2 * 150 = 75px
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(title.maxWidth).toBe('75px')
+    expect(resolveTitleCenter(wrapper, 375, state.leftWidth, state.rightWidth, false)).toBe(187.5)
+
+    // fail: 退回流式避让，防止测量失败时持续遮挡
+    state.mode = 'fail'
+    state.resizeHandler?.()
+    await flush()
+    expect(content.paddingRight).toBe('102px')
+    expect(title.flexGrow).toBe('1')
+    expect(title.minWidth).toBe('0px')
+    expect(left.position).toBe('')
+
+    // retry: 恢复整栏居中并使用实测宽度
+    state.mode = 'sync'
+    state.resizeHandler?.()
+    await flush()
+    expect(content.paddingRight).toBe('')
+    expect(title.flexGrow).toBe('')
+    expect(title.maxWidth).toBe('75px')
+    expect(left.position).toBe('absolute')
+    expect(left.zIndex).toBe('1')
+
+    // 带箭头 + 宽文案: 24 + 24 + 7 * 16 = 160px => 375 - 2 * 160 = 55px
+    state.mode = 'defer'
+    const withArrow = mount(WdNavbar, { props: { fixed: true, title: '非常长的纯文本居中标题', leftArrow: true, leftText: '返回上一页设置' } })
+    const arrowTitle = withArrow.get<HTMLElement>('.wd-navbar__title').element.style
+    expect(arrowTitle.maxWidth).toBe('55px')
+    expect(resolveTitleBounds(withArrow, 375)[0]).toBeGreaterThanOrEqual(160)
+  })
+
+  it('超宽 leftText/rightText 首帧限宽 0px，短返回文案不过度收紧', () => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 375 }
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.mode = 'defer'
+
+    // 12 CJK * 16 + 24 = 216px => max(0, 375 - 432) = 0px
+    const ultraWideLeft = mount(WdNavbar, { props: { fixed: true, title: '标题', leftText: '这是一段很长的左侧返回文案' } })
+    expect(ultraWideLeft.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('0px')
+
+    // 5 CJK * 16 + 24 = 104px, 104 + 102 = 206px => max(0, 375 - 412) = 0px
+    const ultraWideRight = mount(WdNavbar, { props: { fixed: true, title: '标题', rightText: '保存并提交' } })
+    expect(ultraWideRight.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('0px')
+
+    // 短返回按钮: 24 + 24 + 2 * 16 = 80px <= 102px => 仍为 171px
+    const shortLeft = mount(WdNavbar, { props: { fixed: true, title: '标题', leftArrow: true, leftText: '返回' } })
+    expect(shortLeft.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('171px')
+  })
+
+  it('宽 ASCII 字形与中英混排首帧保守估算；常规英文不过度收紧并响应令牌覆盖', () => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 375 }
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.mode = 'defer'
+
+    // rightText 'WWWW': 24 + 4 * 16 = 88px; 88 + 102 = 190px => max(0, 375 - 380) = 0px
+    const wideRightW = mount(WdNavbar, { props: { fixed: true, title: '标题', rightText: 'WWWW' } })
+    expect(wideRightW.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('')
+    expect(wideRightW.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('')
+    expect(wideRightW.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('0px')
+
+    // rightText '@@@@': 24 + 4 * 16 = 88px => 0px
+    const wideRightAt = mount(WdNavbar, { props: { fixed: true, title: '标题', rightText: '@@@@' } })
+    expect(wideRightAt.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('0px')
+
+    // leftText 'WWWWWWWW': 24 + 8 * 16 = 152px => 375 - 2 * 152 = 71px
+    const wideLeftW = mount(WdNavbar, { props: { fixed: true, title: '标题', leftText: 'WWWWWWWW' } })
+    expect(wideLeftW.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('71px')
+    expect(resolveTitleCenter(wideLeftW, 375, state.leftWidth, state.rightWidth, false)).toBe(187.5)
+
+    // leftText '返回W@设置': 24 + 6 * 16 = 120px => 375 - 2 * 120 = 135px
+    const mixedLeft = mount(WdNavbar, { props: { fixed: true, title: '标题', leftText: '返回W@设置' } })
+    expect(mixedLeft.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('135px')
+    expect(resolveTitleCenter(mixedLeft, 375, state.leftWidth, state.rightWidth, false)).toBe(187.5)
+
+    // 常规英文 'Back' + 箭头: 24 + 24 + ceil((0.75 + 3 * 0.65) * 16) = 92px <= 102px => 仍为 171px
+    const normalEn = mount(WdNavbar, { props: { fixed: true, title: '标题', leftArrow: true, leftText: 'Back' } })
+    expect(normalEn.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('171px')
+    expect(resolveTitleCenter(normalEn, 375, state.leftWidth, state.rightWidth, false)).toBe(187.5)
+
+    // 覆盖 navbarLeftPadding='0px 24px'(48) 与 navbarDescFontSize='18px', '返回上一页'(5 CJK => 90) => 138px => 375 - 276 = 99px
+    const themedWrap = mount(WdConfigProvider, {
+      props: { themeVars: { navbarLeftPadding: '0px 24px', navbarDescFontSize: '18px' } },
+      slots: { default: () => h(WdNavbar, { fixed: true, title: '主题标题', leftText: '返回上一页' }) }
+    })
+    expect(themedWrap.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('99px')
+  })
+
+  it('未知宽度的自定义 side 插槽首帧保守退回流式避让，测量后整栏居中，失败回退与重试恢复', async () => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 375 }
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.rightWidth = 42
+    state.mode = 'defer'
+
+    // right 插槽（18px 图标 + 24px padding = 42px）：pending 阶段不猜固定宽度，走安全流式避让
+    const rightWrap = mount(WdNavbar, {
+      props: { fixed: true, title: '右侧插槽标题' },
+      slots: { right: () => h('view', { style: 'width:18px;height:18px;' }) },
+      global: { stubs: { 'scroll-view': true } }
+    })
+    const rightContent = rightWrap.get<HTMLElement>('.wd-navbar__content').element.style
+    const rightTitle = rightWrap.get<HTMLElement>('.wd-navbar__title').element.style
+    const rightSide = rightWrap.get<HTMLElement>('.wd-navbar__right').element.style
+    expect(rightContent.paddingRight).toBe('102px')
+    expect(rightTitle.flexGrow).toBe('1')
+    expect(rightTitle.minWidth).toBe('0px')
+    expect(rightSide.position).toBe('')
+
+    // resolve: 375 - 2 * (102 + 42) = 87px
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(rightContent.paddingRight).toBe('')
+    expect(rightTitle.flexGrow).toBe('')
+    expect(rightTitle.maxWidth).toBe('87px')
+    expect(rightSide.position).toBe('absolute')
+    expect(rightSide.right).toBe('102px')
+    expect(rightSide.zIndex).toBe('1')
+
+    // fail: 回退流式避让
+    state.mode = 'fail'
+    state.resizeHandler?.()
+    await flush()
+    expect(rightContent.paddingRight).toBe('102px')
+    expect(rightTitle.flexGrow).toBe('1')
+    expect(rightSide.position).toBe('')
+
+    // retry: 恢复整栏居中
+    state.mode = 'sync'
+    state.resizeHandler?.()
+    await flush()
+    expect(rightContent.paddingRight).toBe('')
+    expect(rightTitle.flexGrow).toBe('')
+    expect(rightTitle.maxWidth).toBe('87px')
+    expect(rightSide.right).toBe('102px')
+
+    // left 插槽：pending 流式避让，resolve 后 375 - 2 * 150 = 75px
+    state.deferCallbacks = []
+    state.leftWidth = 150
+    state.mode = 'defer'
+    const leftWrap = mount(WdNavbar, {
+      props: { fixed: true, title: '左侧插槽标题' },
+      slots: { left: () => h('view', { style: 'width:126px;height:18px;' }) },
+      global: { stubs: { 'scroll-view': true } }
+    })
+    expect(leftWrap.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('102px')
+    expect(leftWrap.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('1')
+    expect(leftWrap.get<HTMLElement>('.wd-navbar__left').element.style.position).toBe('')
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(leftWrap.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('')
+    expect(leftWrap.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('75px')
+
+    // capsule 插槽：pending 流式避让，resolve 后 375 - 2 * 112 = 151px
+    state.deferCallbacks = []
+    state.leftWidth = 112
+    state.mode = 'defer'
+    const capsuleWrap = mount(WdNavbar, {
+      props: { fixed: true, title: '胶囊标题' },
+      slots: { capsule: () => h(WdNavbarCapsule) },
+      global: { stubs: { 'scroll-view': true } }
+    })
+    expect(capsuleWrap.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('102px')
+    expect(capsuleWrap.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('1')
+    expect(capsuleWrap.get<HTMLElement>('.wd-navbar__capsule').element.style.position).toBe('')
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(capsuleWrap.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('')
+    expect(capsuleWrap.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('151px')
+  })
+
+  it('customStyle 固定 width:300px 时 pending 阶段保守退回流式避让，实测后按 300px 整栏居中且侧栏可点击', async () => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 375 }
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.barWidth = 300
+    state.leftWidth = 152
+    state.mode = 'defer'
+
+    // PRRT_kwDOQ6Qz287JjITi 复现场景：窗口 375px、栏宽 300px、宽 leftText 约 152px
+    const wideLeftWrap = mount(WdNavbar, {
+      props: { fixed: true, title: '非常长的纯文本居中标题', leftText: '返回上一页并继续', customStyle: 'width:300px;' }
+    })
+    const wideContent = wideLeftWrap.get<HTMLElement>('.wd-navbar__content').element.style
+    const wideTitle = wideLeftWrap.get<HTMLElement>('.wd-navbar__title').element.style
+    const wideLeft = wideLeftWrap.get<HTMLElement>('.wd-navbar__left').element.style
+    expect(wideContent.paddingRight).toBe('102px')
+    expect(wideTitle.flexGrow).toBe('1')
+    expect(wideTitle.minWidth).toBe('0px')
+    expect(wideLeft.position).toBe('')
+
+    // resolve: bar=300, left=152, capsuleInset=102 => max(0, 300 - 2 * 152) = 0px
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(wideContent.paddingRight).toBe('')
+    expect(wideTitle.flexGrow).toBe('')
+    expect(wideTitle.maxWidth).toBe('0px')
+    expect(wideLeft.position).toBe('absolute')
+    expect(wideLeft.zIndex).toBe('1')
+
+    // 常规 leftArrow + customStyle width:300px：pending 流式避让，resolve 后 300 - 2 * 102 = 96px 且左侧点击正常
+    state.deferCallbacks = []
+    state.leftWidth = 48
+    state.mode = 'defer'
+    const arrowWrap = mount(WdNavbar, {
+      props: { fixed: true, title: '窄栏标题', leftArrow: true, customStyle: 'width:300px;' }
+    })
+    expect(arrowWrap.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('102px')
+    expect(arrowWrap.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('1')
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(arrowWrap.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('')
+    expect(arrowWrap.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('96px')
+    expect(arrowWrap.get<HTMLElement>('.wd-navbar__left').element.style.zIndex).toBe('1')
+    await arrowWrap.find('.wd-navbar__left').trigger('click')
+    expect(arrowWrap.emitted('click-left')).toEqual([[]])
+  })
+
+  it.each([
+    { name: '百分比宽度 customStyle', props: { customStyle: 'width:80%;' } },
+    { name: 'CSS 变量宽度 customStyle', props: { customStyle: 'width:var(--bar-w);' } },
+    { name: 'max-width customStyle', props: { customStyle: 'max-width:300px;' } },
+    { name: '非空 customClass', props: { customClass: 'narrow-navbar' } }
+  ])('$name 在测量前保守退回流式避让，测量后整栏居中', async ({ props }) => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 375 }
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.barWidth = 300
+    state.leftWidth = 48
+    state.mode = 'defer'
+
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '标题', leftArrow: true, ...props } })
+    expect(wrapper.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('102px')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('1')
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(wrapper.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('96px')
+  })
+
+  it('默认全宽纯属性导航首帧即居中；运行时动态设置 customStyle 会重测并先退回流式避让', async () => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 375 }
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.barWidth = 375
+    state.leftWidth = 48
+    state.mode = 'sync'
+
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '标题', leftArrow: true, customStyle: '', customClass: '' } })
+    expect(wrapper.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('171px')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__left').element.style.zIndex).toBe('1')
+    await flush()
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('171px')
+
+    state.mode = 'defer'
+    state.deferCallbacks = []
+    state.barWidth = 300
+    await wrapper.setProps({ customStyle: 'width:300px;' })
+    expect(wrapper.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('102px')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.flexGrow).toBe('1')
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(wrapper.get<HTMLElement>('.wd-navbar__content').element.style.paddingRight).toBe('')
+    expect(wrapper.get<HTMLElement>('.wd-navbar__title').element.style.maxWidth).toBe('96px')
+  })
+
+  it('窄屏（2 * capsuleInset > windowWidth）首帧标题限宽为 0px 不遮挡胶囊', async () => {
+    state.windowInfo = { ...state.windowInfo, windowWidth: 320 }
+    state.capsule = { width: 87, height: 32, left: 158, right: 245, top: 24, bottom: 56 }
+    state.mode = 'defer'
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '很长的标题', leftArrow: true } })
+    const content = wrapper.get<HTMLElement>('.wd-navbar__content').element.style
+    const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+    expect(content.paddingRight).toBe('')
+    expect(title.maxWidth).toBe('0px')
+    expect(title.overflow).toBe('hidden')
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+  })
+
+  it('窗口宽度变化重测期间不退回偏左流式布局，重测完成后中心保持一致', async () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    const wrapper = mount(WdNavbar, { props: { fixed: true, title: '标题', leftArrow: true, rightText: '设置' } })
+    const content = wrapper.get<HTMLElement>('.wd-navbar__content').element.style
+    const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+    await flush()
+    expect(title.maxWidth).toBe('67px')
+
+    state.mode = 'defer'
+    state.deferCallbacks = []
+    state.windowInfo = { ...state.windowInfo, windowWidth: 400 }
+    state.capsule = { width: 87, height: 32, left: 306, right: 393, top: 24, bottom: 56 }
+    state.resizeHandler?.()
+    await nextTick()
+    expect(content.paddingRight).toBe('')
+    expect(title.flexGrow).toBe('')
+    // 400 - 2 * (102 + 56) = 84px
+    expect(title.maxWidth).toBe('84px')
+    expect(resolveTitleCenter(wrapper, 400, state.leftWidth, state.rightWidth, true)).toBe(200)
+
+    await flush(2)
+    state.deferCallbacks.forEach((callback) => callback(null))
+    await flush()
+    expect(title.maxWidth).toBe('92px') // 400 - 2 * (102 + 52)
+    expect(resolveTitleCenter(wrapper, 400, state.leftWidth, state.rightWidth, true)).toBe(200)
+  })
+
+  it('自定义 title 插槽（如搜索框）在首帧仍保持流式布局（#242 契约）', () => {
+    state.capsule = { width: 87, height: 32, left: 281, right: 368, top: 24, bottom: 56 }
+    state.mode = 'defer'
+    const wrapper = mount(WdNavbar, {
+      props: { fixed: true, title: '普通标题', rightText: '设置' },
+      slots: { title: () => h('input', { 'aria-label': '搜索' }) }
+    })
+    const content = wrapper.get<HTMLElement>('.wd-navbar__content').element.style
+    const title = wrapper.get<HTMLElement>('.wd-navbar__title').element.style
+    const right = wrapper.get<HTMLElement>('.wd-navbar__right').element.style
+    expect(content.paddingRight).toBe('102px')
+    expect(title.flexGrow).toBe('1')
+    expect(title.minWidth).toBe('0px')
+    expect(right.position).toBe('')
   })
 
   const sensorGlobal = { stubs: { 'scroll-view': true } }

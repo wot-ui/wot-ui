@@ -89,9 +89,13 @@ const slots = useSlots()
 // 插槽可由父级条件切换；同步存在状态，避免 computed 继续使用上一次布局。
 const hasTitleSlot = ref(!!slots.title)
 const hasLeftSlot = ref(!!slots.left)
+const hasCapsuleSlot = ref(!!slots.capsule)
+const hasRightSlot = ref(!!slots.right)
 onBeforeUpdate(() => {
   hasTitleSlot.value = !!slots.title
   hasLeftSlot.value = !!slots.left
+  hasCapsuleSlot.value = !!slots.capsule
+  hasRightSlot.value = !!slots.right
 })
 const instance = getCurrentInstance()
 const { tokens } = useGlobalConfig()
@@ -108,6 +112,7 @@ const placeholderHeight = ref<number | null>(null)
 const leftRef = ref<unknown>(null)
 const rightRef = ref<unknown>(null)
 const titleGeometry = ref<{ bar: number; left: number; right: number } | null>(null)
+const titleMeasureFailed = ref(false)
 
 let disposed = false
 let mounted = false
@@ -129,8 +134,13 @@ const rightInset = computed(() => resolveNavbarRightInset(windowInfo.value, caps
 // 只有固定到页面顶部的条形才可能和微信系统胶囊重叠；滚动内容里的普通 Navbar 不避让。
 const capsuleInset = computed(() => (props.fixed ? rightInset.value : 0))
 const measureTitle = computed(() => capsuleInset.value > 0 && !hasTitleSlot.value)
-// 读到完整尺寸之前（包括查询失败时），让两侧先占位，标题只使用剩余空间。
-const useTitleFlow = computed(() => capsuleInset.value > 0 && (hasTitleSlot.value || !titleGeometry.value))
+const hasUnknownPendingLayout = computed(
+  () => hasCapsuleSlot.value || hasLeftSlot.value || hasRightSlot.value || Boolean(props.customStyle?.trim() || props.customClass?.trim())
+)
+// 自定义标题插槽（如搜索框）始终走弹性流式布局；未知宽度的自定义侧栏插槽或自定义容器样式/类名在测量完成前以及任意测量失败时保守退回流式避让，默认全宽纯属性导航首帧直接按整栏居中。
+const useTitleFlow = computed(
+  () => capsuleInset.value > 0 && (hasTitleSlot.value || titleMeasureFailed.value || (hasUnknownPendingLayout.value && !titleGeometry.value))
+)
 const zIndex = computed(() => (props.zIndex !== undefined && Number.isFinite(props.zIndex) ? props.zIndex : Number(tokens.value['navbar-z-index'])))
 
 /**
@@ -201,6 +211,7 @@ const sideBaseStyle = computed(() => {
     style.position = 'absolute'
     style.top = '0px'
     style.bottom = '0px'
+    style['z-index'] = '1'
   }
   return styleToString(style)
 })
@@ -218,6 +229,50 @@ const rightStyle = computed(
     (props.rightDisabled ? leftDisabledStyle.value : '')
 )
 
+/** 将具体长度令牌解析为非负 px 数值；无法静态解析时返回 0。 */
+function parseNavbarPx(value: string | undefined, windowWidth: number): number {
+  if (!value) return 0
+  const trimmed = value.trim()
+  const match = /^(-?\d+(?:\.\d+)?)(px|rpx|upx)?$/i.exec(trimmed)
+  if (!match) return 0
+  const amount = Number.parseFloat(match[1])
+  if (!Number.isFinite(amount) || amount <= 0) return 0
+  const unit = match[2]?.toLowerCase()
+  if (unit === 'rpx' || unit === 'upx') return windowWidth > 0 ? (amount * windowWidth) / 750 : 0
+  return amount
+}
+
+const WIDE_ASCII_RE = /[WM@%mw&#]/
+const UPPER_ASCII_RE = /[A-Z]/
+
+/** 测量前按字符类别保守估算纯文本占位，避免宽字形（如 W/M/@）在首帧覆盖居中标题。 */
+function estimateNavbarTextWidth(text: string | undefined, fontSize: number): number {
+  if (!text || !(fontSize > 0)) return 0
+  let units = 0
+  for (const ch of text) {
+    if ((ch.codePointAt(0) ?? 0) > 0xff || WIDE_ASCII_RE.test(ch)) units += 1
+    else if (UPPER_ASCII_RE.test(ch)) units += 0.75
+    else units += 0.65
+  }
+  return Math.ceil(units * fontSize)
+}
+
+/** 首帧尚未拿到节点测量结果时，仅基于主题令牌估算已知纯属性侧栏（未知宽度自定义插槽已退回流式避让）。 */
+const pendingSideWidths = computed(() => {
+  const width = windowInfo.value?.windowWidth ?? 0
+  const sides = componentBoxSides(componentStyleToken(tokens.value, 'navbar-left-padding', 'navbar.side'), 'padding')
+  const sidePadding = parseNavbarPx(sides['padding-left'], width) + parseNavbarPx(sides['padding-right'], width)
+  const descFontSize = parseNavbarPx(componentStyleToken(tokens.value, 'navbar-desc-font-size', 'navbar.side'), width)
+
+  const left =
+    props.leftArrow || props.leftText
+      ? sidePadding + (props.leftArrow ? parseNavbarPx(arrowSize.value, width) : 0) + estimateNavbarTextWidth(props.leftText, descFontSize)
+      : 0
+  const right = props.rightText ? sidePadding + estimateNavbarTextWidth(props.rightText, descFontSize) : 0
+
+  return { left, right }
+})
+
 const titleStyle = computed(() => {
   const style: Record<string, string> = {
     display: 'flex',
@@ -234,10 +289,14 @@ const titleStyle = computed(() => {
     style['flex-shrink'] = '1'
     style['min-width'] = '0px'
     style.overflow = 'hidden'
-  } else if (measureTitle.value && titleGeometry.value) {
-    const { bar: width, left, right } = titleGeometry.value
-    style['max-width'] = addUnit(resolveNavbarCenteredTitleWidth(width, left, right, capsuleInset.value))
-    style.overflow = 'hidden'
+  } else if (measureTitle.value) {
+    const width = titleGeometry.value ? titleGeometry.value.bar : windowInfo.value?.windowWidth ?? 0
+    const left = titleGeometry.value ? titleGeometry.value.left : pendingSideWidths.value.left
+    const right = titleGeometry.value ? titleGeometry.value.right : pendingSideWidths.value.right
+    if (width > 0) {
+      style['max-width'] = addUnit(resolveNavbarCenteredTitleWidth(width, left, right, capsuleInset.value))
+      style.overflow = 'hidden'
+    }
   }
   return styleToString(style)
 })
@@ -313,8 +372,10 @@ function scheduleTitleMeasure() {
     if (disposed || !pageVisible || !measureTitle.value || version !== titleMeasureVersion) return
     if (bar === null || left === null || right === null) {
       titleGeometry.value = null
+      titleMeasureFailed.value = true
       return
     }
+    titleMeasureFailed.value = false
     const old = titleGeometry.value
     if (!old || bar !== old.bar || left !== old.left || right !== old.right) titleGeometry.value = { bar, left, right }
   })
@@ -325,6 +386,7 @@ function updateDeviceInfo() {
   windowInfo.value = readNavbarWindowInfo()
   if (oldWindowWidth !== windowInfo.value?.windowWidth) {
     titleGeometry.value = null
+    titleMeasureFailed.value = false
   }
   capsule.value = readNavbarCapsule(windowInfo.value)
 }
@@ -348,9 +410,10 @@ async function runMeasure() {
   placeholderHeight.value = height
 }
 
-watch([capsuleInset, hasTitleSlot], () => {
+watch([capsuleInset, hasTitleSlot, hasCapsuleSlot, hasLeftSlot, hasRightSlot, () => props.customStyle, () => props.customClass], () => {
   cancelTitleMeasure()
   titleGeometry.value = null
+  titleMeasureFailed.value = false
   scheduleTitleMeasure()
 })
 
