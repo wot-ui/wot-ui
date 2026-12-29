@@ -5,7 +5,8 @@ import path from 'node:path'
 import vm from 'node:vm'
 import ts from 'typescript'
 import * as sass from 'sass'
-import { compileThemeSchema, legacyThemeExpression } from '../compile-theme-schema'
+import { compileThemeSchema, legacyThemeExpression, themeConfigName } from '../compile-theme-schema'
+import { analyseThemeSchema } from '../theme-schema'
 import { classicTabsAdditions, normalizeThemeBaseline, withClassicTabsDefaults } from '../theme-baseline'
 import { resolveTheme } from '../../../../uni-app-x/uni_modules/wot-ui-x/styles/theme'
 import type { ThemeSchema } from '../../../../uni-app-x/uni_modules/wot-ui-x/styles/theme-schema-types'
@@ -133,19 +134,92 @@ test('全部组件显式覆盖、调用间隔离及确定性生成', () => {
   assert.deepEqual(compileThemeSchema(schema, directories), output)
 })
 
-test('生成函数只包含直接赋值和引用，不包含运行期调用、循环或引用解释器', () => {
+test('共享生成器只包含预编译分支与直接赋值，不在运行时遍历或排序', () => {
   const file = ts.createSourceFile('generated.ts', code, ts.ScriptTarget.Latest, true)
   let functions = 0
+  let assignments = 0
   for (const statement of file.statements) {
     if (!ts.isFunctionDeclaration(statement)) continue
     functions++
     function inspect(node: ts.Node) {
-      assert.equal(ts.isCallExpression(node) || ts.isForStatement(node) || ts.isForOfStatement(node) || ts.isWhileStatement(node), false)
+      if (ts.isCallExpression(node)) {
+        const name = node.expression.getText(file)
+        assert.ok(['assign', 'resolveSharedTheme'].includes(name), name)
+        if (name === 'assign') assignments++
+      }
+      assert.equal(ts.isForStatement(node) || ts.isForOfStatement(node) || ts.isWhileStatement(node) || ts.isForInStatement(node), false)
       ts.forEachChild(node, inspect)
     }
     inspect(statement)
   }
-  assert.equal(functions, 2)
+  assert.equal(functions, 3)
+  assert.ok(assignments >= Object.keys(schema.tokens).length)
+  assert.ok(assignments < Object.keys(schema.tokens).length * 2)
+})
+
+/** 精确复现旧生成器：按原分模式顺序，显式 undefined 才回退，不使用新共享实现。 */
+function previousOrderedResolve(input: ThemeSchema, dirs: string[], mode: 'light' | 'dark', overrides: Record<string, string | undefined> = {}) {
+  const { orders } = analyseThemeSchema(input, dirs)
+  const result: Record<string, string> = {}
+  for (const key of orders[mode]) {
+    const token = input.tokens[key]
+    const override = overrides[themeConfigName(key)]
+    if (override !== undefined) {
+      result[key] = override
+      continue
+    }
+    const expr = token.modes?.[mode] ?? token.value
+    result[key] =
+      typeof expr === 'string'
+        ? expr
+        : 'ref' in expr
+        ? result[expr.ref]
+        : expr.concat.map((part) => (typeof part === 'string' ? part : result[part.ref])).reduce((a, b) => a + b)
+  }
+  return result
+}
+
+test('保留明暗独立键顺序、值、JSON 序列化及 null/undefined/空值语义', () => {
+  const cases: Record<string, string | undefined>[] = [
+    {},
+    { blue6: '#123456', primary6: '#234567', buttonPrimaryBg: '#345678', paddingExtraLoose: '30px' },
+    { blue6: undefined, primary6: '', buttonPrimaryBg: undefined, paddingExtraLoose: '' },
+    { blue6: null, primary6: null, buttonPrimaryBg: null, paddingExtraLoose: null } as unknown as Record<string, string | undefined>,
+    { unknownToken: 'ignored' },
+    Object.fromEntries(Object.keys(schema.tokens).map((key, index) => [themeConfigName(key), index % 2 ? '' : index + 'px']))
+  ]
+  for (const mode of ['light', 'dark'] as const) {
+    const fn = mode === 'light' ? moduleExports.resolveLightTheme : moduleExports.resolveDarkTheme
+    for (const overrides of cases) {
+      const actual = fn(overrides)
+      const expected = previousOrderedResolve(schema, directories, mode, overrides)
+      assert.deepEqual(Object.keys(actual), Object.keys(expected))
+      assert.equal(JSON.stringify(actual), JSON.stringify(expected))
+    }
+  }
+  // 公开入口仍拒绝非字符串；低层生成器的 null 语义只是向后兼容。
+  assert.throws(() => resolveTheme('light', { blue6: null } as unknown as Parameters<typeof resolveTheme>[1]), /需要具体值/)
+})
+
+test('明暗分别无环而联合依赖成环时，安全回退分模式编译并保持顺序、覆盖与值', () => {
+  const cross: ThemeSchema = {
+    version: 1,
+    tokens: {
+      a: { layer: 'base', valueType: 'length', value: '1px', modes: { light: { ref: 'b' } } },
+      b: { layer: 'base', valueType: 'length', value: '2px', modes: { dark: { ref: 'a' } } }
+    }
+  }
+  const generated = compileThemeSchema(cross, [])['styles/generated/theme-resolver.generated.ts']
+  assert.doesNotMatch(generated, /resolveSharedTheme/)
+  const exports = {} as typeof moduleExports
+  vm.runInNewContext(
+    ts.transpileModule(generated, { compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS } }).outputText,
+    { exports }
+  )
+  assert.equal(JSON.stringify(exports.resolveLightTheme()), '{"b":"2px","a":"2px"}')
+  assert.equal(JSON.stringify(exports.resolveDarkTheme()), '{"a":"1px","b":"1px"}')
+  assert.equal(JSON.stringify(exports.resolveLightTheme({ b: '3px' })), '{"b":"3px","a":"3px"}')
+  assert.equal(JSON.stringify(exports.resolveDarkTheme({ a: '' })), '{"a":"","b":""}')
 })
 
 test('实际编译 1544 个 Sass 默认值，仅 Table 方向等价写法不同', () => {
