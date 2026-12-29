@@ -49,9 +49,28 @@ const fileList = ref<UploadFile[]>([
 
 `accept="media"` 支持图片和视频，`accept="file"` 支持普通文件，`accept="all"` 支持全部类型文件。不同平台支持范围不同，详见下方 `accept` 合法值说明。
 
+设置 `accept="media"` 和 `multiple` 后，可以在一次选择中添加图片和视频。App 内置选择器需要支持 [`uni.chooseMedia`](https://uniapp.dcloud.net.cn/api/media/video.html#choosemedia) 的运行时（Android、iOS 需 HBuilderX 4.52+，鸿蒙已在 HBuilderX 5.33 验证）。
+
+鸿蒙默认允许相册和拍摄，从相册选择时可同时勾选图片和视频。限定 `:source-type="['album']"` 后，内置选择器默认先让用户选图片或视频，再打开对应图库，避免出现拍摄入口。添加两种媒体需分两次选择。
+
+选择器通过 `fail` 通知取消或鸿蒙图库返回空列表时，组件会触发 `chooseerror`，保留原列表，不调用 `beforeUpload`，也不发起上传。
+
 ```html
+<wd-upload accept="media" multiple :file-list="fileList" :action="action" @change="handleChange"></wd-upload>
 <wd-upload accept="all" multiple :file-list="fileList" :action="action" :success-status="[200, 201]" @change="handleChange"></wd-upload>
 ```
+
+### 鸿蒙仅限相册时一次混选（可选）
+
+将可选扩展 `examples/harmony-album/uni_modules/wot-harmony-album` 复制到应用的 `uni_modules`，仅在 `APP-HARMONY` 下导入该模块的 `chooseAlbumMedia`，用支持 UTS 的工具链重新构建。下例替换相机图标并关闭自动上传。跨端条件编译示例见 `examples/harmony-album/README.md`。
+
+```html
+<wd-upload accept="media" multiple :source-type="['album']" :album-picker="chooseAlbumMedia" :auto-upload="false">
+  <wd-button>从相册选</wd-button>
+</wd-upload>
+```
+
+仅在鸿蒙端同时指定 `accept="media"` 和 `:source-type="['album']"` 时，组件才会调用 `albumPicker(count)`。单选传入 1，多选传入剩余可选数量，未设上限时传入 9。返回的 Promise 应按选择顺序提供文件数组，每项包含 `path`、`type`（image 或 video）和字节数 `size`。返回空数组按取消处理，拒绝 Promise 会触发 `chooseerror`，不会再打开其他选择器。
 
 ## 组件状态
 
@@ -280,7 +299,8 @@ function buildFormData({ file, formData }) {
 | limit | 最大允许上传个数 | `number` | - |
 | show-limit-num | 限制上传数量时，是否显示当前数量 | `boolean` | `true` |
 | max-size | 文件大小限制，单位为 byte | `number` | `Number.MAX_VALUE` |
-| source-type | 选择图片来源 | `UploadSourceType[]` | <code>['album', 'camera']</code> |
+| source-type | 选择媒体来源 | `UploadSourceType[]` | <code>['album', 'camera']</code> |
+| album-picker | 鸿蒙仅限相册时的自定义媒体混选方法 | `UploadAlbumPicker` | - |
 | size-type | 所选图片尺寸 | `UploadSizeType[]` | <code>['original', 'compressed']</code> |
 | name | 上传文件字段名 | `string` | `file` |
 | form-data | HTTP 请求附带的额外表单数据 | `Record<string, any>` | `{}` |
@@ -295,8 +315,9 @@ function buildFormData({ file, formData }) {
 | loading-size | 加载中图标尺寸 | `string` | `24px` |
 | accept | 接受的文件类型，可选值为 `image`、`video`、`media`、`all`、`file` | `UploadFileType` | `image` |
 | status-key | `file` 数据结构中状态字段对应的 key | `string` | `status` |
-| compressed | 是否压缩视频，当 `accept` 为 `video` 或 `media` 时生效 | `boolean` | `true` |
+| compressed | 调用 `chooseVideo` 时是否压缩视频 | `boolean` | `true` |
 | max-duration | 拍摄视频最大时长，单位为秒 | `number` | `60` |
+| show-video-fullscreen-btn ^($LOWEST_VERSION$) | 是否显示视频预览原生全屏按钮。微信小程序使用系统预览，不受此属性控制 | `boolean` | `true` |
 | camera | 使用前置或后置相机，可选值为 `front`、`back` | `UploadCameraType` | `back` |
 | image-mode | 预览图片的 `mode` 属性 | `ImageMode` | `aspectFit` |
 | success-status | 接口响应成功状态码 | <code>number &#124; number[]</code> | `200` |
@@ -315,7 +336,7 @@ function buildFormData({ file, formData }) {
 | --- | --- | --- | --- |
 | image | 图片，全平台支持，微信小程序使用 `chooseMedia` 实现 | `UploadFileType` | - |
 | video | 视频，全平台支持，微信小程序使用 `chooseMedia` 实现 | `UploadFileType` | - |
-| media | 图片和视频，仅微信小程序支持，使用 `chooseMedia` 实现 | `UploadFileType` | - |
+| media | 图片和视频，支持微信小程序和具备 `chooseMedia` 的 Android、iOS、鸿蒙 App | `UploadFileType` | - |
 | file | 普通文件，仅微信小程序支持，使用 `chooseMessageFile` 实现 | `UploadFileType` | - |
 | all | 全部类型文件，仅微信小程序和 H5 支持 | `UploadFileType` | - |
 
@@ -325,6 +346,7 @@ function buildFormData({ file, formData }) {
 | --- | --- | --- | --- |
 | uid | 当前上传文件在列表中的唯一标识 | `number` | - |
 | thumb | 缩略图地址 | `string` | - |
+| type | 混选返回 `image` 或 `video`，用于识别无扩展名的媒体 | `string` | - |
 | name | 当前文件名称 | `string` | - |
 | status | 当前文件上传状态，可选值为 `pending`、`loading`、`success`、`fail` | `UploadStatusType` | - |
 | size | 文件大小 | `number` | - |

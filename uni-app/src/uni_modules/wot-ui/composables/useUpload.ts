@@ -1,3 +1,7 @@
+// #ifdef APP-HARMONY
+import { useTranslate } from './useTranslate'
+import { isVideoUrl } from '../common/util'
+// #endif
 import { isArray, isDef, isFunction } from '../common/util'
 import type { ChooseFile, ChooseFileOption, UploadFileItem, UploadMethod, UploadStatusType, UploadSuccessStatus } from '../components/wd-upload/types'
 
@@ -205,17 +209,44 @@ export function useUpload(): UseUploadReturn {
     ]
   }
 
+  // #ifdef APP-PLUS || APP-HARMONY
+  // iOS 图片的 size 可能是解码后的内存占用，App 视频的 size 则以 KB 表示。
+  async function getAppMediaSize(item: UniApp.ChooseMediaSuccessCallbackResult['tempFiles'][number] & { byteSize?: number }) {
+    if (item.tempFilePath && isFunction(uni.getFileInfo)) {
+      const size = await new Promise<number>((resolve, reject) => {
+        uni.getFileInfo({ filePath: item.tempFilePath, success: (info) => resolve(info.size), fail: reject })
+      }).catch(() => undefined)
+      if (isDef(size) && Number.isFinite(size) && size >= 0) return size
+    }
+    if (isDef(item.byteSize) && Number.isFinite(item.byteSize) && item.byteSize >= 0) return item.byteSize
+    return item.fileType === 'video' ? Math.round(item.size * 1024) : item.size
+  }
+  // #endif
+
   /**
-   * 格式化媒体信息
+   * 格式化媒体信息，保留选择顺序。微信选择器已返回字节数。
    */
-  function formatMedia(res: UniApp.ChooseMediaSuccessCallbackResult): ChooseFile[] {
-    return res.tempFiles.map((item) => ({
-      type: item.fileType,
-      path: item.tempFilePath,
-      thumb: item.fileType === 'video' ? item.thumbTempFilePath : item.tempFilePath,
-      size: item.size,
-      duration: item.duration
-    }))
+  function formatMedia(res: UniApp.ChooseMediaSuccessCallbackResult): Promise<ChooseFile[]> {
+    return Promise.all(
+      res.tempFiles.map(async (item) => {
+        let type = item.fileType
+        // #ifdef APP-HARMONY
+        // 旧版鸿蒙混选会将视频也标为图片，且此时 size 已是字节数。
+        if (type === 'image' && isVideoUrl(item.tempFilePath)) type = 'video'
+        // #endif
+        let size = item.size
+        // #ifdef APP-PLUS || APP-HARMONY
+        size = await getAppMediaSize(item)
+        // #endif
+        return {
+          type,
+          path: item.tempFilePath,
+          thumb: type === 'video' ? item.thumbTempFilePath : item.tempFilePath,
+          size,
+          duration: item.duration
+        }
+      })
+    )
   }
 
   /**
@@ -225,6 +256,7 @@ export function useUpload(): UseUploadReturn {
     multiple,
     sizeType,
     sourceType,
+    albumPicker,
     maxCount,
     accept,
     compressed,
@@ -232,44 +264,24 @@ export function useUpload(): UseUploadReturn {
     camera,
     extension
   }: ChooseFileOption): Promise<ChooseFile[]> {
-    return new Promise((resolve, reject) => {
+    const count = multiple ? maxCount : 1
+    const selection = new Promise<ChooseFile[]>((resolve, reject) => {
+      // #ifdef MP-WEIXIN || APP-PLUS || APP-HARMONY
+      const chooseMedia = (options: UniApp.ChooseMediaOption) =>
+        uni.chooseMedia({
+          count,
+          sourceType,
+          camera,
+          ...options,
+          success: (res) => resolve(formatMedia(res)),
+          fail: reject
+        })
+      // #endif
+
       switch (accept) {
-        case 'image':
-          // #ifdef MP-WEIXIN
-          uni.chooseMedia({
-            count: multiple ? maxCount : 1,
-            mediaType: ['image'],
-            sourceType,
-            sizeType,
-            camera,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          })
-          // #endif
-          // #ifndef MP-WEIXIN
-          uni.chooseImage({
-            count: multiple ? maxCount : 1,
-            sizeType,
-            sourceType,
-            // #ifdef H5
-            extension,
-            // #endif
-            success: (res) => resolve(formatImage(res)),
-            fail: reject
-          })
-          // #endif
-          break
         case 'video':
           // #ifdef MP-WEIXIN
-          uni.chooseMedia({
-            count: multiple ? maxCount : 1,
-            mediaType: ['video'],
-            sourceType,
-            camera,
-            maxDuration,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          })
+          chooseMedia({ mediaType: ['video'], maxDuration })
           // #endif
           // #ifndef MP-WEIXIN
           uni.chooseVideo({
@@ -285,21 +297,41 @@ export function useUpload(): UseUploadReturn {
           })
           // #endif
           break
-        // #ifdef MP-WEIXIN
-        case 'media':
-          uni.chooseMedia({
-            count: multiple ? maxCount : 1,
-            sourceType,
-            sizeType,
-            camera,
-            maxDuration,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          })
+        // #ifdef MP-WEIXIN || APP-PLUS || APP-HARMONY
+        case 'media': {
+          // #ifdef APP-HARMONY
+          const albumOnly = sourceType?.length === 1 && sourceType[0] === 'album'
+          if (albumOnly && isFunction(albumPicker)) {
+            const limit = count || 9
+            // 先转换为 JS Promise，避免 UTS 回调丢失 then 的返回值。
+            resolve(Promise.resolve(albumPicker(limit)).then((files) => files.slice(0, limit)))
+            return
+          }
+          // #endif
+          if (!isFunction(uni.chooseMedia)) {
+            reject(new Error('uni.chooseMedia is not available'))
+            return
+          }
+          // #ifdef APP-HARMONY
+          // 鸿蒙混选会忽略仅相册限制，先选媒体类型再打开对应图库。
+          if (albumOnly) {
+            const { translate } = useTranslate('upload')
+            uni.showActionSheet({
+              itemList: [translate('image'), translate('video')],
+              success: ({ tapIndex }) => chooseMedia({ mediaType: [tapIndex === 0 ? 'image' : 'video'], sizeType, maxDuration }),
+              fail: reject
+            })
+            return
+          }
+          // #endif
+          chooseMedia({ mediaType: ['image', 'video'], sizeType, maxDuration })
           break
+        }
+        // #endif
+        // #ifdef MP-WEIXIN
         case 'file':
           uni.chooseMessageFile({
-            count: multiple ? (isDef(maxCount) ? maxCount : 100) : 1,
+            count: count ?? 100,
             type: accept,
             extension,
             success: (res) => resolve(res.tempFiles),
@@ -310,7 +342,7 @@ export function useUpload(): UseUploadReturn {
         case 'all':
           // #ifdef H5
           uni.chooseFile({
-            count: multiple ? maxCount : 1,
+            count,
             type: accept,
             extension,
             success: (res) => resolve(res.tempFiles as ChooseFile[]),
@@ -319,7 +351,7 @@ export function useUpload(): UseUploadReturn {
           // #endif
           // #ifdef MP-WEIXIN
           uni.chooseMessageFile({
-            count: multiple ? Number(maxCount) : 1,
+            count: Number(count),
             type: accept,
             extension,
             success: (res) => resolve(res.tempFiles),
@@ -328,21 +360,14 @@ export function useUpload(): UseUploadReturn {
           // #endif
 
           break
+        case 'image':
         default:
           // #ifdef MP-WEIXIN
-          uni.chooseMedia({
-            count: multiple ? maxCount : 1,
-            mediaType: ['image'],
-            sourceType,
-            sizeType,
-            camera,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          })
+          chooseMedia({ mediaType: ['image'], sizeType })
           // #endif
           // #ifndef MP-WEIXIN
           uni.chooseImage({
-            count: multiple ? maxCount : 1,
+            count,
             sizeType,
             sourceType,
             // #ifdef H5
@@ -355,6 +380,13 @@ export function useUpload(): UseUploadReturn {
           break
       }
     })
+    // #ifdef APP-HARMONY
+    // 系统图库和自定义选择器都可能通过空列表表示取消。
+    if (accept === 'media') {
+      return selection.then((files) => (files.length ? files : Promise.reject({ errMsg: 'chooseMedia:fail cancel' })))
+    }
+    // #endif
+    return selection
   }
 
   return {

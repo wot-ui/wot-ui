@@ -72,6 +72,7 @@ abort()
 | multiple | 是否支持多选文件 | boolean | false | - |
 | sizeType | 所选的图片的尺寸 | Array | ['original', 'compressed'] | - |
 | sourceType | 选择文件的来源 | Array | ['album', 'camera'] | - |
+| albumPicker | 鸿蒙仅限相册时的自定义媒体混选方法 | UploadAlbumPicker | - | - |
 | maxCount | 最大可选数量 | number | 9 | - |
 | accept | 接受的文件类型 | 'image' \| 'video' \| 'media' \| 'file' \| 'all' | 'image' | - |
 | compressed | 是否压缩视频 | boolean | true | - |
@@ -101,6 +102,14 @@ abort()
 ::: warning H5平台特别说明
 count 值在 H5 平台的表现基于浏览器本身的规范。目前测试结果来看，只能限制单选/多选，并不能限制具体数量。并且，在实际的手机浏览器中很少有能够支持多选的。
 :::
+
+### App（Android、iOS、鸿蒙）
+
+`image` 使用 `chooseImage`（最多 9 张），`video` 使用 `chooseVideo`（单个视频），`media` 使用 `chooseMedia`（上限取决于运行时）。Android、iOS 需 HBuilderX 4.52+，鸿蒙已在 HBuilderX 5.33 验证。
+
+鸿蒙指定 `sourceType: ['album']` 时，默认分类型打开图库以隐藏拍摄入口。若需一次混选，可接入[可选扩展](./upload.md)，调用 `chooseFile({ accept: 'media', sourceType: ['album'], multiple: true, maxCount: 6, albumPicker: chooseAlbumMedia })`。空列表以 `{ errMsg: 'chooseMedia:fail cancel' }` 拒绝 Promise，失败时直接传递错误，不再唤起其他选择器。
+
+混选时，`size` 和 `max-size` 均以字节为单位。组件优先读取临时文件的实际大小，读取失败时使用选择器返回的 `byteSize`。若只有 `size`，视频按 KB 换算，图片保留原值，此时图片大小可能与实际文件有差异。
 
 ### 其他平台
 

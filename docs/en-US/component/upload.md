@@ -49,9 +49,28 @@ After setting `accept` to `video`, you can upload video files.
 
 `accept="media"` supports images and videos, `accept="file"` supports regular files, `accept="all"` supports all file types. Different platforms have different support ranges, see the `accept` valid values description below.
 
+Set `accept="media"` and `multiple` to select images and videos together. The built-in app picker requires a runtime with [`uni.chooseMedia`](https://uniapp.dcloud.net.cn/api/media/video.html#choosemedia) support. Android and iOS require HBuilderX 4.52 or later. HarmonyOS was tested with HBuilderX 5.33.
+
+On HarmonyOS, the default sources allow the camera and the album. The album supports mixed selection. With `:source-type="['album']"`, the built-in picker asks for a media type first to keep the camera hidden. Selecting both types takes two visits.
+
+If the picker reports cancellation through `fail` or the HarmonyOS gallery returns an empty list, the component emits `chooseerror`, keeps the existing list and skips both `beforeUpload` and the upload.
+
 ```html
+<wd-upload accept="media" multiple :file-list="fileList" :action="action" @change="handleChange"></wd-upload>
 <wd-upload accept="all" multiple :file-list="fileList" :action="action" :success-status="[200, 201]" @change="handleChange"></wd-upload>
 ```
+
+### Optional album-only mixed selection on HarmonyOS
+
+For a single selection without a camera option, copy `examples/harmony-album/uni_modules/wot-harmony-album` into your app’s `uni_modules`. Import `chooseAlbumMedia` from the module only under `APP-HARMONY` and rebuild with UTS support. The plugin is optional. See `examples/harmony-album/README.md` for the cross-platform setup.
+
+```html
+<wd-upload accept="media" multiple :source-type="['album']" :album-picker="chooseAlbumMedia" :auto-upload="false">
+  <wd-button>Choose from album</wd-button>
+</wd-upload>
+```
+
+The component calls `albumPicker(count)` only on HarmonyOS with `accept="media"` and an album-only source. It passes 1 for single selection or the remaining limit for multiple selection (9 when unspecified). Resolve with an ordered array of files containing `path`, `type` (image or video) and `size` in bytes. An empty array means cancellation. A rejected Promise triggers `chooseerror` without opening a second picker.
 
 ## Component States
 
@@ -280,7 +299,8 @@ function buildFormData({ file, formData }) {
 | limit | Maximum allowed upload count | `number` | - |
 | show-limit-num | When limiting upload quantity, whether to show current quantity | `boolean` | `true` |
 | max-size | File size limit, in bytes | `number` | `Number.MAX_VALUE` |
-| source-type | Select image source | `UploadSourceType[]` | `['album', 'camera']` |
+| source-type | Media sources | `UploadSourceType[]` | `['album', 'camera']` |
+| album-picker | Optional HarmonyOS picker for album-only media selection | `UploadAlbumPicker` | - |
 | size-type | Selected image size | `UploadSizeType[]` | `['original', 'compressed']` |
 | name | Upload file field name | `string` | `file` |
 | form-data | Additional form data attached to HTTP request | `Record<string, any>` | `{}` |
@@ -295,8 +315,9 @@ function buildFormData({ file, formData }) {
 | loading-size | Loading icon size | `string` | `24px` |
 | accept | Accepted file types, optional values are `image`, `video`, `media`, `all`, `file` | `UploadFileType` | `image` |
 | status-key | The key corresponding to the status field in `file` data structure | `string` | `status` |
-| compressed | Whether to compress video, effective when `accept` is `video` or `media` | `boolean` | `true` |
+| compressed | Compress video when using `chooseVideo` | `boolean` | `true` |
 | max-duration | Maximum video recording duration, in seconds | `number` | `60` |
+| show-video-fullscreen-btn ^($LOWEST_VERSION$) | Show the native fullscreen button during video preview. WeChat Mini Programs use system preview and ignore this option. | `boolean` | `true` |
 | camera | Use front or back camera, optional values are `front`, `back` | `UploadCameraType` | `back` |
 | image-mode | `mode` property for preview image | `ImageMode` | `aspectFit` |
 | success-status | Interface response success status code | `number \| number[]` | `200` |
@@ -315,7 +336,7 @@ function buildFormData({ file, formData }) {
 | --- | --- | --- | --- |
 | image | Image, supported on all platforms, WeChat Mini Program uses `chooseMedia` implementation | `UploadFileType` | - |
 | video | Video, supported on all platforms, WeChat Mini Program uses `chooseMedia` implementation | `UploadFileType` | - |
-| media | Image and video, only supported on WeChat Mini Program, uses `chooseMedia` implementation | `UploadFileType` | - |
+| media | Images and videos on WeChat Mini Programs and Android, iOS and HarmonyOS apps with `chooseMedia` | `UploadFileType` | - |
 | file | Regular file, only supported on WeChat Mini Program, uses `chooseMessageFile` implementation | `UploadFileType` | - |
 | all | All file types, only supported on WeChat Mini Program and H5 | `UploadFileType` | - |
 
@@ -325,6 +346,7 @@ function buildFormData({ file, formData }) {
 | --- | --- | --- | --- |
 | uid | Unique identifier of current upload file in the list | `number` | - |
 | thumb | Thumbnail address | `string` | - |
+| type | Media picker results use `image` or `video` to identify files without extensions | `string` | - |
 | name | Current file name | `string` | - |
 | status | Current file upload status, optional values are `pending`, `loading`, `success`, `fail` | `UploadStatusType` | - |
 | size | File size | `number` | - |

@@ -103,6 +103,8 @@ export default {
     all: 'الجميع'
   },
   upload: {
+    image: 'الصور',
+    video: 'الفيديوهات',
     error: 'فشل التحميل'
   },
   input: {

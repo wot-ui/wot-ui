@@ -103,6 +103,8 @@ export default {
     all: '모두'
   },
   upload: {
+    image: '사진',
+    video: '동영상',
     error: '업로드 오류'
   },
   input: {

@@ -10,6 +10,8 @@ export interface ChooseFileOption {
   sizeType?: UploadSizeType[]
   // 选择文件的来源
   sourceType?: UploadSourceType[]
+  // 鸿蒙仅限相册时的混选方法
+  albumPicker?: UploadAlbumPicker
   // 最大允许上传个数
   maxCount?: number
   // 接受文件类型
@@ -38,6 +40,8 @@ export type UploadFileItem = {
   [key: string]: any
   // 	当前上传文件在列表中的唯一标识
   uid: number
+  // media 选择结果以 image、video 标识预览类型，兼容现有文件列表中的 MIME 字符串
+  type?: string
   // 缩略图地址
   thumb?: string
   // 当前文件名称，仅h5支持
@@ -62,6 +66,8 @@ export interface ChooseFile {
   duration?: number // 上传时间
   thumb?: string // 缩略图地址
 }
+
+export type UploadAlbumPicker = (count: number) => Promise<Array<ChooseFile & { type: 'image' | 'video'; size: number }>>
 
 export type UploadSourceType = 'album' | 'camera'
 export type UploadSizeType = 'original' | 'compressed'
@@ -181,7 +187,7 @@ export const uploadProps = {
    */
   maxSize: makeNumberProp(Number.MAX_VALUE),
   /**
-   * 选择图片的来源，chooseImage接口详细参数，查看官方手册
+   * 选择媒体来源。鸿蒙 media 仅限相册时，默认先选图片或视频，再打开图库。
    * 类型：array
    * 默认值：['album','camera']
    */
@@ -189,6 +195,11 @@ export const uploadProps = {
     type: Array as PropType<UploadSourceType[]>,
     default: () => ['album', 'camera']
   },
+  /**
+   * 鸿蒙仅限相册时的自定义混选方法，仅 accept 为 media 且 sourceType 为 ['album'] 时生效。
+   * 类型：UploadAlbumPicker
+   */
+  albumPicker: Function as PropType<UploadAlbumPicker>,
   /**
    * 所选的图片的尺寸，chooseImage接口详细参数，查看官方手册
    * 类型：array
@@ -265,7 +276,7 @@ export const uploadProps = {
    * 文件类型，可选值：'image' | 'video' | 'media' | 'all' | 'file'
    * 默认值：image
    * 描述：'media'表示同时支持'image'和'video'，'file'表示支持除'image'和'video'外的所有文件类型，'all'标识支持全部类型文件
-   * 'media'和'file'仅微信支持，'all'仅微信和H5支持
+   * 'media'支持微信小程序和 App（Android、iOS 需 HBuilderX 4.52+，鸿蒙需支持 chooseMedia），'file'仅微信支持，'all'仅微信和H5支持
    */
   accept: makeStringProp<UploadFileType>('image'),
   /**
@@ -292,6 +303,12 @@ export const uploadProps = {
    * 默认值：60
    */
   maxDuration: makeNumberProp(60),
+  /**
+   * 是否显示视频预览原生全屏按钮，微信小程序使用系统预览，不受此属性控制
+   * 类型：boolean
+   * 默认值：true
+   */
+  showVideoFullscreenBtn: makeBooleanProp(true),
   /**
    * 使用前置或者后置相机，当 accept 为 video | media 时生效，可选值为：back｜front。
    * 类型：UploadCameraType

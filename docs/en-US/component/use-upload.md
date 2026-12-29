@@ -72,6 +72,7 @@ abort()
 | multiple | Whether to support multiple file selection | boolean | false | - |
 | sizeType | Selected image size | Array | ['original', 'compressed'] | - |
 | sourceType | File selection source | Array | ['album', 'camera'] | - |
+| albumPicker | Optional HarmonyOS picker for album-only media selection | UploadAlbumPicker | - | - |
 | maxCount | Maximum selectable quantity | number | 9 | - |
 | accept | Accepted file types | 'image' \| 'video' \| 'media' \| 'file' \| 'all' | 'image' | - |
 | compressed | Whether to compress video | boolean | true | - |
@@ -101,6 +102,14 @@ Different platforms have different limits on file selection quantity, which are 
 ::: warning H5 Platform Special Note
 The count value on H5 platform is based on browser specifications. Current test results show that it can only limit single/multiple selection, but cannot limit specific quantity. Moreover, in actual mobile browsers, few support multiple selection.
 :::
+
+### App (Android, iOS and HarmonyOS)
+
+`image` uses `chooseImage` (up to 9 images). `video` uses `chooseVideo` (one video). For `media`, the runtime sets the `chooseMedia` limit. Android and iOS require HBuilderX 4.52+. HarmonyOS was tested with HBuilderX 5.33.
+
+On HarmonyOS, `sourceType: ['album']` hides the camera by asking for one media type at a time. To mix both types, use the [optional album picker](./upload.md) with `chooseFile({ accept: 'media', sourceType: ['album'], multiple: true, maxCount: 6, albumPicker: chooseAlbumMedia })`. An empty result rejects with `{ errMsg: 'chooseMedia:fail cancel' }`. Errors propagate without reopening the picker.
+
+For mixed media, `size` and `max-size` use bytes. The component reads the temporary file size first, then falls back to `byteSize`. When only `size` is available, it converts video sizes from KB and keeps image sizes as reported. The reported image size may differ from the actual file size.
 
 ### Other Platforms
 

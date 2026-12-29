@@ -101,7 +101,7 @@ import wdIcon from '../wd-icon/wd-icon.vue'
 import wdVideoPreview from '../wd-video-preview/wd-video-preview.vue'
 import wdLoading from '../wd-loading/wd-loading.vue'
 
-import { computed, ref, watch } from 'vue'
+import { computed, ref, toRaw, watch } from 'vue'
 import { context, isEqual, isImageUrl, isVideoUrl, isFunction, isDef, deepClone, uuid, isPromise } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { useTranslate } from '../../composables/useTranslate'
@@ -109,7 +109,9 @@ import { useFormDisabled } from '../../composables/useFormDisabled'
 import { useUpload } from '../../composables/useUpload'
 import {
   uploadProps,
+  type UploadFile,
   type UploadFileItem,
+  type UploadFormData,
   type ChooseFile,
   type UploadExpose,
   type UploadErrorEvent,
@@ -143,6 +145,7 @@ defineExpose<UploadExpose>({
 const { translate } = useTranslate('upload')
 
 const uploadFiles = ref<UploadFileItem[]>([])
+const fileUids = new WeakMap<UploadFile, number>()
 
 const showUpload = computed(() => !props.limit || uploadFiles.value.length < props.limit)
 
@@ -156,12 +159,15 @@ watch(
   (val) => {
     const { statusKey } = props
     if (isEqual(val, uploadFiles.value)) return
-    const uploadFileList: UploadFileItem[] = val.map((item) => {
-      item[statusKey] = item[statusKey] || 'success'
-      item.response = item.response || ''
-      return { ...item, uid: context.id++ }
+    // 保留父组件沿用的文件和回传的 uid。相同路径可能对应多个条目。
+    const remaining = new Set(uploadFiles.value.map((file) => file.uid))
+    uploadFiles.value = val.map((item) => {
+      const source = toRaw(item)
+      const previous = fileUids.get(source) ?? item.uid
+      const uid = isDef(previous) && remaining.delete(previous) ? previous : context.id++
+      fileUids.set(source, uid)
+      return { ...item, [statusKey]: item[statusKey] || 'success', response: item.response || '', uid }
     })
-    uploadFiles.value = uploadFileList
   },
   {
     deep: true,
@@ -194,61 +200,32 @@ function startUploadFiles() {
   const { action, name, header = {}, accept, successStatus, uploadMethod } = props
   const statusCode = isDef(successStatus) ? successStatus : 200
 
-  for (const uploadFile of uploadFiles.value) {
-    // 仅开始未上传的文件
-    if (uploadFile[statusKey] === UPLOAD_STATUS.PENDING) {
-      if (buildFormData) {
-        const res = buildFormData({ file: uploadFile, formData })
-        if (isPromise(res)) {
-          res
-            .then((newFormData) => {
-              if (newFormData) {
-                startUpload(uploadFile, {
-                  action,
-                  header,
-                  name,
-                  formData: newFormData,
-                  fileType: accept as 'image' | 'video' | 'audio',
-                  statusCode,
-                  statusKey,
-                  uploadMethod,
-                  onSuccess: handleSuccess,
-                  onError: handleError,
-                  onProgress: handleProgress
-                })
-              }
-            })
-            .catch(() => {})
-        } else if (res) {
-          startUpload(uploadFile, {
-            action,
-            header,
-            name,
-            formData: res,
-            fileType: accept as 'image' | 'video' | 'audio',
-            statusCode,
-            statusKey,
-            uploadMethod,
-            onSuccess: handleSuccess,
-            onError: handleError,
-            onProgress: handleProgress
-          })
-        }
-      } else {
-        startUpload(uploadFile, {
-          action,
-          header,
-          name,
-          formData,
-          fileType: accept as 'image' | 'video' | 'audio',
-          statusCode,
-          statusKey,
-          uploadMethod,
-          onSuccess: handleSuccess,
-          onError: handleError,
-          onProgress: handleProgress
-        })
-      }
+  for (const file of uploadFiles.value) {
+    if (file[statusKey] !== UPLOAD_STATUS.PENDING) continue
+
+    const fileType = accept === 'media' && (file.type === 'image' || file.type === 'video') ? file.type : (accept as 'image' | 'video' | 'audio')
+    const upload = (data: UploadFormData) => {
+      if (buildFormData && !data) return
+      startUpload(file, {
+        action,
+        header,
+        name,
+        formData: data,
+        fileType,
+        statusCode,
+        statusKey,
+        uploadMethod,
+        onSuccess: handleSuccess,
+        onError: handleError,
+        onProgress: handleProgress
+      })
+    }
+
+    const data = buildFormData ? buildFormData({ file, formData }) : formData
+    if (buildFormData && isPromise(data)) {
+      data.then(upload).catch(() => {})
+    } else {
+      upload(data)
     }
   }
 }
@@ -275,7 +252,11 @@ function getImageInfo(img: string) {
  * @description 初始化文件数据
  * @param {Object} file 上传的文件
  */
-function initFile(file: ChooseFile, currentIndex?: number) {
+function initFile(file: ChooseFile, replaceUid?: number) {
+  // 异步选择期间列表可能变化，入列前重新定位重传目标或检查剩余名额。
+  const replacing = isDef(replaceUid)
+  const index = replacing ? uploadFiles.value.findIndex((item) => item.uid === replaceUid) : uploadFiles.value.length
+  if (index < 0 || (!replacing && !showUpload.value)) return
   const { statusKey } = props
   // 状态初始化
   const initState: UploadFileItem = {
@@ -283,19 +264,14 @@ function initFile(file: ChooseFile, currentIndex?: number) {
     // 仅h5支持 name
     name: file.name || '',
     thumb: file.thumb || '',
+    ...(props.accept === 'media' ? { type: file.type } : {}),
     [statusKey]: 'pending',
     size: file.size || 0,
     url: file.path,
     percent: 0
   }
-  if (typeof currentIndex === 'number') {
-    uploadFiles.value.splice(currentIndex, 1, initState)
-  } else {
-    uploadFiles.value.push(initState)
-  }
-  if (props.autoUpload) {
-    startUploadFiles()
-  }
+  uploadFiles.value.splice(index, replacing ? 1 : 0, initState)
+  if (props.autoUpload) startUploadFiles()
 }
 
 /**
@@ -348,12 +324,14 @@ function handleProgress(res: UniApp.OnProgressUpdateResult, file: UploadFileItem
 /**
  * @description 选择文件的实际操作，将chooseFile自己用promise包了一层
  */
-function onChooseFile(currentIndex?: number) {
+function onChooseFile(replaceUid?: number) {
   const { multiple, maxSize, accept, sizeType, limit, sourceType, compressed, maxDuration, camera, beforeUpload, extension } = props
+  const allowMultiple = multiple && !isDef(replaceUid)
   chooseFile({
-    multiple: isDef(currentIndex) ? false : multiple,
+    multiple: allowMultiple,
     sizeType,
     sourceType,
+    albumPicker: props.albumPicker,
     maxCount: limit ? limit - uploadFiles.value.length : limit,
     accept,
     compressed,
@@ -362,28 +340,21 @@ function onChooseFile(currentIndex?: number) {
     extension
   })
     .then((res) => {
-      // 成功选择初始化file
-      let files = res
-      // 单选只有一个
-      if (!multiple) {
-        files = files.slice(0, 1)
-      }
-      // 遍历列表逐个初始化上传参数
-      const mapFiles = async (files: ChooseFile[]) => {
-        for (let index = 0; index < files.length; index++) {
-          const file = files[index]
+      const files = allowMultiple ? res : res.slice(0, 1)
+      const mapFiles = async () => {
+        for (const file of files) {
           if (file.type === 'image' && !file.size) {
             const imageInfo = await getImageInfo(file.path)
             file.size = imageInfo.width * imageInfo.height
           }
-          Number(file.size) <= maxSize ? initFile(file, currentIndex) : emit('oversize', { file })
+          Number(file.size) <= maxSize ? initFile(file, replaceUid) : emit('oversize', { file })
         }
       }
 
       // 上传前的钩子
       callInterceptor(beforeUpload, {
         args: [{ files, fileList: uploadFiles.value }],
-        done: () => mapFiles(files)
+        done: mapFiles
       })
     })
     .catch((error) => {
@@ -401,14 +372,14 @@ function onEvokeClick() {
 /**
  * @description 选择文件，内置拦截选择操作
  */
-function handleChoose(index?: number) {
+function handleChoose(replaceUid?: number) {
   if (isDisabled.value) return
   const { beforeChoose } = props
 
   // 选择图片前的钩子
   callInterceptor(beforeChoose, {
     args: [{ fileList: uploadFiles.value }],
-    done: () => onChooseFile(index)
+    done: () => onChooseFile(replaceUid)
   })
 }
 
@@ -480,6 +451,8 @@ function handlePreviewImage(index: number, lists: string[]) {
  */
 function handlePreviewVieo(index: number, lists: UploadFileItem[]) {
   const { onPreviewFail } = props
+  const item = lists[index]
+  if (!item) return
   // #ifdef MP-WEIXIN
   uni.previewMedia({
     current: index,
@@ -504,7 +477,12 @@ function handlePreviewVieo(index: number, lists: UploadFileItem[]) {
   // #endif
 
   // #ifndef MP-WEIXIN
-  previewVideo({ url: lists[index].url, poster: lists[index].thumb, title: lists[index].name })
+  previewVideo({
+    url: item.url,
+    poster: item.thumb,
+    title: item.name,
+    showFullscreenBtn: props.showVideoFullscreenBtn
+  })
   // #endif
 }
 
@@ -515,7 +493,7 @@ function onPreviewImage(file: UploadFileItem) {
   const imgList = fileList.filter((file) => isImage(file)).map((file) => file.url)
   const imgIndex: number = imgList.findIndex((item) => item === file.url)
   if (reupload) {
-    handleChoose(index)
+    handleChoose(file.uid)
   } else {
     callInterceptor(beforePreview, {
       args: [{ file, index, fileList, imgList }],
@@ -531,7 +509,7 @@ function onPreviewVideo(file: UploadFileItem) {
   const videoList = fileList.filter((file) => isVideo(file))
   const videoIndex: number = videoList.findIndex((item) => item.url === file.url)
   if (reupload) {
-    handleChoose(index)
+    handleChoose(file.uid)
   } else {
     callInterceptor(beforePreview, {
       args: [{ file, index, fileList, imgList: [] }],
@@ -545,7 +523,7 @@ function onPreviewFile(file: UploadFileItem) {
   const fileList = deepClone(uploadFiles.value)
   const index: number = fileList.findIndex((item) => item.url === file.url)
   if (reupload) {
-    handleChoose(index)
+    handleChoose(file.uid)
   } else {
     callInterceptor(beforePreview, {
       args: [{ file, index, fileList, imgList: [] }],
@@ -555,10 +533,12 @@ function onPreviewFile(file: UploadFileItem) {
 }
 
 function isVideo(file: UploadFileItem) {
+  if (file.type === 'image' || file.type === 'video') return file.type === 'video'
   return (file.name && isVideoUrl(file.name)) || isVideoUrl(file.url)
 }
 
 function isImage(file: UploadFileItem) {
+  if (file.type === 'image' || file.type === 'video') return file.type === 'image'
   return (file.name && isImageUrl(file.name)) || isImageUrl(file.url)
 }
 </script>

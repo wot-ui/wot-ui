@@ -107,6 +107,8 @@ export default {
     all: 'ھەممىسى'
   },
   upload: {
+    image: 'رەسىم',
+    video: 'سىن',
     error: 'يوللاش مەغلۇپ بولدى'
   },
   input: {

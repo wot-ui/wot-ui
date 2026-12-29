@@ -103,6 +103,8 @@ export default {
     all: 'ทั้งหมด'
   },
   upload: {
+    image: 'รูปภาพ',
+    video: 'วิดีโอ',
     error: 'อัปโหลดไม่สำเร็จ'
   },
   input: {

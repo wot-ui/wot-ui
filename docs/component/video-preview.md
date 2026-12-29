@@ -88,6 +88,8 @@ previewVideo({
 
 通过 `full-screen` 可以让视频区域铺满预览层，适合预览竖屏比例的视频。
 
+通过 `show-fullscreen-btn` 控制原生播放器的全屏按钮。隐藏按钮不会开启全屏预览。Android 和 iOS 端设置 `full-screen` 后，退出原生全屏播放时会关闭预览。
+
 ```html
 <wd-video-preview full-screen />
 ```
@@ -139,6 +141,7 @@ function openPreview() {
 | selector | 实例标识，用于区分多个视频预览实例 | `string` | `''` |
 | z-index | 预览层级 | `number` | `1000` |
 | full-screen | 是否全屏预览 | `boolean` | `false` |
+| show-fullscreen-btn ^($LOWEST_VERSION$) | 是否显示原生全屏按钮 | `boolean` | `true` |
 | close-position | 关闭按钮位置，可选值为 `left-top`、`right-top` | `string` | `left-top` |
 | on-open | 组件打开时的回调 | <code>() =&gt; void</code> | - |
 | on-close | 组件关闭时的回调 | <code>() =&gt; void</code> | - |

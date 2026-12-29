@@ -1,10 +1,19 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import WdUpload from '@/uni_modules/wot-ui/components/wd-upload/wd-upload.vue'
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { type UploadFile } from '@/uni_modules/wot-ui/components/wd-upload/types'
+import { type UploadFile, type UploadProps } from '@/uni_modules/wot-ui/components/wd-upload/types'
 import { nextTick } from 'vue'
 
+vi.mock('@/uni_modules/wot-ui/components/wd-root-portal/wd-root-portal.vue', () => ({
+  default: { template: '<view class="wd-root-portal"><slot /></view>' }
+}))
+
+const defaultUni = uni
+const isApp = ['app', 'app-plus', 'app-harmony'].includes(process.env.UNI_PLATFORM || '')
+const isHarmony = process.env.UNI_PLATFORM === 'app-harmony'
+const isWechat = process.env.UNI_PLATFORM === 'mp-weixin'
 const previewVideoSpy = vi.fn()
+
 vi.mock('@/uni_modules/wot-ui/components/wd-video-preview', () => ({
   useVideoPreview: () => ({
     previewVideo: previewVideoSpy,
@@ -18,7 +27,16 @@ describe('WdUpload', () => {
   // 在每个测试前重置所有模拟
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubGlobal('uni', defaultUni)
   })
+
+  async function selectFiles(props: Partial<UploadProps>) {
+    const uploadMethod = vi.fn()
+    const wrapper = mount(WdUpload, { props: { accept: 'media', multiple: true, ...props, uploadMethod } })
+    await wrapper.get('.wd-upload__evoke').trigger('click')
+    await flushPromises()
+    return { wrapper, uploadMethod }
+  }
 
   test('基本渲染', async () => {
     const wrapper = mount(WdUpload, {
@@ -79,6 +97,99 @@ describe('WdUpload', () => {
     // 根据组件的isImage和isVideo方法判断文件类型
     expect(images.length).toBeGreaterThan(0)
     expect(videos.length + files.length).toBeGreaterThan(0)
+  })
+
+  test.runIf((process.env.UNI_PLATFORM || 'h5') === 'h5')('全部文件模式不会将浏览器 MIME 写入媒体类型', async () => {
+    const file = Object.assign(new File(['pdf'], 'doc.pdf', { type: 'application/pdf' }), { path: 'blob:file' })
+    const chooseFile = vi.fn(({ success }) => success({ tempFilePaths: [file.path], tempFiles: [file] }))
+    vi.stubGlobal('uni', { ...uni, chooseFile })
+    const { wrapper, uploadMethod } = await selectFiles({ accept: 'all', multiple: false })
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod.mock.calls[0][0]).not.toHaveProperty('type')
+    expect(wrapper.get('.wd-upload__file-name').text()).toBe('doc.pdf')
+  })
+
+  test.runIf(isApp || isWechat).each(isHarmony ? ['取消', '图库为空', '扩展为空'] : ['取消'])(
+    '混选%s时保留列表，不上传或触发变更',
+    async (reason) => {
+      const cancel = { errMsg: 'chooseMedia:fail cancel' }
+      const albumPicker = reason === '扩展为空' ? vi.fn().mockResolvedValue([]) : undefined
+      if (!albumPicker) {
+        vi.mocked(uni.chooseMedia).mockImplementationOnce(({ success, fail }) =>
+          reason === '取消' ? fail?.(cancel) : success?.({ type: 'mix', tempFiles: [], errMsg: 'chooseMedia:ok' })
+        )
+      }
+      const beforeUpload = vi.fn(() => true)
+      const { wrapper, uploadMethod } = await selectFiles({
+        fileList: [{ url: 'old.jpg' }],
+        sourceType: albumPicker ? ['album'] : ['album', 'camera'],
+        albumPicker,
+        beforeUpload
+      })
+      expect(wrapper.emitted('chooseerror')).toEqual([[{ error: cancel }]])
+      expect(wrapper.findAll('.wd-upload__preview')).toHaveLength(1)
+      expect(wrapper.get('.wd-upload__picture').attributes('src')).toBe('old.jpg')
+      expect(beforeUpload).not.toHaveBeenCalled()
+      expect(uploadMethod).not.toHaveBeenCalled()
+      expect(wrapper.emitted('change')).toBeUndefined()
+      expect(wrapper.emitted('update:fileList')).toBeUndefined()
+    }
+  )
+
+  test.runIf(isApp)('混选读取文件大小期间再次选择，异步返回后仍遵守数量上限', async () => {
+    const uploadMethod = vi.fn()
+    const getFileInfo = vi.fn()
+    vi.stubGlobal('uni', { ...uni, getFileInfo })
+    const wrapper = mount(WdUpload, { props: { accept: 'media', limit: 1, uploadMethod } })
+    const button = wrapper.get('.wd-upload__evoke')
+    await button.trigger('click')
+    await button.trigger('click')
+    expect(getFileInfo).toHaveBeenCalledTimes(2)
+    getFileInfo.mock.calls[1][0].success({ size: 2048 })
+    await flushPromises()
+    getFileInfo.mock.calls[0][0].success({ size: 1024 })
+    await flushPromises()
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod.mock.calls[0][0].size).toBe(2048)
+    expect(wrapper.findAll('.wd-upload__preview')).toHaveLength(1)
+  })
+
+  test.runIf(isHarmony)('鸿蒙仅相册混选按剩余数量打开，并按字节校验后上传', async () => {
+    const image = { path: '/cache/image.png', type: 'image', size: 160044 }
+    const video = { path: '/cache/video.mp4', type: 'video', size: 4710 }
+    const albumPicker = vi.fn().mockResolvedValue([image, video])
+    const { wrapper, uploadMethod } = await selectFiles({
+      sourceType: ['album'],
+      limit: 3,
+      fileList: [{ url: 'old.jpg' }],
+      maxSize: 4710,
+      albumPicker
+    })
+    expect(albumPicker).toHaveBeenCalledWith(2)
+    expect(wrapper.emitted('oversize')).toEqual([[{ file: image }]])
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod.mock.calls[0][0]).toMatchObject({ url: video.path, type: 'video', size: video.size })
+  })
+
+  test.runIf(isApp || isWechat)('混选按字节校验大小，保留无扩展名视频的缩略图和上传类型', async () => {
+    const url = 'content://media/video/10687'
+    const thumb = 'file:///tmp/video-thumb.jpg'
+    const tempFiles = [
+      { tempFilePath: url, fileType: 'video', thumbTempFilePath: thumb, size: isApp ? 1 : 1024 },
+      { tempFilePath: 'temp/image.jpg', fileType: 'image', size: 1025 }
+    ]
+    const chooseMedia = vi.fn(({ success }) => success({ tempFiles }))
+    vi.stubGlobal('uni', { ...uni, chooseMedia })
+    const { wrapper, uploadMethod } = await selectFiles({ limit: 2, maxSize: 1024 })
+    expect(chooseMedia).toHaveBeenCalledWith(expect.objectContaining({ count: 2 }))
+    expect(wrapper.emitted('oversize')).toEqual([[{ file: expect.objectContaining({ type: 'image', size: 1025 }) }]])
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'video', size: 1024, url }),
+      expect.anything(),
+      expect.objectContaining({ fileType: 'video' })
+    )
+    expect(wrapper.get('.wd-upload__video .wd-upload__picture').attributes('src')).toBe(thumb)
   })
 
   test('删除文件', async () => {
@@ -179,12 +290,16 @@ describe('WdUpload', () => {
     const videoThumb = wrapper.find('.wd-upload__video')
     await videoThumb.trigger('click')
 
-    if (process.env.UNI_PLATFORM === 'mp-weixin') {
+    if (isWechat) {
       expect(uni.previewMedia).toHaveBeenCalledWith(
         expect.objectContaining({ current: 0, sources: [{ url: file.url, type: 'video', poster: file.thumb }] })
       )
+      expect(previewVideoSpy).not.toHaveBeenCalled()
     } else {
-      expect(previewVideoSpy).toHaveBeenCalledWith({ url: file.url, poster: file.thumb, title: file.name })
+      expect(previewVideoSpy).toHaveBeenCalledWith({ url: file.url, poster: file.thumb, title: file.name, showFullscreenBtn: true })
+      await wrapper.setProps({ showVideoFullscreenBtn: false })
+      await videoThumb.trigger('click')
+      expect(previewVideoSpy).toHaveBeenLastCalledWith(expect.objectContaining({ showFullscreenBtn: false }))
     }
   })
 
@@ -351,21 +466,28 @@ describe('WdUpload', () => {
     expect(preview.classes()).toContain('custom-preview')
   })
 
-  // 测试reupload属性
-  test('重新上传功能', async () => {
+  const replacement = 'https://example.com/image.jpg'
+  test.each([
+    { action: '删除前项', expected: [replacement, 'c.jpg'] },
+    { action: '删除目标', expected: ['a.jpg', 'c.jpg'] },
+    { action: '父组件追加', expected: ['a.jpg', replacement, 'c.jpg', 'd.jpg'] }
+  ])('重传第二项期间$action，仅替换仍存在的原文件', async ({ action, expected }) => {
+    let resume!: (allowed: boolean) => void
+    const beforeUpload = () => new Promise<boolean>((resolve) => (resume = resolve))
+    const uploadMethod = vi.fn()
+    const fileList = ['a.jpg', 'b.jpg', 'c.jpg'].map((url) => ({ url }))
     const wrapper = mount(WdUpload, {
-      props: {
-        reupload: true,
-        fileList: [
-          {
-            url: 'https://example.com/image1.jpg',
-            status: 'success'
-          }
-        ]
-      }
+      props: { reupload: true, accept: isApp || isWechat ? 'media' : 'image', fileList, beforeUpload, uploadMethod }
     })
-
-    expect((wrapper.vm as any).reupload).toBe(true)
+    await wrapper.findAll('.wd-upload__picture')[1].trigger('click')
+    await flushPromises()
+    if (action === '父组件追加') await wrapper.setProps({ fileList: [...fileList, { url: 'd.jpg' }] })
+    else await wrapper.findAll('.wd-upload__close')[action === '删除目标' ? 1 : 0].trigger('click')
+    resume(true)
+    await flushPromises()
+    const urls = wrapper.findAll('.wd-upload__picture').map((item) => item.attributes('src'))
+    expect(urls).toEqual(expected)
+    expect(uploadMethod).toHaveBeenCalledTimes(expected.includes(replacement) ? 1 : 0)
   })
 
   // 测试extension属性
@@ -506,21 +628,33 @@ describe('WdUpload', () => {
     expect(onChooseFileSpy).toHaveBeenCalled()
   })
 
-  // 测试构建表单数据钩子
-  test('构建表单数据钩子', () => {
-    // 直接测试构建表单数据钩子，不依赖组件实例
-    const buildFormData = vi.fn((options) => {
-      options.resolve({ custom: 'data' })
+  test.each(['原始', '同步', '异步', '拒绝'])('使用%s表单数据提交待上传媒体', async (mode) => {
+    const formData = { original: true }
+    const custom = { custom: 'data' }
+    const buildFormData = vi.fn(() => {
+      if (mode === '拒绝') return Promise.reject(new Error('cancel'))
+      return mode === '异步' ? Promise.resolve(custom) : custom
     })
-
-    const startUploadFilesSpy = vi.fn()
-
-    // 模拟调用
-    buildFormData({ resolve: (data: any) => startUploadFilesSpy(data) })
-
-    // 验证是否被调用
-    expect(buildFormData).toHaveBeenCalled()
-    expect(startUploadFilesSpy).toHaveBeenCalledWith({ custom: 'data' })
+    const uploadMethod = vi.fn()
+    const fileList: UploadFile[] = [{ url: 'done.jpg' }, { url: 'temp/video', type: 'video', status: 'pending' }]
+    const wrapper = mount(WdUpload, {
+      props: { accept: 'media', fileList, formData, buildFormData: mode === '原始' ? undefined : buildFormData, uploadMethod }
+    })
+    wrapper.vm.submit()
+    expect(uploadMethod).toHaveBeenCalledTimes(mode === '原始' || mode === '同步' ? 1 : 0)
+    await flushPromises()
+    expect(buildFormData).toHaveBeenCalledTimes(mode === '原始' ? 0 : 1)
+    if (mode === '拒绝') {
+      expect(uploadMethod).not.toHaveBeenCalled()
+      expect(buildFormData).toHaveBeenCalledWith(expect.objectContaining({ file: expect.objectContaining({ status: 'pending' }) }))
+      return
+    }
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod).toHaveBeenCalledWith(
+      expect.objectContaining({ url: 'temp/video' }),
+      mode === '原始' ? formData : custom,
+      expect.objectContaining({ fileType: 'video' })
+    )
   })
 
   test('图片预览失败时触发 onPreviewFail', async () => {
