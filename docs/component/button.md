@@ -141,6 +141,16 @@
 <wd-button class-prefix="fish" icon="kehuishouwu">可回收</wd-button>
 ```
 
+### 图标位置 ^($LOWEST_VERSION$)
+
+设置 `icon-placement` 控制图标与加载指示器的位置，可选值为 `'start'`、`'end'`，默认为 `'start'`。
+
+```html
+<wd-button icon="arrow-left">上一步</wd-button>
+<wd-button icon="arrow-right" icon-placement="end">下一步</wd-button>
+<wd-button icon-placement="end" loading>加载中</wd-button>
+```
+
 ## 布局能力
 
 ### 块状按钮
@@ -165,6 +175,7 @@
 | loading | 加载中按钮 | boolean | false |
 | text | 按钮文本 | string | - |
 | icon | 图标类名 | string | - |
+| icon-placement ^($LOWEST_VERSION$) | 设置按钮图标组件的位置，可选值为 `start`、`end` | string | start |
 | class-prefix | 类名前缀，用于使用自定义图标，用法参考 Icon 组件 | string | wd-icon |
 | css-icon | CSS 图标，用法参考 Icon 组件 | `boolean \| string` | false |
 | loading-props | 加载配置项 | `Partial<LoadingProps>` | - |

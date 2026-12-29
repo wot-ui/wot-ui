@@ -104,6 +104,11 @@
           <wd-button icon="download" size="large">{{ $t('xia-zai') }}</wd-button>
           <wd-button icon="settings" size="large">{{ $t('she-zhi') }}</wd-button>
         </demo-group-item>
+        <demo-group-item :title="$t('tu-biao-wei-zhi')">
+          <wd-button icon="arrow-left">{{ $t('shang-yi-bu') }}</wd-button>
+          <wd-button icon="arrow-right" icon-placement="end">{{ $t('xia-yi-bu') }}</wd-button>
+          <wd-button icon-placement="end" loading>{{ $t('jia-zai-zhong-0') }}</wd-button>
+        </demo-group-item>
       </demo-group>
 
       <demo-group :title="$t('bu-ju-neng-li')">

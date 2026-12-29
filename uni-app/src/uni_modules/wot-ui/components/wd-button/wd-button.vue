@@ -8,6 +8,7 @@
       'is-' + effectiveType,
       'is-' + effectiveSize,
       isIcon ? 'is-icon' : '',
+      iconPlacement === 'end' ? 'is-icon-end' : '',
       effectiveRound ? 'is-round' : '',
       hairline ? 'is-hairline' : '',
       effectiveVariant !== 'base' ? 'is-' + effectiveVariant : '',
@@ -41,11 +42,17 @@
     @agreeprivacyauthorization="handleAgreePrivacyAuthorization"
   >
     <view class="wd-button__content">
-      <wd-loading v-if="loading" v-bind="customLoadingProps"></wd-loading>
-      <wd-icon v-else-if="icon || cssIcon" custom-class="wd-button__icon" :name="icon" :class-prefix="classPrefix" :css-icon="cssIcon"></wd-icon>
+      <template v-if="iconPlacement !== 'end'">
+        <wd-loading v-if="loading" v-bind="customLoadingProps"></wd-loading>
+        <wd-icon v-else-if="icon || cssIcon" custom-class="wd-button__icon" :name="icon" :class-prefix="classPrefix" :css-icon="cssIcon"></wd-icon>
+      </template>
       <view class="wd-button__text" v-if="$slots.default || text">
         <slot>{{ text }}</slot>
       </view>
+      <template v-if="iconPlacement === 'end'">
+        <wd-loading v-if="loading" v-bind="customLoadingProps"></wd-loading>
+        <wd-icon v-else-if="icon || cssIcon" custom-class="wd-button__icon" :name="icon" :class-prefix="classPrefix" :css-icon="cssIcon"></wd-icon>
+      </template>
     </view>
   </button>
 </template>

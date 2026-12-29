@@ -10,7 +10,8 @@ import {
   type ButtonOpenType,
   type ButtonLang,
   type ButtonScope,
-  type ButtonVariant
+  type ButtonVariant,
+  type ButtonIconPlacement
 } from '@/uni_modules/wot-ui/components/wd-button/types'
 
 // Register WdLoading globally for tests as it is not imported in WdButton
@@ -583,5 +584,80 @@ describe('WdButton', () => {
 
     expect(wrapper.text()).toContain(slotContent)
     expect(wrapper.text()).not.toContain(text)
+  })
+
+  // 测试图标默认前置位置
+  test('iconPlacement 默认为 start 时图标渲染在文本之前', () => {
+    const wrapper = mount(WdButton, {
+      props: {
+        icon: 'download',
+        text: '下载'
+      }
+    })
+
+    expect(wrapper.classes()).not.toContain('is-icon-end')
+    const contentChildren = Array.from(wrapper.get('.wd-button__content').element.children)
+    expect(contentChildren).toHaveLength(2)
+    expect(contentChildren[0].classList.contains('wd-button__icon')).toBe(true)
+    expect(contentChildren[1].classList.contains('wd-button__text')).toBe(true)
+  })
+
+  // 测试图标后置位置
+  test('iconPlacement 为 end 时图标渲染在文本之后且挂载后置类名', async () => {
+    const placement: ButtonIconPlacement = 'end'
+    const wrapper = mount(WdButton, {
+      props: {
+        icon: 'arrow-right',
+        iconPlacement: placement
+      },
+      slots: {
+        default: '下一步'
+      }
+    })
+
+    expect(wrapper.classes()).toContain('is-icon-end')
+    let contentChildren = Array.from(wrapper.get('.wd-button__content').element.children)
+    expect(contentChildren).toHaveLength(2)
+    expect(contentChildren[0].classList.contains('wd-button__text')).toBe(true)
+    expect(contentChildren[1].classList.contains('wd-button__icon')).toBe(true)
+
+    // 动态切回 start 后恢复前置顺序并移除后置类名
+    await wrapper.setProps({ iconPlacement: 'start' })
+    expect(wrapper.classes()).not.toContain('is-icon-end')
+    contentChildren = Array.from(wrapper.get('.wd-button__content').element.children)
+    expect(contentChildren[0].classList.contains('wd-button__icon')).toBe(true)
+    expect(contentChildren[1].classList.contains('wd-button__text')).toBe(true)
+  })
+
+  // 测试加载状态下图标后置位置
+  test('iconPlacement 为 end 且处于加载状态时加载图标渲染在文本之后', () => {
+    const wrapper = mount(WdButton, {
+      props: {
+        loading: true,
+        iconPlacement: 'end',
+        text: '提交中'
+      }
+    })
+
+    expect(wrapper.classes()).toContain('is-loading')
+    expect(wrapper.classes()).toContain('is-icon-end')
+    const contentChildren = Array.from(wrapper.get('.wd-button__content').element.children)
+    expect(contentChildren).toHaveLength(2)
+    expect(contentChildren[0].classList.contains('wd-button__text')).toBe(true)
+    expect(contentChildren[1].classList.contains('wd-loading')).toBe(true)
+  })
+
+  // 测试纯图标按钮设置 iconPlacement 为 end 仍保持纯图标模式
+  test('纯图标按钮设置 iconPlacement 为 end 时保持 is-icon 模式', () => {
+    const wrapper = mount(WdButton, {
+      props: {
+        icon: 'arrow-right',
+        iconPlacement: 'end'
+      }
+    })
+
+    expect(wrapper.classes()).toContain('is-icon')
+    expect(wrapper.find('.wd-button__text').exists()).toBe(false)
+    expect(wrapper.findComponent(wdIcon).exists()).toBe(true)
   })
 })

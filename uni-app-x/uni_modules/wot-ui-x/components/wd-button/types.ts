@@ -8,6 +8,8 @@ export type ButtonType = 'primary' | 'success' | 'info' | 'warning' | 'danger'
 export type ButtonVariant = 'base' | 'plain' | 'dashed' | 'soft' | 'subtle' | 'text'
 /** 按钮尺寸。 */
 export type ButtonSize = 'mini' | 'small' | 'medium' | 'large'
+/** 按钮图标位置。 */
+export type ButtonIconPlacement = 'start' | 'end'
 
 /** 首轮接入微信开放能力；App 仅支持 agreePrivacyAuthorization，Web 不支持。 */
 export type ButtonOpenType =
@@ -102,10 +104,16 @@ export const buttonProps = {
    */
   hairline: { type: Boolean, default: false },
   /**
-   * 前置图标名称或图片路径。
+   * 图标名称或图片路径。
    * 默认值: ''
    */
   icon: { type: String, default: '' },
+  /**
+   * 按钮图标位置。
+   * 可选值: 'start' | 'end'
+   * 默认值: 'start'
+   */
+  iconPlacement: { type: String as PropType<ButtonIconPlacement>, default: 'start' },
   /**
    * 默认按钮文字；默认插槽优先。
    * 默认值: ''

@@ -95,6 +95,13 @@ describe('Button 普通 Token 的 SCSS 所有权（不代表 jsdom 绘制）', (
       expect((label.element as HTMLElement).style.fontSize).toBe('')
       expect(wrapper.get('.wd-button__appearance').classes()).toContain('wd-button__appearance--size-icon-' + size)
       expect(wrapper.get('.wd-button__icon').classes()).toContain('wd-button__icon--spacing-' + size)
+      await wrapper.setProps({ iconPlacement: 'end' })
+      expect(wrapper.get('.wd-button__icon').classes()).not.toContain('wd-button__icon--spacing-' + size)
+      // 后置图标按尺寸精确映射默认左间距：mini/small 为 4px，medium/large 为 6px
+      const expectedSpacing = size === 'mini' || size === 'small' ? '4px' : '6px'
+      expect((wrapper.get('.wd-button__icon').element as HTMLElement).style.marginLeft).toBe(expectedSpacing)
+      expect((wrapper.get('.wd-button__icon').element as HTMLElement).style.marginRight).toBe('')
+      await wrapper.setProps({ iconPlacement: 'start' })
       expect(wrapper.get('button').classes()).toContain('wd-button__native--radius-full')
       expect((wrapper.get('button').element as HTMLElement).style.borderRadius).toBe('')
       await wrapper.setProps({ text: '', disabled: true })

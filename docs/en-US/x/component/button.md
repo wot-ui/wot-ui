@@ -147,6 +147,16 @@ Set both `icon` and content to render an icon with text.
 <wd-button icon="settings">Settings</wd-button>
 ```
 
+### Icon Placement ^($LOWEST_VERSION$)
+
+Set `icon-placement` to control the placement of the icon and loading indicator. Optional values are `'start'` and `'end'`, defaulting to `'start'`.
+
+```html
+<wd-button icon="arrow-left" text="Previous step" />
+<wd-button icon="arrow-right" icon-placement="end" text="Next step" />
+<wd-button icon-placement="end" loading text="Loading" />
+```
+
 ### Default Slot
 
 The default slot takes precedence over `text`.
@@ -201,7 +211,8 @@ Set `block` to make the button fill its parent container.
 | block | Whether to fill the parent container | `boolean` | `false` |
 | hairline | Whether a bordered variant uses a 0.5px border | `boolean` | `false` |
 | text | Button text. The default slot takes precedence | `string` | `''` |
-| icon | Leading icon name or image path | `string` | `''` |
+| icon | Icon name or image path | `string` | `''` |
+| icon-placement ^($LOWEST_VERSION$) | Placement of the button icon component. Optional values are `start` and `end` | `ButtonIconPlacement` | `'start'` |
 | open-type | Native open capability. See `ButtonOpenType` below | `ButtonOpenType` | - |
 | form-type | Native form submit or reset action | `ButtonFormType` | - |
 | lang | WeChat user information language. Optional values are `zh_CN`, `zh_TW`, and `en` | `ButtonLang` | - |

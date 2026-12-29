@@ -328,6 +328,14 @@ $button-variants: (
     height: $button-loading-size;
   }
 
+  // 图标后置时，加载指示器间距改为左侧
+  @include when(icon-end) {
+    :deep(.wd-button__loading) {
+      margin-right: 0;
+      margin-left: $button-loading-spacing;
+    }
+  }
+
   @each $type,
   $conf in $button-types {
     @include when($type) {
@@ -458,9 +466,21 @@ $button-variants: (
         }
       }
 
+      // 图标后置时，设置图标与前置文字的左间距
+      @include when(icon-end) {
+        :deep(.wd-button__icon) {
+          margin-left: map.get($conf, "spacing");
+        }
+      }
+
       @include when(icon) {
         min-width: map.get($conf, "height");
         padding: map.get($conf, "icon-padding");
+
+        // 纯图标按钮重置后置左间距
+        :deep(.wd-button__icon) {
+          margin-left: 0;
+        }
       }
     }
   }
