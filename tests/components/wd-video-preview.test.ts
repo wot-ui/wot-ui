@@ -370,7 +370,7 @@ describe('WdVideoPreview', () => {
     }
   })
 
-  test('useVideoPreview: 支持隐藏原生全屏按钮', async () => {
+  test('useVideoPreview: 隐藏全屏按钮不影响下一次实例打开', async () => {
     const TestComponent = createUseVideoPreviewTestComponent()
     const wrapper = mount(TestComponent)
     const previewWrapper = wrapper.findAllComponents(WdVideoPreview)[0]
@@ -382,6 +382,11 @@ describe('WdVideoPreview', () => {
     await new Promise((r) => setTimeout(r, 100))
 
     expect(previewWrapper.find('video').attributes('show-fullscreen-btn')).toBe('false')
+
+    previewWrapper.vm.close()
+    await nextTick()
+    previewWrapper.vm.open({ url: 'temp/next.mp4', showFullscreenBtn: true })
+    await vi.waitFor(() => expect(previewWrapper.get('video').attributes('show-fullscreen-btn')).toBe('true'))
   })
 
   test('useVideoPreview: 支持设置关闭按钮位置', async () => {

@@ -248,6 +248,8 @@ function getImageInfo(img: string) {
  * @param {Object} file 上传的文件
  */
 function initFile(file: ChooseFile, currentIndex?: number) {
+  // 异步读取文件信息期间，其他选择可能已占满额度。替换已有文件不占新名额。
+  if (!isDef(currentIndex) && !showUpload.value) return
   const { statusKey } = props
   // 状态初始化
   const initState: UploadFileItem = {

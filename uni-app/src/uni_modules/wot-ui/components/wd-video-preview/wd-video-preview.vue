@@ -113,11 +113,9 @@ const options = computed(() => ({
   onClose: videoPreviewOption.value.onClose || props.onClose || null
 }))
 
-const isFullScreen = computed(() => videoPreviewOption.value.fullScreen ?? previewVideo.value.fullScreen ?? props.fullScreen)
-const closePosition = computed(() => videoPreviewOption.value.closePosition ?? previewVideo.value.closePosition ?? props.closePosition)
-const showFullscreenBtn = computed(
-  () => videoPreviewOption.value.showFullscreenBtn ?? previewVideo.value.showFullscreenBtn ?? props.showFullscreenBtn
-)
+const isFullScreen = computed(() => previewVideo.value.fullScreen ?? props.fullScreen)
+const closePosition = computed(() => previewVideo.value.closePosition ?? props.closePosition)
+const showFullscreenBtn = computed(() => previewVideo.value.showFullscreenBtn ?? props.showFullscreenBtn)
 
 const videoClass = computed(() => ['wd-video-preview__video', isFullScreen.value ? 'is-fullscreen' : ''])
 const closeClass = computed(() => ['wd-video-preview__close', `is-${closePosition.value}`])

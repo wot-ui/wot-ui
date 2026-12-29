@@ -144,6 +144,29 @@ describe('WdUpload', () => {
     }
   )
 
+  test.runIf(isApp)('混选读取文件大小期间再次选择，异步返回后仍遵守数量上限', async () => {
+    const uploadMethod = vi.fn()
+    const getFileInfo = vi.fn()
+    const original = uni.getFileInfo
+    uni.getFileInfo = getFileInfo
+    try {
+      const wrapper = mount(WdUpload, { props: { accept: 'media', limit: 1, uploadMethod } })
+      const button = wrapper.get('.wd-upload__evoke')
+      await button.trigger('click')
+      await button.trigger('click')
+      expect(getFileInfo).toHaveBeenCalledTimes(2)
+      getFileInfo.mock.calls[1][0].success({ size: 2048 })
+      await flushPromises()
+      getFileInfo.mock.calls[0][0].success({ size: 1024 })
+      await flushPromises()
+      expect(uploadMethod).toHaveBeenCalledTimes(1)
+      expect(uploadMethod.mock.calls[0][0].size).toBe(2048)
+      expect(wrapper.findAll('.wd-upload__preview')).toHaveLength(1)
+    } finally {
+      uni.getFileInfo = original
+    }
+  })
+
   test.runIf(isHarmony)('鸿蒙仅相册混选按剩余数量打开，并按字节校验后上传', async () => {
     const image = { path: '/cache/image.png', type: 'image', size: 160044 }
     const video = { path: '/cache/video.mp4', type: 'video', size: 4710 }
