@@ -4,6 +4,30 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { nextTick } from 'vue'
 import { type StrokeLinecapType } from '@/uni_modules/wot-ui/components/wd-circle/types'
 import WdCircle from '@/uni_modules/wot-ui/components/wd-circle/wd-circle.vue'
+
+const isWechat = process.env.UNI_PLATFORM === 'mp-weixin'
+
+function trackCanvas() {
+  const context = { ...createCanvasContextMock(), setLineCap: vi.fn() }
+  if (isWechat) {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(context as unknown as CanvasRenderingContext2D)
+  } else {
+    vi.mocked(uni.createCanvasContext).mockReturnValueOnce(context as unknown as UniApp.CanvasContext)
+  }
+  return context
+}
+
+function delayCanvasQuery() {
+  const query = {
+    in: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    node: vi.fn().mockReturnThis(),
+    exec: vi.fn()
+  }
+  vi.mocked(uni.createSelectorQuery).mockReturnValueOnce(query as unknown as UniApp.SelectorQuery)
+  return (node: HTMLCanvasElement) => query.node.mock.calls[0][0]({ node })
+}
+
 describe('WdCircle', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -15,6 +39,108 @@ describe('WdCircle', () => {
   afterEach(() => {
     if (process.env.UNI_PLATFORM === 'mp-weixin') vi.mocked(HTMLCanvasElement.prototype.getContext).mockRestore()
     vi.useRealTimers()
+  })
+
+  test.each([{ layerColor: '#112233' }, { fill: '#abcdef' }, { strokeWidth: 6 }, { strokeLinecap: 'butt' as const }, { clockwise: false }])(
+    '进度不变时单独更新 %o 重绘画布',
+    async (change) => {
+      const context = trackCanvas()
+      const wrapper = mount(WdCircle, { props: { modelValue: 25 } })
+      await nextTick()
+      const stroke = vi.spyOn(context, 'setStrokeStyle')
+      const fill = vi.spyOn(context, 'setFillStyle')
+      const cap = vi.spyOn(context, 'setLineCap')
+      context.clearRect.mockClear()
+
+      await wrapper.setProps(change)
+      await nextTick()
+      expect(context.clearRect).toHaveBeenCalledTimes(1)
+      if ('layerColor' in change) expect(stroke).toHaveBeenCalledWith(change.layerColor)
+      if ('fill' in change) expect(fill).toHaveBeenCalledWith(change.fill)
+      if ('strokeWidth' in change) expect(context.arc.mock.calls.at(-1)?.[2]).toBe(58.5)
+      if ('strokeLinecap' in change) expect(cap).toHaveBeenCalledWith(change.strokeLinecap)
+      if ('clockwise' in change) expect(context.arc.mock.calls.at(-1)?.[5]).toBe(true)
+      wrapper.unmount()
+    }
+  )
+
+  test.each([0, 1001])('动画期间仅将 speed 改为 %i 时直接画到目标并停止计时', async (speed) => {
+    const context = trackCanvas()
+    const wrapper = mount(WdCircle)
+    await wrapper.setProps({ modelValue: 75 })
+    await vi.advanceTimersByTimeAsync(20)
+    expect(context.arc.mock.calls.at(-1)?.[4]).toBeCloseTo(-Math.PI / 2 + Math.PI / 50)
+    await wrapper.setProps({ speed })
+    await nextTick()
+    expect(context.arc.mock.calls.at(-1)?.[4]).toBeCloseTo(Math.PI)
+    expect(vi.getTimerCount()).toBe(0)
+    wrapper.unmount()
+  })
+
+  test('无动画更新进度后重绘保留最新进度', async () => {
+    const context = trackCanvas()
+    const wrapper = mount(WdCircle, { props: { modelValue: 25, speed: 0 } })
+    await nextTick()
+    await wrapper.setProps({ modelValue: 75 })
+    await wrapper.setProps({ color: '#123456' })
+    await nextTick()
+    expect(context.arc.mock.calls.at(-1)?.[4]).toBeCloseTo(Math.PI)
+    wrapper.unmount()
+  })
+
+  test('卸载取消动画及尺寸变化的延时重绘', async () => {
+    const context = trackCanvas()
+    const wrapper = mount(WdCircle)
+    await wrapper.setProps({ modelValue: 75, size: 160 })
+    await vi.advanceTimersByTimeAsync(20)
+    expect(context.arc.mock.calls.at(-1)?.[4]).toBeCloseTo(-Math.PI / 2 + Math.PI / 50)
+    context.clearRect.mockClear()
+    wrapper.unmount()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(context.clearRect).not.toHaveBeenCalled()
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  test('卸载后已取得的上下文不再绘制', async () => {
+    const context = trackCanvas()
+    const wrapper = mount(WdCircle)
+    context.clearRect.mockClear()
+    wrapper.unmount()
+    await nextTick()
+    expect(context.clearRect).not.toHaveBeenCalled()
+  })
+
+  test.runIf(isWechat)('重建后忽略旧实例晚到的微信节点', async () => {
+    const resolveOld = delayCanvasQuery()
+    const old = mount(WdCircle)
+    const canvas = old.get('canvas').element
+    old.unmount()
+    const context = trackCanvas()
+    const current = mount(WdCircle, { props: { modelValue: 25 } })
+    await nextTick()
+    expect(context.clearRect).toHaveBeenCalledTimes(1)
+    resolveOld(canvas)
+    await nextTick()
+    expect(context.clearRect).toHaveBeenCalledTimes(1)
+    expect(HTMLCanvasElement.prototype.getContext).toHaveBeenCalledTimes(1)
+    current.unmount()
+  })
+
+  test.runIf(isWechat)('首次微信查询未返回时连续更新可绘制，晚到的旧查询不覆盖新进度', async () => {
+    const context = trackCanvas()
+    const resolveOld = delayCanvasQuery()
+    const wrapper = mount(WdCircle, { props: { modelValue: 25 } })
+    await wrapper.setProps({ modelValue: 50, speed: 0 })
+    await wrapper.setProps({ modelValue: 75 })
+    await nextTick()
+    expect(context.arc.mock.calls.at(-1)?.[4]).toBeCloseTo(Math.PI)
+    context.clearRect.mockClear()
+    resolveOld(wrapper.get('canvas').element)
+    await nextTick()
+    expect(context.scale).toHaveBeenCalledTimes(1)
+    expect(context.clearRect).not.toHaveBeenCalled()
+    expect(context.arc.mock.calls.at(-1)?.[4]).toBeCloseTo(Math.PI)
+    wrapper.unmount()
   })
 
   // 测试基本渲染

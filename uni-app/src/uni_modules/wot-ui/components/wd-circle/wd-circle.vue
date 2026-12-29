@@ -30,7 +30,7 @@ export default {
 }
 </script>
 <script lang="ts" setup>
-import { computed, type CSSProperties, getCurrentInstance, onBeforeMount, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, type CSSProperties, getCurrentInstance, onBeforeMount, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { addUnit, isObj, objToStyle, uuid, getSystemInfo } from '../../common/util'
 import { circleProps } from './types'
 // #ifdef MP-WEIXIN
@@ -57,6 +57,8 @@ const interval = ref<any>(null) // 定时器
 const pixelRatio = ref<number>(1) // 像素比
 const canvasId = ref<string>(`wd-circle${uuid()}`) // canvasId
 let ctx: UniApp.CanvasContext | null = null
+let disposed = false
+let resizeTimer: ReturnType<typeof setTimeout> | undefined
 
 const rootStyle = computed(() => {
   const style: CSSProperties = {
@@ -95,34 +97,18 @@ const canvasStyle = computed(() => {
 })
 
 // 监听目标数值变化
-watch(
-  () => props.modelValue,
-  () => {
-    reRender()
-  },
-  { immediate: true }
-)
+watch(() => [props.modelValue, props.speed], reRender)
 
 // 监听Circle大小变化
 watch(
   () => props.size,
   () => {
-    let timer = setTimeout(() => {
-      drawCircle(currentValue.value)
-      clearTimeout(timer)
-    }, 50)
-  },
-  { immediate: false }
+    clearTimeout(resizeTimer)
+    resizeTimer = setTimeout(drawCircle, 50)
+  }
 )
 
-// 监听进度条颜色变化
-watch(
-  () => props.color,
-  () => {
-    drawCircle(currentValue.value)
-  },
-  { immediate: false, deep: true }
-)
+watch(() => [props.color, props.layerColor, props.fill, props.strokeWidth, props.strokeLinecap, props.clockwise], drawCircle, { deep: true })
 
 onBeforeMount(() => {
   pixelRatio.value = getSystemInfo().pixelRatio
@@ -130,10 +116,12 @@ onBeforeMount(() => {
 
 onMounted(() => {
   currentValue.value = props.modelValue
-  drawCircle(currentValue.value)
+  drawCircle()
 })
 
-onUnmounted(() => {
+onBeforeUnmount(() => {
+  disposed = true
+  clearTimeout(resizeTimer)
   clearTimeInterval()
 })
 
@@ -141,7 +129,7 @@ onUnmounted(() => {
  * 获取canvas上下文
  */
 function getContext() {
-  return new Promise<UniApp.CanvasContext>((resolve) => {
+  return new Promise<UniApp.CanvasContext | null>((resolve) => {
     if (ctx) {
       return resolve(ctx)
     }
@@ -155,14 +143,15 @@ function getContext() {
       .in(proxy)
       .select(`#${canvasId.value}`)
       .node((res) => {
-        if (res && res.node) {
-          const canvas = res.node
-          ctx = canvas2dAdapter(canvas.getContext('2d') as CanvasRenderingContext2D)
-          canvas.width = props.size * pixelRatio.value
-          canvas.height = props.size * pixelRatio.value
-          ctx.scale(pixelRatio.value, pixelRatio.value)
-          resolve(ctx)
-        }
+        if (disposed || ctx || !res?.node) return resolve(null)
+        const canvas = res.node
+        const context = canvas.getContext('2d')
+        if (!context) return resolve(null)
+        ctx = canvas2dAdapter(context)
+        canvas.width = props.size * pixelRatio.value
+        canvas.height = props.size * pixelRatio.value
+        ctx.scale(pixelRatio.value, pixelRatio.value)
+        resolve(ctx)
       })
       .exec()
     // #endif
@@ -247,12 +236,13 @@ function renderDot(context: UniApp.CanvasContext) {
 /**
  * 画圆
  */
-function drawCircle(currentValue: number) {
+function drawCircle() {
   getContext().then((context) => {
+    if (disposed || !context) return
     context.clearRect(0, 0, canvasSize.value, canvasSize.value)
     renderLayerCircle(context)
 
-    const formatValue = format(currentValue)
+    const formatValue = format(currentValue.value)
     if (formatValue !== 0) {
       renderHoverCircle(context, formatValue)
     } else {
@@ -267,12 +257,14 @@ function drawCircle(currentValue: number) {
  * 当前进度值变化时重新渲染Circle组件
  */
 function reRender() {
+  clearTimeInterval()
+  if (currentValue.value === props.modelValue) return
   // 动画通过定时器渲染
   if (props.speed <= 0 || props.speed > 1000) {
-    drawCircle(props.modelValue)
+    currentValue.value = props.modelValue
+    drawCircle()
     return
   }
-  clearTimeInterval()
   currentValue.value = currentValue.value || 0
   const run = () => {
     interval.value = setTimeout(() => {
@@ -284,7 +276,7 @@ function reRender() {
         } else {
           currentValue.value -= STEP
         }
-        drawCircle(currentValue.value)
+        drawCircle()
         run()
       } else {
         clearTimeInterval()
