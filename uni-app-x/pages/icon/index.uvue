@@ -8,12 +8,40 @@
           <wd-icon name="close-circle-fill" :size="18" :color="secondaryColor" />
         </view>
       </view>
+      <!-- #ifdef WEB -->
+      <view class="icon-page__toolbar">
+        <view
+          class="icon-page__copy-toggle"
+          role="checkbox"
+          :aria-checked="copyFullCode"
+          tabindex="0"
+          @click="toggleCopyFullCode"
+          @keydown="handleToggleKeydown"
+        >
+          <view class="icon-page__checkbox" :class="{ 'icon-page__checkbox--checked': copyFullCode }">
+            <wd-icon v-if="copyFullCode" name="check" :size="12" color="#ffffff" />
+          </view>
+          <text class="icon-page__copy-label">复制完整用法</text>
+        </view>
+        <text class="icon-page__copy-hint">{{ copyModeHint }}</text>
+      </view>
+      <!-- #endif -->
     </view>
     <scroll-view direction="vertical" class="icon-page__content">
       <view v-for="category in filteredCategories" :key="category.id" class="icon-page__category">
         <text class="icon-page__category-title">{{ category.title }}</text>
         <view class="icon-page__list">
-          <view v-for="name in category.list" :key="name" class="icon-page__item" hover-class="icon-page__item--active" @click="handleClick(name)">
+          <view
+            v-for="name in category.list"
+            :key="name"
+            class="icon-page__item"
+            hover-class="icon-page__item--active"
+            role="button"
+            tabindex="0"
+            :aria-label="name"
+            @click="handleClick(name)"
+            @keydown="handleItemKeydown($event, name)"
+          >
             <view class="icon-page__icon-wrapper"><wd-icon :name="name" :size="24" /></view>
             <text class="icon-page__name">{{ name }}</text>
           </view>
@@ -47,17 +75,91 @@ function handleSearch(event: Event | { detail: { value: string } }) {
   if (!('detail' in event)) return
   keyword.value = event.detail.value
 }
-function handleClick(name: string) {
-  // 与旧版一致，Web 点击复制图标用法。
-  // #ifdef WEB
-  uni.setClipboardData({
-    data: `<wd-icon name="${name}" size="24px"></wd-icon>`,
-    showToast: false,
-    success: () => {
-      // 旧页由 page-wraper 内置的 wd-notify 承担反馈，这里显式挂载同一组件。
-      showNotify({ type: 'success', duration: 1500, message: `复制成功 <wd-icon name="${name}" size="24px"></wd-icon>` })
+const COPY_MODE_STORAGE_KEY = 'wot-ui-icon-copy-full-code'
+
+function readCopyFullCode(): boolean {
+  try {
+    let raw: unknown = null
+    if (typeof uni !== 'undefined' && typeof uni.getStorageSync === 'function') {
+      raw = uni.getStorageSync(COPY_MODE_STORAGE_KEY)
+    } else if (typeof window !== 'undefined' && window.localStorage) {
+      raw = window.localStorage.getItem(COPY_MODE_STORAGE_KEY)
     }
-  })
+    return raw === true || raw === 'true'
+  } catch {
+    return false
+  }
+}
+
+function writeCopyFullCode(value: boolean) {
+  try {
+    const serialized = value ? 'true' : 'false'
+    if (typeof uni !== 'undefined' && typeof uni.setStorageSync === 'function') {
+      uni.setStorageSync(COPY_MODE_STORAGE_KEY, serialized)
+    } else if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(COPY_MODE_STORAGE_KEY, serialized)
+    }
+  } catch {
+    // 存储不可用时仅保留当前会话状态
+  }
+}
+
+const copyFullCode = ref(readCopyFullCode())
+const copyModeHint = computed(() => (copyFullCode.value ? '<wd-icon ... />' : '仅复制图标名'))
+
+function toggleCopyFullCode() {
+  copyFullCode.value = !copyFullCode.value
+  writeCopyFullCode(copyFullCode.value)
+}
+
+function isActivateKey(event: Event): boolean {
+  if (!('key' in event)) return false
+  const key = (event as KeyboardEvent).key
+  return key === 'Enter' || key === ' '
+}
+
+function handleToggleKeydown(event: Event) {
+  if (!isActivateKey(event)) return
+  event.preventDefault()
+  toggleCopyFullCode()
+}
+
+function handleItemKeydown(event: Event, name: string) {
+  if (!isActivateKey(event)) return
+  event.preventDefault()
+  handleClick(name)
+}
+
+function getCopyContent(name: string): string {
+  return copyFullCode.value ? `<wd-icon name="${name}" size="24px"></wd-icon>` : name
+}
+
+function handleClick(name: string) {
+  // 与旧版一致，Web 点击复制；默认仅复制图标名，开启开关后复制完整用法。
+  // #ifdef WEB
+  const content = getCopyContent(name)
+  const notifyFail = () => {
+    showNotify({ type: 'danger', duration: 1500, message: '复制失败，请重试' })
+  }
+  if (typeof uni === 'undefined' || typeof uni.setClipboardData !== 'function') {
+    notifyFail()
+    return
+  }
+  try {
+    uni.setClipboardData({
+      data: content,
+      showToast: false,
+      success: () => {
+        // 旧页由 page-wraper 内置的 wd-notify 承担反馈，这里显式挂载同一组件。
+        showNotify({ type: 'success', duration: 1500, message: `复制成功 ${content}` })
+      },
+      fail: () => {
+        notifyFail()
+      }
+    })
+  } catch {
+    notifyFail()
+  }
   // #endif
 }
 </script>
@@ -91,6 +193,56 @@ function handleClick(name: string) {
 .icon-page__clear {
   padding: $n-8 0 $n-8 $n-8;
 }
+.icon-page__toolbar {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: $n-8;
+}
+.icon-page__copy-toggle {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  cursor: pointer;
+  border-radius: $radius-main;
+}
+.icon-page__checkbox {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: $n-16;
+  height: $n-16;
+  margin-right: $n-8;
+  border: 1px solid $border-main;
+  border-radius: $radius-main;
+  background-color: $text-white;
+  box-sizing: border-box;
+}
+.icon-page__checkbox--checked {
+  background-color: $primary-6;
+  border-color: $primary-6;
+}
+.icon-page__copy-label {
+  font-size: $n-14;
+  color: $text-main;
+}
+.icon-page__copy-hint {
+  font-size: $n-12;
+  color: $text-secondary;
+}
+/* #ifdef WEB */
+.icon-page__copy-toggle:focus-visible {
+  outline: 2px solid $primary-6;
+  outline-offset: 2px;
+}
+.icon-page__item:focus-visible {
+  outline: 2px solid $primary-6;
+  outline-offset: -2px;
+}
+/* #endif */
 .icon-page__content {
   flex: 1;
 }

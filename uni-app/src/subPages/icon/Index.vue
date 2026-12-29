@@ -13,6 +13,25 @@
             cancel-txt="取消"
             hide-cancel
           />
+          <!-- #ifdef H5 -->
+          <view class="icon-page__toolbar">
+            <view
+              class="icon-page__copy-toggle"
+              role="checkbox"
+              :aria-checked="copyFullCode"
+              tabindex="0"
+              @click="toggleCopyFullCode"
+              @keydown.enter.prevent="toggleCopyFullCode"
+              @keydown.space.prevent="toggleCopyFullCode"
+            >
+              <view class="icon-page__checkbox" :class="{ 'is-checked': copyFullCode }">
+                <wd-icon v-if="copyFullCode" name="check" size="12px" custom-class="icon-page__checkbox-icon" />
+              </view>
+              <text class="icon-page__copy-label">{{ $t('fu-zhi-wan-zheng-yong-fa') }}</text>
+            </view>
+            <text class="icon-page__copy-hint">{{ copyModeHint }}</text>
+          </view>
+          <!-- #endif -->
         </view>
 
         <!-- 图标列表 -->
@@ -20,7 +39,17 @@
           <view v-for="(cat, category) in showCategorized" :key="category" class="icon-page__category">
             <view class="icon-page__category-title">{{ cat.title }}</view>
             <view class="icon-page__list">
-              <view v-for="(icon, index) in cat.list" :key="index" class="icon-page__item" @click="handleClick(icon)">
+              <view
+                v-for="(icon, index) in cat.list"
+                :key="index"
+                class="icon-page__item"
+                role="button"
+                tabindex="0"
+                :aria-label="icon"
+                @click="handleClick(icon)"
+                @keydown.enter.prevent="handleClick(icon)"
+                @keydown.space.prevent="handleClick(icon)"
+              >
                 <view class="icon-page__item-icon-wrapper">
                   <wd-icon :name="icon" size="24px" custom-class="icon-page__item-icon" />
                 </view>
@@ -427,23 +456,83 @@ function handleClear() {
   showCategorized.value = categorizedIcons.value
 }
 
+const COPY_MODE_STORAGE_KEY = 'wot-ui-icon-copy-full-code'
+
+function readCopyFullCode(): boolean {
+  try {
+    let raw: unknown = null
+    if (typeof uni !== 'undefined' && typeof uni.getStorageSync === 'function') {
+      raw = uni.getStorageSync(COPY_MODE_STORAGE_KEY)
+    } else if (typeof window !== 'undefined' && window.localStorage) {
+      raw = window.localStorage.getItem(COPY_MODE_STORAGE_KEY)
+    }
+    return raw === true || raw === 'true'
+  } catch {
+    return false
+  }
+}
+
+function writeCopyFullCode(value: boolean) {
+  try {
+    const serialized = value ? 'true' : 'false'
+    if (typeof uni !== 'undefined' && typeof uni.setStorageSync === 'function') {
+      uni.setStorageSync(COPY_MODE_STORAGE_KEY, serialized)
+    } else if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(COPY_MODE_STORAGE_KEY, serialized)
+    }
+  } catch {
+    // 存储不可用时仅保留当前会话状态
+  }
+}
+
+const copyFullCode = ref<boolean>(readCopyFullCode())
+const copyModeHint = computed(() => (copyFullCode.value ? '<wd-icon ... />' : t('jin-fu-zhi-tu-biao-ming')))
+
+function toggleCopyFullCode() {
+  copyFullCode.value = !copyFullCode.value
+  writeCopyFullCode(copyFullCode.value)
+}
+
+function getCopyContent(icon: string): string {
+  return copyFullCode.value ? `<wd-icon name="${icon}" size="24px"></wd-icon>` : icon
+}
+
 /**
- * 处理图标点击事件，复制图标代码到剪贴板
+ * 处理图标点击事件，按当前模式复制图标名或完整代码到剪贴板
  * @param {string} icon - 被点击的图标名称
  */
 function handleClick(icon: string) {
   // #ifdef H5
-  uni.setClipboardData({
-    data: `<wd-icon name="${icon}" size="24px"></wd-icon>`,
-    showToast: false,
-    success: () => {
-      showNotify({
-        type: 'success',
-        duration: 1500,
-        message: t('fu-zhi-cheng-gong') + ` <wd-icon name="${icon}" size="24px"></wd-icon>`
-      })
-    }
-  })
+  const content = getCopyContent(icon)
+  const notifyFail = () => {
+    showNotify({
+      type: 'danger',
+      duration: 1500,
+      message: t('fu-zhi-shi-bai')
+    })
+  }
+  if (typeof uni === 'undefined' || typeof uni.setClipboardData !== 'function') {
+    notifyFail()
+    return
+  }
+  try {
+    uni.setClipboardData({
+      data: content,
+      showToast: false,
+      success: () => {
+        showNotify({
+          type: 'success',
+          duration: 1500,
+          message: `${t('fu-zhi-cheng-gong')} ${content}`
+        })
+      },
+      fail: () => {
+        notifyFail()
+      }
+    })
+  } catch {
+    notifyFail()
+  }
   // #endif
 }
 </script>
@@ -476,9 +565,69 @@ $icon-list-gap: var(--wot-icon-list-gap, $spacing-tight) !default;
   position: sticky;
   top: 0;
   z-index: 10;
+  background-color: $icon-page-bg;
   :deep(.wd-search) {
     background-color: transparent;
   }
+}
+
+.icon-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-tight;
+  padding: $padding-tight $padding-extra-loose $padding-main;
+  background-color: $icon-page-bg;
+}
+
+.icon-page__copy-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: $padding-tight;
+  cursor: pointer;
+  user-select: none;
+  border-radius: $radius-main;
+
+  &:focus-visible {
+    outline: 2px solid $primary-6;
+    outline-offset: 2px;
+  }
+}
+
+.icon-page__checkbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: $n-16;
+  height: $n-16;
+  border: 1px solid $border-main;
+  border-radius: $radius-main;
+  background-color: $filled-oppo;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+
+  &.is-checked {
+    background-color: $primary-6;
+    border-color: $primary-6;
+  }
+}
+
+:deep(.icon-page__checkbox-icon) {
+  color: $text-white;
+  line-height: 1;
+}
+
+.icon-page__copy-label {
+  font-size: $typography-label-size-main;
+  line-height: $typography-label-line-height-size-main;
+  color: $text-main;
+}
+
+.icon-page__copy-hint {
+  font-size: $typography-label-size-small;
+  line-height: $typography-label-line-height-size-small;
+  color: $text-secondary;
 }
 
 .icon-page__content {
@@ -522,6 +671,11 @@ $icon-list-gap: var(--wot-icon-list-gap, $spacing-tight) !default;
   &:active {
     background-color: $icon-item-bg-hover;
     transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $primary-6;
+    outline-offset: -2px;
   }
 }
 
@@ -567,6 +721,28 @@ $icon-list-gap: var(--wot-icon-list-gap, $spacing-tight) !default;
   .icon-page__search {
     background-color: $filled-strong;
     box-shadow: 0 $n-1 $n-4 rgba(255, 255, 255, 0.1);
+  }
+
+  .icon-page__toolbar {
+    background-color: $filled-strong;
+  }
+
+  .icon-page__checkbox {
+    background-color: $filled-extra-strong;
+    border-color: $text-auxiliary;
+
+    &.is-checked {
+      background-color: $primary-6;
+      border-color: $primary-6;
+    }
+  }
+
+  .icon-page__copy-label {
+    color: $text-white;
+  }
+
+  .icon-page__copy-hint {
+    color: $text-auxiliary;
   }
 
   .icon-page__category {
