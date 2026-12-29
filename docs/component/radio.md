@@ -31,6 +31,15 @@ const value = ref(1)
 </wd-radio-group>
 ```
 
+按钮默认横排，与设置 `direction="horizontal"` 的效果相同。设置 `direction="vertical"` 后，每个按钮占满一行。单个 `wd-radio` 的 `direction` 优先于组设置。
+
+```html
+<wd-radio-group v-model="value" type="button" direction="vertical">
+  <wd-radio :value="1">选项一</wd-radio>
+  <wd-radio :value="2">选项二</wd-radio>
+</wd-radio-group>
+```
+
 ## 组件状态
 
 ### 禁用
@@ -175,7 +184,7 @@ const value = ref(1)
 | disabled | 是否禁用整组单选框 | `boolean` | `false` |
 | readonly | 是否只读 | `boolean` | `false` |
 | placement | 图标位置，可选值为 `left`、`right` | `string` | `left` |
-| direction | 布局方向，可选值为 `horizontal`、`vertical` | `string` | `vertical` |
+| direction | 布局方向，可选值为 `horizontal`、`vertical` | `string` | 按钮型为 `horizontal`，其他类型为 `vertical` |
 | allow-uncheck | 是否允许取消当前已选中的值 | `boolean` | `false` |
 | custom-class | 根节点自定义类名 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |
@@ -197,7 +206,7 @@ const value = ref(1)
 | disabled | 是否禁用当前单选项 | `boolean` | 继承自 `wd-radio-group` |
 | readonly | 是否只读 | `boolean` | 继承自 `wd-radio-group` |
 | placement | 图标位置，可选值为 `left`、`right` | `string` | 继承自 `wd-radio-group` |
-| direction | 布局方向，可选值为 `horizontal`、`vertical` | `string` | 继承自 `wd-radio-group` |
+| direction | 布局方向，可选值为 `horizontal`、`vertical` | `string` | 继承组的显式方向，未设置时按子项类型决定 |
 | custom-label-class | 自定义文本节点类名 | `string` | - |
 | custom-class | 根节点自定义类名 | `string` | `''` |
 | custom-style | 根节点自定义样式 | `string` | `''` |

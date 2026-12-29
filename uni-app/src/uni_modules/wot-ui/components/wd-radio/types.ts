@@ -48,7 +48,7 @@ export const radioProps = {
   /**
    * 布局方向
    * 可选值: 'horizontal' | 'vertical'
-   * 默认值: 继承自 radio-group
+   * 默认值: 继承组的显式方向，均未指定时 button 横排，其他类型纵排
    */
   direction: String as PropType<RadioDirection>,
   /**

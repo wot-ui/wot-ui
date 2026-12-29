@@ -5,7 +5,7 @@
  * Radio 只保留布局与文本裁剪；颜色、字号、间距、圆角、尺寸、边框与透明度由主题落点提供，
  * 未验收平台继续由逻辑层内联具体值。
  *
- * 排列方式：Group 是宽度 100% 的换行 flex 行。vertical 子项占整行，horizontal/button
+ * 排列方式：Group 是宽度 100% 的换行 flex 行。vertical 子项占整行，horizontal
  * 子项按内容宽度与相邻项同排；这对应旧版块级子项与 inline-flex/inline-block 子项的
  * 视觉结果，同时不依赖 native 不确定支持的 inline-flex。
  */

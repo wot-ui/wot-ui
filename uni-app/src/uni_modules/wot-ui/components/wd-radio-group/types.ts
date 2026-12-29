@@ -50,7 +50,7 @@ export const radioGroupProps = {
   /**
    * 布局方向
    * 可选值: 'horizontal' | 'vertical'
-   * 默认值: vertical
+   * 默认值: 未指定时按子项实际类型决定，button 横排，其他类型纵排
    */
   direction: makeStringProp<RadioDirection>('vertical'),
   /**
@@ -60,10 +60,14 @@ export const radioGroupProps = {
   allowUncheck: makeBooleanProp(false)
 }
 
+// 组件保留未传方向的状态，公开配置与注入值仍使用原有的 vertical 默认值。
+export const radioGroupInputProps = { ...radioGroupProps, direction: radioGroupProps.direction.type }
+
 export type RadioProps = ExtractPropTypes<typeof radioGroupProps>
 
 export type RadioGroupProvide = {
   props: Partial<RadioProps>
+  hasDirection?: () => boolean
   updateValue: (value: string | number | boolean | null) => void
 }
 

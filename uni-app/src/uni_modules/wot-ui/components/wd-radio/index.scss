@@ -132,6 +132,15 @@ $radio-button-icon-left: var(--wot-radio-button-icon-left, $n-4) !default;
     box-sizing: border-box;
     border: $radio-button-border-width solid $radio-button-bg;
 
+    &.wd-radio--vertical {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      margin-left: 0;
+      margin-right: 0;
+    }
+
     .wd-radio__label {
       position: relative;
       padding: $radio-button-padding;

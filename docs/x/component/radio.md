@@ -28,6 +28,15 @@ demoUrl: /x/demo/index.html#/pages/radio/index
 </wd-radio-group>
 ```
 
+按钮默认横排，与设置 `direction="horizontal"` 的效果相同。设置 `direction="vertical"` 后，每个按钮占满一行。单个 `wd-radio` 的 `direction` 优先于组设置。
+
+```vue
+<wd-radio-group v-model="value" type="button" direction="vertical">
+  <wd-radio :value="1">选项一</wd-radio>
+  <wd-radio :value="2">选项二</wd-radio>
+</wd-radio-group>
+```
+
 ## 组件状态
 
 ### 禁用
@@ -132,7 +141,7 @@ demoUrl: /x/demo/index.html#/pages/radio/index
 | disabled | 是否禁用整组 | `boolean` | `false` |
 | readonly | 是否只读 | `boolean` | `false` |
 | placement | 图标位置，可选 `left`、`right` | `RadioPlacement` | `left` |
-| direction | 排列方向，可选 `horizontal`、`vertical` | `RadioDirection` | `vertical` |
+| direction | 排列方向，可选 `horizontal`、`vertical` | `RadioDirection` | 按钮型为 `horizontal`，其他类型为 `vertical` |
 | allow-uncheck | 是否允许再次点击取消选中 | `boolean` | `false` |
 | custom-class | 根节点样式类 | `string` | `''` |
 | custom-style | 根节点样式 | `string` | `''` |
@@ -154,7 +163,7 @@ demoUrl: /x/demo/index.html#/pages/radio/index
 | unchecked-color | 未选中颜色 | `string` | 继承组 |
 | disabled | 是否禁用；继承 RadioGroup，位于 FormItem/Form 内时上级禁用始终生效 | `boolean` | 继承组 |
 | readonly | 是否只读 | `boolean` | 继承组 |
-| direction | 排列方向 | `RadioDirection` | 继承组 |
+| direction | 排列方向 | `RadioDirection` | 继承组的显式方向，未设置时按子项类型决定 |
 | placement | 图标位置 | `RadioPlacement` | 继承组 |
 | custom-label-class | 文本样式类 | `string` | - |
 | custom-class | 根节点样式类 | `string` | `''` |

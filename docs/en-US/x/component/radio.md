@@ -28,6 +28,15 @@ The group `v-model` and item `value` are compared by strict equality. `0`, `'0'`
 </wd-radio-group>
 ```
 
+Buttons share a row by default or when `direction="horizontal"`. Set `direction="vertical"` to give each button a full row. An individual `wd-radio` can override the group direction.
+
+```vue
+<wd-radio-group v-model="value" type="button" direction="vertical">
+  <wd-radio :value="1">Option one</wd-radio>
+  <wd-radio :value="2">Option two</wd-radio>
+</wd-radio-group>
+```
+
 ## Component States
 
 ### Disabled
@@ -132,7 +141,7 @@ An item's `type`, color, disabled, read-only, direction, and placement configura
 | disabled | Whether to disable the entire group | `boolean` | `false` |
 | readonly | Whether read-only | `boolean` | `false` |
 | placement | Icon position. Optional values are `left` and `right` | `RadioPlacement` | `left` |
-| direction | Layout direction. Optional values are `horizontal` and `vertical` | `RadioDirection` | `vertical` |
+| direction | Layout direction. Optional values are `horizontal` and `vertical` | `RadioDirection` | `horizontal` for `button`, `vertical` for other types |
 | allow-uncheck | Whether clicking the selected item again can uncheck it | `boolean` | `false` |
 | custom-class | Style class for the root node | `string` | `''` |
 | custom-style | Style for the root node | `string` | `''` |
@@ -154,7 +163,7 @@ An item's `type`, color, disabled, read-only, direction, and placement configura
 | unchecked-color | Unchecked color | `string` | Inherits group |
 | disabled | Whether disabled. Inherits the group, while a disabled Form or FormItem always takes precedence | `boolean` | Inherits group |
 | readonly | Whether read-only | `boolean` | Inherits group |
-| direction | Layout direction | `RadioDirection` | Inherits group |
+| direction | Layout direction | `RadioDirection` | Inherits the group direction if set, otherwise follows the item type |
 | placement | Icon position | `RadioPlacement` | Inherits group |
 | custom-label-class | Text style class | `string` | - |
 | custom-class | Style class for the root node | `string` | `''` |
