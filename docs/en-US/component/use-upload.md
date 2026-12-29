@@ -105,15 +105,9 @@ The count value on H5 platform is based on browser specifications. Current test 
 
 ### App (Android, iOS and HarmonyOS)
 
-| Selection Method | Maximum Quantity | Description | Applicable Scenario |
-|---------|---------|------|----------|
-| `chooseImage` | 9 | Maximum quantity limit when selecting images | Used when accept is `image` |
-| `chooseVideo` | 1 | Does not support multiple selection, can only select single video file | Used when accept is `video` |
-| `chooseMedia` | Depends on App runtime | Select images and videos. Android and iOS require HBuilderX 4.52+. HarmonyOS was tested with HBuilderX 5.33 | Used when accept is `media` |
+`image` uses `chooseImage` (up to 9 images). `video` uses `chooseVideo` (one video). For `media`, the runtime sets the `chooseMedia` limit. Android and iOS require HBuilderX 4.52+. HarmonyOS was tested with HBuilderX 5.33.
 
-On HarmonyOS, the default picker allows images and videos in one selection. With `sourceType: ['album']`, the built-in picker asks for a media type first, then open its gallery without a camera option. Adding both types takes two selections. If the gallery returns an empty list, `chooseFile` rejects with `{ errMsg: 'chooseMedia:fail cancel' }`.
-
-For a single mixed selection without a camera option, pass the optional [Upload album picker](./upload.md) to `chooseFile({ accept: 'media', sourceType: ['album'], multiple: true, maxCount: 6, albumPicker: chooseAlbumMedia })`. The picker receives the maximum count and returns a Promise of files with a path, media type and size in bytes. An empty result means cancellation. Errors propagate without reopening the picker.
+On HarmonyOS, `sourceType: ['album']` hides the camera by asking for one media type at a time. To mix both types, use the [optional album picker](./upload.md) with `chooseFile({ accept: 'media', sourceType: ['album'], multiple: true, maxCount: 6, albumPicker: chooseAlbumMedia })`. An empty result rejects with `{ errMsg: 'chooseMedia:fail cancel' }`. Errors propagate without reopening the picker.
 
 For mixed media, `size` and `max-size` use bytes. The component reads the temporary file size first, then falls back to `byteSize`. When only `size` is available, it converts video sizes from KB and keeps image sizes as reported. The reported image size may differ from the actual file size.
 

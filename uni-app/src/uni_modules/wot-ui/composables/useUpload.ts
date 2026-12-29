@@ -266,18 +266,22 @@ export function useUpload(): UseUploadReturn {
   }: ChooseFileOption): Promise<ChooseFile[]> {
     const count = multiple ? maxCount : 1
     const selection = new Promise<ChooseFile[]>((resolve, reject) => {
+      // #ifdef MP-WEIXIN || APP-PLUS || APP-HARMONY
+      const chooseMedia = (options: UniApp.ChooseMediaOption) =>
+        uni.chooseMedia({
+          count,
+          sourceType,
+          camera,
+          ...options,
+          success: (res) => resolve(formatMedia(res)),
+          fail: reject
+        })
+      // #endif
+
       switch (accept) {
         case 'video':
           // #ifdef MP-WEIXIN
-          uni.chooseMedia({
-            count,
-            mediaType: ['video'],
-            sourceType,
-            camera,
-            maxDuration,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          })
+          chooseMedia({ mediaType: ['video'], maxDuration })
           // #endif
           // #ifndef MP-WEIXIN
           uni.chooseVideo({
@@ -308,29 +312,19 @@ export function useUpload(): UseUploadReturn {
             reject(new Error('uni.chooseMedia is not available'))
             return
           }
-          const options: UniApp.ChooseMediaOption = {
-            count,
-            mediaType: ['image', 'video'],
-            sourceType,
-            sizeType,
-            camera,
-            maxDuration,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          }
           // #ifdef APP-HARMONY
           // 鸿蒙混选会忽略仅相册限制，先选媒体类型再打开对应图库。
           if (albumOnly) {
             const { translate } = useTranslate('upload')
             uni.showActionSheet({
               itemList: [translate('image'), translate('video')],
-              success: ({ tapIndex }) => uni.chooseMedia({ ...options, mediaType: [tapIndex === 0 ? 'image' : 'video'] }),
+              success: ({ tapIndex }) => chooseMedia({ mediaType: [tapIndex === 0 ? 'image' : 'video'], sizeType, maxDuration }),
               fail: reject
             })
             return
           }
           // #endif
-          uni.chooseMedia(options)
+          chooseMedia({ mediaType: ['image', 'video'], sizeType, maxDuration })
           break
         }
         // #endif
@@ -369,15 +363,7 @@ export function useUpload(): UseUploadReturn {
         case 'image':
         default:
           // #ifdef MP-WEIXIN
-          uni.chooseMedia({
-            count,
-            mediaType: ['image'],
-            sourceType,
-            sizeType,
-            camera,
-            success: (res) => resolve(formatMedia(res)),
-            fail: reject
-          })
+          chooseMedia({ mediaType: ['image'], sizeType })
           // #endif
           // #ifndef MP-WEIXIN
           uni.chooseImage({

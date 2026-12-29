@@ -1,5 +1,5 @@
 import { useUpload } from '@/uni_modules/wot-ui/composables/useUpload'
-import type { UploadFileItem } from '@/uni_modules/wot-ui/components/wd-upload/types'
+import type { UploadFileItem, UploadSourceType } from '@/uni_modules/wot-ui/components/wd-upload/types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Mock uni API
@@ -26,7 +26,7 @@ const imagePicker = isWechat ? pickers.chooseMedia : pickers.chooseImage
 const videoPicker = isWechat ? pickers.chooseMedia : pickers.chooseVideo
 
 // 使用 vi.stubGlobal 来模拟全局对象
-vi.stubGlobal('uni', {
+const uniMock = {
   uploadFile: vi.fn((options) => {
     const { success, fail } = options
     if (options.url.includes('success')) {
@@ -39,13 +39,14 @@ vi.stubGlobal('uni', {
   showActionSheet,
   getFileInfo,
   ...pickers
-})
+}
 
 describe('useUpload', () => {
   const { startUpload, abort, chooseFile, UPLOAD_STATUS } = useUpload()
 
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubGlobal('uni', { ...uniMock })
   })
 
   // 测试基本上传功能
@@ -348,6 +349,7 @@ describe('useUpload', () => {
       camera: 'back'
     })
 
+    if (isWechat) expect(imagePicker).toHaveBeenCalledWith(expect.objectContaining({ mediaType: ['image'], sizeType: ['original', 'compressed'] }))
     expect(files).toHaveLength(2)
     expect(files[0]).toEqual({
       path: 'temp/image1.jpg',
@@ -374,6 +376,7 @@ describe('useUpload', () => {
       camera: 'back'
     })
 
+    if (isWechat) expect(videoPicker).toHaveBeenCalledWith(expect.objectContaining({ mediaType: ['video'], maxDuration: 60 }))
     expect(files).toHaveLength(1)
     expect(files[0]).toEqual({
       path: 'temp/video.mp4',
@@ -415,17 +418,12 @@ describe('useUpload', () => {
         { path: '/cache/picture.png', type: 'image', size: 160044 }
       ]
       const albumPicker = vi.fn().mockResolvedValue(files)
-      const original = uni.chooseMedia
-      try {
-        Reflect.deleteProperty(uni, 'chooseMedia')
-        const result = await chooseFile({ accept: 'media', sourceType: ['album'], multiple: true, maxCount: 2, albumPicker })
-        expect(albumPicker).toHaveBeenCalledWith(2)
-        expect(result).toEqual(files)
-        expect(showActionSheet).not.toHaveBeenCalled()
-        expect(getFileInfo).not.toHaveBeenCalled()
-      } finally {
-        uni.chooseMedia = original
-      }
+      Reflect.deleteProperty(uni, 'chooseMedia')
+      const result = await chooseFile({ accept: 'media', sourceType: ['album'], multiple: true, maxCount: 2, albumPicker })
+      expect(albumPicker).toHaveBeenCalledWith(2)
+      expect(result).toEqual(files)
+      expect(showActionSheet).not.toHaveBeenCalled()
+      expect(getFileInfo).not.toHaveBeenCalled()
     })
 
     it.runIf(isHarmony)('keeps the selection when a native thenable drops the JS callback return value', async () => {
@@ -440,14 +438,6 @@ describe('useUpload', () => {
       expect(files).toEqual([first])
     })
 
-    it.skipIf(isHarmony)('ignores the HarmonyOS album picker on other platforms', async () => {
-      const albumPicker = vi.fn()
-      const cancel = { errMsg: 'chooseMedia:fail cancel' }
-      pickers.chooseMedia.mockImplementationOnce(({ fail }) => fail(cancel))
-      await expect(chooseFile({ accept: 'media', sourceType: ['album'], albumPicker })).rejects.toBe(cancel)
-      expect(albumPicker).not.toHaveBeenCalled()
-    })
-
     it.runIf(isHarmony)('does not open another picker after cancellation or failure', async () => {
       const error = new Error('Album unavailable')
       const albumPicker = vi.fn().mockResolvedValueOnce([]).mockRejectedValueOnce(error)
@@ -459,12 +449,21 @@ describe('useUpload', () => {
       expect(pickers.chooseMedia).not.toHaveBeenCalled()
     })
 
-    it('leaves the default media sources unchanged when an album picker is provided', async () => {
+    it.each<{ sourceType?: UploadSourceType[] }>([
+      { sourceType: undefined },
+      { sourceType: ['album', 'camera'] },
+      { sourceType: [isHarmony ? 'camera' : 'album'] }
+    ])('passes $sourceType to the native picker and propagates cancellation', async ({ sourceType }) => {
       const albumPicker = vi.fn()
       const cancel = { errMsg: 'chooseMedia:fail cancel' }
       pickers.chooseMedia.mockImplementationOnce(({ fail }) => fail(cancel))
-      await expect(chooseFile({ accept: 'media', sourceType: ['album', 'camera'], albumPicker })).rejects.toBe(cancel)
+      await expect(chooseFile({ accept: 'media', sourceType, albumPicker, camera: 'front' })).rejects.toBe(cancel)
+      expect(pickers.chooseMedia).toHaveBeenCalledWith(
+        expect.objectContaining({ count: 1, sourceType, camera: 'front', mediaType: ['image', 'video'] })
+      )
       expect(albumPicker).not.toHaveBeenCalled()
+      expect(showActionSheet).not.toHaveBeenCalled()
+      expect(getFileInfo).not.toHaveBeenCalled()
     })
 
     it.runIf(isHarmony).each(['image', 'video'])('restricts the HarmonyOS album to %s without offering the camera', async (type) => {
@@ -482,16 +481,6 @@ describe('useUpload', () => {
       showActionSheet.mockImplementationOnce(({ fail }) => fail(cancel))
       await expect(chooseFile({ accept: 'media', sourceType: ['album'] })).rejects.toBe(cancel)
       expect(pickers.chooseMedia).not.toHaveBeenCalled()
-    })
-
-    it.runIf(isHarmony)('preserves a camera-only source', async () => {
-      const cancel = { errMsg: 'chooseMedia:fail cancel' }
-      pickers.chooseMedia.mockImplementationOnce(({ fail }) => fail(cancel))
-      await expect(chooseFile({ accept: 'media', sourceType: ['camera'], camera: 'front' })).rejects.toBe(cancel)
-      expect(showActionSheet).not.toHaveBeenCalled()
-      expect(pickers.chooseMedia).toHaveBeenCalledWith(
-        expect.objectContaining({ sourceType: ['camera'], camera: 'front', mediaType: ['image', 'video'] })
-      )
     })
 
     it.runIf(isHarmony)('keeps byte sizes when an older HarmonyOS picker labels a video as an image', async () => {
@@ -515,22 +504,9 @@ describe('useUpload', () => {
       expect(files.map((file) => file.size)).toEqual([1536, 2049, 2560])
     })
 
-    it('propagates picker cancellation without reading files', async () => {
-      const cancel = { errMsg: 'chooseMedia:fail cancel' }
-      pickers.chooseMedia.mockImplementationOnce(({ fail }) => fail(cancel))
-      await expect(chooseFile({ accept: 'media' })).rejects.toBe(cancel)
-      expect(pickers.chooseMedia).toHaveBeenCalledWith(expect.objectContaining({ count: 1 }))
-      expect(getFileInfo).not.toHaveBeenCalled()
-    })
-
     it('rejects if the runtime does not support chooseMedia', async () => {
-      const chooseMedia = uni.chooseMedia
-      try {
-        Object.assign(uni, { chooseMedia: undefined })
-        await expect(chooseFile({ accept: 'media' })).rejects.toThrow('uni.chooseMedia is not available')
-      } finally {
-        uni.chooseMedia = chooseMedia
-      }
+      Reflect.deleteProperty(uni, 'chooseMedia')
+      await expect(chooseFile({ accept: 'media' })).rejects.toThrow('uni.chooseMedia is not available')
     })
   })
 

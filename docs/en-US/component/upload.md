@@ -62,26 +62,12 @@ If the picker reports cancellation through `fail` or the HarmonyOS gallery retur
 
 ### Optional album-only mixed selection on HarmonyOS
 
-To select photos and videos together without a camera option, copy `examples/harmony-album/uni_modules/wot-harmony-album` from this repository into your app's `uni_modules` directory and rebuild the HarmonyOS app with UTS support. Wot UI has no dependency on the plugin. The default slot replaces the camera icon. This example disables automatic uploads.
+For a single selection without a camera option, copy `examples/harmony-album/uni_modules/wot-harmony-album` into your app’s `uni_modules`. Import `chooseAlbumMedia` from the module only under `APP-HARMONY` and rebuild with UTS support. The plugin is optional. See `examples/harmony-album/README.md` for the cross-platform setup.
 
-```vue
-<template>
-  <wd-upload accept="media" multiple :limit="6" :source-type="['album']" :album-picker="options.albumPicker" :auto-upload="false">
-    <wd-button>Choose from album</wd-button>
-  </wd-upload>
-</template>
-
-<script setup lang="ts">
-// #ifdef APP-HARMONY
-import { chooseAlbumMedia } from '@/uni_modules/wot-harmony-album'
-// #endif
-
-const options = {
-  // #ifdef APP-HARMONY
-  albumPicker: chooseAlbumMedia
-  // #endif
-}
-</script>
+```html
+<wd-upload accept="media" multiple :source-type="['album']" :album-picker="chooseAlbumMedia" :auto-upload="false">
+  <wd-button>Choose from album</wd-button>
+</wd-upload>
 ```
 
 The component calls `albumPicker(count)` only on HarmonyOS with `accept="media"` and an album-only source. It passes 1 for single selection or the remaining limit for multiple selection (9 when unspecified). Resolve with an ordered array of files containing `path`, `type` (image or video) and `size` in bytes. An empty array means cancellation. A rejected Promise triggers `chooseerror` without opening a second picker.

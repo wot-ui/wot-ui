@@ -1,16 +1,14 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import WdUpload from '@/uni_modules/wot-ui/components/wd-upload/wd-upload.vue'
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { type UploadFile } from '@/uni_modules/wot-ui/components/wd-upload/types'
+import { type UploadFile, type UploadProps } from '@/uni_modules/wot-ui/components/wd-upload/types'
 import { nextTick } from 'vue'
 
 vi.mock('@/uni_modules/wot-ui/components/wd-root-portal/wd-root-portal.vue', () => ({
-  default: {
-    name: 'wd-root-portal',
-    template: '<view class="wd-root-portal"><slot /></view>'
-  }
+  default: { template: '<view class="wd-root-portal"><slot /></view>' }
 }))
 
+const defaultUni = uni
 const isApp = ['app', 'app-plus', 'app-harmony'].includes(process.env.UNI_PLATFORM || '')
 const isHarmony = process.env.UNI_PLATFORM === 'app-harmony'
 const isWechat = process.env.UNI_PLATFORM === 'mp-weixin'
@@ -29,7 +27,16 @@ describe('WdUpload', () => {
   // 在每个测试前重置所有模拟
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubGlobal('uni', defaultUni)
   })
+
+  async function selectFiles(props: Partial<UploadProps>) {
+    const uploadMethod = vi.fn()
+    const wrapper = mount(WdUpload, { props: { accept: 'media', multiple: true, ...props, uploadMethod } })
+    await wrapper.get('.wd-upload__evoke').trigger('click')
+    await flushPromises()
+    return { wrapper, uploadMethod }
+  }
 
   test('基本渲染', async () => {
     const wrapper = mount(WdUpload, {
@@ -94,19 +101,12 @@ describe('WdUpload', () => {
 
   test.runIf((process.env.UNI_PLATFORM || 'h5') === 'h5')('全部文件模式不会将浏览器 MIME 写入媒体类型', async () => {
     const file = Object.assign(new File(['pdf'], 'doc.pdf', { type: 'application/pdf' }), { path: 'blob:file' })
-    const uploadMethod = vi.fn()
-    const wrapper = mount(WdUpload, { props: { accept: 'all', uploadMethod } })
-    const original = uni.chooseFile
-    try {
-      uni.chooseFile = vi.fn((options) => options?.success?.({ tempFilePaths: [file.path], tempFiles: [file] }))
-      await wrapper.get('.wd-upload__evoke').trigger('click')
-      await flushPromises()
-      expect(uploadMethod).toHaveBeenCalledTimes(1)
-      expect(uploadMethod.mock.calls[0][0]).not.toHaveProperty('type')
-      expect(wrapper.get('.wd-upload__file-name').text()).toBe('doc.pdf')
-    } finally {
-      uni.chooseFile = original
-    }
+    const chooseFile = vi.fn(({ success }) => success({ tempFilePaths: [file.path], tempFiles: [file] }))
+    vi.stubGlobal('uni', { ...uni, chooseFile })
+    const { wrapper, uploadMethod } = await selectFiles({ accept: 'all', multiple: false })
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod.mock.calls[0][0]).not.toHaveProperty('type')
+    expect(wrapper.get('.wd-upload__file-name').text()).toBe('doc.pdf')
   })
 
   test.runIf(isApp || isWechat).each(isHarmony ? ['取消', '图库为空', '扩展为空'] : ['取消'])(
@@ -120,20 +120,12 @@ describe('WdUpload', () => {
         )
       }
       const beforeUpload = vi.fn(() => true)
-      const uploadMethod = vi.fn()
-      const wrapper = mount(WdUpload, {
-        props: {
-          accept: 'media',
-          multiple: true,
-          fileList: [{ url: 'old.jpg' }],
-          sourceType: albumPicker ? ['album'] : ['album', 'camera'],
-          albumPicker,
-          beforeUpload,
-          uploadMethod
-        }
+      const { wrapper, uploadMethod } = await selectFiles({
+        fileList: [{ url: 'old.jpg' }],
+        sourceType: albumPicker ? ['album'] : ['album', 'camera'],
+        albumPicker,
+        beforeUpload
       })
-      await wrapper.get('.wd-upload__evoke').trigger('click')
-      await flushPromises()
       expect(wrapper.emitted('chooseerror')).toEqual([[{ error: cancel }]])
       expect(wrapper.findAll('.wd-upload__preview')).toHaveLength(1)
       expect(wrapper.get('.wd-upload__picture').attributes('src')).toBe('old.jpg')
@@ -147,45 +139,32 @@ describe('WdUpload', () => {
   test.runIf(isApp)('混选读取文件大小期间再次选择，异步返回后仍遵守数量上限', async () => {
     const uploadMethod = vi.fn()
     const getFileInfo = vi.fn()
-    const original = uni.getFileInfo
-    uni.getFileInfo = getFileInfo
-    try {
-      const wrapper = mount(WdUpload, { props: { accept: 'media', limit: 1, uploadMethod } })
-      const button = wrapper.get('.wd-upload__evoke')
-      await button.trigger('click')
-      await button.trigger('click')
-      expect(getFileInfo).toHaveBeenCalledTimes(2)
-      getFileInfo.mock.calls[1][0].success({ size: 2048 })
-      await flushPromises()
-      getFileInfo.mock.calls[0][0].success({ size: 1024 })
-      await flushPromises()
-      expect(uploadMethod).toHaveBeenCalledTimes(1)
-      expect(uploadMethod.mock.calls[0][0].size).toBe(2048)
-      expect(wrapper.findAll('.wd-upload__preview')).toHaveLength(1)
-    } finally {
-      uni.getFileInfo = original
-    }
+    vi.stubGlobal('uni', { ...uni, getFileInfo })
+    const wrapper = mount(WdUpload, { props: { accept: 'media', limit: 1, uploadMethod } })
+    const button = wrapper.get('.wd-upload__evoke')
+    await button.trigger('click')
+    await button.trigger('click')
+    expect(getFileInfo).toHaveBeenCalledTimes(2)
+    getFileInfo.mock.calls[1][0].success({ size: 2048 })
+    await flushPromises()
+    getFileInfo.mock.calls[0][0].success({ size: 1024 })
+    await flushPromises()
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod.mock.calls[0][0].size).toBe(2048)
+    expect(wrapper.findAll('.wd-upload__preview')).toHaveLength(1)
   })
 
   test.runIf(isHarmony)('鸿蒙仅相册混选按剩余数量打开，并按字节校验后上传', async () => {
     const image = { path: '/cache/image.png', type: 'image', size: 160044 }
     const video = { path: '/cache/video.mp4', type: 'video', size: 4710 }
     const albumPicker = vi.fn().mockResolvedValue([image, video])
-    const uploadMethod = vi.fn()
-    const wrapper = mount(WdUpload, {
-      props: {
-        accept: 'media',
-        sourceType: ['album'],
-        multiple: true,
-        limit: 3,
-        fileList: [{ url: 'old.jpg' }],
-        maxSize: 4710,
-        albumPicker,
-        uploadMethod
-      }
+    const { wrapper, uploadMethod } = await selectFiles({
+      sourceType: ['album'],
+      limit: 3,
+      fileList: [{ url: 'old.jpg' }],
+      maxSize: 4710,
+      albumPicker
     })
-    await wrapper.get('.wd-upload__evoke').trigger('click')
-    await flushPromises()
     expect(albumPicker).toHaveBeenCalledWith(2)
     expect(wrapper.emitted('oversize')).toEqual([[{ file: image }]])
     expect(uploadMethod).toHaveBeenCalledTimes(1)
@@ -200,26 +179,17 @@ describe('WdUpload', () => {
       { tempFilePath: 'temp/image.jpg', fileType: 'image', size: 1025 }
     ]
     const chooseMedia = vi.fn(({ success }) => success({ tempFiles }))
-    const uploadMethod = vi.fn()
-    const originalChooseMedia = uni.chooseMedia
-    uni.chooseMedia = chooseMedia
-    try {
-      const wrapper = mount(WdUpload, { props: { accept: 'media', multiple: true, limit: 2, maxSize: 1024, uploadMethod } })
-      await wrapper.get('.wd-upload__evoke').trigger('click')
-      await flushPromises()
-
-      expect(chooseMedia).toHaveBeenCalledWith(expect.objectContaining({ count: 2 }))
-      expect(wrapper.emitted('oversize')).toEqual([[{ file: expect.objectContaining({ type: 'image', size: 1025 }) }]])
-      expect(uploadMethod).toHaveBeenCalledTimes(1)
-      expect(uploadMethod).toHaveBeenCalledWith(
-        expect.objectContaining({ type: 'video', size: 1024, url }),
-        expect.anything(),
-        expect.objectContaining({ fileType: 'video' })
-      )
-      expect(wrapper.get('.wd-upload__video .wd-upload__picture').attributes('src')).toBe(thumb)
-    } finally {
-      uni.chooseMedia = originalChooseMedia
-    }
+    vi.stubGlobal('uni', { ...uni, chooseMedia })
+    const { wrapper, uploadMethod } = await selectFiles({ limit: 2, maxSize: 1024 })
+    expect(chooseMedia).toHaveBeenCalledWith(expect.objectContaining({ count: 2 }))
+    expect(wrapper.emitted('oversize')).toEqual([[{ file: expect.objectContaining({ type: 'image', size: 1025 }) }]])
+    expect(uploadMethod).toHaveBeenCalledTimes(1)
+    expect(uploadMethod).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'video', size: 1024, url }),
+      expect.anything(),
+      expect.objectContaining({ fileType: 'video' })
+    )
+    expect(wrapper.get('.wd-upload__video .wd-upload__picture').attributes('src')).toBe(thumb)
   })
 
   test('删除文件', async () => {

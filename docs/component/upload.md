@@ -62,26 +62,12 @@ const fileList = ref<UploadFile[]>([
 
 ### 鸿蒙仅限相册时一次混选（可选）
 
-需要一次勾选图片和视频且不显示拍摄入口时，将本仓库的 `examples/harmony-album/uni_modules/wot-harmony-album` 复制到应用的 `uni_modules` 目录，使用支持 UTS 的工具链重新构建鸿蒙 App。Wot UI 不依赖该插件。示例用默认插槽替换相机图标，并关闭自动上传。
+将可选扩展 `examples/harmony-album/uni_modules/wot-harmony-album` 复制到应用的 `uni_modules`，仅在 `APP-HARMONY` 下导入该模块的 `chooseAlbumMedia`，用支持 UTS 的工具链重新构建。下例替换相机图标并关闭自动上传。跨端条件编译示例见 `examples/harmony-album/README.md`。
 
-```vue
-<template>
-  <wd-upload accept="media" multiple :limit="6" :source-type="['album']" :album-picker="options.albumPicker" :auto-upload="false">
-    <wd-button>从相册选</wd-button>
-  </wd-upload>
-</template>
-
-<script setup lang="ts">
-// #ifdef APP-HARMONY
-import { chooseAlbumMedia } from '@/uni_modules/wot-harmony-album'
-// #endif
-
-const options = {
-  // #ifdef APP-HARMONY
-  albumPicker: chooseAlbumMedia
-  // #endif
-}
-</script>
+```html
+<wd-upload accept="media" multiple :source-type="['album']" :album-picker="chooseAlbumMedia" :auto-upload="false">
+  <wd-button>从相册选</wd-button>
+</wd-upload>
 ```
 
 仅在鸿蒙端同时指定 `accept="media"` 和 `:source-type="['album']"` 时，组件才会调用 `albumPicker(count)`。单选传入 1，多选传入剩余可选数量，未设上限时传入 9。返回的 Promise 应按选择顺序提供文件数组，每项包含 `path`、`type`（image 或 video）和字节数 `size`。返回空数组按取消处理，拒绝 Promise 会触发 `chooseerror`，不会再打开其他选择器。
