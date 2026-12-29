@@ -275,6 +275,7 @@ describe('WdQrCode', () => {
   test('size 为零时立即报错，恢复有效尺寸后可以导出', async () => {
     const wrapper = mount(WdQrCode, { props: { text: '12345', size: 0 } })
     await expect(wrapper.vm.exportImage()).rejects.toThrow('QR code size must be a positive finite number')
+    if (isWechat) expect(uni.createSelectorQuery).not.toHaveBeenCalled()
     expect(wrapper.emitted('error')).toHaveLength(1)
     expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
 
@@ -373,6 +374,32 @@ describe('WdQrCode', () => {
     await exporting
     expect(context.clearRect).not.toHaveBeenCalled()
     expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+  })
+
+  test.runIf(isWechat)('微信节点尚未返回时尺寸变为零，立即拒绝导出并忽略迟到的节点', async () => {
+    let complete!: (res: { node: HTMLCanvasElement }) => void
+    const query = uni.createSelectorQuery()
+    vi.mocked(query.select('canvas').node).mockImplementationOnce((callback) => {
+      complete = callback
+      return query
+    })
+    vi.mocked(uni.createSelectorQuery).mockReturnValueOnce(query)
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow('QR code size must be a positive finite number')
+    await flushPromises()
+    await wrapper.setProps({ size: 0 })
+    await flushPromises()
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    await exporting
+    complete({ node: wrapper.get('canvas').element })
+    await flushPromises()
+    expect(context.fillRect).not.toHaveBeenCalled()
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ size: 200 })
+    await expect(wrapper.vm.exportImage()).resolves.toBe('/tmp/wd-qr-code.png')
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    wrapper.unmount()
   })
 
   test.runIf(isWechat)('立即导出等待微信异步返回 2D 画布', async () => {

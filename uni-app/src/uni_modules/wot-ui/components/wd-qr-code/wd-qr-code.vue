@@ -71,6 +71,11 @@ const canvasSize = computed(() => {
   return size
 })
 
+function hasValidSize() {
+  const size = Number(props.size)
+  return Number.isFinite(size) && size > 0
+}
+
 watch(
   [
     () => props.text,
@@ -95,7 +100,8 @@ watch(
     () => props.backgroundImage
   ],
   (values, oldValues) => {
-    if (!initializing) {
+    // 节点查询期间仍需及时处理无效尺寸，其他更新由查询完成后的绘制读取。
+    if (!initializing || (drawVersion > 0 && !hasValidSize())) {
       // #ifdef MP-ALIPAY
       if (values[1] !== oldValues[1]) {
         canvasCtx.value = null
@@ -143,6 +149,12 @@ async function draw() {
   drawReady = false
 
   try {
+    if (!hasValidSize()) {
+      // #ifdef MP-WEIXIN
+      canvasQuery.cancel()
+      // #endif
+      throw new Error('QR code size must be a positive finite number')
+    }
     // #ifdef MP-WEIXIN
     if (!canvasNode.value) {
       initializing = true
@@ -154,12 +166,6 @@ async function draw() {
       canvasNode.value = canvas
       canvasCtx.value = canvas2dAdapter(context as unknown as CanvasRenderingContext2D)
     }
-    // #endif
-    const size = Number(props.size)
-    if (!Number.isFinite(size) || size <= 0) {
-      throw new Error('QR code size must be a positive finite number')
-    }
-    // #ifdef MP-WEIXIN
     syncWechatCanvas()
     // #endif
     initializing = false
