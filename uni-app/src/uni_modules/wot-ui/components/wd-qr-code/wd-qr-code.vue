@@ -154,6 +154,12 @@ async function draw() {
       canvasNode.value = canvas
       canvasCtx.value = canvas2dAdapter(context as unknown as CanvasRenderingContext2D)
     }
+    // #endif
+    const size = Number(props.size)
+    if (!Number.isFinite(size) || size <= 0) {
+      throw new Error('QR code size must be a positive finite number')
+    }
+    // #ifdef MP-WEIXIN
     syncWechatCanvas()
     // #endif
     initializing = false

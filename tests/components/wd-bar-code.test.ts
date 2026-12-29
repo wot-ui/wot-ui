@@ -146,6 +146,18 @@ describe('WdBarCode', () => {
     expect(existsSync(resolve('uni-app/src/uni_modules/wot-ui/components/wd-bar-code/barCode.d.ts'))).toBe(false)
   })
 
+  test('height 为零时立即报错，恢复有效尺寸后可以导出', async () => {
+    const wrapper = mount(WdBarCode, { props: { value: '12345', height: 0 } })
+    await expect(wrapper.vm.exportImage()).rejects.toThrow('Barcode height must be a positive finite number')
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ height: 200 })
+    await expect(wrapper.vm.exportImage()).resolves.toBe('/tmp/wd-bar-code.png')
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
   test.runIf(process.env.UNI_PLATFORM === 'h5')('弹窗内零尺寸画布恢复后才绘制并导出最新内容', async () => {
     vi.useFakeTimers()
     const wrapper = mount(WdBarCode, { props: { value: '12345', width: 300, height: 150 } })

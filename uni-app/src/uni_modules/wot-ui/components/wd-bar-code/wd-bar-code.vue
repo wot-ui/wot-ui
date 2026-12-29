@@ -368,6 +368,10 @@ async function renderBarCode() {
     if (!format) {
       throw new Error(`Unsupported barcode format: ${props.format}`)
     }
+    const height = Number(props.height)
+    if (!Number.isFinite(height) || height <= 0) {
+      throw new Error('Barcode height must be a positive finite number')
+    }
     for (const key of ['margin', 'marginTop', 'marginBottom', 'marginLeft', 'marginRight', 'textMargin'] as const) {
       const margin = props[key]
       if (margin !== undefined && (!Number.isFinite(margin) || margin < 0)) {
@@ -378,7 +382,7 @@ async function renderBarCode() {
     const options: ResolvedBarCodeOptions = {
       format,
       width: DEFAULT_BAR_CODE_LINE_WIDTH,
-      height: props.height,
+      height,
       text: props.text || undefined,
       font: props.font,
       fontSize: props.fontSize,
