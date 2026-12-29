@@ -185,6 +185,8 @@ const beforeConfirm = (value: string | number | boolean | (string | number | boo
 | open | 弹层打开时触发 | - |
 | close | 弹层关闭时触发 | - |
 
+> 跨端在 `@open`、`@confirm`、`@cancel` 或 `@close` 回调中反向修改显隐时，微信小程序因 `v-model:visible` 编译为模板事件监听且合并批处理 `setData`，同 tick 反向赋值可能不会触发子组件 prop 变更；如需跨端一致地在回调中反向开关，建议改用 `nextTick` 后修改 `visible` 或直接调用组件 `ref.close()` / `ref.open()`。
+
 ## Methods
 
 | 方法名 | 说明 | 类型 |
