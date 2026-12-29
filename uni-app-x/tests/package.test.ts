@@ -43,8 +43,13 @@ describe('独立 uni_modules 制品', () => {
   })
   it('缺失字体时拒绝生成不完整制品', () => {
     const directory = copyModule()
-    fs.rmSync(path.join(directory, 'static/wd-icons.ttf'))
+    fs.rmSync(path.join(directory, 'static/app/wd-icons.ttf'))
     expect(() => checkPackage(directory)).toThrow('缺少模块文件')
+  })
+  it('拒绝将本地图标字体重复放入通用 static', () => {
+    const directory = copyModule()
+    fs.copyFileSync(path.join(directory, 'static/app/wd-icons.ttf'), path.join(directory, 'static/wd-icons.ttf'))
+    expect(() => checkPackage(directory)).toThrow('字体不能重复放入通用 static')
   })
   it('框架内置模块之外的 npm 引用仍被拦截', () => {
     const directory = copyModule()

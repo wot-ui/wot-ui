@@ -104,7 +104,7 @@ export function prepareGeneratedAssetVerification(
   }
   outputs['components/wd-icon/icons.generated.ts'] =
     generatedThemeHeader + 'export const iconCodepoints: Record<string, string> = ' + JSON.stringify(icons) + '\n'
-  const font = fs.readFileSync(path.join(moduleSource, 'static/wd-icons.ttf'))
+  const font = fs.readFileSync(path.join(moduleSource, 'static/app/wd-icons.ttf'))
   if (font.length < 4 || font.readUInt32BE(0) !== 0x00010000) throw new Error('X 本地字体不是 TrueType 文件')
   for (const [file, content] of Object.entries(outputs)) {
     if (file.endsWith('.ts')) outputs[file] = formatGeneratedTypescript(content)

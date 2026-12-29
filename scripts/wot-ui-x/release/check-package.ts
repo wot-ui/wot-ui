@@ -23,9 +23,10 @@ export function checkPackage(directory: string): number {
     }
   }
   walk(root)
-  for (const required of ['package.json', 'index.ts', 'global.d.ts', 'readme.md', 'changelog.md', 'license.md', 'static/wd-icons.ttf']) {
+  for (const required of ['package.json', 'index.ts', 'global.d.ts', 'readme.md', 'changelog.md', 'license.md', 'static/app/wd-icons.ttf']) {
     if (!fs.existsSync(path.join(root, required))) throw new Error(`缺少模块文件：${required}`)
   }
+  if (fs.existsSync(path.join(root, 'static/wd-icons.ttf'))) throw new Error('字体不能重复放入通用 static，否则小程序会无条件复制')
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
   if (pkg.id !== 'wot-ui-x' || !pkg.uni_modules) throw new Error('uni_modules 元数据不完整')
   for (const file of files.filter((file) => /\.(ts|vue|uvue|scss)$/.test(file))) {
@@ -50,7 +51,7 @@ export function checkPackage(directory: string): number {
         throw new Error(`引用不存在：${file} -> ${ref}`)
     }
   }
-  const font = fs.readFileSync(path.join(root, 'static/wd-icons.ttf'))
+  const font = fs.readFileSync(path.join(root, 'static/app/wd-icons.ttf'))
   if (font.readUInt32BE(0) !== 0x00010000) throw new Error('字体文件格式错误')
   return files.length
 }
