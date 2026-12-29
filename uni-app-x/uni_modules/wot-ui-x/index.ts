@@ -609,3 +609,19 @@ export type {
   WaterfallExpose,
   WaterfallInstance
 } from './components/wd-waterfall/types'
+export { default as WdColorPicker } from './components/wd-color-picker/wd-color-picker.vue'
+export type {
+  ColorPickerProps,
+  ColorPickerEmits,
+  ColorPickerExpose,
+  ColorPickerInstance,
+  ColorPickerFormat,
+  ColorPickerMode,
+  ColorPickerShape,
+  ColorPickerPreset,
+  ColorPickerPresetInput,
+  ColorPickerHsv,
+  ColorPickerRgb,
+  ColorPickerHsl,
+  ColorPickerBeforeConfirm
+} from './components/wd-color-picker/types'

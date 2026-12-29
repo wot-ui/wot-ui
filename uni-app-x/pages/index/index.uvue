@@ -191,6 +191,10 @@ const categories = [
         path: '/pages/slider/index'
       },
       {
+        name: 'ColorPicker 颜色选择器',
+        path: '/pages/color-picker/index'
+      },
+      {
         name: 'Picker 选择器',
         path: '/pages/picker/index'
       },

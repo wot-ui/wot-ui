@@ -44,6 +44,10 @@
     "ready": ".wd-sortable"
   },
   {
+    "path": "subPages/colorPicker/Index",
+    "ready": ".wd-color-picker"
+  },
+  {
     "path": "subPages/layout/Index",
     "ready": ".page-layout .wd-col"
   },

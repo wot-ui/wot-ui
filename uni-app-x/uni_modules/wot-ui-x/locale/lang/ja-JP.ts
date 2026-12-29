@@ -146,5 +146,16 @@ export default {
   },
   treeSelect: {
     empty: 'データがありません'
+  },
+  colorPicker: {
+    title: '色を選択',
+    confirm: '確定',
+    cancel: 'キャンセル',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }

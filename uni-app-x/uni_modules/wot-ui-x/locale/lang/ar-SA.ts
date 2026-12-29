@@ -146,5 +146,16 @@ export default {
   },
   treeSelect: {
     empty: 'لا توجد بيانات'
+  },
+  colorPicker: {
+    title: 'اختر اللون',
+    confirm: 'تأكيد',
+    cancel: 'إلغاء',
+    hex: 'HEX',
+    hexa: 'HEXA',
+    rgb: 'RGB',
+    rgba: 'RGBA',
+    hsl: 'HSL',
+    hsla: 'HSLA'
   }
 }
