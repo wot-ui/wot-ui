@@ -41,7 +41,7 @@ import { canvas2dAdapter, createWechatCanvasQuery } from '../../common/canvasHel
 
 // #ifdef H5
 import { createCanvasSizeWaiter } from '../../common/canvasHelper'
-const canvasSizeWaiter = createCanvasSizeWaiter()
+const canvasSizeWaiter = createCanvasSizeWaiter(() => proxy?.$el)
 // #endif
 
 // #ifdef MP-WEIXIN
@@ -422,7 +422,7 @@ async function renderBarCode() {
     await waitCanvasUpdated()
     if (version !== drawVersion) return
     // #ifdef H5
-    const pendingSize = canvasSizeWaiter.wait(proxy?.$el)
+    const pendingSize = canvasSizeWaiter.wait()
     if (pendingSize && !(await pendingSize)) return
     if (version !== drawVersion) return
     // #endif
@@ -441,12 +441,15 @@ async function renderBarCode() {
 }
 
 async function exportImage(): Promise<string> {
+  // #ifdef H5
+  const startedAt = Date.now()
+  // #endif
   let task: Promise<void>
   do {
     await nextTick()
     task = drawTask
     // #ifdef H5
-    await canvasSizeWaiter.waitForExport(task).catch((error) => {
+    await canvasSizeWaiter.waitForExport(task, startedAt).catch((error) => {
       if (!disposed) emit('error', error)
       throw error
     })

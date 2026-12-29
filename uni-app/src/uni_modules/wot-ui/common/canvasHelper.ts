@@ -53,13 +53,18 @@ export function canvas2dAdapter(ctx: CanvasRenderingContext2D): UniApp.CanvasCon
  * uni-app 在隐藏容器内可能将原生画布初始化为 0 × 0。
  * 等实际像素尺寸恢复后再绘制，避免只等到外层元素可见时画布仍为空。
  */
-export function createCanvasSizeWaiter() {
+export function createCanvasSizeWaiter(getRoot: () => HTMLElement | null | undefined) {
   let cancel: (() => void) | undefined
 
-  function wait(root: HTMLElement | null) {
+  function getZeroSizeCanvas() {
+    const canvas = getRoot()?.querySelector?.('canvas')
+    return canvas && (!canvas.width || !canvas.height) ? canvas : null
+  }
+
+  function wait() {
     cancel?.()
-    const canvas = root?.querySelector?.('canvas')
-    if (!canvas || (canvas.width && canvas.height)) return
+    const canvas = getZeroSizeCanvas()
+    if (!canvas) return
 
     return new Promise<boolean>((resolve) => {
       const observer = new MutationObserver(() => {
@@ -76,11 +81,13 @@ export function createCanvasSizeWaiter() {
   }
 
   // 只限制本次导出的等待时间。隐藏多久由业务决定，恢复可见时仍需完成绘制。
-  function waitForExport(task: Promise<void>) {
+  function waitForExport(task: Promise<void>, startedAt: number) {
+    const remaining = Math.max(0, 5000 - (Date.now() - startedAt))
     return new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
-        if (cancel) reject(new Error('Canvas size timed out'))
-      }, 5000)
+        // 重绘切换任务时旧观察器可能刚被取消，仍需按实际画布尺寸判断。
+        if (cancel || getZeroSizeCanvas()) reject(new Error('Canvas size timed out'))
+      }, remaining)
       task.then(resolve, reject).finally(() => clearTimeout(timer))
     })
   }

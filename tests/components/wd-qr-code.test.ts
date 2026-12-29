@@ -307,16 +307,22 @@ describe('WdQrCode', () => {
     wrapper.unmount()
   })
 
-  test.runIf(process.env.UNI_PLATFORM === 'h5')('画布持续隐藏时导出超时，重新显示后仍可绘制', async () => {
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('隐藏期间反复更新码值不延长导出期限，重新显示后仍可绘制', async () => {
     vi.useFakeTimers()
     const wrapper = mount(WdQrCode, { props: { text: '12345' } })
     const canvas = wrapper.get('canvas').element
     canvas.width = 0
     const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow('Canvas size timed out')
-    await vi.advanceTimersByTimeAsync(5100)
+    for (const value of ['12346', '12347', '12348', '12349']) {
+      await vi.advanceTimersByTimeAsync(1000)
+      await wrapper.setProps({ text: value })
+    }
+    await vi.advanceTimersByTimeAsync(999)
+    expect(wrapper.emitted('error')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wrapper.emitted('error')).toHaveLength(1)
     await exporting
     expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
-    expect(wrapper.emitted('error')).toHaveLength(1)
     canvas.width = 400
     const recovery = wrapper.vm.exportImage()
     await vi.advanceTimersByTimeAsync(20)
