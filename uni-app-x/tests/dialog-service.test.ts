@@ -7,6 +7,7 @@ import {
   defaultOptions,
   getDialogDefaultOptionKey,
   useDialog,
+  useDialogChannel,
   type Dialog,
   type DialogOptions,
   type DialogResult
@@ -65,9 +66,92 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
+async function loadDialogCopy() {
+  vi.resetModules()
+  const copy = await import('../uni_modules/wot-ui-x/components/wd-dialog')
+  expect(copy.useDialogChannel).not.toBe(useDialogChannel)
+  return copy
+}
+
 describe('useDialog 函数式契约（仅逻辑，不证明 Vapor/原生渲染）', () => {
   afterEach(() => {
     vi.restoreAllMocks()
+  })
+
+  it('调用方和宿主使用独立模块副本时，按最近的 provider 和 selector 分发并随作用域销毁', async () => {
+    const caller = await loadDialogCopy()
+    const scopes: Dialog[][] = []
+    const Page = defineComponent({
+      setup() {
+        scopes.push([caller.useDialog(), caller.useDialog('extra')])
+        return () => h('div', [h(WdDialog), h(WdDialog, { selector: 'extra' })])
+      }
+    })
+    const wrapper = mount(defineComponent({ render: () => [h(Page), h(Page)] }), { global: pageGlobal })
+    const [first, second] = wrapper.findAllComponents(Page)
+    const late = deferred<boolean>()
+    const beforeConfirm = vi.fn(() => late.promise)
+    const pending = outcome(scopes[0][0].confirm({ title: '第一页', beforeConfirm }))
+    const extra = outcome(scopes[0][1].show('另一通道'))
+    const adjacent = outcome(scopes[1][0].show('第二页'))
+    await flush()
+    expect(first.findAll('.wd-dialog__title-text').map((title) => title.text())).toEqual(['第一页', '另一通道'])
+    expect(second.get('.wd-dialog__title-text').text()).toBe('第二页')
+    await first.findAll('.wd-dialog__actions-btn--confirm .wd-button__native')[0].trigger('click')
+    expect(beforeConfirm).toHaveBeenCalledOnce()
+    await clickSelector(second, '.wd-dialog__actions-btn--confirm')
+    expect(await adjacent).toEqual({ status: 'resolved', value: { action: 'confirm', value: '' } })
+    wrapper.unmount()
+    late.resolve(true)
+    for (const result of [pending, extra, outcome(scopes[0][0].show('已卸载'))]) {
+      expect(await result).toEqual({ status: 'rejected', value: { action: 'close' } })
+    }
+  })
+
+  it.each(['默认优先', 'extra 优先'])('同一 setup 混用两个副本时保留两个 selector（%s）', async (order) => {
+    const copy = await loadDialogCopy()
+    let primary!: Dialog
+    let extra!: Dialog
+    let nested!: Dialog
+    const Child = defineComponent({
+      setup() {
+        nested = copy.useDialog()
+        return () => h(WdDialog, { selector: 'extra' })
+      }
+    })
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          if (order === '默认优先') {
+            primary = useDialog()
+            extra = copy.useDialog('extra')
+          } else {
+            extra = copy.useDialog('extra')
+            primary = useDialog()
+          }
+          return () => [h(WdDialog), h(Child)]
+        }
+      }),
+      { global: pageGlobal }
+    )
+    const late = deferred<boolean>()
+    const beforeConfirm = vi.fn(() => late.promise)
+    const original = outcome(primary.confirm({ title: '原有通道', beforeConfirm }))
+    const other = outcome(extra.show('另一通道'))
+    await flush()
+    const titles = () => wrapper.findAll('.wd-dialog__title-text').map((title) => title.text())
+    expect(titles()).toEqual(['原有通道', '另一通道'])
+    await clickSelector(wrapper, '.wd-dialog__actions-btn--confirm')
+    expect(beforeConfirm).toHaveBeenCalledOnce()
+    const replacement = outcome(nested.show('后代替换'))
+    late.resolve(true)
+    await flush()
+    expect(titles()).toEqual(['后代替换', '另一通道'])
+    expect(await original).toEqual({ status: 'rejected', value: { action: 'close' } })
+    wrapper.unmount()
+    for (const result of [replacement, other, outcome(primary.show('已卸载')), outcome(extra.show('已卸载'))]) {
+      expect(await result).toEqual({ status: 'rejected', value: { action: 'close' } })
+    }
   })
 
   it('保留旧字符串 key 生成器返回值，但内部不再使用全局 key', () => {
@@ -227,14 +311,15 @@ describe('useDialog 函数式契约（仅逻辑，不证明 Vapor/原生渲染�
     expect(document.body.querySelector('.wd-dialog__container')).toBeNull()
   })
 
-  it('同一 setup 重复 useDialog 共享通道且不覆盖第一个 provider', async () => {
+  it.each(['同一副本', '不同副本'])('同一 setup 重复 useDialog 共享通道且不覆盖第一个 provider（%s）', async (source) => {
+    const useSecondDialog = source === '同一副本' ? useDialog : (await loadDialogCopy()).useDialog
     let first!: Dialog
     let second!: Dialog
     const wrapper = mount(
       defineComponent({
         setup() {
           first = useDialog('repeat')
-          second = useDialog('repeat')
+          second = useSecondDialog('repeat')
           return () => h(WdDialog, { selector: 'repeat' })
         }
       }),
