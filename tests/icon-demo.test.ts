@@ -5,6 +5,7 @@ import zhCN from '@/locale/zh-CN.json'
 import enUS from '@/locale/en-US.json'
 
 const STORAGE_KEY = 'wot-ui-icon-copy-full-code'
+const IS_H5 = (process.env.UNI_PLATFORM || 'h5') === 'h5'
 
 const notifyMock = vi.fn()
 const localeState = { current: 'zh-CN' as 'zh-CN' | 'en-US' }
@@ -108,126 +109,138 @@ describe('Classic Icon Demo copy mode (#340)', () => {
     vi.restoreAllMocks()
   })
 
-  it('默认仅复制图标名（区分大小写），切换开关后复制完整语句，Notify 显示实际内容', async () => {
-    const wrapper = mountPage('zh-CN')
-    await flush()
+  if (IS_H5) {
+    it('默认仅复制图标名（区分大小写），切换开关后复制完整语句，Notify 显示实际内容', async () => {
+      const wrapper = mountPage('zh-CN')
+      await flush()
 
-    const toggle = wrapper.get('[role="checkbox"]')
-    expect(toggle.attributes('aria-checked')).toBe('false')
-    expect(wrapper.get('.icon-page__copy-label').text()).toBe(zhCN['fu-zhi-wan-zheng-yong-fa'])
-    expect(wrapper.get('.icon-page__copy-hint').text()).toBe(zhCN['jin-fu-zhi-tu-biao-ming'])
+      const toggle = wrapper.get('[role="checkbox"]')
+      expect(toggle.attributes('aria-checked')).toBe('false')
+      expect(wrapper.get('.icon-page__copy-label').text()).toBe(zhCN['fu-zhi-wan-zheng-yong-fa'])
+      expect(wrapper.get('.icon-page__copy-hint').text()).toBe(zhCN['jin-fu-zhi-tu-biao-ming'])
 
-    const fireItem = wrapper.get('[role="button"][aria-label="Fire"]')
-    await fireItem.trigger('click')
-    expect(getUni().setClipboardData).toHaveBeenCalledTimes(1)
-    expect(getUni().setClipboardData.mock.calls[0][0].data).toBe('Fire')
-    expect(notifyMock).toHaveBeenLastCalledWith({
-      type: 'success',
-      duration: 1500,
-      message: `${zhCN['fu-zhi-cheng-gong']} Fire`
+      const fireItem = wrapper.get('[role="button"][aria-label="Fire"]')
+      await fireItem.trigger('click')
+      expect(getUni().setClipboardData).toHaveBeenCalledTimes(1)
+      expect(getUni().setClipboardData.mock.calls[0][0].data).toBe('Fire')
+      expect(notifyMock).toHaveBeenLastCalledWith({
+        type: 'success',
+        duration: 1500,
+        message: `${zhCN['fu-zhi-cheng-gong']} Fire`
+      })
+
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-checked')).toBe('true')
+      expect(wrapper.get('.icon-page__copy-hint').text()).toBe('<wd-icon ... />')
+      expect(getUni().setStorageSync).toHaveBeenCalledWith(STORAGE_KEY, 'true')
+
+      await fireItem.trigger('click')
+      const expected = '<wd-icon name="Fire" size="24px"></wd-icon>'
+      expect(getUni().setClipboardData.mock.calls[1][0].data).toBe(expected)
+      expect(notifyMock).toHaveBeenLastCalledWith({
+        type: 'success',
+        duration: 1500,
+        message: `${zhCN['fu-zhi-cheng-gong']} ${expected}`
+      })
     })
 
-    await toggle.trigger('click')
-    expect(toggle.attributes('aria-checked')).toBe('true')
-    expect(wrapper.get('.icon-page__copy-hint').text()).toBe('<wd-icon ... />')
-    expect(getUni().setStorageSync).toHaveBeenCalledWith(STORAGE_KEY, 'true')
+    it('支持英文文案、搜索后点击与键盘 Enter/Space 触发', async () => {
+      const wrapper = mountPage('en-US')
+      await flush()
 
-    await fireItem.trigger('click')
-    const expected = '<wd-icon name="Fire" size="24px"></wd-icon>'
-    expect(getUni().setClipboardData.mock.calls[1][0].data).toBe(expected)
-    expect(notifyMock).toHaveBeenLastCalledWith({
-      type: 'success',
-      duration: 1500,
-      message: `${zhCN['fu-zhi-cheng-gong']} ${expected}`
-    })
-  })
+      const toggle = wrapper.get('[role="checkbox"]')
+      expect(wrapper.get('.icon-page__copy-label').text()).toBe(enUS['fu-zhi-wan-zheng-yong-fa'])
+      expect(wrapper.get('.icon-page__copy-hint').text()).toBe(enUS['jin-fu-zhi-tu-biao-ming'])
 
-  it('支持英文文案、搜索后点击与键盘 Enter/Space 触发', async () => {
-    const wrapper = mountPage('en-US')
-    await flush()
+      await wrapper.get('.wd-search-stub').setValue('arrow-left')
+      await flush()
+      const items = wrapper.findAll('[role="button"]')
+      expect(items).toHaveLength(1)
+      expect(items[0].attributes('aria-label')).toBe('arrow-left')
 
-    const toggle = wrapper.get('[role="checkbox"]')
-    expect(wrapper.get('.icon-page__copy-label').text()).toBe(enUS['fu-zhi-wan-zheng-yong-fa'])
-    expect(wrapper.get('.icon-page__copy-hint').text()).toBe(enUS['jin-fu-zhi-tu-biao-ming'])
+      await items[0].trigger('keydown', { key: 'Enter' })
+      expect(getUni().setClipboardData.mock.calls[0][0].data).toBe('arrow-left')
 
-    await wrapper.get('.wd-search-stub').setValue('arrow-left')
-    await flush()
-    const items = wrapper.findAll('[role="button"]')
-    expect(items).toHaveLength(1)
-    expect(items[0].attributes('aria-label')).toBe('arrow-left')
+      await toggle.trigger('keydown', { key: ' ' })
+      expect(toggle.attributes('aria-checked')).toBe('true')
 
-    await items[0].trigger('keydown', { key: 'Enter' })
-    expect(getUni().setClipboardData.mock.calls[0][0].data).toBe('arrow-left')
-
-    await toggle.trigger('keydown', { key: ' ' })
-    expect(toggle.attributes('aria-checked')).toBe('true')
-
-    await items[0].trigger('keydown', { key: ' ' })
-    expect(getUni().setClipboardData.mock.calls[1][0].data).toBe('<wd-icon name="arrow-left" size="24px"></wd-icon>')
-  })
-
-  it('剪贴板 fail、异常或 API 缺失时给出失败提示且不伪报成功', async () => {
-    const uniApi = getUni()
-    uniApi.setClipboardData = vi.fn(({ fail }) => fail?.({ errMsg: 'denied' }))
-    const wrapper = mountPage('en-US')
-    await flush()
-
-    const item = wrapper.get('[role="button"][aria-label="arrow-down"]')
-    await item.trigger('click')
-    expect(notifyMock).toHaveBeenLastCalledWith({
-      type: 'danger',
-      duration: 1500,
-      message: enUS['fu-zhi-shi-bai']
+      await items[0].trigger('keydown', { key: ' ' })
+      expect(getUni().setClipboardData.mock.calls[1][0].data).toBe('<wd-icon name="arrow-left" size="24px"></wd-icon>')
     })
 
-    notifyMock.mockClear()
-    uniApi.setClipboardData = vi.fn(() => {
-      throw new Error('boom')
-    })
-    await item.trigger('click')
-    expect(notifyMock).toHaveBeenLastCalledWith({
-      type: 'danger',
-      duration: 1500,
-      message: enUS['fu-zhi-shi-bai']
+    it('剪贴板 fail、异常或 API 缺失时给出失败提示且不伪报成功', async () => {
+      const uniApi = getUni()
+      uniApi.setClipboardData = vi.fn(({ fail }) => fail?.({ errMsg: 'denied' }))
+      const wrapper = mountPage('en-US')
+      await flush()
+
+      const item = wrapper.get('[role="button"][aria-label="arrow-down"]')
+      await item.trigger('click')
+      expect(notifyMock).toHaveBeenLastCalledWith({
+        type: 'danger',
+        duration: 1500,
+        message: enUS['fu-zhi-shi-bai']
+      })
+
+      notifyMock.mockClear()
+      uniApi.setClipboardData = vi.fn(() => {
+        throw new Error('boom')
+      })
+      await item.trigger('click')
+      expect(notifyMock).toHaveBeenLastCalledWith({
+        type: 'danger',
+        duration: 1500,
+        message: enUS['fu-zhi-shi-bai']
+      })
+
+      notifyMock.mockClear()
+      uniApi.setClipboardData = undefined
+      await item.trigger('click')
+      expect(notifyMock).toHaveBeenLastCalledWith({
+        type: 'danger',
+        duration: 1500,
+        message: enUS['fu-zhi-shi-bai']
+      })
     })
 
-    notifyMock.mockClear()
-    uniApi.setClipboardData = undefined
-    await item.trigger('click')
-    expect(notifyMock).toHaveBeenLastCalledWith({
-      type: 'danger',
-      duration: 1500,
-      message: enUS['fu-zhi-shi-bai']
-    })
-  })
+    it('持久化在重挂载后保留，脏值或存储抛错时安全回退为仅复制图标名', async () => {
+      window.localStorage.setItem(STORAGE_KEY, 'true')
+      let wrapper = mountPage('zh-CN')
+      await flush()
+      expect(wrapper.get('[role="checkbox"]').attributes('aria-checked')).toBe('true')
+      wrapper.unmount()
 
-  it('持久化在重挂载后保留，脏值或存储抛错时安全回退为仅复制图标名', async () => {
-    window.localStorage.setItem(STORAGE_KEY, 'true')
-    let wrapper = mountPage('zh-CN')
-    await flush()
-    expect(wrapper.get('[role="checkbox"]').attributes('aria-checked')).toBe('true')
-    wrapper.unmount()
+      for (const invalidValue of ['invalid', '1', '{"full":true}', '']) {
+        window.localStorage.setItem(STORAGE_KEY, invalidValue)
+        wrapper = mountPage('zh-CN')
+        await flush()
+        expect(wrapper.get('[role="checkbox"]').attributes('aria-checked')).toBe('false')
+        wrapper.unmount()
+      }
 
-    for (const invalidValue of ['invalid', '1', '{"full":true}', '']) {
-      window.localStorage.setItem(STORAGE_KEY, invalidValue)
+      const uniApi = getUni()
+      uniApi.getStorageSync = vi.fn(() => {
+        throw new Error('storage blocked')
+      })
+      uniApi.setStorageSync = vi.fn(() => {
+        throw new Error('quota exceeded')
+      })
       wrapper = mountPage('zh-CN')
       await flush()
-      expect(wrapper.get('[role="checkbox"]').attributes('aria-checked')).toBe('false')
-      wrapper.unmount()
-    }
+      const toggle = wrapper.get('[role="checkbox"]')
+      expect(toggle.attributes('aria-checked')).toBe('false')
+      await toggle.trigger('click')
+      expect(toggle.attributes('aria-checked')).toBe('true')
+    })
+  } else {
+    it('非 H5 平台不渲染复制模式工具栏且点击图标不写剪贴板、不 Notify', async () => {
+      const wrapper = mountPage('zh-CN')
+      await flush()
 
-    const uniApi = getUni()
-    uniApi.getStorageSync = vi.fn(() => {
-      throw new Error('storage blocked')
+      expect(wrapper.find('[role="checkbox"]').exists()).toBe(false)
+      await wrapper.get('[role="button"][aria-label="Fire"]').trigger('click')
+      expect(getUni().setClipboardData).not.toHaveBeenCalled()
+      expect(notifyMock).not.toHaveBeenCalled()
     })
-    uniApi.setStorageSync = vi.fn(() => {
-      throw new Error('quota exceeded')
-    })
-    wrapper = mountPage('zh-CN')
-    await flush()
-    const toggle = wrapper.get('[role="checkbox"]')
-    expect(toggle.attributes('aria-checked')).toBe('false')
-    await toggle.trigger('click')
-    expect(toggle.attributes('aria-checked')).toBe('true')
-  })
+  }
 })
