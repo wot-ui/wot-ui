@@ -59,6 +59,7 @@ const canvasCtx = ref<UniApp.CanvasContext | null>(null)
 const pixelRatio = ref(1)
 let initializing = true
 let drawVersion = 0
+let cancelImageLoad: (() => void) | undefined
 let drawTask: Promise<void> = Promise.resolve()
 let drawError: unknown = null
 let drawReady = false
@@ -126,6 +127,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   disposed = true
+  cancelImageLoad?.()
   // #ifdef MP-WEIXIN
   canvasQuery.cancel()
   // #endif
@@ -143,6 +145,7 @@ function requestDraw() {
 
 async function draw() {
   if (disposed) return
+  cancelImageLoad?.()
   const version = ++drawVersion
   const isCurrent = () => !disposed && version === drawVersion
   drawError = null
@@ -440,8 +443,26 @@ function drawRoundedRect(
   ctx.closePath()
 }
 
-// 图片可能晚于下一次绘制或卸载返回，只允许当前任务写入画布。
+// 重绘和卸载时结束旧图片等待，让已开始的导出及时切换到最新任务。
 async function paintImage(src: string, isCurrent: () => boolean, paint: (image: any) => void) {
+  let cancel!: () => void
+  let timer!: ReturnType<typeof setTimeout>
+  const stopped = new Promise<void>((resolve, reject) => {
+    cancel = resolve
+    timer = setTimeout(() => reject(new Error('QR code image load timed out')), 5000)
+  })
+  cancelImageLoad = cancel
+  const canPaint = () => cancelImageLoad === cancel && isCurrent()
+  try {
+    await Promise.race([loadAndPaintImage(src, canPaint, paint), stopped])
+  } finally {
+    clearTimeout(timer)
+    if (cancelImageLoad === cancel) cancelImageLoad = undefined
+  }
+}
+
+// 平台加载回调可能在取消或超时后才返回，写入画布前必须检查任务是否仍有效。
+async function loadAndPaintImage(src: string, isCurrent: () => boolean, paint: (image: any) => void) {
   // #ifdef MP-WEIXIN
   if (canvasNode.value?.createImage) {
     try {
