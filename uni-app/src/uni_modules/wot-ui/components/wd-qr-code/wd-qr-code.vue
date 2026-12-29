@@ -58,6 +58,7 @@ const canvasNode = ref<any>(null)
 const canvasCtx = ref<UniApp.CanvasContext | null>(null)
 const pixelRatio = ref(1)
 let initializing = true
+let drawVersion = 0
 let drawTask: Promise<void> = Promise.resolve()
 let drawError: unknown = null
 let drawReady = false
@@ -136,6 +137,8 @@ function requestDraw() {
 
 async function draw() {
   if (disposed) return
+  const version = ++drawVersion
+  const isCurrent = () => !disposed && version === drawVersion
   drawError = null
   drawReady = false
 
@@ -144,7 +147,7 @@ async function draw() {
     if (!canvasNode.value) {
       initializing = true
       const canvas = await canvasQuery.query(proxy, canvasId.value)
-      if (disposed) return
+      if (!isCurrent()) return
       if (!canvas) throw new Error('Canvas node not found')
       const context = canvas.getContext('2d')
       if (!context) throw new Error('Failed to get canvas context')
@@ -157,7 +160,7 @@ async function draw() {
 
     // #ifdef H5
     const pendingSize = canvasSizeWaiter.wait(proxy.$el)
-    if (pendingSize && !(await pendingSize)) return
+    if (pendingSize && (!(await pendingSize) || !isCurrent())) return
     // #endif
 
     let ctx = canvasCtx.value
@@ -184,7 +187,7 @@ async function draw() {
       // #ifndef MP-WEIXIN
       await flushCanvas(ctx)
       // #endif
-      drawReady = true
+      if (isCurrent()) drawReady = true
       return
     }
 
@@ -196,10 +199,11 @@ async function draw() {
 
     if (props.backgroundImage) {
       try {
-        await drawImage(ctx, props.backgroundImage, 0, 0, props.size, props.size)
+        await paintImage(props.backgroundImage, isCurrent, (image) => ctx.drawImage(image, 0, 0, props.size, props.size))
       } catch (error) {
-        emit('error', error)
+        if (isCurrent()) emit('error', error)
       }
+      if (!isCurrent()) return
     }
 
     if (props.enableGradient) {
@@ -272,15 +276,16 @@ async function draw() {
     }
 
     if (props.logo) {
-      await drawLogo(ctx)
+      await paintImage(props.logo, isCurrent, (image) => drawLogo(ctx, image))
+      if (!isCurrent()) return
     }
 
     // #ifndef MP-WEIXIN
     await flushCanvas(ctx)
     // #endif
-    drawReady = true
+    if (isCurrent()) drawReady = true
   } catch (error) {
-    if (disposed) return
+    if (!isCurrent()) return
     initializing = false
     drawError = error
     emit('error', error)
@@ -423,51 +428,35 @@ function drawRoundedRect(
   ctx.closePath()
 }
 
-async function drawImage(ctx: UniApp.CanvasContext, src: string, x: number, y: number, width: number, height: number) {
+// 图片可能晚于下一次绘制或卸载返回，只允许当前任务写入画布。
+async function paintImage(src: string, isCurrent: () => boolean, paint: (image: any) => void) {
   // #ifdef MP-WEIXIN
   if (canvasNode.value?.createImage) {
     try {
-      await drawImageWithCreateImage(ctx, src, x, y, width, height)
+      const image = await new Promise<WechatMiniprogram.Image>((resolve, reject) => {
+        const image = toRaw(canvasNode.value).createImage()
+        image.crossOrigin = 'anonymous'
+        image.onload = () => resolve(image)
+        image.onerror = reject
+        setImageSource(image, src)
+      })
+      if (isCurrent()) paint(image)
       return
     } catch (error) {
+      if (!isCurrent()) return
       console.warn('[wot ui] warning(wd-qr-code): createImage failed, fallback to getImageInfo', error)
     }
   }
   // #endif
 
   try {
-    await drawImageWithGetImageInfo(ctx, src, x, y, width, height)
-  } catch (error) {
-    ctx.drawImage(src, x, y, width, height)
-    void error
-  }
-}
-
-function drawImageWithCreateImage(ctx: UniApp.CanvasContext, src: string, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    const canvas = toRaw(canvasNode.value)
-    const image = canvas.createImage()
-    image.crossOrigin = 'anonymous'
-    image.onload = () => {
-      ctx.drawImage(image, x, y, width, height)
-      resolve()
-    }
-    image.onerror = (error: unknown) => reject(error)
-    setImageSource(image, src)
-  })
-}
-
-function drawImageWithGetImageInfo(ctx: UniApp.CanvasContext, src: string, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    uni.getImageInfo({
-      src,
-      success: (res) => {
-        ctx.drawImage(res.path, x, y, width, height)
-        resolve()
-      },
-      fail: reject
+    const path = await new Promise<string>((resolve, reject) => {
+      uni.getImageInfo({ src, success: (res) => resolve(res.path), fail: reject })
     })
-  })
+    if (isCurrent()) paint(path)
+  } catch {
+    if (isCurrent()) paint(src)
+  }
 }
 
 function setImageSource(image: any, src: string) {
@@ -488,67 +477,11 @@ function setImageSource(image: any, src: string) {
   image.src = src
 }
 
-async function drawLogo(ctx: UniApp.CanvasContext) {
-  const logoWidth = props.logoWidth || props.size * 0.2
-  const logoHeight = props.logoHeight || logoWidth
-  const logoX = (props.size - logoWidth) / 2
-  const logoY = (props.size - logoHeight) / 2
-
-  // #ifdef MP-WEIXIN
-  if (canvasNode.value?.createImage) {
-    try {
-      await drawLogoWithCreateImage(ctx, logoX, logoY, logoWidth, logoHeight)
-      return
-    } catch (error) {
-      console.warn('[wot ui] warning(wd-qr-code): logo createImage failed, fallback to getImageInfo', error)
-    }
-  }
-  // #endif
-
-  try {
-    await drawLogoWithGetImageInfo(ctx, logoX, logoY, logoWidth, logoHeight)
-  } catch (error) {
-    drawLogoContent(ctx, props.logo, logoX, logoY, logoWidth, logoHeight)
-    void error
-  }
-}
-
-function drawLogoWithCreateImage(ctx: UniApp.CanvasContext, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    const canvas = toRaw(canvasNode.value)
-    const image = canvas.createImage()
-    image.crossOrigin = 'anonymous'
-    image.onload = () => {
-      try {
-        drawLogoContent(ctx, image, x, y, width, height)
-        resolve()
-      } catch (error) {
-        reject(error)
-      }
-    }
-    image.onerror = (error: unknown) => reject(error)
-    setImageSource(image, props.logo)
-  })
-}
-
-function drawLogoWithGetImageInfo(ctx: UniApp.CanvasContext, x: number, y: number, width: number, height: number) {
-  return new Promise<void>((resolve, reject) => {
-    uni.getImageInfo({
-      src: props.logo,
-      success: (res) => {
-        try {
-          drawLogoContent(ctx, res.path, x, y, width, height)
-          resolve()
-        } catch (error) {
-          reject(error)
-        }
-      },
-      fail: reject
-    })
-  })
-}
-
-function drawLogoContent(ctx: UniApp.CanvasContext, image: any, x: number, y: number, width: number, height: number) {
+function drawLogo(ctx: UniApp.CanvasContext, image: any) {
+  const width = props.logoWidth || props.size * 0.2
+  const height = props.logoHeight || width
+  const x = (props.size - width) / 2
+  const y = (props.size - height) / 2
   const padding = 4
   const boxX = x - padding
   const boxY = y - padding
@@ -587,7 +520,15 @@ async function exportImage(): Promise<string> {
   do {
     await nextTick()
     task = drawTask
+    // #ifdef H5
+    await canvasSizeWaiter.waitForExport(task).catch((error) => {
+      if (!disposed) emit('error', error)
+      throw error
+    })
+    // #endif
+    // #ifndef H5
     await task
+    // #endif
     await nextTick()
   } while (task !== drawTask)
   if (disposed) throw new Error('QR code disposed')

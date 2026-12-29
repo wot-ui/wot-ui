@@ -56,8 +56,9 @@ export function canvas2dAdapter(ctx: CanvasRenderingContext2D): UniApp.CanvasCon
 export function createCanvasSizeWaiter() {
   let cancel: (() => void) | undefined
 
-  function wait(root: HTMLElement) {
-    const canvas = root.querySelector('canvas')
+  function wait(root: HTMLElement | null) {
+    cancel?.()
+    const canvas = root?.querySelector?.('canvas')
     if (!canvas || (canvas.width && canvas.height)) return
 
     return new Promise<boolean>((resolve) => {
@@ -74,7 +75,17 @@ export function createCanvasSizeWaiter() {
     })
   }
 
-  return { wait, cancel: () => cancel?.() }
+  // 只限制本次导出的等待时间。隐藏多久由业务决定，恢复可见时仍需完成绘制。
+  function waitForExport(task: Promise<void>) {
+    return new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        if (cancel) reject(new Error('Canvas size timed out'))
+      }, 5000)
+      task.then(resolve, reject).finally(() => clearTimeout(timer))
+    })
+  }
+
+  return { wait, waitForExport, cancel: () => cancel?.() }
 }
 // #endif
 
@@ -104,9 +115,9 @@ export function createWechatCanvasQuery() {
         }
         timer = setTimeout(missing, 2500)
         try {
-          uni
-            .createSelectorQuery()
-            .in(scope)
+          const query = uni.createSelectorQuery()
+          const scoped = scope && query.in ? query.in(scope) : query
+          scoped
             .select(`#${id}`)
             .node((res) => {
               if (expired || cancel !== stop) return

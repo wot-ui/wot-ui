@@ -295,6 +295,54 @@ describe('WdQrCode', () => {
     wrapper.unmount()
   })
 
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('画布持续隐藏时导出超时，重新显示后仍可绘制', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdQrCode, { props: { text: '12345' } })
+    const canvas = wrapper.get('canvas').element
+    canvas.width = 0
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow('Canvas size timed out')
+    await vi.advanceTimersByTimeAsync(5100)
+    await exporting
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    canvas.width = 400
+    const recovery = wrapper.vm.exportImage()
+    await vi.advanceTimersByTimeAsync(20)
+    await expect(recovery).resolves.toBe('/tmp/wd-qr-code.png')
+    wrapper.unmount()
+  })
+
+  test('当前背景图和 Logo 都在导出前绘制', async () => {
+    const wrapper = mount(WdQrCode, {
+      props: { text: '12345', backgroundImage: 'background.png', logo: 'logo.png', logoWidth: 40, logoHeight: 40 }
+    })
+    await wrapper.vm.exportImage()
+    expect(context.drawImage.mock.calls).toEqual([
+      ['background.png', 0, 0, 200, 200],
+      ['logo.png', 80, 80, 40, 40]
+    ])
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test.each(['logo', 'backgroundImage'] as const)('过期的 %s 加载回调不会覆盖新的二维码', async (prop) => {
+    let finish!: () => void
+    vi.mocked(uni.getImageInfo).mockImplementationOnce((options: any) => {
+      finish = () => options.success({ path: 'old.png' })
+    })
+    const wrapper = mount(WdQrCode, { props: { text: '12345', [prop]: 'old.png' } })
+    await flushPromises()
+    await wrapper.setProps({ text: '67890', [prop]: '' })
+    await wrapper.vm.exportImage()
+    const fills = context.fillRect.mock.calls.length
+    finish()
+    await flushPromises()
+    expect(context.drawImage).not.toHaveBeenCalled()
+    expect(context.fillRect).toHaveBeenCalledTimes(fills)
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
+  })
+
   test.runIf(process.env.UNI_PLATFORM === 'h5')('隐藏期间卸载不再绘制或导出', async () => {
     vi.useFakeTimers()
     const wrapper = mount(WdQrCode, { props: { text: '12345' } })

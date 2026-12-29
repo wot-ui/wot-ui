@@ -418,7 +418,7 @@ async function renderBarCode() {
     await waitCanvasUpdated()
     if (version !== drawVersion) return
     // #ifdef H5
-    const pendingSize = canvasSizeWaiter.wait(proxy!.$el)
+    const pendingSize = canvasSizeWaiter.wait(proxy?.$el)
     if (pendingSize && !(await pendingSize)) return
     if (version !== drawVersion) return
     // #endif
@@ -441,7 +441,15 @@ async function exportImage(): Promise<string> {
   do {
     await nextTick()
     task = drawTask
+    // #ifdef H5
+    await canvasSizeWaiter.waitForExport(task).catch((error) => {
+      if (!disposed) emit('error', error)
+      throw error
+    })
+    // #endif
+    // #ifndef H5
     await task
+    // #endif
     await nextTick()
   } while (task !== drawTask)
 
