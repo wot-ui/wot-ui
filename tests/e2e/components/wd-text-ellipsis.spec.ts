@@ -65,6 +65,9 @@ async function expectCollapsed(root: Locator, rows: number, action: string | nul
 }
 
 test.beforeEach(async ({ page }) => {
+  // 示例文本按手机宽度设计；桌面宽屏下长文本可能放得下 rows 行而不出现操作，因此最多收窄到 390px。
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ ...viewport, width: Math.min(viewport.width, 390) })
   await openDemo(page, 'textEllipsis', '.page-text-ellipsis .wd-text-ellipsis__action')
 })
 

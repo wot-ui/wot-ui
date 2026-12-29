@@ -622,6 +622,19 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
   it.runIf(!isMp)('App / Web 的尺寸通知只提示可能变化，宽度以 selector query 复核', async () => {
     let notify: (() => void) | null = null
     const disconnect = vi.fn()
+    const frames = new Map<number, () => void>()
+    let nextFrame = 0
+    const flushFrames = () => {
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((callback) => callback())
+    }
+    const cancelFrame = vi.fn((id: number) => frames.delete(id))
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+      frames.set(++nextFrame, callback)
+      return nextFrame
+    })
+    vi.stubGlobal('cancelAnimationFrame', cancelFrame)
     vi.stubGlobal(
       'ResizeObserver',
       class {
@@ -637,15 +650,32 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
     const narrow = visibleText(wrapper)
     const queries = layout.queries.length
     notify!()
+    if (isWeb) {
+      // Web 端在下一帧复核宽度，同帧多次通知只占用一个帧回调。
+      notify!()
+      expect(frames.size).toBe(1)
+      await settle()
+      expect(layout.queries.length).toBe(queries)
+      flushFrames()
+    }
     await settle()
     // 只复核宽度；宽度未变（例如展开导致的高度变化）不重新测量。
     expect(layout.queries.length).toBe(queries + 1)
     expect(layout.queries[queries]).toEqual([{ selector: '.wd-text-ellipsis__body', all: false }])
     layout.width = 320
     notify!()
+    flushFrames()
     await settle()
     expect(visibleText(wrapper).length).toBeGreaterThan(narrow.length)
+    if (isWeb) {
+      notify!()
+      expect(frames.size).toBe(1)
+    }
     wrapper.unmount()
+    if (isWeb) {
+      expect(cancelFrame).toHaveBeenCalledTimes(1)
+      expect(frames.size).toBe(0)
+    }
     expect(disconnect).toHaveBeenCalled()
   })
 

@@ -208,6 +208,9 @@ let stopVisibility: (() => void) | null = null
 let resizeObserver: PublicResizeObserver | null = null
 let checkingWidth = false
 // #endif
+// #ifdef WEB
+let resizeFrame: number | null = null
+// #endif
 
 function settleWaiters() {
   const list = waiters
@@ -459,6 +462,24 @@ async function handleResizeNotify() {
   if (!body || Math.abs(body.width - committedWidth) < 0.5) return
   invalidate(true)
 }
+
+/**
+ * Web 端把尺寸通知推迟到下一帧并合并同帧多次通知：在 ResizeObserver 回调内同步重新测量会在同一帧
+ * 再次改变被观察节点的高度，浏览器会报告 “ResizeObserver loop completed with undelivered notifications”。
+ */
+function scheduleResizeNotify() {
+  // #ifdef WEB
+  if (typeof requestAnimationFrame === 'function') {
+    if (resizeFrame !== null) return
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = null
+      void handleResizeNotify()
+    })
+    return
+  }
+  // #endif
+  void handleResizeNotify()
+}
 // #endif
 
 watch(
@@ -492,7 +513,7 @@ onMounted(() => {
   mounted = true
   stopWindowResize = listenWindowResize(() => invalidate(true))
   // #ifndef MP
-  resizeObserver = createPublicResizeObserver(bodyRef.value, () => void handleResizeNotify(), bodyId)
+  resizeObserver = createPublicResizeObserver(bodyRef.value, scheduleResizeNotify, bodyId)
   // #endif
   invalidate(false)
 })
@@ -509,6 +530,8 @@ onBeforeUnmount(() => {
   resizeObserver = null
   // #endif
   // #ifdef WEB
+  if (resizeFrame !== null) cancelAnimationFrame(resizeFrame)
+  resizeFrame = null
   if (keyboardTarget) keyboardTarget.removeEventListener('keydown', handleActionKeydown)
   keyboardTarget = null
   // #endif

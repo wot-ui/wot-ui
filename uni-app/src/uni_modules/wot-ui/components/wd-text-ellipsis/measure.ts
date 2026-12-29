@@ -166,6 +166,8 @@ export function resolveDomElement(value: unknown): Element | null {
 
 /**
  * 使用浏览器 ResizeObserver 观察容器宽度变化（仅 H5）。
+ * 通知推迟到下一帧并合并同帧多次变化：在回调内同步重新测量会在同一帧再次改变被观察节点的高度，
+ * 浏览器会报告 “ResizeObserver loop completed with undelivered notifications”。
  * @param target DOM 节点
  * @param onWidth 宽度变化回调
  * @returns 断开函数；不支持时返回 null
@@ -173,13 +175,30 @@ export function resolveDomElement(value: unknown): Element | null {
 export function observeElementWidth(target: Element | null, onWidth: (width: number) => void): (() => void) | null {
   const Observer = typeof ResizeObserver === 'undefined' ? undefined : (ResizeObserver as unknown as ResizeObserverConstructorLike)
   if (!target || !Observer) return null
+  const canDefer = typeof requestAnimationFrame === 'function' && typeof cancelAnimationFrame === 'function'
+  let frame: number | null = null
+  let latestWidth = 0
   try {
     const observer = new Observer((entries) => {
       const width = Number(entries[0]?.contentRect?.width)
-      if (Number.isFinite(width)) onWidth(width)
+      if (!Number.isFinite(width)) return
+      if (!canDefer) {
+        onWidth(width)
+        return
+      }
+      latestWidth = width
+      if (frame !== null) return
+      frame = requestAnimationFrame(() => {
+        frame = null
+        onWidth(latestWidth)
+      })
     })
     observer.observe(target)
-    return () => observer.disconnect()
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame)
+      frame = null
+      observer.disconnect()
+    }
   } catch {
     return null
   }

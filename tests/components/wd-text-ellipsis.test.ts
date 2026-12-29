@@ -580,10 +580,25 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
     wrapper.unmount()
   })
 
-  test.runIf(isH5)('H5 容器宽度变化时由 ResizeObserver 触发重新测量', async () => {
+  test.runIf(isH5)('H5 容器宽度变化时由 ResizeObserver 触发重新测量，同帧通知推迟到下一帧合并处理', async () => {
     let notify: ((entries: Array<{ contentRect: { width: number } }>) => void) | null = null
     const disconnect = vi.fn()
     const originalObserver = (globalThis as any).ResizeObserver
+    const originalRaf = (globalThis as any).requestAnimationFrame
+    const originalCancelRaf = (globalThis as any).cancelAnimationFrame
+    const frames = new Map<number, () => void>()
+    let nextFrame = 0
+    const flushFrames = () => {
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((callback) => callback())
+    }
+    const cancelFrame = vi.fn((id: number) => frames.delete(id))
+    ;(globalThis as any).requestAnimationFrame = (callback: () => void) => {
+      frames.set(++nextFrame, callback)
+      return nextFrame
+    }
+    ;(globalThis as any).cancelAnimationFrame = cancelFrame
     ;(globalThis as any).ResizeObserver = class {
       constructor(callback: typeof notify) {
         notify = callback
@@ -598,17 +613,31 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
       const queries = layout.queries.length
       // 首次通知只记录宽度；仅高度变化（展开/收起）不触发重新测量。
       notify!([{ contentRect: { width: 160 } }])
+      flushFrames()
       notify!([{ contentRect: { width: 160.2 } }])
+      flushFrames()
       await settle()
       expect(layout.queries.length).toBe(queries)
       layout.width = 320
+      notify!([{ contentRect: { width: 240 } }])
       notify!([{ contentRect: { width: 320 } }])
+      // 回调内不同步重新测量，避免同一帧再次改变被观察节点；同帧多次通知只占用一个帧回调。
+      expect(frames.size).toBe(1)
+      await settle()
+      expect(layout.queries.length).toBe(queries)
+      flushFrames()
       await settle()
       expect(visibleContent(wrapper).length).toBeGreaterThan(narrow.length)
+      notify!([{ contentRect: { width: 160 } }])
+      expect(frames.size).toBe(1)
       wrapper.unmount()
+      expect(cancelFrame).toHaveBeenCalledTimes(1)
+      expect(frames.size).toBe(0)
       expect(disconnect).toHaveBeenCalled()
     } finally {
       ;(globalThis as any).ResizeObserver = originalObserver
+      ;(globalThis as any).requestAnimationFrame = originalRaf
+      ;(globalThis as any).cancelAnimationFrame = originalCancelRaf
     }
   })
 
