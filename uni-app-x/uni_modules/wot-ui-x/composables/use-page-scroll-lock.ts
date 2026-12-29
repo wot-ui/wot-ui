@@ -12,8 +12,8 @@ interface PageScrollLockContext extends PageScrollLock {
   active: ComputedRef<boolean>
   acquire: () => () => void
 }
-const pageScrollLockKey: InjectionKey<PageScrollLockContext> = Symbol('wot-ui-x-page-scroll-lock')
-const scrollLockScopeKey: InjectionKey<ComputedRef<boolean>> = Symbol('wot-ui-x-scroll-lock-scope')
+const pageScrollLockKey = '__WOT_X_PAGE_SCROLL_LOCK__' as unknown as InjectionKey<PageScrollLockContext>
+const scrollLockScopeKey = '__WOT_X_SCROLL_LOCK_SCOPE__' as unknown as InjectionKey<ComputedRef<boolean>>
 
 /** 原生 Portal 隐藏可能保留插槽实例，锁的有效性不能只依赖卸载。嵌套范围取交集。 */
 export function provideScrollLockScope(isActive: () => boolean) {
