@@ -57,6 +57,18 @@ export const circleProps = {
    */
   text: { type: String, default: '' },
   /**
+   * 环中心内置文字字号，仅对 text 生效；数字按 px 处理，App 原生端仅支持 px / rpx，Web 与小程序支持常见 CSS 字号单位，留空或不支持的值回退主题默认。
+   * 类型: string | number
+   * 默认值: ''
+   */
+  textSize: { type: [String, Number] as PropType<string | number>, default: '' },
+  /**
+   * 环中心内置文字颜色，仅对 text 生效；留空时沿用既有主题与颜色规则（须为具体颜色值）。
+   * 类型: string
+   * 默认值: ''
+   */
+  textColor: { type: String, default: '' },
+  /**
    * 进度条宽度，单位为 px。
    * 类型: number
    * 默认值: 18

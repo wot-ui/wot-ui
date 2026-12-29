@@ -2344,5 +2344,6 @@
   "waterfall-responsive-column": "响应式断点列数",
   "waterfall-span-banner": "通栏跨列（span-key）",
   "waterfall-column-slot": "按列具名插槽（left / right）",
-  "waterfall-dynamic-ops": "动态增删与重排"
+  "waterfall-dynamic-ops": "动态增删与重排",
+  "wen-zi-yang-shi": "文字样式"
 }

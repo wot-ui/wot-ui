@@ -49,14 +49,43 @@ const textColor = computed(() => {
   return value === 'currentColor' ? rootColor.value : value
 })
 const rootStyle = computed(() => `color:${rootColor.value};${props.customStyle}`)
+let VALID_TEXT_SIZE_RE = /^(\d+(?:\.\d+)?|\.\d+)(px|rpx|upx|em|rem|vw|vh|vmin|vmax|%)?$/i
+// #ifdef APP
+// 官方 uni-app x 文档：App 原生端（Android/iOS/HarmonyOS）font-size 仅支持 px 与 rpx。
+VALID_TEXT_SIZE_RE = /^(\d+(?:\.\d+)?|\.\d+)(px|rpx)?$/i
+// #endif
+
+function normalizeCircleTextColor(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function normalizeCircleTextSize(value: unknown): string {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0 ? `${value}px` : ''
+  }
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  const match = VALID_TEXT_SIZE_RE.exec(trimmed)
+  if (!match) return ''
+  const numeric = Number(match[1])
+  if (!Number.isFinite(numeric) || numeric <= 0) return ''
+  const unit = match[2] ? match[2].toLowerCase() : 'px'
+  return `${match[1]}${unit}`
+}
+
 /** 文字节点的字号与行高已由 `.wd-circle__text` 的 SCSS 单层消费承担；未启用 CSS 的落点仍输出具体值。 */
-const textStyle = computed(
-  () =>
-    `color:${textColor.value};${styleToString({
-      ...theme.style('text-font-size').value,
-      ...theme.style('text-line-height').value
-    })}`
-)
+const resolvedTextColor = computed(() => normalizeCircleTextColor(props.textColor) || textColor.value)
+const resolvedTextSize = computed(() => normalizeCircleTextSize(props.textSize))
+const textStyle = computed(() => {
+  const style: Record<string, string> = {
+    color: resolvedTextColor.value,
+    ...theme.style('text-font-size').value,
+    ...theme.style('text-line-height').value
+  }
+  if (resolvedTextSize.value) style['font-size'] = resolvedTextSize.value
+  return styleToString(style)
+})
 /** 内容 view 是插槽文字的继承节点，没有组件变量落点，继续输出具体值。 */
 const contentStyle = computed(
   () =>

@@ -152,10 +152,10 @@ describe('Circle Demo 结构与旧页文案', () => {
     expect(list.map((item) => item.props('text'))).toEqual(['20%', '20%', '20%'])
   })
 
-  it('样式定制保留宽度/颜色/渐变/逆时针/大小五项与文案', () => {
+  it('样式定制保留宽度/颜色/渐变/逆时针/大小/文字样式六项与文案', () => {
     const wrapper = mountPage()
-    const style = circles(wrapper).slice(3, 8)
-    expect(style.map((item) => item.props('text'))).toEqual(['宽度定制', '颜色定制', '渐变色', '逆时针', '大小定制'])
+    const style = circles(wrapper).slice(3, 9)
+    expect(style.map((item) => item.props('text'))).toEqual(['宽度定制', '颜色定制', '渐变色', '逆时针', '大小定制', '文字样式'])
     expect(style[0].props('strokeWidth')).toBe(6)
     expect(style[1].props('layerColor')).toBe('#F2F3F5')
     expect(style[1].props('color')).toBe('#F14646')
@@ -163,11 +163,13 @@ describe('Circle Demo 结构与旧页文案', () => {
     expect(style[3].props('clockwise')).toBe(false)
     expect(style[3].props('color')).toBe('#12B886')
     expect(style[4].props('size')).toBe(120)
+    expect(style[5].props('textSize')).toBe(16)
+    expect(style[5].props('textColor')).toBe('#F14646')
   })
 
   it('slot 示例保留 strokeWidth=6 与当前值文本', () => {
     const wrapper = mountPage()
-    const slotCircle = circles(wrapper)[8]
+    const slotCircle = circles(wrapper)[9]
     expect(slotCircle.props('strokeWidth')).toBe(6)
     expect(slotCircle.find('.page-circle__value').text()).toBe('20%')
   })
@@ -193,7 +195,7 @@ describe('Circle Demo 进度控制与弹层入口', () => {
     await click(wrapper, '增加')
     expect(circles(wrapper)[0].props('modelValue')).toBe(30)
     expect(circles(wrapper)[0].props('text')).toBe('30%')
-    expect(circles(wrapper)[8].find('.page-circle__value').text()).toBe('30%')
+    expect(circles(wrapper)[9].find('.page-circle__value').text()).toBe('30%')
 
     for (let index = 0; index < 8; index++) await click(wrapper, '增加')
     expect(circles(wrapper)[0].props('modelValue')).toBe(100)
@@ -217,7 +219,7 @@ describe('Circle Demo 进度控制与弹层入口', () => {
 describe('Circle Demo 诊断项', () => {
   it('诊断圆环动态属性开关映射到 props', async () => {
     const wrapper = mountPage()
-    const diagnostic = () => circles(wrapper)[9]
+    const diagnostic = () => circles(wrapper)[10]
 
     expect(diagnostic().props()).toMatchObject({
       size: 120,
@@ -249,7 +251,7 @@ describe('Circle Demo 诊断项', () => {
 
   it('快速反向按 100 → 0 → 100 更新目标，卸载时清理定时器', async () => {
     const wrapper = mountPage()
-    const diagnostic = () => circles(wrapper)[9]
+    const diagnostic = () => circles(wrapper)[10]
 
     await click(wrapper, '快速反向')
     expect(diagnostic().props('modelValue')).toBe(100)
@@ -268,7 +270,7 @@ describe('Circle Demo 诊断项', () => {
 
   it('边界值原样下传，卸载/重建切换实例', async () => {
     const wrapper = mountPage()
-    const edge = () => circles(wrapper)[10]
+    const edge = () => circles(wrapper)[11]
 
     await click(wrapper, '-20')
     expect(edge().props('modelValue')).toBe(-20)
@@ -277,10 +279,10 @@ describe('Circle Demo 诊断项', () => {
     await click(wrapper, '80')
     expect(edge().props('modelValue')).toBe(80)
 
-    expect(circles(wrapper)).toHaveLength(11)
+    expect(circles(wrapper)).toHaveLength(12)
     await click(wrapper, '卸载实例')
-    expect(circles(wrapper)).toHaveLength(10)
-    await click(wrapper, '重新挂载')
     expect(circles(wrapper)).toHaveLength(11)
+    await click(wrapper, '重新挂载')
+    expect(circles(wrapper)).toHaveLength(12)
   })
 })

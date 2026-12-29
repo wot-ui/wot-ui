@@ -73,6 +73,18 @@ Set the circle diameter with `size` and the endpoint shape with `stroke-linecap`
 <wd-circle v-model="current" :size="160" stroke-linecap="butt" text="Custom size" />
 ```
 
+### Center Text Style
+
+Use `text-size` and `text-color` to customize the built-in center `text` font size and color without affecting the default slot.
+
+```html
+<wd-circle v-model="current" :text-size="16" text-color="#F14646" text="Text style" />
+```
+
+- **Built-in `text` only**: These props do not modify the default slot wrapper styles. Apply styles directly on slot nodes; on Native Vapor, `<view>` does not cascade `color` or `font-size` to child `<text>` elements.
+- **Precedence**: `text-color` > `ConfigProvider` `circleTextColor` > `color` in `custom-style` > string `color` > gradient fallback `text-main`; `text-size` > `ConfigProvider` `circleTextFontSize` > default `20px`. Empty or invalid values (`0`, negative numbers, `NaN`, `Infinity`, whitespace, or unsupported units) fall back to existing defaults.
+- **Units & line height**: Numeric `text-size` values default to `px`. On **App native (Android / iOS / HarmonyOS)**, per the official uni-app x `font-size` specification, only `px` and `rpx` are supported (`px` recommended); unsupported units such as `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, `%`, and `upx` do not emit an explicit `font-size` and fall back to the existing theme / `ConfigProvider` value. On **Web / Mini Program**, `px`, `rpx`, `upx`, `em`, `rem`, `vw`, `vh`, `vmin`, `vmax`, and `%` are supported. `text-color` must be a concrete color value. The default `line-height` remains `28px`. On Native Vapor, font sizes larger than `28px` may clip vertically when `line-height` is smaller than `font-size`; customize `ConfigProvider` `circleTextLineHeight` or use the default slot.
+
 ## Content Form
 
 ### Use Default Slot
@@ -114,6 +126,8 @@ When a hidden page becomes visible again, the component draws the latest target 
 | fill | Track fill color | `string` | `''` |
 | speed | Animation speed in progress units per second | `number` | `50` |
 | text | Center text. Takes precedence over the default slot when nonempty | `string` | `''` |
+| text-size | Built-in center text font size (`text` prop only); numbers default to `px` | `string \| number` | `''` |
+| text-color | Built-in center text color (`text` prop only); must be a concrete color value | `string` | `''` |
 | stroke-width | Progress stroke width in `px`. Without `fill`, half this value is used as the Canvas stroke width. | `number` | `18` |
 | stroke-linecap | Stroke endpoint shape. Optional values are `butt`, `round`, and `square` | `StrokeLinecapType` | `round` |
 | clockwise | Whether progress increases clockwise | `boolean` | `true` |

@@ -12,7 +12,7 @@
       <slot></slot>
     </view>
 
-    <text v-else class="wd-circle__text">
+    <text v-else class="wd-circle__text" :style="textStyle">
       {{ text }}
     </text>
   </view>
@@ -46,6 +46,26 @@ const PERIMETER = 2 * Math.PI
 // 开始角度
 const BEGIN_ANGLE = -Math.PI / 2
 const STEP = 1
+const VALID_TEXT_SIZE_RE = /^(\d+(?:\.\d+)?|\.\d+)(px|rpx|upx|em|rem|vw|vh|vmin|vmax|%)?$/i
+
+function normalizeCircleTextColor(value: unknown): string {
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+function normalizeCircleTextSize(value: unknown): string {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0 ? `${value}px` : ''
+  }
+  if (typeof value !== 'string') return ''
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  const match = VALID_TEXT_SIZE_RE.exec(trimmed)
+  if (!match) return ''
+  const numeric = Number(match[1])
+  if (!Number.isFinite(numeric) || numeric <= 0) return ''
+  const unit = match[2] ? match[2].toLowerCase() : 'px'
+  return `${match[1]}${unit}`
+}
 
 const props = defineProps(circleProps)
 const { proxy } = getCurrentInstance() as any
@@ -64,6 +84,16 @@ const rootStyle = computed(() => {
   }
 
   return `${objToStyle(style)};${props.customStyle}`
+})
+
+// 仅作用于内置 text 节点，不改动默认插槽容器及主题回退优先级
+const textStyle = computed(() => {
+  const style: Record<string, string> = {}
+  const color = normalizeCircleTextColor(props.textColor)
+  const fontSize = normalizeCircleTextSize(props.textSize)
+  if (color) style.color = color
+  if (fontSize) style['font-size'] = fontSize
+  return objToStyle(style)
 })
 
 // canvas渲染大小
