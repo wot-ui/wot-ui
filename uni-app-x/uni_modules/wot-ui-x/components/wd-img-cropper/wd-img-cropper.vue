@@ -110,6 +110,9 @@ import {
 } from './canvas'
 import {
   createWeixinImageFile,
+  // #ifdef APP-ANDROID
+  deliverAndroidImageJpeg,
+  // #endif
   deliverImageDataUrl,
   detectImageExportTarget,
   ImgCropperExportError,
@@ -117,7 +120,8 @@ import {
   normalizeQuality,
   resolveExpectedImage,
   resolveMimeType,
-  type ImgCropperDeliveredImage
+  type ImgCropperDeliveredImage,
+  type ImgCropperFileType
 } from './export'
 import { useTranslate } from '../../composables/use-translate'
 
@@ -931,20 +935,37 @@ async function handleConfirm() {
       if (typeof element.toDataURL !== 'function') {
         throw new ImgCropperExportError('unsupported', '当前平台 Canvas 不支持 toDataURL')
       }
+      let canvasFileType: ImgCropperFileType = fileType
+      // #ifdef APP-ANDROID
+      if (target === 'app-file' && fileType === 'jpg') canvasFileType = 'png'
+      // #endif
       let dataUrl = ''
       try {
-        dataUrl = element.toDataURL(resolveMimeType(fileType), quality)
+        dataUrl = element.toDataURL(resolveMimeType(canvasFileType), quality)
       } catch (cause) {
         throw new ImgCropperExportError('invalid-image', 'Canvas toDataURL 调用失败（可能是跨域图片）', cause)
       }
       if (typeof dataUrl !== 'string' || dataUrl.length === 0) {
         throw new ImgCropperExportError('empty-image', 'Canvas 导出返回空结果')
       }
-      delivered = await deliverImageDataUrl(dataUrl, {
-        fileType,
-        expected: expectedImage,
-        isCancelled: cancelled
-      })
+      let result: ImgCropperDeliveredImage | null = null
+      // #ifdef APP-ANDROID
+      if (canvasFileType !== fileType) {
+        result = await deliverAndroidImageJpeg(dataUrl, {
+          expected: expectedImage,
+          quality,
+          isCancelled: cancelled
+        })
+      }
+      // #endif
+      if (!result) {
+        result = await deliverImageDataUrl(dataUrl, {
+          fileType,
+          expected: expectedImage,
+          isCancelled: cancelled
+        })
+      }
+      delivered = result
     } else {
       throw new ImgCropperExportError('unsupported', `当前平台不支持图片导出：${target}`)
     }

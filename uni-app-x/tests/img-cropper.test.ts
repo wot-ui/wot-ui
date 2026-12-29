@@ -8,6 +8,7 @@ import type { ImgCropperErrorPayload, ImgCropperResult } from '../uni_modules/wo
 import {
   createCoordinateSource,
   createHarness,
+  createJpegBytes,
   decodePngDataUrl,
   expectedSourcePixel,
   flush,
@@ -33,6 +34,7 @@ enableAutoUnmount(afterEach)
 const SRC = 'test://coordinate-240x160'
 const NATURAL = { width: 240, height: 160 }
 const WINDOW = { width: 200, height: 300 }
+const isAndroidTest = process.env.WOT_X_TEST_UTS_PLATFORM === 'app-android'
 
 let harness: Harness
 
@@ -844,6 +846,123 @@ describe('App / 微信导出路径', () => {
     const bytes = fromBase64(harness.state.files.files.get(result.tempFilePath) as string)
     expect(bytes[0]).toBe(137)
     expect(harness.state.contexts[0].canvas.width).toBe(320)
+  })
+
+  it.skipIf(!isAndroidTest)(
+    'Android：fileType=jpg 铺白底导出 PNG 后经 compressImage 转码为真实 JPEG，confirm 上报真实尺寸并清理中间 PNG',
+    async () => {
+      const wrapper = await mountCropper(
+        { fileType: 'jpg', quality: 0.85 },
+        { platform: 'app-android', pixelRatio: 3, bitmapMode: 'layout', toDataUrlMode: 'png-always' }
+      )
+      const cut = readCut(wrapper)
+      const expectedWidth = Math.round(cut.width * 2)
+      const expectedHeight = Math.round(cut.height * 2)
+      const output = '/cache/uni-media/android-crop.jpg'
+      const compress = vi.fn(
+        (request: {
+          src: string
+          quality?: number
+          compressedWidth?: number
+          compressedHeight?: number
+          success?: (result: { tempFilePath: string }) => void
+        }) => {
+          const sourceBase64 = harness.state.files.files.get(request.src)
+          expect(sourceBase64).toBeTruthy()
+          const sourceBytes = fromBase64(sourceBase64 as string)
+          expect(sourceBytes[0]).toBe(137)
+          harness.state.files.files.set(
+            output,
+            toBase64(createJpegBytes(request.compressedWidth ?? expectedWidth, request.compressedHeight ?? expectedHeight))
+          )
+          request.success?.({ tempFilePath: output })
+        }
+      )
+      harness.uni.compressImage = compress
+
+      await clickConfirm(wrapper)
+      const result = confirmResults(wrapper)[0]
+      expect(errorPayloads(wrapper)).toEqual([])
+      expect(result).toEqual({ tempFilePath: output, width: expectedWidth, height: expectedHeight })
+      expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+
+      const context = harness.state.contexts[0]
+      const fillIndex = context.ops.findIndex((op) => op.type === 'fillRect')
+      const drawIndex = context.ops.findIndex((op) => op.type === 'drawImage')
+      expect(fillIndex).toBeGreaterThanOrEqual(0)
+      expect(context.ops[fillIndex]).toMatchObject({ fillStyle: '#FFFFFF' })
+      expect(fillIndex).toBeLessThan(drawIndex)
+      expect(harness.state.elements[0].calls.at(-1)).toMatchObject({ type: 'image/png', quality: 0.85 })
+      expect(compress).toHaveBeenCalledWith(
+        expect.objectContaining({ quality: 85, compressedWidth: expectedWidth, compressedHeight: expectedHeight })
+      )
+      expect([...harness.state.files.files.keys()]).toEqual([output])
+      const outputBytes = fromBase64(harness.state.files.files.get(output) as string)
+      expect(outputBytes[0]).toBe(0xff)
+      expect(outputBytes[1]).toBe(0xd8)
+    }
+  )
+
+  it.skipIf(!isAndroidTest)('Android：fileType=jpg 转码返回 PNG 或失败时触发 error，不触发 confirm 且清理临时文件', async () => {
+    const mismatchWrapper = await mountCropper({ fileType: 'jpg', quality: 0.8 }, { platform: 'app-android', toDataUrlMode: 'png-always' })
+    harness.uni.compressImage = (request: { src: string; success?: (result: { tempFilePath: string }) => void }) => {
+      const output = '/cache/uni-media/fake.jpg'
+      harness.state.files.files.set(output, harness.state.files.files.get(request.src) ?? '')
+      request.success?.({ tempFilePath: output })
+    }
+    await clickConfirm(mismatchWrapper)
+    expect(confirmResults(mismatchWrapper)).toHaveLength(0)
+    expect(errorPayloads(mismatchWrapper).at(-1)?.code).toBe('format-mismatch')
+    expect(mismatchWrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+    expect(harness.state.files.files.size).toBe(0)
+
+    const failWrapper = await mountCropper({ fileType: 'jpg', quality: 0.8 }, { platform: 'app-android', toDataUrlMode: 'png-always' })
+    harness.uni.compressImage = (request: { fail?: (error: { errMsg: string }) => void }) => {
+      request.fail?.({ errMsg: 'android compress failed' })
+    }
+    await clickConfirm(failWrapper)
+    expect(confirmResults(failWrapper)).toHaveLength(0)
+    expect(errorPayloads(failWrapper).at(-1)?.code).toBe('temp-file-failed')
+    expect(failWrapper.emitted('update:modelValue')?.at(-1)).toEqual([false])
+    expect(harness.state.files.files.size).toBe(0)
+  })
+
+  it.skipIf(!isAndroidTest)('Android：fileType=jpg 转码期间忽略并发点击，中途换图不触发 confirm 且清理两个临时文件', async () => {
+    let pending: { compressedWidth?: number; compressedHeight?: number; success?: (result: { tempFilePath: string }) => void } | undefined
+    const wrapper = await mountCropper({ fileType: 'jpg', quality: 0.8 }, { platform: 'app-android', toDataUrlMode: 'png-always' })
+    const compress = vi.fn(
+      (request: { compressedWidth?: number; compressedHeight?: number; success?: (result: { tempFilePath: string }) => void }) => {
+        pending = request
+      }
+    )
+    harness.uni.compressImage = compress
+
+    await clickConfirm(wrapper)
+    await clickConfirm(wrapper)
+    expect(compress).toHaveBeenCalledTimes(1)
+    expect(pending).toBeTruthy()
+
+    await wrapper.setProps({ imgSrc: 'test://coordinate-120x60' })
+    await flush()
+    const output = '/cache/uni-media/stale.jpg'
+    harness.state.files.files.set(output, toBase64(createJpegBytes(pending?.compressedWidth ?? 320, pending?.compressedHeight ?? 320)))
+    pending?.success?.({ tempFilePath: output })
+    await flush()
+
+    expect(confirmResults(wrapper)).toHaveLength(0)
+    expect(errorPayloads(wrapper)).toEqual([])
+    expect(harness.state.files.files.size).toBe(0)
+  })
+
+  it.skipIf(isAndroidTest)('非 Android 平台（如 app-ios）fileType=jpg 遇到仅返回 PNG 的画布仍报 format-mismatch，不调用 compressImage', async () => {
+    const wrapper = await mountCropper({ fileType: 'jpg', quality: 0.85 }, { platform: 'app-ios', toDataUrlMode: 'png-always' })
+    const compress = vi.fn()
+    harness.uni.compressImage = compress
+
+    await clickConfirm(wrapper)
+    expect(confirmResults(wrapper)).toHaveLength(0)
+    expect(errorPayloads(wrapper).at(-1)?.code).toBe('format-mismatch')
+    expect(compress).not.toHaveBeenCalled()
   })
 
   it('微信：canvasToTempFilePath 收到 fileType/quality/dest 尺寸，临时 PNG 内容正确', async () => {
