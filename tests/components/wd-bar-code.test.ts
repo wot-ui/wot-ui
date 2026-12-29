@@ -146,6 +146,62 @@ describe('WdBarCode', () => {
     expect(existsSync(resolve('uni-app/src/uni_modules/wot-ui/components/wd-bar-code/barCode.d.ts'))).toBe(false)
   })
 
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('弹窗内零尺寸画布恢复后才绘制并导出最新内容', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdBarCode, { props: { value: '12345', width: 300, height: 150 } })
+    const canvas = wrapper.get('canvas').element
+    canvas.width = 0
+    canvas.height = 0
+    const exporting = wrapper.vm.exportImage()
+    await vi.advanceTimersByTimeAsync(20)
+    expect(drawMock).not.toHaveBeenCalled()
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ value: '67890' })
+    canvas.width = 400
+    await Promise.resolve()
+    expect(drawMock).not.toHaveBeenCalled()
+    canvas.height = 200
+    await vi.advanceTimersByTimeAsync(20)
+    await expect(exporting).resolves.toBe('/tmp/wd-bar-code.png')
+    expect(drawMock).toHaveBeenCalledTimes(1)
+    expect(getLastCanvasContextMock().fillText.mock.calls.at(-1)?.[0]).toBe('67890')
+    expect(wrapper.emitted('error')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test.runIf(process.env.UNI_PLATFORM === 'h5')('隐藏期间卸载不再绘制或导出', async () => {
+    vi.useFakeTimers()
+    const wrapper = mount(WdBarCode, { props: { value: '12345', width: 300, height: 150 } })
+    const canvas = wrapper.get('canvas').element
+    canvas.width = 0
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow(/disposed/)
+    await vi.advanceTimersByTimeAsync(20)
+    wrapper.unmount()
+    canvas.width = 400
+    await exporting
+    expect(drawMock).not.toHaveBeenCalled()
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+  })
+
+  test.runIf(isWechatPlatform())('微信节点查询无回调时结束等待，后续更新仍能恢复', async () => {
+    vi.useFakeTimers()
+    const query = createSelectorQueryMock()
+    query.node.mockImplementation(() => query)
+    vi.mocked(uni.createSelectorQuery).mockReturnValueOnce(query).mockReturnValueOnce(query)
+    const wrapper = mount(WdBarCode, { props: { value: '12345' } })
+    const exporting = expect(wrapper.vm.exportImage()).rejects.toThrow('Canvas context is not ready')
+    await vi.advanceTimersByTimeAsync(5100)
+    await exporting
+    expect(wrapper.emitted('error')).toHaveLength(1)
+    expect(uni.canvasToTempFilePath).not.toHaveBeenCalled()
+
+    await wrapper.setProps({ value: '67890' })
+    const recovery = wrapper.vm.exportImage()
+    await vi.advanceTimersByTimeAsync(10)
+    await expect(recovery).resolves.toBe('/tmp/wd-bar-code.png')
+  })
+
   test('基本渲染', async () => {
     const wrapper = mount(WdBarCode, {
       props: {
@@ -553,6 +609,7 @@ describe('WdBarCode', () => {
     })
 
     await expect(wrapper.vm.exportImage()).rejects.toBe(exportError)
+    expect(wrapper.emitted('error')).toEqual([[exportError]])
   })
 
   test('导出成功回调没有图片路径时 reject', async () => {

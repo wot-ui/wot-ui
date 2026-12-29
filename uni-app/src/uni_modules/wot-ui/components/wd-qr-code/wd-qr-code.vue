@@ -23,11 +23,22 @@ export default {
 </script>
 
 <script lang="ts" setup>
-import { computed, getCurrentInstance, nextTick, onBeforeMount, onMounted, ref, toRaw, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeMount, onBeforeUnmount, onMounted, ref, toRaw, watch } from 'vue'
 import { addUnit, getSystemInfo, uuid } from '../../common/util'
-import { canvas2dAdapter } from '../../common/canvasHelper'
+// #ifdef MP-WEIXIN
+import { canvas2dAdapter, createWechatCanvasQuery } from '../../common/canvasHelper'
+// #endif
 import { generateQRCode, QRErrorCorrectLevel } from './qrcode'
 import { qrCodeProps, type QrCodeExpose } from './types'
+
+// #ifdef H5
+import { createCanvasSizeWaiter } from '../../common/canvasHelper'
+const canvasSizeWaiter = createCanvasSizeWaiter()
+// #endif
+
+// #ifdef MP-WEIXIN
+const canvasQuery = createWechatCanvasQuery()
+// #endif
 
 const props = defineProps(qrCodeProps)
 const emit = defineEmits<{
@@ -46,8 +57,11 @@ const canvasId = ref(props.canvasId || `wd-qr-code-${uuid()}`)
 const canvasNode = ref<any>(null)
 const canvasCtx = ref<UniApp.CanvasContext | null>(null)
 const pixelRatio = ref(1)
-const isCanvasReady = ref(false)
+let initializing = true
 let drawTask: Promise<void> = Promise.resolve()
+let drawError: unknown = null
+let drawReady = false
+let disposed = false
 const canvasSize = computed(() => {
   let size = props.size
   // #ifdef MP-ALIPAY
@@ -80,7 +94,7 @@ watch(
     () => props.backgroundImage
   ],
   (values, oldValues) => {
-    if (isCanvasReady.value) {
+    if (!initializing) {
       // #ifdef MP-ALIPAY
       if (values[1] !== oldValues[1]) {
         canvasCtx.value = null
@@ -99,76 +113,69 @@ onBeforeMount(() => {
 })
 
 onMounted(() => {
-  nextTick(() => {
-    initCanvas()
-  })
+  // 导出也必须等待微信异步节点查询，不能只等待查询完成后的绘制。
+  drawTask = nextTick(draw)
 })
 
-function initCanvas() {
+onBeforeUnmount(() => {
+  disposed = true
   // #ifdef MP-WEIXIN
-  uni
-    .createSelectorQuery()
-    .in(proxy)
-    .select(`#${canvasId.value}`)
-    .node((res) => {
-      if (!res?.node) {
-        emit('error', new Error('Canvas node not found'))
-        return
-      }
-
-      const canvas = res.node
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        emit('error', new Error('Failed to get canvas context'))
-        return
-      }
-
-      const dpr = uni.getWindowInfo ? uni.getWindowInfo().pixelRatio : uni.getSystemInfoSync().pixelRatio
-      pixelRatio.value = dpr
-
-      canvasNode.value = canvas
-      canvasCtx.value = canvas2dAdapter(ctx as CanvasRenderingContext2D)
-      isCanvasReady.value = true
-      requestDraw()
-    })
-    .exec()
+  canvasQuery.cancel()
   // #endif
-
-  // #ifndef MP-WEIXIN
-  isCanvasReady.value = true
-  requestDraw()
+  // #ifdef H5
+  canvasSizeWaiter.cancel()
   // #endif
-}
+})
 
 function requestDraw() {
+  // #ifdef H5
+  canvasSizeWaiter.cancel()
+  // #endif
   drawTask = draw()
 }
 
 async function draw() {
-  if (!isCanvasReady.value) return
-
-  // #ifdef MP-WEIXIN
-  syncWechatCanvas()
-  // #endif
-
-  let ctx = canvasCtx.value
-  // #ifndef MP-WEIXIN
-  if (!ctx) {
-    const alipay = (globalThis as any).my
-    ctx = alipay?.createCanvasContext ? alipay.createCanvasContext(canvasId.value) : uni.createCanvasContext(canvasId.value, proxy)
-    // #ifdef MP-ALIPAY
-    ctx?.scale(pixelRatio.value, pixelRatio.value)
-    // #endif
-    canvasCtx.value = ctx
-  }
-  // #endif
-
-  if (!ctx) {
-    emit('error', new Error('Canvas context not available'))
-    return
-  }
+  if (disposed) return
+  drawError = null
+  drawReady = false
 
   try {
+    // #ifdef MP-WEIXIN
+    if (!canvasNode.value) {
+      initializing = true
+      const canvas = await canvasQuery.query(proxy, canvasId.value)
+      if (disposed) return
+      if (!canvas) throw new Error('Canvas node not found')
+      const context = canvas.getContext('2d')
+      if (!context) throw new Error('Failed to get canvas context')
+      canvasNode.value = canvas
+      canvasCtx.value = canvas2dAdapter(context as unknown as CanvasRenderingContext2D)
+    }
+    syncWechatCanvas()
+    // #endif
+    initializing = false
+
+    // #ifdef H5
+    const pendingSize = canvasSizeWaiter.wait(proxy.$el)
+    if (pendingSize && !(await pendingSize)) return
+    // #endif
+
+    let ctx = canvasCtx.value
+    // #ifndef MP-WEIXIN
+    if (!ctx) {
+      const alipay = (globalThis as any).my
+      ctx = alipay?.createCanvasContext ? alipay.createCanvasContext(canvasId.value) : uni.createCanvasContext(canvasId.value, proxy)
+      // #ifdef MP-ALIPAY
+      ctx?.scale(pixelRatio.value, pixelRatio.value)
+      // #endif
+      canvasCtx.value = ctx
+    }
+    // #endif
+
+    if (!ctx) {
+      throw new Error('Canvas context not available')
+    }
+
     ctx.clearRect(0, 0, props.size, props.size)
     ctx.setFillStyle(props.colorLight)
     ctx.fillRect(0, 0, props.size, props.size)
@@ -177,17 +184,12 @@ async function draw() {
       // #ifndef MP-WEIXIN
       await flushCanvas(ctx)
       // #endif
+      drawReady = true
       return
     }
 
-    let modules: boolean[][]
-    try {
-      const errorCorrectLevel = QRErrorCorrectLevel[props.correctLevel as keyof typeof QRErrorCorrectLevel] || QRErrorCorrectLevel.H
-      modules = generateQRCode(props.text, { errorCorrectLevel }).modules
-    } catch (error) {
-      emit('error', error)
-      return
-    }
+    const errorCorrectLevel = QRErrorCorrectLevel[props.correctLevel as keyof typeof QRErrorCorrectLevel] || QRErrorCorrectLevel.H
+    const modules = generateQRCode(props.text, { errorCorrectLevel }).modules
 
     const tileW = (props.size - props.margin * 2) / modules.length
     const tileH = (props.size - props.margin * 2) / modules.length
@@ -276,7 +278,11 @@ async function draw() {
     // #ifndef MP-WEIXIN
     await flushCanvas(ctx)
     // #endif
+    drawReady = true
   } catch (error) {
+    if (disposed) return
+    initializing = false
+    drawError = error
     emit('error', error)
   }
 }
@@ -577,9 +583,17 @@ function drawLogoContent(ctx: UniApp.CanvasContext, image: any, x: number, y: nu
 }
 
 async function exportImage(): Promise<string> {
-  await drawTask
+  let task: Promise<void>
+  do {
+    await nextTick()
+    task = drawTask
+    await task
+    await nextTick()
+  } while (task !== drawTask)
+  if (disposed) throw new Error('QR code disposed')
+  if (drawError || !drawReady) throw drawError || new Error('QR code is not ready for export')
 
-  return new Promise((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     const exportSize = props.size * pixelRatio.value
     let sourceSize = exportSize
     // #ifdef H5
@@ -596,6 +610,10 @@ async function exportImage(): Promise<string> {
         // #ifdef MP-DINGTALK
         tempFilePath = (res as any).filePath
         // #endif
+        if (typeof tempFilePath !== 'string' || !tempFilePath) {
+          reject(new Error('Canvas export did not return an image path'))
+          return
+        }
         resolve(tempFilePath)
       },
       fail: reject
@@ -612,6 +630,9 @@ async function exportImage(): Promise<string> {
     exportArgs.push(proxy)
     // #endif
     uni.canvasToTempFilePath(...exportArgs)
+  }).catch((error) => {
+    if (!disposed) emit('error', error)
+    throw error
   })
 }
 
