@@ -38,7 +38,7 @@ export interface ConfigProviderContext {
   themeStyle: ComputedRef<string>
 }
 
-const configKey: InjectionKey<ConfigProviderContext> = Symbol('wot-ui-x-config')
+const configKey = '__WOT_X_CONFIG__' as unknown as InjectionKey<ConfigProviderContext>
 const emptyThemeConfig: ThemeConfig = Object.freeze({ light: Object.freeze({}), dark: Object.freeze({}) })
 const defaultConfig: GlobalConfig = { theme: 'light', themeConfig: emptyThemeConfig, themeVars: {}, button: {}, tag: {} }
 const defaultThemes: Partial<Record<Theme, ResolvedTheme>> = {}
