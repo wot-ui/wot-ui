@@ -6,12 +6,22 @@ import WdTable from '../uni_modules/wot-ui-x/components/wd-table/wd-table.vue'
 import WdTableColumn from '../uni_modules/wot-ui-x/components/wd-table-column/wd-table-column.vue'
 import WdSortButton from '../uni_modules/wot-ui-x/components/wd-sort-button/wd-sort-button.vue'
 
+const pageShowCallbacks: Array<() => void> = []
+const pageResizeCallbacks: Array<() => void> = []
 vi.mock('@dcloudio/uni-app', () => ({
-  onShow: () => {},
-  onResize: () => {}
+  onShow: (cb: () => void) => {
+    pageShowCallbacks.push(cb)
+  },
+  onResize: (cb: () => void) => {
+    pageResizeCallbacks.push(cb)
+  }
 }))
 
 enableAutoUnmount(afterEach)
+afterEach(() => {
+  pageShowCallbacks.length = 0
+  pageResizeCallbacks.length = 0
+})
 
 const platform = process.env.WOT_X_TEST_PLATFORM || 'mp-weixin'
 const native = platform === 'app' || platform === 'app-harmony'
@@ -1105,5 +1115,851 @@ describe('Table 右侧固定列 (#229) 与空数据状态 (#90)', () => {
     await flush(1)
     expect(vscroll.style.height).toBe('44px')
     expect(hscroll.style.height).toBe('44px')
+  })
+
+  it('customStyle 宽度或父容器尺寸变化后，重测 viewportWidth 并更新右固定列偏移', async () => {
+    let measuredWidth = 300
+    const resizeCallbacks: Array<(entries: Array<{ contentRect: { width: number } }>) => void> = []
+    class MockResizeObserver {
+      constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) {
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver)
+    vi.stubGlobal('uni', {
+      createSelectorQuery: () => {
+        let selector = ''
+        let callback: ((rect: any) => void) | undefined
+        const query = {
+          in: () => query,
+          select: (value: string) => {
+            selector = value
+            return query
+          },
+          selectAll: (value: string) => {
+            selector = value
+            return query
+          },
+          boundingClientRect: (cb: (rect: any) => void) => {
+            callback = cb
+            return query
+          },
+          exec: () => {
+            if (selector === '.wd-table__hscroll') {
+              callback?.({ width: measuredWidth })
+            } else {
+              callback?.([])
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    try {
+      const customStyle = ref('width: 300px;')
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows, customStyle }),
+          template: `
+            <wd-table :data="rows" :height="200" :custom-style="customStyle">
+              <wd-table-column prop="name" label="说明" :width="500" />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        })
+      )
+      await flush()
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+      if (native) {
+        const hscroll = wrapper.find('.wd-table__hscroll').element as any
+        hscroll.getBoundingClientRect = () => ({ width: measuredWidth })
+      }
+      // 初始宽 300、总宽 600 -> maxScrollLeft = 300 -> translateX(-300px)
+      expect(rightHeader().style.transform).toBe('translateX(-300px)')
+      expect(rightCol().style.transform).toBe('translateX(-300px)')
+
+      // 修改 customStyle 缩小容器到 200px -> maxScrollLeft = 400 -> translateX(-400px)
+      measuredWidth = 200
+      customStyle.value = 'width: 200px;'
+      await flush()
+      expect(rightHeader().style.transform).toBe('translateX(-400px)')
+      expect(rightCol().style.transform).toBe('translateX(-400px)')
+
+      // Web 端父容器尺寸变化（无 prop 变更）通过 ResizeObserver 实时重测到 250px -> translateX(-350px)
+      if (platform === 'h5') {
+        measuredWidth = 250
+        resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 250 } }]))
+        await flush(1)
+        expect(rightHeader().style.transform).toBe('translateX(-350px)')
+        expect(rightCol().style.transform).toBe('translateX(-350px)')
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('空数据设置固定 height 时将表头与空态纳入总高度预算，空态仍在横向滚动区外且支持纵向滚动', async () => {
+    const height = ref<number | string>(100)
+    const wrapper = mountTable(
+      defineComponent({
+        components: { WdTable, WdTableColumn },
+        setup: () => ({ height }),
+        template: `
+          <wd-table :data="[]" :height="height" :border="true">
+            <wd-table-column prop="name" label="姓名" :width="260" />
+            <wd-table-column prop="grade" label="分数" :width="260" fixed="right" />
+            <template #empty>
+              <view class="tall-x-empty" style="height: 300px;">超高空态</view>
+            </template>
+          </wd-table>
+        `
+      })
+    )
+    await flush()
+    const root = wrapper.find('.wd-table').element as HTMLElement
+    // 空态必须仍在 .wd-table__hscroll 外部，避免随横向表头滚动
+    expect(wrapper.find('.wd-table__hscroll .wd-table__empty').exists()).toBe(false)
+    expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
+    expect(wrapper.find('.wd-table__empty-scroll .wd-table__empty .tall-x-empty').exists()).toBe(true)
+    // 总高度受 100px 预算限制，空态滚动视口按剩余高度（100 - 44 header - 2 border = 54px）约束
+    expect(root.style.maxHeight).toBe('100px')
+    const emptyScroll = wrapper.find('.wd-table__empty-scroll')
+    expect(emptyScroll.exists()).toBe(true)
+    expect((emptyScroll.element as HTMLElement).style.maxHeight).toBe('54px')
+
+    // 百分比高度（height="100%"）配合超高空态保持总高约束且表头高度不塌陷
+    height.value = '100%'
+    await flush(1)
+    expect(root.style.maxHeight).toBe('100%')
+    expect((wrapper.find('.wd-table__hscroll').element as HTMLElement).style.height).toBe('44px')
+    expect(wrapper.find('.wd-table__empty-scroll').exists()).toBe(true)
+  })
+
+  it('卸载后取消延迟视口测量与回退定时器，且 onResize 与 ResizeObserver 迟到回调不再触发查询', async () => {
+    vi.useFakeTimers()
+    let selectorQueryCalls = 0
+    let resizeCreated = 0
+    let resizeDisconnected = 0
+    let mutationCreated = 0
+    let mutationDisconnected = 0
+    const resizeCallbacks: Array<(entries: Array<{ contentRect: { width: number } }>) => void> = []
+    const getWindowInfo = vi.fn(() => ({ windowWidth: 375 }))
+
+    class SpyResizeObserver {
+      constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) {
+        resizeCreated += 1
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {
+        resizeDisconnected += 1
+      }
+    }
+    class SpyMutationObserver {
+      constructor(_cb: () => void) {
+        mutationCreated += 1
+      }
+      observe() {}
+      disconnect() {
+        mutationDisconnected += 1
+      }
+    }
+
+    vi.stubGlobal('ResizeObserver', SpyResizeObserver)
+    vi.stubGlobal('MutationObserver', SpyMutationObserver)
+    vi.stubGlobal('uni', {
+      getWindowInfo,
+      createSelectorQuery: () => {
+        selectorQueryCalls += 1
+        let isCellMeasure = false
+        let fieldsCb: ((result: unknown) => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => {
+            isCellMeasure = false
+            return query
+          },
+          selectAll: (sel: string) => {
+            isCellMeasure = sel === '.wd-table__cell-content'
+            return query
+          },
+          fields: (_opts: unknown, cb: (result: unknown) => void) => {
+            fieldsCb = cb
+            return query
+          },
+          boundingClientRect: () => query,
+          exec: () => {
+            if (isCellMeasure) {
+              // 仅隔离非 PR #278 范围的列测高查询；保留 .wd-table__hscroll 异步挂起以验证视口回退定时器清理
+              fieldsCb?.([])
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    const flushTicks = async (count = 6) => {
+      for (let i = 0; i < count; i += 1) {
+        await nextTick()
+      }
+    }
+
+    try {
+      // 1. 同栈快速 mount -> unmount：观察器成对断开，无残留 500ms 视口回退定时器
+      const fastWrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows }),
+          template: `
+            <wd-table :data="rows" :height="200">
+              <wd-table-column prop="name" label="说明" :width="500" />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        })
+      )
+      fastWrapper.unmount()
+      if (platform === 'h5') {
+        expect(resizeDisconnected).toBe(resizeCreated)
+        expect(mutationDisconnected).toBe(mutationCreated)
+      }
+      getWindowInfo.mockClear()
+      expect(vi.getTimerCount()).toBe(0)
+      vi.advanceTimersByTime(600)
+      await flushTicks()
+      expect(getWindowInfo).not.toHaveBeenCalled()
+
+      // 2. watch -> nextTick(measureViewport) 竞态：卸载前变更 customStyle，卸载后不得再发起查询或启动定时器
+      const customStyle = ref('width: 300px;')
+      const raceWrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows, customStyle }),
+          template: `
+            <wd-table :data="rows" :height="200" :custom-style="customStyle">
+              <wd-table-column prop="name" label="说明" :width="500" />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        })
+      )
+      await flushTicks()
+      selectorQueryCalls = 0
+      getWindowInfo.mockClear()
+      customStyle.value = 'width: 200px;'
+      await nextTick()
+      expect(selectorQueryCalls).toBe(0)
+      raceWrapper.unmount()
+      await flushTicks()
+      vi.advanceTimersByTime(600)
+      await flushTicks()
+      expect(selectorQueryCalls).toBe(0)
+      expect(vi.getTimerCount()).toBe(0)
+      expect(getWindowInfo).not.toHaveBeenCalled()
+
+      // 3. 卸载后触发 onResize 与 ResizeObserver 迟到回调：不得再调用 createSelectorQuery 或启动定时器
+      selectorQueryCalls = 0
+      getWindowInfo.mockClear()
+      pageResizeCallbacks.forEach((cb) => cb())
+      resizeCallbacks.forEach((cb) => {
+        cb([{ contentRect: { width: 0 } }])
+        cb([{ contentRect: { width: 240 } }])
+      })
+      await flushTicks()
+      expect(selectorQueryCalls).toBe(0)
+      expect(vi.getTimerCount()).toBe(0)
+      expect(getWindowInfo).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('正常挂载清理、重复挂载、隐藏到显示恢复及滚动与事件语义保持完整', async () => {
+    let measuredWidth = 0
+    let resizeCreated = 0
+    let resizeDisconnected = 0
+    let mutationCreated = 0
+    let mutationDisconnected = 0
+    const resizeCallbacks: Array<(entries: Array<{ contentRect: { width: number } }>) => void> = []
+
+    class SpyResizeObserver {
+      constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) {
+        resizeCreated += 1
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {
+        resizeDisconnected += 1
+      }
+    }
+    class SpyMutationObserver {
+      constructor(_cb: () => void) {
+        mutationCreated += 1
+      }
+      observe() {}
+      disconnect() {
+        mutationDisconnected += 1
+      }
+    }
+
+    vi.stubGlobal('ResizeObserver', SpyResizeObserver)
+    vi.stubGlobal('MutationObserver', SpyMutationObserver)
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 375 }),
+      createSelectorQuery: () => {
+        let selector = ''
+        let callback: ((rect: any) => void) | undefined
+        const query = {
+          in: () => query,
+          select: (value: string) => {
+            selector = value
+            return query
+          },
+          selectAll: (value: string) => {
+            selector = value
+            return query
+          },
+          fields: () => query,
+          boundingClientRect: (cb: (rect: any) => void) => {
+            callback = cb
+            return query
+          },
+          exec: () => {
+            if (selector === '.wd-table__hscroll') {
+              callback?.({ width: measuredWidth })
+            } else {
+              callback?.([])
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    const tableTemplate = `
+      <wd-table :data="rows" :height="200">
+        <wd-table-column prop="name" label="说明" :width="500" sortable />
+        <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+      </wd-table>
+    `
+
+    try {
+      // 第一次挂载（隐藏状态：measuredWidth = 0）
+      const wrapper1 = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows }),
+          template: tableTemplate
+        })
+      )
+      await flush()
+      if (platform === 'h5') {
+        expect(resizeCreated).toBe(1)
+        expect(mutationCreated).toBe(1)
+      }
+
+      // 隐藏 -> 显示恢复（measuredWidth = 250，总宽 600 -> maxScrollLeft = 350）
+      measuredWidth = 250
+      if (native) {
+        const hscroll = wrapper1.find('.wd-table__hscroll').element as any
+        hscroll.getBoundingClientRect = () => ({ width: measuredWidth })
+      }
+      if (platform === 'h5') {
+        resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 250 } }]))
+      } else {
+        pageShowCallbacks.forEach((cb) => cb())
+      }
+      await flush(2)
+
+      const rightHeader1 = () => wrapper1.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol1 = () => wrapper1.findAllComponents(WdTableColumn)[1].element as HTMLElement
+      expect(rightHeader1().style.transform).toBe('translateX(-350px)')
+      expect(rightCol1().style.transform).toBe('translateX(-350px)')
+
+      // 滚动与阴影语义：中段显示右阴影，抵达右边界隐藏右阴影
+      const hscroll1 = wrapper1.get('.wd-table__hscroll').element
+      scrolled(hscroll1, { scrollLeft: 100 })
+      await flush(1)
+      expect(wrapper1.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(true)
+      scrolled(hscroll1, { scrollLeft: 350 })
+      await flush(1)
+      expect(wrapper1.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(false)
+
+      // 事件语义：row-click 与 sort-method 保持正常
+      const table1 = wrapper1.findComponent(WdTable)
+      await wrapper1.findAll('.wd-table__cell')[0].trigger('click')
+      expect(table1.emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 0 }])
+      await wrapper1.findComponent(WdSortButton).trigger('click')
+      await flush(1)
+      expect(table1.emitted('sort-method')?.at(-1)?.[0]).toMatchObject({
+        prop: 'name',
+        label: '说明',
+        sortable: true,
+        sortDirection: 1
+      })
+
+      wrapper1.unmount()
+      if (platform === 'h5') {
+        expect(resizeDisconnected).toBe(1)
+        expect(mutationDisconnected).toBe(1)
+      }
+
+      // 第二次重复挂载（measuredWidth = 300 -> maxScrollLeft = 300）
+      measuredWidth = 300
+      const wrapper2 = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows }),
+          template: tableTemplate
+        })
+      )
+      await flush()
+      if (native) {
+        const hscroll = wrapper2.find('.wd-table__hscroll').element as any
+        hscroll.getBoundingClientRect = () => ({ width: measuredWidth })
+        pageShowCallbacks.forEach((cb) => cb())
+        await flush(1)
+      }
+      if (platform === 'h5') {
+        expect(resizeCreated).toBe(2)
+        expect(mutationCreated).toBe(2)
+      }
+      const rightHeader2 = () => wrapper2.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol2 = () => wrapper2.findAllComponents(WdTableColumn)[1].element as HTMLElement
+      expect(rightHeader2().style.transform).toBe('translateX(-300px)')
+      expect(rightCol2().style.transform).toBe('translateX(-300px)')
+
+      wrapper2.unmount()
+      if (platform === 'h5') {
+        expect(resizeDisconnected).toBe(2)
+        expect(mutationDisconnected).toBe(2)
+      }
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.skipIf(platform !== 'h5')('ResizeObserver 接受有效宽度后立即失效旧视口查询与 500ms 回退定时器，避免迟到结果覆盖最新宽度', async () => {
+    vi.useFakeTimers()
+    let resizeCreated = 0
+    let resizeDisconnected = 0
+    const resizeCallbacks: Array<(entries: Array<{ contentRect: { width: number } }>) => void> = []
+    const pendingViewportCallbacks: Array<(rect: { width: number }) => void> = []
+
+    class SpyResizeObserver {
+      constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) {
+        resizeCreated += 1
+        resizeCallbacks.push(cb)
+      }
+      observe() {}
+      disconnect() {
+        resizeDisconnected += 1
+      }
+    }
+
+    vi.stubGlobal('ResizeObserver', SpyResizeObserver)
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 375 }),
+      createSelectorQuery: () => {
+        let isCellMeasure = false
+        let fieldsCb: ((result: unknown) => void) | undefined
+        let rectCb: ((rect: { width: number }) => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => {
+            isCellMeasure = false
+            return query
+          },
+          selectAll: (sel: string) => {
+            isCellMeasure = sel === '.wd-table__cell-content'
+            return query
+          },
+          fields: (_opts: unknown, cb: (result: unknown) => void) => {
+            fieldsCb = cb
+            return query
+          },
+          boundingClientRect: (cb: (rect: { width: number }) => void) => {
+            rectCb = cb
+            return query
+          },
+          exec: () => {
+            if (isCellMeasure) {
+              fieldsCb?.([])
+            } else if (rectCb) {
+              pendingViewportCallbacks.push(rectCb)
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    const flushTicks = async (count = 6) => {
+      for (let i = 0; i < count; i += 1) {
+        await nextTick()
+      }
+    }
+
+    try {
+      const wrapper = mountTable(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows }),
+          template: `
+              <wd-table :data="rows" :height="200">
+                <wd-table-column prop="name" label="说明" :width="500" sortable />
+                <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+              </wd-table>
+            `
+        })
+      )
+      await flushTicks()
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+
+      // 1. 第 1 代查询在途且 500ms 回退已武装，ResizeObserver 接受新宽度 250px
+      expect(pendingViewportCallbacks).toHaveLength(1)
+      expect(vi.getTimerCount()).toBe(1)
+
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 250 } }]))
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+      expect(vi.getTimerCount()).toBe(0)
+
+      // 推进超时时间及回放迟到的第 1 代查询（300px），均不得覆盖 250px
+      vi.advanceTimersByTime(600)
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      pendingViewportCallbacks[0]({ width: 300 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // 2. 隐藏 -> 显示且观察器回到相同数值 250px：仍须失效第 2 代查询与 500ms 回退定时器
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 0 } }]))
+      await flushTicks()
+      expect(pendingViewportCallbacks).toHaveLength(2)
+      expect(vi.getTimerCount()).toBe(1)
+
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 250 } }]))
+      await flushTicks()
+      expect(vi.getTimerCount()).toBe(0)
+
+      vi.advanceTimersByTime(600)
+      pendingViewportCallbacks[1]({ width: 320 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // 3. 后续正常 resize（280px）、滚动/阴影与 row-click/sort-method 语义及卸载清理
+      resizeCallbacks.forEach((cb) => cb([{ contentRect: { width: 280 } }]))
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-320px)')
+      expect(rightCol().style.transform).toBe('translateX(-320px)')
+
+      const hscroll = wrapper.get('.wd-table__hscroll').element
+      scrolled(hscroll, { scrollLeft: 100 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(true)
+      scrolled(hscroll, { scrollLeft: 320 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(false)
+
+      const table = wrapper.findComponent(WdTable)
+      await wrapper.findAll('.wd-table__cell')[0].trigger('click')
+      expect(table.emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 0 }])
+      await wrapper.findComponent(WdSortButton).trigger('click')
+      await flushTicks()
+      expect(table.emitted('sort-method')?.at(-1)?.[0]).toMatchObject({
+        prop: 'name',
+        sortDirection: 1
+      })
+
+      wrapper.unmount()
+      expect(resizeDisconnected).toBe(resizeCreated)
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.skipIf(!native)('App onUpdated 采纳有效容器宽度时失效旧视口查询与 500ms 回退定时器（含相同宽度与隐藏恢复）', async () => {
+    vi.useFakeTimers()
+    let rectWidth = 0
+    const rect = vi.fn(() => ({ width: rectWidth }))
+    const pendingViewportCallbacks: Array<(info: { width: number }) => void> = []
+    const nativeScroll = defineComponent({
+      setup(_props, { expose }) {
+        expose({ getBoundingClientRect: rect })
+      },
+      template: '<view><slot /></view>'
+    })
+
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 375 }),
+      createSelectorQuery: () => {
+        let isCellMeasure = false
+        let fieldsCb: ((result: unknown) => void) | undefined
+        let rectCb: ((info: { width: number }) => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => {
+            isCellMeasure = false
+            return query
+          },
+          selectAll: (sel: string) => {
+            isCellMeasure = sel === '.wd-table__cell-content'
+            return query
+          },
+          fields: (_opts: unknown, cb: (result: unknown) => void) => {
+            fieldsCb = cb
+            return query
+          },
+          boundingClientRect: (cb: (info: { width: number }) => void) => {
+            rectCb = cb
+            return query
+          },
+          exec: () => {
+            if (isCellMeasure) {
+              fieldsCb?.([])
+            } else if (rectCb) {
+              pendingViewportCallbacks.push(rectCb)
+            }
+          }
+        }
+        return query
+      }
+    })
+
+    const flushTicks = async (count = 6) => {
+      for (let i = 0; i < count; i += 1) {
+        await nextTick()
+      }
+    }
+
+    try {
+      const stripe = ref(true)
+      const wrapper = mount(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ rows, stripe }),
+          template: `
+            <wd-table :data="rows" :height="200" :stripe="stripe">
+              <wd-table-column prop="name" label="说明" :width="500" />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        }),
+        { global: { stubs: { 'scroll-view': nativeScroll } } }
+      )
+      await flushTicks()
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+
+      // A. 挂载时同步宽度为 0，第 1 代查询在途且 500ms 回退已武装；onUpdated 采纳新宽度 250px
+      expect(pendingViewportCallbacks).toHaveLength(1)
+      vi.advanceTimersByTime(250)
+      await flushTicks()
+      expect(vi.getTimerCount()).toBe(1)
+
+      rectWidth = 250
+      stripe.value = false
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // 推进超时（覆盖剩余 250ms 与 500ms 回退）并回放旧第 1 代查询（300px），均不得覆盖 250px
+      vi.advanceTimersByTime(350)
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+      expect(vi.getTimerCount()).toBe(0)
+
+      pendingViewportCallbacks[0]({ width: 300 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+
+      // B. 隐藏 -> 显示回到相同数值 250px（第 2 代查询在途）：仍须失效旧查询与 500ms 回退定时器
+      rectWidth = 0
+      pageShowCallbacks.forEach((cb) => cb())
+      await flushTicks()
+      expect(pendingViewportCallbacks).toHaveLength(2)
+      vi.advanceTimersByTime(250)
+      await flushTicks()
+      expect(vi.getTimerCount()).toBe(1)
+
+      rectWidth = 250
+      stripe.value = true
+      await flushTicks()
+
+      vi.advanceTimersByTime(350)
+      pendingViewportCallbacks[1]({ width: 320 })
+      await flushTicks()
+      expect(rightHeader().style.transform).toBe('translateX(-350px)')
+      expect(rightCol().style.transform).toBe('translateX(-350px)')
+      expect(vi.getTimerCount()).toBe(0)
+
+      wrapper.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it.skipIf(!native)('App 120ms 滚动保护期间跳过布局读取后，在滚动停止后单次合并补测并支持连续滚动延后与卸载清理', async () => {
+    vi.useFakeTimers()
+    let rectWidth = 300
+    const rect = vi.fn(() => ({ width: rectWidth }))
+    const nativeScroll = defineComponent({
+      setup(_props, { expose }) {
+        expose({ getBoundingClientRect: rect })
+      },
+      template: '<view><slot /></view>'
+    })
+
+    vi.stubGlobal('uni', {
+      getWindowInfo: () => ({ windowWidth: 375 }),
+      createSelectorQuery: () => {
+        let isCellMeasure = false
+        let fieldsCb: ((result: unknown) => void) | undefined
+        const query = {
+          in: () => query,
+          select: () => {
+            isCellMeasure = false
+            return query
+          },
+          selectAll: (sel: string) => {
+            isCellMeasure = sel === '.wd-table__cell-content'
+            return query
+          },
+          fields: (_opts: unknown, cb: (result: unknown) => void) => {
+            fieldsCb = cb
+            return query
+          },
+          boundingClientRect: () => query,
+          exec: () => {
+            if (isCellMeasure) fieldsCb?.([])
+          }
+        }
+        return query
+      }
+    })
+
+    const flushTicks = async (count = 6) => {
+      for (let i = 0; i < count; i += 1) {
+        await nextTick()
+      }
+    }
+
+    try {
+      const stripe = ref(true)
+      const data = ref(rows)
+      const wrapper = mount(
+        defineComponent({
+          components: { WdTable, WdTableColumn },
+          setup: () => ({ data, stripe }),
+          template: `
+            <wd-table :data="data" :height="200" :stripe="stripe">
+              <wd-table-column prop="name" label="说明" :width="500" sortable />
+              <wd-table-column prop="grade" label="操作" :width="100" fixed="right" />
+            </wd-table>
+          `
+        }),
+        { global: { stubs: { 'scroll-view': nativeScroll } } }
+      )
+      await flushTicks()
+      vi.advanceTimersByTime(300)
+      await flushTicks()
+
+      const rightHeader = () => wrapper.findAll('.wd-table__header-cell')[1].element as HTMLElement
+      const rightCol = () => wrapper.findAllComponents(WdTableColumn)[1].element as HTMLElement
+      const hscroll = wrapper.get('.wd-table__hscroll').element
+      expect(rightCol().style.transform).toBe('translateX(-300px)')
+
+      // A. 滚动保护期内跳过同步读取，连续滚动延后补测，窗口结束后仅单次补测更新宽度
+      rect.mockClear()
+      scrolled(hscroll, { scrollLeft: 60 })
+      await flushTicks()
+      expect(rightCol().style.transform).toBe('translateX(-240px)')
+
+      vi.advanceTimersByTime(30)
+      rectWidth = 250
+      stripe.value = false
+      await flushTicks()
+      vi.advanceTimersByTime(30)
+      stripe.value = true
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(0)
+      expect(rightCol().style.transform).toBe('translateX(-240px)')
+
+      // 第 2 次滚动延长 120ms 保护窗口
+      scrolled(hscroll, { scrollLeft: 80 })
+      vi.advanceTimersByTime(70)
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(0)
+
+      vi.advanceTimersByTime(60)
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(1)
+      expect(rightHeader().style.transform).toBe('translateX(-270px)')
+      expect(rightCol().style.transform).toBe('translateX(-270px)')
+
+      // B. 保持固定列阴影、空表、row-click 与 sort-method 语义完整
+      scrolled(hscroll, { scrollLeft: 350 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(false)
+      scrolled(hscroll, { scrollLeft: 80 })
+      await flushTicks()
+      expect(wrapper.findAll('.wd-table__header-cell')[1].find('.wd-table__cell-shadow--right').exists()).toBe(true)
+
+      const table = wrapper.findComponent(WdTable)
+      await wrapper.findAll('.wd-table__cell')[0].trigger('click')
+      expect(table.emitted('row-click')?.at(-1)).toEqual([{ rowIndex: 0 }])
+      await wrapper.findComponent(WdSortButton).trigger('click')
+      await flushTicks()
+      expect(table.emitted('sort-method')?.at(-1)?.[0]).toMatchObject({
+        prop: 'name',
+        sortDirection: 1
+      })
+
+      data.value = []
+      await flushTicks()
+      expect(wrapper.find('.wd-table__empty').exists()).toBe(true)
+
+      // C. 滚动保护期内卸载应立即取消待执行补测定时器
+      data.value = rows
+      await flushTicks()
+      vi.advanceTimersByTime(300)
+      await flushTicks()
+
+      scrolled(hscroll, { scrollLeft: 40 })
+      vi.advanceTimersByTime(20)
+      rectWidth = 220
+      stripe.value = !stripe.value
+      await flushTicks()
+      rect.mockClear()
+
+      wrapper.unmount()
+      expect(vi.getTimerCount()).toBe(0)
+      vi.advanceTimersByTime(300)
+      await flushTicks()
+      expect(rect).toHaveBeenCalledTimes(0)
+    } finally {
+      vi.useRealTimers()
+      vi.unstubAllGlobals()
+    }
   })
 })

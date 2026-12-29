@@ -106,7 +106,14 @@
         </view>
       </view>
     </scroll-view>
-    <view v-if="isEmpty" class="wd-table__empty" :style="emptyStyle">
+    <scroll-view v-if="isEmpty && hasEmptyHeightBudget" direction="vertical" class="wd-table__empty-scroll" :style="emptyScrollStyle">
+      <view class="wd-table__empty" :style="emptyStyle">
+        <slot name="empty">
+          <text class="wd-table__empty-text" :style="emptyTextStyle">{{ resolvedEmptyText }}</text>
+        </slot>
+      </view>
+    </scroll-view>
+    <view v-else-if="isEmpty" class="wd-table__empty" :style="emptyStyle">
       <slot name="empty">
         <text class="wd-table__empty-text" :style="emptyTextStyle">{{ resolvedEmptyText }}</text>
       </slot>
@@ -195,8 +202,44 @@ let measureScheduled = false
 let lastOrderError = ''
 let lastInvalidWidths = ''
 let viewportRequest = 0
+let viewportTimer: ReturnType<typeof setTimeout> | undefined
 let updateTimer: ReturnType<typeof setTimeout> | undefined
 let orderObserver: MutationObserver | undefined
+let viewportObserver: ResizeObserver | undefined
+
+function clearViewportTimer() {
+  if (viewportTimer !== undefined) {
+    clearTimeout(viewportTimer)
+    viewportTimer = undefined
+  }
+}
+
+// #ifdef APP
+let viewportScrollTimer: ReturnType<typeof setTimeout> | undefined
+
+function clearViewportScrollTimer() {
+  if (viewportScrollTimer !== undefined) {
+    clearTimeout(viewportScrollTimer)
+    viewportScrollTimer = undefined
+  }
+}
+
+function scheduleViewportAfterScroll() {
+  if (!mounted) return
+  const elapsed = Date.now() - lastScrollAt
+  const remaining = Math.max(0, 121 - elapsed)
+  clearViewportScrollTimer()
+  viewportScrollTimer = setTimeout(() => {
+    viewportScrollTimer = undefined
+    if (!mounted) return
+    if (Date.now() - lastScrollAt <= 120) {
+      scheduleViewportAfterScroll()
+      return
+    }
+    measureViewport()
+  }, remaining)
+}
+// #endif
 
 function readWindowWidth() {
   try {
@@ -308,6 +351,15 @@ const indexConfig = computed(() => {
   }
 })
 
+const hasEmptyHeightBudget = computed(
+  () => isEmpty.value && props.height !== undefined && props.height !== null && String(props.height).trim() !== ''
+)
+const emptyMaxHeightPx = computed(() => {
+  if (!hasEmptyHeightBudget.value || heightPx.value === null) return null
+  const borderTotal = props.border ? (resolveLength(borderWidth.value, 0, windowWidth.value) ?? 1) * 2 : 0
+  return Math.max(0, heightPx.value - horizontalHeight.value - borderTotal)
+})
+
 const rootStyle = computed(() => {
   let style = styleToString({
     'background-color': componentBackground(tokens.value, 'table-bg')
@@ -315,6 +367,13 @@ const rootStyle = computed(() => {
   if (props.border) {
     style += styleToString({
       border: `${borderWidth.value} solid ${tokens.value['table-border-color']}`
+    })
+  }
+  if (hasEmptyHeightBudget.value) {
+    const maxHeight = heightPx.value !== null ? heightPx.value + 'px' : String(props.height).trim()
+    style += styleToString({
+      'max-height': maxHeight,
+      'box-sizing': 'border-box'
     })
   }
   return style + props.customStyle
@@ -339,6 +398,14 @@ const indexTextStyle = computed(() =>
     ...theme.style('index-text-color').value,
     ...theme.style('index-text-font-size').value,
     'line-height': tokens.value['table-cell-line-height']
+  })
+)
+const emptyScrollStyle = computed(() =>
+  styleToString({
+    width: '100%',
+    'flex-shrink': '1',
+    'min-height': '0',
+    ...(emptyMaxHeightPx.value !== null ? { 'max-height': emptyMaxHeightPx.value + 'px' } : {})
   })
 )
 const emptyStyle = computed(() =>
@@ -588,19 +655,44 @@ async function measureRows() {
  * 在移动发生后标记元素顺序变化；下一次查询才使用元素树兜底，其余仍走 VNode。
  */
 function startOrderObserver() {
-  if (typeof MutationObserver === 'undefined' || !bodyRef.value) return
+  if (!mounted || typeof MutationObserver === 'undefined' || !bodyRef.value) return
   const target = bodyRef.value as unknown as Node
   if (typeof target.nodeType !== 'number') return
+  orderObserver?.disconnect()
   orderObserver = new MutationObserver(() => {
     webOrderDirty = true
     scheduleOrder()
   })
   orderObserver.observe(target, { childList: true })
 }
+
+function startViewportObserver() {
+  if (!mounted || typeof ResizeObserver === 'undefined') return
+  const raw = viewportRef.value as any
+  const target = raw && typeof raw === 'object' && '$el' in raw ? raw.$el : raw
+  if (!target) return
+  viewportObserver?.disconnect()
+  viewportObserver = new ResizeObserver((entries) => {
+    if (!mounted) return
+    const rectWidth = entries?.[0]?.contentRect?.width
+    if (typeof rectWidth === 'number' && Number.isFinite(rectWidth) && rectWidth > 0) {
+      viewportRequest++
+      clearViewportTimer()
+      if (Math.abs(rectWidth - viewportWidth.value) > 0.5) viewportWidth.value = rectWidth
+      return
+    }
+    measureViewport()
+  })
+  viewportObserver.observe(target)
+}
 // #endif
 // #endif
 
 function measureViewport() {
+  if (!mounted) return
+  // #ifdef APP
+  clearViewportScrollTimer()
+  // #endif
   // #ifdef APP
   // 原生挂载后直接读容器宽度，首轮列布局不先按窗口宽度生成再纠正。
   // 隐藏、尚未布局或 API 不可用时仍走异步查询与原有回退。
@@ -609,6 +701,7 @@ function measureViewport() {
     const width = element?.getBoundingClientRect?.().width
     if (typeof width === 'number' && Number.isFinite(width) && width > 0) {
       viewportRequest++
+      clearViewportTimer()
       if (Math.abs(width - viewportWidth.value) > 0.5) viewportWidth.value = width
       return
     }
@@ -618,8 +711,10 @@ function measureViewport() {
   // #endif
   if (typeof uni === 'undefined' || typeof uni.createSelectorQuery !== 'function') return
   const request = ++viewportRequest
-  const timer = setTimeout(() => {
-    if (request === viewportRequest) viewportWidth.value = readWindowWidth()
+  clearViewportTimer()
+  viewportTimer = setTimeout(() => {
+    viewportTimer = undefined
+    if (mounted && request === viewportRequest) viewportWidth.value = readWindowWidth()
   }, 500)
   try {
     uni
@@ -627,16 +722,16 @@ function measureViewport() {
       .in(scope)
       .select('.wd-table__hscroll')
       .boundingClientRect((rect: any) => {
-        clearTimeout(timer)
-        if (request !== viewportRequest) return
+        if (request === viewportRequest) clearViewportTimer()
+        if (!mounted || request !== viewportRequest) return
         const info = Array.isArray(rect) ? rect[0] : rect
         const width = info && typeof info.width === 'number' && Number.isFinite(info.width) && info.width > 0 ? info.width : readWindowWidth()
         if (width > 0 && Math.abs(width - viewportWidth.value) > 0.5) viewportWidth.value = width
       })
       .exec()
   } catch {
-    clearTimeout(timer)
-    if (request === viewportRequest) viewportWidth.value = readWindowWidth()
+    if (request === viewportRequest) clearViewportTimer()
+    if (mounted && request === viewportRequest) viewportWidth.value = readWindowWidth()
   }
 }
 
@@ -679,6 +774,13 @@ watch(
   { deep: true }
 )
 watch(
+  () => [props.customStyle, props.customClass, props.border],
+  () => {
+    if (!mounted) return
+    nextTick(measureViewport)
+  }
+)
+watch(
   () => layout.value.invalid,
   (invalid) => {
     const signature = invalid.map((item) => item.index + ':' + String(item.value)).join('|')
@@ -693,7 +795,31 @@ watch(
   { deep: true }
 )
 
-onUpdated(scheduleUpdateOrder)
+onUpdated(() => {
+  scheduleUpdateOrder()
+  // #ifdef APP
+  if (mounted) {
+    if (Date.now() - lastScrollAt > 120) {
+      clearViewportScrollTimer()
+      try {
+        const element = viewportRef.value as { getBoundingClientRect?: () => { width: number } } | null
+        const width = element?.getBoundingClientRect?.().width
+        if (typeof width === 'number' && Number.isFinite(width) && width > 0) {
+          viewportRequest++
+          clearViewportTimer()
+          if (Math.abs(width - viewportWidth.value) > 0.5) {
+            viewportWidth.value = width
+          }
+        }
+      } catch {
+        // 查询失败不阻塞渲染更新。
+      }
+    } else {
+      scheduleViewportAfterScroll()
+    }
+  }
+  // #endif
+})
 
 onMounted(() => {
   mounted = true
@@ -703,6 +829,7 @@ onMounted(() => {
   // #ifndef APP
   // #ifndef MP-WEIXIN || MP-ALIPAY
   startOrderObserver()
+  startViewportObserver()
   // #endif
   // #endif
   // 父级 mounted 时原生列锚点已挂载，首屏直接校验完整顺序；后续重排仍等渲染稳定。
@@ -720,6 +847,7 @@ onShow(() => {
   scheduleOrder()
 })
 onResize(() => {
+  if (!mounted) return
   windowWidth.value = readWindowWidth()
   measureViewport()
 })
@@ -729,10 +857,22 @@ onBeforeUnmount(() => {
   orderRequest++
   viewportRequest++
   measureGeneration++
-  if (updateTimer !== undefined) clearTimeout(updateTimer)
-  if (orderTimer !== undefined) clearTimeout(orderTimer)
+  clearViewportTimer()
+  // #ifdef APP
+  clearViewportScrollTimer()
+  // #endif
+  if (updateTimer !== undefined) {
+    clearTimeout(updateTimer)
+    updateTimer = undefined
+  }
+  if (orderTimer !== undefined) {
+    clearTimeout(orderTimer)
+    orderTimer = undefined
+  }
   orderObserver?.disconnect()
   orderObserver = undefined
+  viewportObserver?.disconnect()
+  viewportObserver = undefined
   stopMembership()
   registry.dispose()
 })

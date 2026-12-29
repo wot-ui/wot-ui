@@ -295,7 +295,7 @@ With `fixed-header` set to `false`, the header scrolls with the content. This al
 | label | Index-column header text | `string` | Internationalized text "No." |
 | width | Index-column width | `string \| number` | `100rpx` |
 | sortable | Whether the index column is sortable | `boolean` | `false` |
-| fixed | Whether to fix the index column (`true` / `'left'` / `'right'`; left is recommended since the index column is first) | `TableColumnFixed` | `false` |
+| fixed | Whether to fix the index column; supports `true` / `'left'` (both fix to the left) or `false`. Because the index column is always rendered first, `'right'` is not supported | `TableColumnFixed` | `false` |
 | align | Index-column alignment | `TableColumnAlign` | `left` |
 
 ## Table Events
