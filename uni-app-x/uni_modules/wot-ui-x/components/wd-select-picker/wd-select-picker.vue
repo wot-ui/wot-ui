@@ -118,7 +118,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onBeforeUpdate, onMounted, ref, watch } from 'vue'
 import WdActionSheet from '../wd-action-sheet/wd-action-sheet.vue'
 import WdCheckbox from '../wd-checkbox/wd-checkbox.vue'
 import WdCheckboxGroup from '../wd-checkbox-group/wd-checkbox-group.vue'
@@ -138,6 +138,9 @@ import { selectPickerProps, type SelectPickerConfirmPayload, type SelectPickerEx
 import { copySelectValue, createSelectPickerId, getSelectItems, splitSelectLabel } from './selection'
 import { readPixelHeight, resolveFixedWindow } from '../../common/fixed-window'
 import { createSelectPickerMeasure, type SelectPickerRects } from './measure'
+// #ifndef APP-ANDROID || APP-IOS
+import { hasControlledVisibleListener } from './visible-control'
+// #endif
 import { useTranslate } from '../../composables/use-translate'
 
 const { translate } = useTranslate('select-picker')
@@ -257,9 +260,23 @@ const footerClass = computed(() => ['wd-select-picker__footer', theme.class('foo
 let panelEntered = false
 // #endif
 let disposed = false
+let mounted = false
+let pendingInitialOpen = false
+let emittingTransition = false
+let deferredExternalVisible: boolean | null = null
+let pendingControlledSync = false
+let visibleSyncVersion = 0
 let confirmationVersion = 0
 let scrollVersion = 0
 const instance = getCurrentInstance()
+
+function isVisibleControlled(): boolean {
+  let controlled = false
+  // #ifndef APP-ANDROID || APP-IOS
+  controlled = hasControlledVisibleListener(instance)
+  // #endif
+  return controlled
+}
 const measure = createSelectPickerMeasure(
   (selectors, done) => {
     if (typeof uni === 'undefined' || !uni.createSelectorQuery || !instance?.proxy) {
@@ -346,20 +363,84 @@ function startSession() {
   pickerShow.value = true
 }
 
-/** visible 的外部赋值只同步状态，沿用旧版不额外派发 open/cancel/close 的约定。 */
+function openFromExternal() {
+  if (disposed || pickerShow.value) return
+  pendingInitialOpen = false
+  startSession()
+  emit('open')
+}
+
+function hideFromExternal() {
+  pendingInitialOpen = false
+  invalidateConfirmation()
+  invalidateScroll()
+  pickerShow.value = false
+  draft.value = copySelectValue(props.modelValue, props.type)
+}
+
+function flushDeferredExternalVisible() {
+  if (disposed || deferredExternalVisible === null) return
+  const nextVisible = deferredExternalVisible
+  deferredExternalVisible = null
+  if (nextVisible === pickerShow.value) return
+  if (nextVisible) openFromExternal()
+  else hideFromExternal()
+}
+
+function reconcileControlledVisible() {
+  if (disposed || !pendingControlledSync) return
+  pendingControlledSync = false
+  if (!isVisibleControlled() || props.visible === pickerShow.value) return
+  if (props.visible) openFromExternal()
+  else hideFromExternal()
+}
+
+function scheduleControlledVisibleSync() {
+  if (!isVisibleControlled()) return
+  pendingControlledSync = true
+  const ticket = ++visibleSyncVersion
+  nextTick(() => {
+    if (ticket === visibleSyncVersion) reconcileControlledVisible()
+  })
+}
+
+/**
+ * 外部 visible 与初始 visible=true 在实际打开时恰好派发一次 open，外部 visible=false 保持静默关闭；
+ * 若在组件主动派发事件期间同步观测到父级写回（如 App Vapor 实时 getter），延迟到当前事件序列完成后收敛，保留既有事件顺序。
+ */
 watch(
   () => props.visible,
   (visible) => {
-    if (visible) startSession()
-    else {
-      invalidateConfirmation()
-      invalidateScroll()
-      pickerShow.value = false
-      draft.value = copySelectValue(props.modelValue, props.type)
+    if (!mounted) {
+      if (visible) {
+        startSession()
+        pendingInitialOpen = true
+      } else {
+        hideFromExternal()
+      }
+      return
     }
+    if (emittingTransition) {
+      deferredExternalVisible = visible
+      return
+    }
+    if (visible) openFromExternal()
+    else hideFromExternal()
   },
   { immediate: true, flush: 'sync' }
 )
+
+onMounted(() => {
+  mounted = true
+  if (pendingInitialOpen) {
+    pendingInitialOpen = false
+    if (!disposed && pickerShow.value) emit('open')
+  }
+})
+
+onBeforeUpdate(() => {
+  reconcileControlledVisible()
+})
 
 watch(
   () => [props.modelValue, props.type],
@@ -412,20 +493,40 @@ watch(
 
 function open() {
   if (disposed || pickerShow.value) return
+  pendingInitialOpen = false
   startSession()
-  emit('update:visible', true)
-  emit('open')
+  const previousEmitting = emittingTransition
+  emittingTransition = true
+  deferredExternalVisible = null
+  try {
+    emit('update:visible', true)
+    emit('open')
+  } finally {
+    emittingTransition = previousEmitting
+  }
+  flushDeferredExternalVisible()
+  scheduleControlledVisibleSync()
 }
 
 function close() {
   if (disposed || !pickerShow.value) return
+  pendingInitialOpen = false
   invalidateConfirmation()
   invalidateScroll()
   pickerShow.value = false
   draft.value = copySelectValue(props.modelValue, props.type)
-  emit('update:visible', false)
-  emit('cancel')
-  emit('close')
+  const previousEmitting = emittingTransition
+  emittingTransition = true
+  deferredExternalVisible = null
+  try {
+    emit('update:visible', false)
+    emit('cancel')
+    emit('close')
+  } finally {
+    emittingTransition = previousEmitting
+  }
+  flushDeferredExternalVisible()
+  scheduleControlledVisibleSync()
 }
 
 function handleChange({ value }: { value: SelectPickerValue | null }) {
@@ -449,11 +550,21 @@ async function confirm() {
     confirming.value = false
     if (!allowed) return
     invalidateScroll()
+    pendingInitialOpen = false
     pickerShow.value = false
-    emit('update:visible', false)
-    emit('update:modelValue', value)
-    emit('confirm', { value, selectedItems })
-    emit('close')
+    const previousEmitting = emittingTransition
+    emittingTransition = true
+    deferredExternalVisible = null
+    try {
+      emit('update:visible', false)
+      emit('update:modelValue', value)
+      emit('confirm', { value, selectedItems })
+      emit('close')
+    } finally {
+      emittingTransition = previousEmitting
+    }
+    flushDeferredExternalVisible()
+    scheduleControlledVisibleSync()
   } catch (error) {
     if (disposed || ticket !== confirmationVersion) return
     confirming.value = false
@@ -464,6 +575,10 @@ async function confirm() {
 function noop() {}
 onBeforeUnmount(() => {
   disposed = true
+  pendingInitialOpen = false
+  pendingControlledSync = false
+  deferredExternalVisible = null
+  visibleSyncVersion++
   invalidateConfirmation()
   invalidateScroll()
   measure.dispose()
