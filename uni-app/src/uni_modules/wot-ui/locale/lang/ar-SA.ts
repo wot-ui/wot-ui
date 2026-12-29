@@ -62,7 +62,9 @@ export default {
     loading: 'جارٍ التحميل...',
     finished: 'التحميل قد انتهى',
     error: 'فشل التحميل...',
-    retry: 'إعادة المحاولة'
+    retry: 'إعادة المحاولة',
+    more: 'تحميل المزيد',
+    moreHint: 'اسحب للأعلى لتحميل المزيد'
   },
   imgCropper: {
     confirm: 'تأكيد',

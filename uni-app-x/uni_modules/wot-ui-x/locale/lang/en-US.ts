@@ -62,7 +62,9 @@ export default {
     loading: 'Loading...',
     finished: 'Finished loading',
     error: 'Failed to load...',
-    retry: 'Refresh'
+    retry: 'Refresh',
+    more: 'Load more',
+    moreHint: 'Pull up to load more'
   },
   imgCropper: {
     confirm: 'OK',

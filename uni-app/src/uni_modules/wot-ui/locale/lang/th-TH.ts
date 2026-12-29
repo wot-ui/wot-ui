@@ -62,7 +62,9 @@ export default {
     loading: 'กำลังโหลด.. รอสักครู่..',
     finished: 'โหลดสำเร็จ',
     error: 'โหลดไม่สำเร็จ',
-    retry: 'รีเฟรช'
+    retry: 'รีเฟรช',
+    more: 'โหลดเพิ่มเติม',
+    moreHint: 'เลื่อนขึ้นเพื่อโหลดเพิ่มเติม'
   },
   imgCropper: {
     confirm: 'ยืนยัน',

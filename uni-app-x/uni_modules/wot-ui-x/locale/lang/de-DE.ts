@@ -62,7 +62,9 @@ export default {
     loading: 'Laden...',
     finished: 'Das Laden ist abgeschlossen',
     error: 'Laden fehlgeschlagen...',
-    retry: 'Aktualisieren'
+    retry: 'Aktualisieren',
+    more: 'Mehr laden',
+    moreHint: 'Nach oben ziehen, um mehr zu laden'
   },
   imgCropper: {
     confirm: 'OK',

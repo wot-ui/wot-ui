@@ -66,7 +66,9 @@ export default {
     loading: 'يۈكلەۋاتىدۇ...',
     finished: 'يۈكلەش تامام',
     error: 'يۈكلەش مەغلۇپ بولدى',
-    retry: 'قايتا سىناڭ'
+    retry: 'قايتا سىناڭ',
+    more: 'تېخىمۇ كۆپ يۈكلەش',
+    moreHint: 'يۇقىرىغا سۈرۈپ تېخىمۇ كۆپ يۈكلەڭ'
   },
   dialog: {
     inputPlaceholder: 'كىرگۈزۈڭ',

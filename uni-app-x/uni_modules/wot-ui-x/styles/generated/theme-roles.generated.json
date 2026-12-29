@@ -38,7 +38,7 @@
     "wd-input-number": "71c09d8edf7095b63d2c755b677950e06a6ac0a4a059b3de4a23e7bcf91dc54a",
     "wd-keyboard": "0cd4c75773f56f8c380d171c8e7809d68bc225e6558381bf901996f6ac0f3aa3",
     "wd-loading": "d6fa475ae20190e3d7f0396d141ffa5fc834fc676b80e7f541a81a868a1439cc",
-    "wd-loadmore": "5a95c3ed01a56b24bc88245721c34ba21a669d0e2bcc1715a8b45422e159b141",
+    "wd-loadmore": "683f080adf2ca5798e0a482ac496061e61eaa0b362fd012be2a4478dba1a8594",
     "wd-navbar": "4c140185e14ffab263b4c7cc0b69c9496529e7849f8fa2cad4926b8beff06130",
     "wd-navbar-capsule": "9c69d3f26c41f5b18b4ad859c2e814695534415efe94f46b72043307f3a73dff",
     "wd-notice-bar": "20e1fecda2b46c7b91ab9a3e1d94d84204e7560e8992a3a347eef88dde594582",
@@ -76,8 +76,8 @@
     "wd-video-preview": "440a482934d5874cffe9dc4bcd927b64c063b4a9cecc5f54d8c12a3431919ace"
   },
   "files": {
-    "styles/generated/_theme-role.generated.scss": "32e813fd1bf004a5d3849b55931ed3f5779c890275ffeeccfc3fd06d349de8fa",
-    "styles/generated/theme-uses.generated.json": "067fcd43dc20ad57cbac7955bcf732ae958c4a73b211010f726e475d404ec61c",
+    "styles/generated/_theme-role.generated.scss": "913398250e17f5fa467f8e8e926f2fe09c24313ddd737f1dad06f15eb6aebbda",
+    "styles/generated/theme-uses.generated.json": "b8d9230ba837d0e29a2d6757a77cbc71bec852fcd2b89a16aea70b1b2c6a0e86",
     "components/wd-action-sheet/theme.generated.ts": "5944c01b4954c6117c6fbccf6e38e97df5da28ddb089401800a93514841259e4",
     "components/wd-avatar/theme.generated.ts": "f1455e26d2594d76f058d071416a8ec3171b4e4997e409342aaddfb430fc5671",
     "components/wd-backtop/theme.generated.ts": "bfcaf390879ebf150de85e8f4d6b2ec4802c0bd857a7cfa65fb8e1b73d8b1f1f",
@@ -114,7 +114,7 @@
     "components/wd-input-number/theme.generated.ts": "78f6a95bef4b084fef34d6baf3cf7ae9199947e845f15d2861a990cb86b69d0c",
     "components/wd-keyboard/theme.generated.ts": "4a9a9a9d35f24e18af63d217639d27eb53b3f88a887ba444cdc9b35b8bd36100",
     "components/wd-loading/theme.generated.ts": "3f9fe3a343735cb559600f16f903303fdf19673a065fd382d2127f8f37308b3a",
-    "components/wd-loadmore/theme.generated.ts": "64918f5094dc3f44aca471ce0e1cf3633bc71b5ef2b954504109156be2edb128",
+    "components/wd-loadmore/theme.generated.ts": "159135772aaac57f03507193b6c5d46391a65cb796d5c65c741b51e413b71c44",
     "components/wd-navbar/theme.generated.ts": "36cc734fa690aeb016715c1296ddd72ec86914362a6b2f04c93da0de3324cdd7",
     "components/wd-navbar-capsule/theme.generated.ts": "23060ebfa55834c2927a1ec9eacf5d4220d7960af7abaac8592a596fe0c3911d",
     "components/wd-notice-bar/theme.generated.ts": "08cb7c41fb3717ff9b8a54f9536e4fb6327cfc29de0269b7f174f0364708ade1",

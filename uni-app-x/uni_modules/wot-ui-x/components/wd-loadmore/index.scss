@@ -16,10 +16,18 @@
   @include theme-use('height');
   @include theme-use('padding');
   @include theme-use('color-root');
+  /* #ifdef WEB */
+  @include m(clickable) {
+    cursor: pointer;
+  }
+  /* #endif */
   @include e(text) {
     @include theme-use('color-text');
     @include theme-use('font-size-text');
     @include theme-use('line-height-text');
+    @include m(action) {
+      @include theme-use('more-action-color');
+    }
   }
   @include e(refresh-text) {
     @include theme-use('refresh-color');

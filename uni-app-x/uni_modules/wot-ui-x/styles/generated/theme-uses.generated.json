@@ -8809,6 +8809,17 @@
     },
     {
       "owner": "wd-loadmore",
+      "role": "more-action-color",
+      "token": "loadmore-refresh-color",
+      "property": "color",
+      "consumer": "loadmore.more-action",
+      "concreteOnly": true,
+      "selector": ".wd-loadmore__text--action",
+      "targets": [],
+      "unaccepted": true
+    },
+    {
+      "owner": "wd-loadmore",
       "role": "padding",
       "token": "loadmore-padding",
       "property": "padding",

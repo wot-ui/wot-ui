@@ -1,6 +1,14 @@
 <template>
   <scroll-view direction="vertical" class="page-loadmore" @scrolltolower="reachBottom">
     <view class="page-loadmore__list">
+      <!-- 演示 state="more" 的两种模式：可点击 action 模式与纯展示 hint 模式 -->
+      <view class="page-loadmore__modes" :style="modesCardStyle">
+        <text class="page-loadmore__mode-title" :style="modeTitleStyle">点击加载更多模式（已触发 load：{{ clickLoadCount }} 次）</text>
+        <wd-loadmore :state="actionDemoState" @load="handleActionLoad" />
+        <text class="page-loadmore__mode-title" :style="modeTitleStyle">上拉提示模式（more-mode="hint"，仅展示不触发 load）</text>
+        <wd-loadmore state="more" more-mode="hint" />
+      </view>
+
       <view v-for="index in num" :key="index" class="page-loadmore__item" :style="itemStyle">
         <image class="page-loadmore__image" :src="blackMao" :style="imageStyle" />
         <view class="page-loadmore__content">
@@ -13,8 +21,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import WdLoadmore from '../../uni_modules/wot-ui-x/components/wd-loadmore/wd-loadmore.vue'
+import type { LoadMoreState } from '../../uni_modules/wot-ui-x/components/wd-loadmore/types'
 import { styleToString } from '../../uni_modules/wot-ui-x/common/props'
 import { useGlobalConfig } from '../../uni_modules/wot-ui-x/composables/use-global-config'
 import { formatLoadmoreItem, useLoadmoreDemo } from './demo-state'
@@ -24,7 +33,48 @@ const blackMao = '/static/deepseek-round-4/01/black-mao.png'
 const { tokens, config } = useGlobalConfig()
 const { state, num, start, reload, reachBottom } = useLoadmoreDemo()
 
+/** 点击加载模式演示状态与计数器 */
+const actionDemoState = ref<LoadMoreState>('more')
+const clickLoadCount = ref(0)
+let actionTimer: ReturnType<typeof setTimeout> | null = null
+
+/** 响应点击/键盘激活发出的 load 事件，模拟请求完成后恢复为空闲待加载态 */
+function handleActionLoad() {
+  if (actionDemoState.value !== 'more') return
+  clickLoadCount.value += 1
+  actionDemoState.value = 'loading'
+  actionTimer = setTimeout(() => {
+    actionTimer = null
+    actionDemoState.value = 'more'
+  }, 300)
+}
+
 onMounted(start)
+onUnmounted(() => {
+  if (actionTimer !== null) {
+    clearTimeout(actionTimer)
+    actionTimer = null
+  }
+})
+
+const modesCardStyle = computed(() =>
+  styleToString({
+    'margin-bottom': tokens.value['padding-main'],
+    'background-color': tokens.value['filled-oppo'],
+    'border-bottom-width': tokens.value['stroke-main'],
+    'border-bottom-style': 'solid',
+    'border-bottom-color': tokens.value[config.value.theme === 'dark' ? 'opacwhite-2_04' : 'opac-2_04']
+  })
+)
+
+const modeTitleStyle = computed(() =>
+  styleToString({
+    padding: `${tokens.value['padding-tight']} ${tokens.value['padding-extra-loose']} 0`,
+    color: tokens.value['text-secondary'],
+    'font-size': tokens.value['typography-body-size-main'],
+    'line-height': tokens.value['typography-body-line-height-size-main']
+  })
+)
 
 const textStyle = computed(() =>
   styleToString({
