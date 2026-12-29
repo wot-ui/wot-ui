@@ -16,7 +16,7 @@ export const slideVerifyProps = {
   ...baseProps,
 
   /**
-   * 容错范围（px）：滑块当前位置与终点的距离在容差内判定通过。
+   * 距离终点的容错范围（px）。有可滑动行程时，仅正无穷允许在起点通过。
    * 与旧版一致：0 表示必须精确到达终点；负数或 NaN 永远不会通过（不修改正常值语义）。
    * 默认值: 10
    */
@@ -27,6 +27,11 @@ export const slideVerifyProps = {
    * 默认值: ''
    */
   text: { type: String, default: '' },
+
+  /**
+   * 拖动中的提示文字，未设置或为空时沿用初始提示。
+   */
+  slideText: String,
 
   /**
    * 验证成功提示文字；空字符串回落到内置“验证通过”。

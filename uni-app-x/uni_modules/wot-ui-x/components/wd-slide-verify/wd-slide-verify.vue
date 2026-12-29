@@ -1,15 +1,15 @@
 <template>
   <view :id="rootId" :class="['wd-slide-verify', rootClass]" :style="rootStyle">
-    <!-- 背景提示文字：默认居中；插槽内容优先，与旧版结构一致 -->
-    <view class="wd-slide-verify__text">
-      <slot name="text">
-        <text :class="['wd-slide-verify__text-inner', textTokenClasses]" :style="textStyle">{{ displayText }}</text>
+    <view v-if="!isPass" class="wd-slide-verify__text" :style="promptStyle">
+      <text v-if="isDragging && props.slideText" :class="promptClasses" :style="promptTextStyle">{{ props.slideText }}</text>
+      <slot v-else name="text">
+        <text :class="promptClasses" :style="promptTextStyle">{{ displayText }}</text>
       </slot>
     </view>
 
     <!-- 滑过区域：宽度 = 当前位移 + 滑块尺寸，滑块贴住其右边缘 -->
     <view :class="['wd-slide-verify__track', trackTokenClasses]" :style="trackStyle">
-      <view class="wd-slide-verify__track-text" :style="trackTextStyle">
+      <view v-if="isPass" class="wd-slide-verify__track-text" :style="trackTextStyle">
         <slot name="success-text">
           <text :class="['wd-slide-verify__track-text-inner', successTextTokenClasses]" :style="successTextStyle">{{ displaySuccessText }}</text>
         </slot>
@@ -233,19 +233,40 @@ const trackStyle = computed(() => {
   return styleToString(style)
 })
 
-const textTokenClasses = computed(() =>
-  ['wd-slide-verify__text-inner', theme.class('text-color').value, theme.class('text-font-size').value, theme.class('text-line-height').value].filter(
-    Boolean
-  )
-)
+// 拖动时在滑块较宽的一侧显示提示，沿用对应底色上的文案样式。
+const isPromptOnTrack = computed(() => isDragging.value && currentPosition.value > maxPosition.value / 2)
+const promptStyle = computed(() => {
+  if (!isDragging.value) return ''
+  return isPromptOnTrack.value
+    ? styleToString({ overflow: 'hidden', 'z-index': '1', right: formatSlideVerifyPx(maxPosition.value + boxSize.value - currentPosition.value) })
+    : styleToString({ overflow: 'hidden', left: formatSlideVerifyPx(currentPosition.value + boxSize.value) })
+})
 
-const textStyle = computed(() =>
-  styleToString({
+// 拖动提示尚无独立的 CSS 准入，使用当前主题具体值，不复用常态或已通过节点的开关。
+const promptClasses = computed(() => {
+  if (isDragging.value) return ['wd-slide-verify__text-inner', 'wd-slide-verify__text-inner--dragging']
+  return [
+    'wd-slide-verify__text-inner',
+    theme.class('text-color').value,
+    theme.class('text-font-size').value,
+    theme.class('text-line-height').value
+  ].filter(Boolean)
+})
+
+const promptTextStyle = computed(() => {
+  if (isDragging.value) {
+    return styleToString({
+      color: theme.use(isPromptOnTrack.value ? 'success-text-color' : 'text-color').value,
+      'font-size': theme.use('text-font-size').value,
+      'line-height': theme.use('text-line-height').value
+    })
+  }
+  return styleToString({
     ...theme.style('text-color').value,
     ...theme.style('text-font-size').value,
     ...theme.style('text-line-height').value
   })
-)
+})
 
 const trackTextStyle = computed(() =>
   styleToString({
@@ -431,7 +452,7 @@ function warnUnmeasured() {
 /**
  * 结束当前手势。
  * - cancelled：触摸被系统取消、页面隐藏或中途禁用；回到起点，不发 success/fail；
- * - 正常结束：只有“已实测且 maxPosition > 0”且距离终点在容差内才成功，其余 emit fail。
+ * - 正常结束：须有可滑动行程且距离终点在容差内。只有正无穷容差允许在起点通过。
  */
 function finishDrag(cancelled: boolean) {
   if (!isDragging.value) return
@@ -445,7 +466,8 @@ function finishDrag(cancelled: boolean) {
   }
 
   const usable = isSlideVerifyGeometryUsable(geometry.value)
-  const reached = usable && Math.abs(maxPosition.value - currentPosition.value) <= props.tolerance
+  const validPosition = currentPosition.value > 0 || props.tolerance === Number.POSITIVE_INFINITY
+  const reached = usable && validPosition && Math.abs(maxPosition.value - currentPosition.value) <= props.tolerance
   if (reached) {
     clearResetTimer()
     isResetting.value = false
@@ -464,7 +486,7 @@ function finishDrag(cancelled: boolean) {
 function handleTouchStart(event: unknown) {
   if (isDisabled.value || isDragging.value) return
   const touchEvent = event as SlideVerifyTouchEvent | null | undefined
-  const point = readSlideVerifyTouchPoint(touchEvent, null)
+  const point = readSlideVerifyTouchPoint(touchEvent, null, true)
   if (!point) return
   stopSlideVerifyTouch(touchEvent)
   // 挂载时布局尚未完成会导致首次测量为 0；手势开始时补一次测量，本次仍按无效尺寸失败，
@@ -497,8 +519,9 @@ function handleTouchEnd(event: unknown) {
   finishDrag(false)
 }
 
-function handleTouchCancel() {
+function handleTouchCancel(event: unknown) {
   if (!isDragging.value) return
+  if (!isSlideVerifyTouchReleased(event as SlideVerifyTouchEvent | null | undefined, activeIdentifier.value)) return
   finishDrag(true)
 }
 

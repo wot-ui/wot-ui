@@ -36,10 +36,12 @@ function handleFail() {
 
 ### 自定义文案
 
-通过 `text` 和 `success-text` 属性自定义提示文字。
+拖动前显示 `text`，拖动中显示 `slide-text`。即使已拖到终点，也要松手并验证通过后才显示 `success-text`。验证失败、取消拖动或调用 `reset()` 后恢复初始提示。
+
+`#text` 和 `#success-text` 插槽优先于各自的同名属性。未传 `slide-text` 或传入空字符串时，拖动中沿用初始提示，包括 `#text` 插槽内容。`text` 和 `success-text` 为空时使用当前语言的内置文案。
 
 ```html
-<wd-slide-verify text="请拖动滑块" success-text="验证成功" />
+<wd-slide-verify text="请拖动滑块" slide-text="正在验证" success-text="验证成功" />
 ```
 
 ### 自定义颜色
@@ -68,7 +70,7 @@ function handleFail() {
 
 ### 自定义容错范围
 
-通过 `tolerance` 属性设置容错范围（单位：px），默认为 10px。
+`tolerance` 的单位为 `px`，默认值为 `10`。当容差为有限值时，松手时滑块必须位于起点右侧且距终点不超过容差。轻触或拖回起点会触发 `fail`。正无穷容差允许在有可滑动行程时从任意位置通过。
 
 ```html
 <wd-slide-verify :tolerance="20" />
@@ -121,6 +123,7 @@ function handleReset() {
 | --- | --- | --- | --- |
 | tolerance | 容错范围，单位为 `px` | number | `10` |
 | text | 提示文字，为空时显示内置文案 | string | `''` |
+| slide-text | 拖动中提示文字，未设置或为空时沿用初始提示 | string | - |
 | success-text | 验证成功提示文字，为空时显示内置文案 | string | `''` |
 | disabled | 是否禁用 | boolean | `false` |
 | background-color | 背景颜色 | string | - |

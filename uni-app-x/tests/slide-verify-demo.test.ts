@@ -137,7 +137,7 @@ describe('SlideVerify Demo 与旧 uni-app/src/subPages/slideVerify/Index.vue 对
     const slotItem = page.findAllComponents(WdSlideVerify)[7]
     expect(slotItem.find('.page-slide-verify__slot-text').exists()).toBe(true)
     expect(slotItem.text()).toContain(SLIDE_VERIFY_SLOT_TEXT)
-    expect(slotItem.text()).toContain(SLIDE_VERIFY_SLOT_SUCCESS_TEXT)
+    expect(slotItem.text()).not.toContain(SLIDE_VERIFY_SLOT_SUCCESS_TEXT)
     expect(slotItem.text()).toContain(SLIDE_VERIFY_SLOT_ICON_TEXT)
     expect(slotItem.text()).not.toContain(SLIDE_VERIFY_SLOT_SUCCESS_ICON_TEXT)
 
@@ -146,6 +146,7 @@ describe('SlideVerify Demo 与旧 uni-app/src/subPages/slideVerify/Index.vue 对
     await dragButton.trigger('touchmove', { touches: [{ clientX: 260, clientY: 12, identifier: 0 }] })
     await dragButton.trigger('touchend', { touches: [], changedTouches: [{ clientX: 260, clientY: 12, identifier: 0 }] })
     await nextTick()
+    expect(slotItem.text()).toContain(SLIDE_VERIFY_SLOT_SUCCESS_TEXT)
     expect(slotItem.text()).toContain(SLIDE_VERIFY_SLOT_SUCCESS_ICON_TEXT)
   })
 
