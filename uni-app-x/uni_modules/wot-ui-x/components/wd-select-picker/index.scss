@@ -38,9 +38,27 @@
     flex-direction: column;
     width: 100%;
     box-sizing: border-box;
+    @include m(custom) {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
     @include m(padding) {
       @include theme-use('item-padding');
     }
+  }
+  @include e(option-content) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  @include e(option-control) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
   @include e(label) {
     overflow: hidden;

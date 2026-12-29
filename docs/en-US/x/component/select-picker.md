@@ -172,6 +172,31 @@ The hook receives one argument: the current value, which is `undefined` for an u
 
 When the confirm button is hidden, a single-selection result is submitted immediately.
 
+### Custom Option Content
+
+Use the `option-content` scoped slot to render icons, descriptions, or other extra details inside the option content area. The slot renders inside an independent `view` container rather than a `text` node so native uni-app x targets can safely combine icons and multi-line text, while the outer row, radio/checkbox control, and event contracts remain managed by the component.
+
+```html
+<wd-select-picker filterable v-model="selected" v-model:visible="visible" :columns="columns">
+  <template #option-content="{ option, selected: isSelected, disabled }">
+    <view style="display:flex;flex-direction:row;align-items:center;">
+      <wd-icon
+        :name="option.icon"
+        size="18px"
+        :color="disabled ? '#c8c9cc' : isSelected ? '#4D80F0' : '#666666'"
+        style="margin-right:8px;"
+      />
+      <view style="display:flex;flex-direction:column;flex:1;min-width:0;">
+        <text :style="`font-size:14px;color:${disabled ? '#c8c9cc' : isSelected ? '#4D80F0' : '#262626'};`">
+          {{ option.label }}
+        </text>
+        <text style="margin-top:2px;font-size:12px;color:#8c8c8c;">{{ option.desc }}</text>
+      </view>
+    </view>
+  </template>
+</wd-select-picker>
+```
+
 ## Attributes
 
 | Parameter | Description | Type | Default Value |
@@ -238,8 +263,16 @@ When the parent changes `visible` directly, the picker only synchronizes its vis
 
 ## Slots
 
-The component does not provide any slots.
+| Slot Name | Description | Parameters |
+| --- | --- | --- |
+| option-content | Customizes the option content area (without replacing the outer row or radio/checkbox control). Keeps the default text and search highlighting when omitted | `{ option, index, selected, disabled }` |
+
+- `option`: The original option object from `columns` (not replaced by highlight token arrays while searching). In UTS / uni-app x, ensure custom fields follow a consistent shape or access them safely.
+- `index`: Real index within the currently filtered list (remains the global filtered index when `virtual` is enabled).
+- `selected`: Whether the option is selected in the current draft.
+- `disabled`: Whether the option is disabled, matching the internal controls' precedence: form `disabled` > explicit `option.disabled` (following the legacy `wd-checkbox` contract, explicit `false` skips `min`/`max` auto-disabling, while `max` still blocks adding beyond the limit) > checkbox `min`/`max` auto-disabling.
+- Always render text inside `<text>` with explicit color and font size. Keep `:virtual="false"` for multi-line descriptions or variable-height content.
 
 ## Platform Notes
 
-`virtual` is suitable for large one-dimensional lists with fixed row heights. Keep it `false` for multi-line or variable-height content. When `root-portal` is enabled, the page must provide the X page-level floating-layer host.
+`virtual` is suitable for large one-dimensional lists with fixed row heights. When `option-content` is used with `:virtual="true"`, each row remains strictly clamped to `virtual-item-height` with overflow clipped (arbitrary variable heights are not supported); keep `:virtual="false"` for multi-line content or raise `virtual-item-height` to match the rendered row height. When `root-portal` is enabled, the page must provide the X page-level floating-layer host.

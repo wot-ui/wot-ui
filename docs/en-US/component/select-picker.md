@@ -136,6 +136,24 @@ In `radio` mode, you can hide the confirm button with `:show-confirm="false"` to
 <wd-select-picker type="radio" :show-confirm="false" v-model="value" v-model:visible="show" :columns="columns" />
 ```
 
+### Custom Option Content
+
+Use the `option-content` scoped slot to render icons, descriptions, or other extra details inside the option content area. The radio/checkbox control, row click handling, disabled state, search filtering, and confirm/cancel events remain managed by the component. When omitted, the default label and search highlighting are preserved.
+
+```html
+<wd-select-picker filterable v-model="value" v-model:visible="show" :columns="columns">
+  <template #option-content="{ option, selected, disabled }">
+    <view style="display:flex;align-items:center;gap:8px;">
+      <wd-icon :name="option.icon" size="18px" :color="disabled ? '#c8c9cc' : selected ? '#4D80F0' : '#666666'" />
+      <view style="display:flex;flex-direction:column;">
+        <text>{{ option.label }}</text>
+        <text style="font-size:12px;color:#8c8c8c;">{{ option.desc }}</text>
+      </view>
+    </view>
+  </template>
+</wd-select-picker>
+```
+
 ## Attributes
 
 | Parameter | Description | Type | Default Value |
@@ -184,6 +202,17 @@ In `radio` mode, you can hide the confirm button with `:show-confirm="false"` to
 | confirm | Emitted after confirmation. An unselected radio value is `undefined`; an empty checkbox value is `[]` | `{ value, selectedItems }` |
 | open | Triggered when popup opens | - |
 | close | Triggered when popup closes | - |
+
+## Slots
+
+| Slot Name | Description | Parameters |
+| --- | --- | --- |
+| option-content | Customizes the option content area (without replacing the outer row or radio/checkbox control). Keeps the default text and search highlighting when omitted | `{ option, index, selected, disabled }` |
+
+- `option`: The original option object from `columns` (never mutated into highlight token arrays while searching).
+- `index`: Index within the currently displayed list.
+- `selected`: Whether the option is selected in the current draft.
+- `disabled`: Whether the option is disabled, matching the internal controls' precedence: form `disabled` > explicit `option.disabled` (following the legacy `wd-checkbox` contract, explicit `false` skips `min`/`max` auto-disabling, while `max` still blocks adding beyond the limit) > checkbox `min`/`max` auto-disabling.
 
 ## Methods
 

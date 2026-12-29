@@ -61,6 +61,11 @@
             <wd-cell title="自动完成" :value="getRadioDisplayValue(value19)" is-link @click="show19 = true" />
           </wd-cell-group>
         </demo-group-item>
+        <demo-group-item title="自定义选项内容" no-padding>
+          <wd-cell-group border>
+            <wd-cell title="自定义选项内容" :value="getCustomDisplayValue(value20)" is-link @click="show20 = true" />
+          </wd-cell-group>
+        </demo-group-item>
       </demo-group>
     </scroll-view>
     <!-- 弹层作为页面根的兄弟节点，保留旧示例顺序与交互，避免滚动容器裁切。 -->
@@ -74,6 +79,30 @@
     <wd-select-picker v-model="value7" v-model:visible="show7" :columns="columns1" @change="handleChange" @confirm="handleConfirm" />
     <wd-select-picker v-model="value9" v-model:visible="show9" :columns="columns1" :before-confirm="beforeConfirm" @confirm="handleConfirm" />
     <wd-select-picker type="radio" :show-confirm="false" v-model="value19" v-model:visible="show19" :columns="columns1" @confirm="handleConfirm" />
+    <wd-select-picker filterable v-model="value20" v-model:visible="show20" :columns="columns3" @confirm="handleConfirm">
+      <template #option-content="{ option, selected, disabled }">
+        <view class="page-select-picker__option">
+          <wd-icon
+            :name="option.icon"
+            size="18px"
+            :color="disabled ? '#c8c9cc' : selected ? '#4D80F0' : '#666666'"
+            custom-class="page-select-picker__option-icon"
+          />
+          <view class="page-select-picker__option-body">
+            <text
+              :class="[
+                'page-select-picker__option-title',
+                selected ? 'page-select-picker__option-title--selected' : '',
+                disabled ? 'page-select-picker__option-title--disabled' : ''
+              ]"
+            >
+              {{ option.label }}
+            </text>
+            <text class="page-select-picker__option-desc">{{ option.desc }}</text>
+          </view>
+        </view>
+      </template>
+    </wd-select-picker>
     <wd-toast />
   </view>
 </template>
@@ -85,6 +114,7 @@ import DemoGroup from '../../components/demo-group/demo-group.vue'
 import DemoGroupItem from '../../components/demo-group-item/demo-group-item.vue'
 import WdCell from '../../uni_modules/wot-ui-x/components/wd-cell/wd-cell.vue'
 import WdCellGroup from '../../uni_modules/wot-ui-x/components/wd-cell-group/wd-cell-group.vue'
+import WdIcon from '../../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
 import WdSelectPicker from '../../uni_modules/wot-ui-x/components/wd-select-picker/wd-select-picker.vue'
 import WdToast from '../../uni_modules/wot-ui-x/components/wd-toast/wd-toast.vue'
 import type { SelectPickerBeforeConfirm } from '../../uni_modules/wot-ui-x/components/wd-select-picker/types'
@@ -163,6 +193,27 @@ const columns2 = ref<Record<string, any>[]>([
     label: '女装'
   }
 ])
+const columns3 = ref<Record<string, any>[]>([
+  {
+    value: '101',
+    label: '男装',
+    desc: '基础服饰与日常穿搭',
+    icon: 'tag'
+  },
+  {
+    value: '102',
+    label: '奢侈品',
+    desc: '高端箱包与腕表配饰',
+    icon: 'star'
+  },
+  {
+    value: '103',
+    label: '女装',
+    desc: '当季新品与热门风格',
+    icon: 'gift',
+    disabled: true
+  }
+])
 const value1 = ref<string[]>(['101'])
 const value2 = ref<string>('101')
 const value5 = ref<string[]>([])
@@ -173,6 +224,7 @@ const value10 = ref<string[]>([])
 const value13 = ref<string[]>(['102'])
 const value18 = ref<string>('102')
 const value19 = ref<string>('101')
+const value20 = ref<string[]>(['101'])
 
 const show1 = ref<boolean>(false)
 const show2 = ref<boolean>(false)
@@ -184,6 +236,7 @@ const show10 = ref<boolean>(false)
 const show13 = ref<boolean>(false)
 const show18 = ref<boolean>(false)
 const show19 = ref<boolean>(false)
+const show20 = ref<boolean>(false)
 
 const toast = useToast()
 
@@ -195,6 +248,16 @@ function getDisplayValue(values: string[]) {
   return values
     .map((val) => {
       const item = columns1.value.find((col) => col.value === val) || columns2.value.find((col) => col.value === val)
+      return item ? item.label : val
+    })
+    .join(', ')
+}
+
+function getCustomDisplayValue(values: string[]) {
+  if (!values || values.length === 0) return ''
+  return values
+    .map((val) => {
+      const item = columns3.value.find((col) => col.value === val)
       return item ? item.label : val
     })
     .join(', ')
@@ -241,5 +304,44 @@ function handleConfirm({ value }: any) {
 }
 .page-select-picker__scroll {
   flex: 1;
+}
+
+.page-select-picker__option {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.page-select-picker__option-icon {
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+
+.page-select-picker__option-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.page-select-picker__option-title {
+  font-size: 14px;
+  line-height: 20px;
+  color: #262626;
+}
+
+.page-select-picker__option-title--selected {
+  color: #4d80f0;
+}
+
+.page-select-picker__option-title--disabled {
+  color: #c8c9cc;
+}
+
+.page-select-picker__option-desc {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: #8c8c8c;
 }
 </style>

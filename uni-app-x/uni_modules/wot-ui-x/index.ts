@@ -291,6 +291,7 @@ export type {
   SelectPickerOptionValue,
   SelectPickerValue,
   SelectPickerOption,
+  SelectPickerOptionContentSlotProps,
   SelectPickerBeforeConfirm,
   SelectPickerConfirmPayload,
   SelectPickerProps,

@@ -68,7 +68,14 @@ $select-picker-item-padding: var(--wot-select-picker-item-padding, $padding-extr
 
   @include edeep(radio-label,checkbox-label) {
     @include lineEllipsis;
-  } 
+  }
+
+  @include edeep(option-content) {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    white-space: normal;
+  }
 
   @include e(footer) {
     display: flex;
