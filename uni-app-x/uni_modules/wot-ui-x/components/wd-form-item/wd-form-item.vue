@@ -238,6 +238,9 @@ const errorTextClasses = [
 ]
 const errorTextStyle = computed(() =>
   styleToString({
+    // Vapor 的 text 不依赖外层 view 继承对齐；占满错误提示容器后按实际内容对齐。
+    width: '100%',
+    'text-align': formItemLayout.value === 'vertical' ? 'left' : formItemValueAlign.value || 'left',
     ...theme.style('error-message-color').value,
     ...theme.style('error-message-font-size').value,
     ...theme.style('error-message-line-height').value
