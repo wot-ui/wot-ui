@@ -157,12 +157,12 @@ watch(
   (val) => {
     const { statusKey } = props
     if (isEqual(val, uploadFiles.value)) return
-    const uploadFileList: UploadFileItem[] = val.map((item) => {
-      item[statusKey] = item[statusKey] || 'success'
-      item.response = item.response || ''
-      return { ...item, uid: context.id++ }
-    })
-    uploadFiles.value = uploadFileList
+    uploadFiles.value = val.map((item) => ({
+      ...item,
+      [statusKey]: item[statusKey] || 'success',
+      response: item.response || '',
+      uid: context.id++
+    }))
   },
   {
     deep: true,
@@ -247,9 +247,11 @@ function getImageInfo(img: string) {
  * @description 初始化文件数据
  * @param {Object} file 上传的文件
  */
-function initFile(file: ChooseFile, currentIndex?: number) {
-  // 异步读取文件信息期间，其他选择可能已占满额度。替换已有文件不占新名额。
-  if (!isDef(currentIndex) && !showUpload.value) return
+function initFile(file: ChooseFile, replaceUid?: number) {
+  // 异步选择期间列表可能变化，入列前重新定位重传目标或检查剩余名额。
+  const replacing = isDef(replaceUid)
+  const index = replacing ? uploadFiles.value.findIndex((item) => item.uid === replaceUid) : uploadFiles.value.length
+  if (index < 0 || (!replacing && !showUpload.value)) return
   const { statusKey } = props
   // 状态初始化
   const initState: UploadFileItem = {
@@ -263,14 +265,8 @@ function initFile(file: ChooseFile, currentIndex?: number) {
     url: file.path,
     percent: 0
   }
-  if (typeof currentIndex === 'number') {
-    uploadFiles.value.splice(currentIndex, 1, initState)
-  } else {
-    uploadFiles.value.push(initState)
-  }
-  if (props.autoUpload) {
-    startUploadFiles()
-  }
+  uploadFiles.value.splice(index, replacing ? 1 : 0, initState)
+  if (props.autoUpload) startUploadFiles()
 }
 
 /**
@@ -323,10 +319,11 @@ function handleProgress(res: UniApp.OnProgressUpdateResult, file: UploadFileItem
 /**
  * @description 选择文件的实际操作，将chooseFile自己用promise包了一层
  */
-function onChooseFile(currentIndex?: number) {
+function onChooseFile(replaceUid?: number) {
   const { multiple, maxSize, accept, sizeType, limit, sourceType, compressed, maxDuration, camera, beforeUpload, extension } = props
+  const allowMultiple = multiple && !isDef(replaceUid)
   chooseFile({
-    multiple: isDef(currentIndex) ? false : multiple,
+    multiple: allowMultiple,
     sizeType,
     sourceType,
     albumPicker: props.albumPicker,
@@ -338,28 +335,21 @@ function onChooseFile(currentIndex?: number) {
     extension
   })
     .then((res) => {
-      // 成功选择初始化file
-      let files = res
-      // 单选只有一个
-      if (!multiple) {
-        files = files.slice(0, 1)
-      }
-      // 遍历列表逐个初始化上传参数
-      const mapFiles = async (files: ChooseFile[]) => {
-        for (let index = 0; index < files.length; index++) {
-          const file = files[index]
+      const files = allowMultiple ? res : res.slice(0, 1)
+      const mapFiles = async () => {
+        for (const file of files) {
           if (file.type === 'image' && !file.size) {
             const imageInfo = await getImageInfo(file.path)
             file.size = imageInfo.width * imageInfo.height
           }
-          Number(file.size) <= maxSize ? initFile(file, currentIndex) : emit('oversize', { file })
+          Number(file.size) <= maxSize ? initFile(file, replaceUid) : emit('oversize', { file })
         }
       }
 
       // 上传前的钩子
       callInterceptor(beforeUpload, {
         args: [{ files, fileList: uploadFiles.value }],
-        done: () => mapFiles(files)
+        done: mapFiles
       })
     })
     .catch((error) => {
@@ -377,14 +367,14 @@ function onEvokeClick() {
 /**
  * @description 选择文件，内置拦截选择操作
  */
-function handleChoose(index?: number) {
+function handleChoose(replaceUid?: number) {
   if (isDisabled.value) return
   const { beforeChoose } = props
 
   // 选择图片前的钩子
   callInterceptor(beforeChoose, {
     args: [{ fileList: uploadFiles.value }],
-    done: () => onChooseFile(index)
+    done: () => onChooseFile(replaceUid)
   })
 }
 
@@ -498,7 +488,7 @@ function onPreviewImage(file: UploadFileItem) {
   const imgList = fileList.filter((file) => isImage(file)).map((file) => file.url)
   const imgIndex: number = imgList.findIndex((item) => item === file.url)
   if (reupload) {
-    handleChoose(index)
+    handleChoose(file.uid)
   } else {
     callInterceptor(beforePreview, {
       args: [{ file, index, fileList, imgList }],
@@ -514,7 +504,7 @@ function onPreviewVideo(file: UploadFileItem) {
   const videoList = fileList.filter((file) => isVideo(file))
   const videoIndex: number = videoList.findIndex((item) => item.url === file.url)
   if (reupload) {
-    handleChoose(index)
+    handleChoose(file.uid)
   } else {
     callInterceptor(beforePreview, {
       args: [{ file, index, fileList, imgList: [] }],
@@ -528,7 +518,7 @@ function onPreviewFile(file: UploadFileItem) {
   const fileList = deepClone(uploadFiles.value)
   const index: number = fileList.findIndex((item) => item.url === file.url)
   if (reupload) {
-    handleChoose(index)
+    handleChoose(file.uid)
   } else {
     callInterceptor(beforePreview, {
       args: [{ file, index, fileList, imgList: [] }],

@@ -466,21 +466,22 @@ describe('WdUpload', () => {
     expect(preview.classes()).toContain('custom-preview')
   })
 
-  // 测试reupload属性
-  test('重新上传功能', async () => {
+  test.each([0, 1])('重传第二项期间删除索引 %i，仅替换仍存在的原文件', async (index) => {
+    let resume!: (allowed: boolean) => void
+    const beforeUpload = () => new Promise<boolean>((resolve) => (resume = resolve))
+    const uploadMethod = vi.fn()
+    const fileList = ['a.jpg', 'b.jpg', 'c.jpg'].map((url) => ({ url }))
     const wrapper = mount(WdUpload, {
-      props: {
-        reupload: true,
-        fileList: [
-          {
-            url: 'https://example.com/image1.jpg',
-            status: 'success'
-          }
-        ]
-      }
+      props: { reupload: true, accept: isApp || isWechat ? 'media' : 'image', fileList, beforeUpload, uploadMethod }
     })
-
-    expect((wrapper.vm as any).reupload).toBe(true)
+    await wrapper.findAll('.wd-upload__picture')[1].trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.wd-upload__close')[index].trigger('click')
+    resume(true)
+    await flushPromises()
+    const urls = wrapper.findAll('.wd-upload__picture').map((item) => item.attributes('src'))
+    expect(urls).toEqual([index === 0 ? 'https://example.com/image.jpg' : 'a.jpg', 'c.jpg'])
+    expect(uploadMethod).toHaveBeenCalledTimes(index === 0 ? 1 : 0)
   })
 
   // 测试extension属性
@@ -637,7 +638,11 @@ describe('WdUpload', () => {
     expect(uploadMethod).toHaveBeenCalledTimes(mode === '原始' || mode === '同步' ? 1 : 0)
     await flushPromises()
     expect(buildFormData).toHaveBeenCalledTimes(mode === '原始' ? 0 : 1)
-    if (mode === '拒绝') return expect(uploadMethod).not.toHaveBeenCalled()
+    if (mode === '拒绝') {
+      expect(uploadMethod).not.toHaveBeenCalled()
+      expect(buildFormData).toHaveBeenCalledWith(expect.objectContaining({ file: expect.objectContaining({ status: 'pending' }) }))
+      return
+    }
     expect(uploadMethod).toHaveBeenCalledTimes(1)
     expect(uploadMethod).toHaveBeenCalledWith(
       expect.objectContaining({ url: 'temp/video' }),
