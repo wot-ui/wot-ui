@@ -30,6 +30,7 @@ import enUS from '@/uni_modules/wot-ui/locale/lang/en-US'
 
 const LINE_HEIGHT = 20
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+const isH5 = (process.env.UNI_PLATFORM || 'h5') === 'h5'
 
 function graphemeWidth(grapheme: string): number {
   if (grapheme === '\u2060') return 0
@@ -579,7 +580,7 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
     wrapper.unmount()
   })
 
-  test('H5 容器宽度变化时由 ResizeObserver 触发重新测量', async () => {
+  test.runIf(isH5)('H5 容器宽度变化时由 ResizeObserver 触发重新测量', async () => {
     let notify: ((entries: Array<{ contentRect: { width: number } }>) => void) | null = null
     const disconnect = vi.fn()
     const originalObserver = (globalThis as any).ResizeObserver
@@ -607,6 +608,50 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
       wrapper.unmount()
       expect(disconnect).toHaveBeenCalled()
     } finally {
+      ;(globalThis as any).ResizeObserver = originalObserver
+    }
+  })
+
+  test.runIf(!isH5)('非 H5 宽度未知时等待节点进入视口再测量，只观察一次且不创建 ResizeObserver', async () => {
+    const originalIntersection = (globalThis as any).uni.createIntersectionObserver
+    const originalObserver = (globalThis as any).ResizeObserver
+    const resizeObserver = vi.fn()
+    const entries: Array<{ selector: string; callback: ((result: { intersectionRatio?: number }) => void) | null; disconnected: boolean }> = []
+    ;(globalThis as any).ResizeObserver = resizeObserver
+    ;(globalThis as any).uni.createIntersectionObserver = vi.fn(() => {
+      const entry = { selector: '', callback: null as ((result: { intersectionRatio?: number }) => void) | null, disconnected: false }
+      entries.push(entry)
+      const observer: any = {
+        relativeToViewport: () => observer,
+        observe: (selector: string, callback: (result: { intersectionRatio?: number }) => void) => {
+          entry.selector = selector
+          entry.callback = callback
+        },
+        disconnect: () => {
+          entry.disconnected = true
+        }
+      }
+      return observer
+    })
+    try {
+      layout.width = 0
+      const wrapper = mount(WdTextEllipsis, { props: { content: LONG_TEXT, rows: 1 }, attachTo: document.body })
+      await settle()
+      expect(entries).toHaveLength(1)
+      expect(entries[0].selector).toBe('.wd-text-ellipsis__body')
+      entries[0].callback?.({ intersectionRatio: 0 })
+      await settle()
+      expect(wrapper.find('.wd-text-ellipsis__action').exists()).toBe(false)
+      layout.width = 160
+      entries[0].callback?.({ intersectionRatio: 0.5 })
+      await settle()
+      expect(entries[0].disconnected).toBe(true)
+      expect(wrapper.find('.wd-text-ellipsis__action').exists()).toBe(true)
+      expect(entries).toHaveLength(1)
+      expect(resizeObserver).not.toHaveBeenCalled()
+      wrapper.unmount()
+    } finally {
+      ;(globalThis as any).uni.createIntersectionObserver = originalIntersection
       ;(globalThis as any).ResizeObserver = originalObserver
     }
   })

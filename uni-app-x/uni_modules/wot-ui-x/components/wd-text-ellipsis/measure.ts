@@ -4,6 +4,9 @@
  * 只使用公开 API：`uni.createSelectorQuery().in(scope)` 批量读取本组件节点矩形，不访问 DOM、VNode 或实例私有字段；
  * App / Web 的尺寸变化由 `wd-resize` 的公开 observer 适配通知，小程序在宽度未知时用 `uni.createIntersectionObserver`
  * 等待节点可见；所有平台额外监听 `uni.onWindowResize`。查询失败返回 null，由调用方保持未测量状态。
+ *
+ * uni-app x 编译器与 H5 摇树发行包仅对直接书写的 `uni.xxx` 调用执行按需注入，
+ * 因此这里不把 `uni` 赋给中间变量再调用。
  */
 
 /** 节点矩形中参与计算的字段。 */
@@ -57,14 +60,9 @@ export function createTextEllipsisId(): string {
   return `wd-text-ellipsis-${++nextId}`
 }
 
-function getHost(): TextEllipsisHost | null {
-  return typeof uni === 'undefined' ? null : uni
-}
-
 /** 当前运行时是否提供 selector query。 */
 export function isSelectorQueryAvailable(): boolean {
-  const host = getHost()
-  return !!host && typeof host.createSelectorQuery === 'function'
+  return typeof uni !== 'undefined' && typeof uni.createSelectorQuery === 'function'
 }
 
 function toRect(value: unknown): TextEllipsisRect | null {
@@ -100,13 +98,12 @@ function parseResult(raw: unknown, items: TextEllipsisQueryItem[]): TextEllipsis
  */
 export function queryTextEllipsisRects(scope: unknown, items: TextEllipsisQueryItem[]): Promise<TextEllipsisQueryResult[] | null> {
   return new Promise((resolve) => {
-    const host = getHost()
-    if (!host || typeof host.createSelectorQuery !== 'function') {
+    if (typeof uni === 'undefined' || typeof uni.createSelectorQuery !== 'function') {
       resolve(null)
       return
     }
     try {
-      let query = host.createSelectorQuery()
+      let query = uni.createSelectorQuery()
       if (scope !== undefined && scope !== null && typeof query.in === 'function') query = query.in(scope)
       for (const item of items) {
         const node = item.all ? query.selectAll(item.selector) : query.select(item.selector)
@@ -125,11 +122,10 @@ export function queryTextEllipsisRects(scope: unknown, items: TextEllipsisQueryI
  * @returns 取消监听函数
  */
 export function listenWindowResize(handler: () => void): () => void {
-  const host = getHost()
-  if (!host || typeof host.onWindowResize !== 'function') return () => {}
-  host.onWindowResize(handler)
+  if (typeof uni === 'undefined' || typeof uni.onWindowResize !== 'function') return () => {}
+  uni.onWindowResize(handler)
   return () => {
-    if (typeof host.offWindowResize === 'function') host.offWindowResize(handler)
+    if (typeof uni !== 'undefined' && typeof uni.offWindowResize === 'function') uni.offWindowResize(handler)
   }
 }
 
@@ -141,8 +137,7 @@ export function listenWindowResize(handler: () => void): () => void {
  * @returns 断开函数；平台不支持时返回 null
  */
 export function observeVisibility(scope: unknown, selector: string, onVisible: () => void): (() => void) | null {
-  const host = getHost()
-  if (!host || typeof host.createIntersectionObserver !== 'function') return null
+  if (typeof uni === 'undefined' || typeof uni.createIntersectionObserver !== 'function') return null
   let observer: TextEllipsisIntersectionObserver | null = null
   const disconnect = () => {
     const current = observer
@@ -154,7 +149,7 @@ export function observeVisibility(scope: unknown, selector: string, onVisible: (
     }
   }
   try {
-    observer = host.createIntersectionObserver(scope, { thresholds: [0] })
+    observer = uni.createIntersectionObserver(scope, { thresholds: [0] })
     observer.relativeToViewport().observe(selector, (result) => {
       if (!observer || !(Number(result ? result.intersectionRatio : 0) > 0)) return
       disconnect()
