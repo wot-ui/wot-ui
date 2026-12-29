@@ -56,12 +56,23 @@ function handleToggle(event: TextEllipsisToggleEvent) {
 ```ts
 import type { TextEllipsisExpose } from '../../uni_modules/wot-ui-x'
 
+const narrow = ref(false)
 const ellipsisRef = ref<TextEllipsisExpose | null>(null)
 
 async function switchWidth() {
   narrow.value = !narrow.value
   await nextTick()
   ellipsisRef.value?.measure()
+}
+```
+
+```scss
+.box {
+  width: 100%;
+}
+
+.box--narrow {
+  width: 60%;
 }
 ```
 
@@ -123,6 +134,8 @@ async function switchWidth() {
 
 截断只发生在字素簇边界：ZWJ 组合、肤色、旗帜、按键符号等 emoji 和带变音符的字母不会被拆开。截断处末尾的空白会被去掉，省略符紧跟可见文字；原文中的换行会保留。
 
+运行时缺少 `Intl.Segmenter` 时，组件改用内置的简化规则：印度系文字的辅音连写可能被拆开；如果运行时同时不支持正则的 Unicode 属性转义，只能识别常见的组合符，藏文、孟加拉文等文字的附加符号也可能与前一个字分开。
+
 ```html
 <wd-text-ellipsis content="一家人👨‍👩‍👧‍👦在堆沙堡，路人纷纷点赞👍🏽，café、naïve 都会整体保留。" :rows="2" />
 ```
@@ -165,4 +178,4 @@ async function switchWidth() {
 | 方法名称 | 说明 | 参数 |
 | --- | --- | --- |
 | toggle | 切换展开状态，不传参数时取反；状态没有变化时不触发事件 | `(expanded?: boolean)` |
-| measure | 重新测量容器宽度并计算省略位置，返回的 Promise 在测量结束、被新的测量取代或组件卸载后 resolve | - |
+| measure | 重新测量容器宽度并计算省略位置，返回的 Promise 在最新一次测量结束或组件卸载后 resolve；测量中途被新的测量取代时，会等新的测量结束 | - |

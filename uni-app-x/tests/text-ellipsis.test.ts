@@ -714,6 +714,22 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
     expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起全文')
   })
 
+  it('初始展开且有 #action 插槽时，首次收起按插槽宽度补算截断位置，不超过 rows 行', async () => {
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1, expanded: true }, { action: ({ expanded }) => (expanded ? '收起全文' : '展开全文') })
+    await settle()
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起全文')
+    expect(visibleText(wrapper)).toBe(LONG_TEXT)
+    await wrapper.setProps({ expanded: false })
+    await settle()
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开全文')
+    expect(visibleText(wrapper).endsWith(TEXT_ELLIPSIS_DOTS)).toBe(true)
+    expect(visibleHeight(wrapper, 160)).toBe(LINE_HEIGHT)
+    if (!isApp) {
+      // 占位宽度取自收起态的插槽实测宽度，而不是展开期间缺省的空值。
+      layout.probeSnapshots.flat().forEach((html) => expect(html).not.toMatch(/width:\s*undefinedpx/))
+    }
+  })
+
   it('rows 变化后重新计算，非法值按 1 行处理', async () => {
     const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 3 })
     await settle()

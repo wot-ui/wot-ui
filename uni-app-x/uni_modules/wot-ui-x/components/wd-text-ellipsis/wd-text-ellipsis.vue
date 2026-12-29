@@ -355,9 +355,11 @@ async function runMeasure() {
   const slotAction = hasActionSlot()
   const collapsed = !currentExpanded.value
   let measureAction = slotAction && collapsed
+  let slotInProbe = false
   // #ifdef APP
   // App 的候选直接渲染插槽文本，不依赖展示节点宽度。
   measureAction = false
+  slotInProbe = slotAction
   // #endif
   const run: TextEllipsisRunInput = {
     id,
@@ -371,8 +373,9 @@ async function runMeasure() {
   const outcome = await runTextEllipsisMeasurement({
     graphemes: run.graphemes,
     rows: run.rows,
-    needTruncation: !slotAction || collapsed || actionWidth > 0 || !measureAction,
-    requireActionWidth: slotAction && (measureAction || actionWidth > 0),
+    // 其余端的候选按插槽实测宽度占位：展开期间缺少该宽度时只判断是否溢出，收起后再补算截断位置。
+    needTruncation: !slotAction || collapsed || actionWidth > 0 || slotInProbe,
+    requireActionWidth: slotAction && !slotInProbe,
     measureBase: () => measureBase(run),
     measureProbes: (counts, base) => measureProbes(run, counts, base),
     isStale: () => disposed || id !== runId
@@ -410,7 +413,7 @@ function toggle(expanded?: boolean) {
   setExpanded(typeof expanded === 'boolean' ? expanded : !currentExpanded.value)
 }
 
-/** 重新测量；测量结束、被新的测量取代或组件卸载后 resolve。 */
+/** 重新测量；最新一次测量结束或组件卸载后 resolve，中途被新的测量取代时等待新的测量。 */
 function measure(): Promise<void> {
   return new Promise((resolve) => {
     if (disposed) {

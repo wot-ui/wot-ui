@@ -113,7 +113,7 @@ async function switchWidth() {
 </script>
 
 <style lang="scss" scoped>
-@use '../../uni_modules/wot-ui-x/styles/generated/variable.scss' as *;
+@use '../../demo-theme.scss' as *;
 
 .page-text-ellipsis {
   flex: 1;

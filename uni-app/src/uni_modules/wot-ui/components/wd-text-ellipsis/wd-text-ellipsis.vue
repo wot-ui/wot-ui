@@ -358,7 +358,7 @@ function toggle(expanded?: boolean) {
   setExpanded(typeof expanded === 'boolean' ? expanded : !currentExpanded.value)
 }
 
-/** 重新测量；测量结束、被新的测量取代或组件卸载后 resolve。 */
+/** 重新测量；最新一次测量结束或组件卸载后 resolve，中途被新的测量取代时等待新的测量。 */
 function measure(): Promise<void> {
   return new Promise((resolve) => {
     if (disposed) {
@@ -402,9 +402,11 @@ onMounted(() => {
   stopWindowResize = listenWindowResize(() => invalidate(true))
   // #ifdef H5
   stopWidthObserver = observeElementWidth(resolveDomElement(bodyRef.value), (width) => {
-    const previous = observedWidth
+    // 与上次触发测量（或首次通知）时的宽度比较；忽略微小变化时不移动基准，缓慢的累计变化也会重新测量。
+    if (observedWidth !== null && Math.abs(width - observedWidth) < 0.5) return
+    const first = observedWidth === null
     observedWidth = width
-    if (previous === null || Math.abs(width - previous) < 0.5) return
+    if (first) return
     invalidate(true)
   })
   // #endif

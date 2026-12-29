@@ -42,7 +42,7 @@ export interface TextEllipsisToggleEvent {
 export type TextEllipsisExpose = {
   /** 切换展开状态；不传参数时取反，状态未变化时不触发事件。 */
   toggle: (expanded?: boolean) => void
-  /** 重新测量容器宽度并计算省略位置，测量结束或被新的测量取代后 resolve。 */
+  /** 重新测量容器宽度并计算省略位置，最新一次测量结束或组件卸载后 resolve；中途被新的测量取代时等待新的测量。 */
   measure: () => Promise<void>
 }
 

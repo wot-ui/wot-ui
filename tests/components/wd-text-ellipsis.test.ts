@@ -543,6 +543,35 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
     wrapper.unmount()
   })
 
+  test('measure() 中途被新的测量取代时，等最新一次测量提交后再 resolve', async () => {
+    const wrapper = mount(WdTextEllipsis, { props: { content: LONG_TEXT, rows: 1 }, attachTo: document.body })
+    await settle()
+    const narrow = visibleContent(wrapper)
+    const exposed = wrapper.vm as unknown as TextEllipsisExpose
+    layout.paused = true
+    let resolved = false
+    const first = exposed.measure().then(() => {
+      resolved = true
+    })
+    await settle(5)
+    expect(layout.pending).toHaveLength(1)
+    layout.width = 320
+    await wrapper.setProps({ content: `${LONG_TEXT}${LONG_TEXT}` })
+    await settle(5)
+    // 旧轮次的结果先返回但已过期：不提交，也不提前 resolve。
+    layout.releaseNext()
+    await settle(5)
+    expect(resolved).toBe(false)
+    layout.paused = false
+    layout.release()
+    await settle()
+    await first
+    expect(resolved).toBe(true)
+    expect(visibleContent(wrapper).length).toBeGreaterThan(narrow.length)
+    expect(visibleContent(wrapper).endsWith(TEXT_ELLIPSIS_DOTS)).toBe(true)
+    wrapper.unmount()
+  })
+
   test('卸载后迟到的查询结果不再提交，也不抛错', async () => {
     layout.paused = true
     const wrapper = mount(WdTextEllipsis, { props: { content: LONG_TEXT, rows: 1 }, attachTo: document.body })
@@ -611,20 +640,26 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
       await settle()
       const narrow = visibleContent(wrapper)
       const queries = layout.queries.length
-      // 首次通知只记录宽度；仅高度变化（展开/收起）不触发重新测量。
+      // 首次通知只记录宽度；变化小于 0.5px（例如展开/收起只改变高度）不触发重新测量。
       notify!([{ contentRect: { width: 160 } }])
       flushFrames()
-      notify!([{ contentRect: { width: 160.2 } }])
+      notify!([{ contentRect: { width: 160.3 } }])
       flushFrames()
       await settle()
       expect(layout.queries.length).toBe(queries)
+      // 比较基准是上次触发测量的宽度：连续的微小变化累计达到阈值后也会重新测量。
+      notify!([{ contentRect: { width: 160.6 } }])
+      flushFrames()
+      await settle()
+      expect(layout.queries.length).toBeGreaterThan(queries)
+      const remeasured = layout.queries.length
       layout.width = 320
       notify!([{ contentRect: { width: 240 } }])
       notify!([{ contentRect: { width: 320 } }])
       // 回调内不同步重新测量，避免同一帧再次改变被观察节点；同帧多次通知只占用一个帧回调。
       expect(frames.size).toBe(1)
       await settle()
-      expect(layout.queries.length).toBe(queries)
+      expect(layout.queries.length).toBe(remeasured)
       flushFrames()
       await settle()
       expect(visibleContent(wrapper).length).toBeGreaterThan(narrow.length)
@@ -707,6 +742,23 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
     await action.trigger('click')
     expect(expanded.value).toBe(true)
     expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起全文')
+    wrapper.unmount()
+  })
+
+  test('初始展开且有 #action 插槽时，首次收起按插槽宽度补算截断位置，不超过 rows 行', async () => {
+    const wrapper = mount(WdTextEllipsis, {
+      props: { content: LONG_TEXT, rows: 1, expanded: true },
+      slots: { action: ({ expanded }: { expanded: boolean }) => (expanded ? '收起全文' : '展开全文') },
+      attachTo: document.body
+    })
+    await settle()
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起全文')
+    expect(visibleContent(wrapper)).toBe(LONG_TEXT)
+    await wrapper.setProps({ expanded: false })
+    await settle()
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开全文')
+    expect(visibleContent(wrapper).endsWith(TEXT_ELLIPSIS_DOTS)).toBe(true)
+    expect(layoutHeight(wrapper.get('.wd-text-ellipsis__content > .wd-text-ellipsis__text').element, 160)).toBe(LINE_HEIGHT)
     wrapper.unmount()
   })
 

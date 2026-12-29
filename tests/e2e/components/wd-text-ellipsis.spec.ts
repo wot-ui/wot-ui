@@ -7,6 +7,7 @@ interface EllipsisState {
   lines: number
   /** 正文（不含操作文字）。 */
   body: string
+  /** 可见操作的文字；测量中的隐藏操作不计入。 */
   action: string | null
   expanded: string | null
   /** 正文最后一个字与操作是否重叠；无操作时为 null。 */
@@ -18,10 +19,11 @@ function readState(root: Locator): Promise<EllipsisState> {
     const content = element.querySelector('.wd-text-ellipsis__content') as HTMLElement
     const text = content.querySelector('.wd-text-ellipsis__text') as HTMLElement
     const lineHeight = parseFloat(getComputedStyle(text).lineHeight)
-    const action = content.querySelector('.wd-text-ellipsis__action') as HTMLElement | null
-    const actionText = action ? action.textContent || '' : ''
+    const actionNode = content.querySelector('.wd-text-ellipsis__action') as HTMLElement | null
+    const actionText = actionNode ? actionNode.textContent || '' : ''
     const full = content.textContent || ''
-    const body = action && full.endsWith(actionText) ? full.slice(0, full.length - actionText.length) : full
+    const body = actionNode && full.endsWith(actionText) ? full.slice(0, full.length - actionText.length) : full
+    const action = actionNode && !actionNode.classList.contains('is-measuring') ? actionNode : null
     let overlap: boolean | null = null
     if (action) {
       const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
@@ -54,14 +56,17 @@ function ellipsis(page: Page, titleKey: Parameters<typeof t>[0]) {
   return demoItem(page, t(titleKey)).locator('.wd-text-ellipsis')
 }
 
-/** 收起态：不超过 rows 行，正文以省略符结尾，操作不遮挡正文。 */
-async function expectCollapsed(root: Locator, rows: number, action: string | null) {
-  await expect.poll(async () => (await readState(root)).action).toBe(action)
-  const state = await readState(root)
-  expect(state.lines).toBeLessThanOrEqual(rows)
-  expect(state.body.endsWith('...')).toBe(true)
-  if (action !== null) expect(state.overlap).toBe(false)
-  return state
+/** 收起态：在同一次读取中确认操作可见且文案正确、正文以省略符结尾、不超过 rows 行、操作不遮挡正文。 */
+async function expectCollapsed(root: Locator, rows: number, action: string | null): Promise<EllipsisState> {
+  const latest: { state?: EllipsisState } = {}
+  await expect
+    .poll(async () => {
+      const state = await readState(root)
+      latest.state = state
+      return { action: state.action, ellipsis: state.body.endsWith('...'), withinRows: state.lines <= rows, overlap: state.overlap }
+    })
+    .toEqual({ action, ellipsis: true, withinRows: true, overlap: action === null ? null : false })
+  return latest.state as EllipsisState
 }
 
 test.beforeEach(async ({ page }) => {

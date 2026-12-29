@@ -52,6 +52,7 @@ The truncation is recalculated after `content`, `rows`, action text, or `custom-
 ```ts
 import type { TextEllipsisInstance } from '@/uni_modules/wot-ui'
 
+const narrow = ref(false)
 const ellipsisRef = ref<TextEllipsisInstance>()
 
 async function switchWidth() {
@@ -114,6 +115,8 @@ The `#action` slot replaces the content of the expand and collapse action and re
 
 Truncation only happens at grapheme cluster boundaries: ZWJ sequences, skin tones, flags, keycaps, and letters with combining marks are never split. Trailing whitespace at the cut is removed so the ellipsis follows visible text, and line breaks in the original text are kept.
 
+When the runtime lacks `Intl.Segmenter`, the component falls back to a built-in subset of the rules: Indic conjuncts may be split. If the runtime also does not support Unicode property escapes in regular expressions, only common combining marks are recognized, so marks in scripts such as Tibetan or Bengali may also be separated from the preceding character.
+
 ```html
 <wd-text-ellipsis content="A family 👨‍👩‍👧‍👦 builds a sandcastle, people cheer 👍🏽, and café or naïve stay whole." :rows="2" />
 ```
@@ -156,7 +159,7 @@ Truncation only happens at grapheme cluster boundaries: ZWJ sequences, skin tone
 | Method | Description | Parameters |
 | --- | --- | --- |
 | toggle | Toggles the expanded state, or inverts it when called without arguments; no event is emitted when the state does not change | `(expanded?: boolean)` |
-| measure | Measures the container width again and recalculates the truncation; the returned Promise resolves when the measurement finishes, is replaced by a newer one, or the component unmounts | - |
+| measure | Measures the container width again and recalculates the truncation; the returned Promise resolves when the latest measurement finishes or the component unmounts. If a newer measurement replaces it midway, it waits for the newer one to finish | - |
 
 ## CSS Variables
 
