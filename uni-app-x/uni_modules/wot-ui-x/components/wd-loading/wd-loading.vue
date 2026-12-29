@@ -177,6 +177,7 @@ const dotStyles = computed(() =>
 )
 const waveBarClass = (index: number) =>
   [
+    `wd-loading__wave-bar--phase-${index}`,
     colorClass('loading.wave', 'background-color', waveColorSelector),
     theme.class('wave-width').value,
     theme.class('wave-height').value,
@@ -193,8 +194,7 @@ const waveStyles = computed(() =>
       ...theme.style('wave-radius').value,
       ...colorStyle('loading.wave', 'background-color', waveColorSelector),
       ...(index === 0 ? { 'margin-left': '0px' } : theme.style('wave-gap').value),
-      'animation-duration': waveDurationBridge.value.value,
-      'animation-name': `wd-loading-wave-${index + 1}`
+      'animation-duration': waveDurationBridge.value.value
     })
   )
 )

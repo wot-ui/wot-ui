@@ -1,6 +1,9 @@
+import { resolve } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, ref } from 'vue'
+import { compile } from 'sass'
+import { compileStyle } from 'vue/compiler-sfc'
 import WdLoading from '../uni_modules/wot-ui-x/components/wd-loading/wd-loading.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 
@@ -44,6 +47,27 @@ describe('Loading 行为契约（不验证原生动画帧）', () => {
     await wrapper.setProps({ type: 'wave' })
     expect(wrapper.findAll('.wd-loading__dot')).toHaveLength(0)
     expect(wrapper.findAll('.wd-loading__wave-bar')).toHaveLength(4)
+  })
+  it('样式隔离后四根波形柱分别引用对应的关键帧，并保留主题时长', () => {
+    const filename = resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-loading/index.scss')
+    const scoped = compileStyle({ source: compile(filename).css, filename, id: 'data-v-wave', scoped: true })
+    expect(scoped.errors).toEqual([])
+    const css = scoped.code.replace(/\s+/g, ' ')
+    const wrapper = mount(WdConfigProvider, {
+      props: { themeVars: { loadingWaveAnimationDuration: '1.2s' } },
+      slots: { default: () => h(WdLoading, { type: 'wave' }) }
+    })
+    const bars = wrapper.findAll<HTMLElement>('.wd-loading__wave-bar')
+    expect(bars).toHaveLength(4)
+    bars.forEach((bar, index) => {
+      const modifier = `wd-loading__wave-bar--phase-${index + 1}`
+      const name = `wd-loading-wave-${index + 1}-wave`
+      expect(bar.classes()).toContain(modifier)
+      expect(bar.element.style.animationName).toBe('')
+      expect(bar.element.style.animationDuration).toBe('1.2s')
+      expect(css).toContain(`.${modifier}[data-v-wave] { animation-name: ${name};`)
+      expect(css).toContain(`@keyframes ${name}`)
+    })
   })
   it('嵌套主题随父级更新，显式颜色优先，尺寸和动画时长可覆盖', async () => {
     const wrapper = mount(WdConfigProvider, {

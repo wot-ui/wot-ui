@@ -109,6 +109,12 @@
     flex-shrink: 0;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
+    // 样式隔离会重命名关键帧，动画名也需要在同一份样式中编译。
+    @for $phase from 1 through 4 {
+      @include m('phase-#{$phase}') {
+        animation-name: wd-loading-wave-#{$phase};
+      }
+    }
     @include m(color) {
       @include theme-use('wave-background');
     }
