@@ -731,6 +731,28 @@ describe('Keyboard cancelText 可选取消入口', () => {
 })
 
 describe('Keyboard 生成令牌的实际消费', () => {
+  it('取消与完成动态复用完整 padding 简写，保留 calc 内部空格', async () => {
+    const wrapper = mount(WdConfigProvider, {
+      slots: { default: () => h(WdKeyboard, { visible: true, closeText: '完成', cancelText: '取消' }) }
+    })
+    for (const padding of ['4px 10px', 'calc(2px + 2px) 10px', '1px 2px 3px 4px', '2px calc(3px + 7px)']) {
+      await wrapper.setProps({ themeVars: { keyboardClosePadding: padding } })
+      await flush()
+      const expected = document.createElement('div')
+      expected.style.padding = padding
+      expect(expected.style.padding).not.toBe('')
+      const close = wrapper.get<HTMLElement>('.wd-keyboard__close').element.style
+      const cancel = wrapper.get<HTMLElement>('.wd-keyboard__cancel').element.style
+      expect(close.padding).toBe(expected.style.padding)
+      expect([cancel.paddingTop, cancel.paddingRight, cancel.paddingBottom, cancel.paddingLeft]).toEqual([
+        close.paddingTop,
+        close.paddingRight,
+        close.paddingBottom,
+        close.paddingLeft
+      ])
+    }
+  })
+
   it('局部组件覆盖优先，基础依赖仍传递，四值 padding 不截断', async () => {
     const wrapper = mount(WdConfigProvider, {
       props: {

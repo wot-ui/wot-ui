@@ -138,7 +138,7 @@ import { CAR_KEYBOARD_AREAS, CAR_KEYBOARD_KEYS } from './constants'
 import { readKeyboardBottomInset, subscribeKeyboardResize } from './safe-area'
 import { styleToString } from '../../common/props'
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentBoxSides } from '../../styles/theme'
+import { componentBackground } from '../../styles/theme'
 import { useComponentTheme } from '../../styles/theme-role'
 import { keyboardTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
@@ -437,7 +437,7 @@ const cancelTextTheme = computed(() => ({
 const cancelTextStyle = computed(() => styleToString(cancelTextTheme.value))
 const cancelStyle = computed(() =>
   styleToString({
-    ...componentBoxSides(themeTokens.value['keyboard-close-padding'], 'padding'),
+    padding: themeTokens.value['keyboard-close-padding'],
     ...cancelTextTheme.value,
     opacity: cancelPressed.value ? themeTokens.value['keyboard-close-opacity-hover'] : '1'
   })
