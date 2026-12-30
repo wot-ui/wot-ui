@@ -4,8 +4,11 @@ import { h, nextTick } from 'vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import WdKey from '../uni_modules/wot-ui-x/components/wd-keyboard/key/wd-key.vue'
 
+const isWeb = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'h5'
+
 enableAutoUnmount(afterEach)
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
 })
 
@@ -25,6 +28,32 @@ async function move(wrapper: KeyWrapper, x: number, y: number) {
 
 async function end(wrapper: KeyWrapper) {
   await keyElement(wrapper).trigger('touchend')
+}
+
+async function dispatchClick(wrapper: KeyWrapper, options: { pointerType?: string; detail?: number; firesTouchEvents?: boolean } = {}) {
+  const event = new MouseEvent('click', {
+    bubbles: true,
+    cancelable: true,
+    detail: options.detail ?? 0
+  })
+  if (options.pointerType !== undefined) {
+    Object.defineProperty(event, 'pointerType', { value: options.pointerType, configurable: true })
+  }
+  if (options.firesTouchEvents !== undefined) {
+    Object.defineProperty(event, 'sourceCapabilities', {
+      value: { firesTouchEvents: options.firesTouchEvents },
+      configurable: true
+    })
+  }
+  keyElement(wrapper).element.dispatchEvent(event)
+  await nextTick()
+}
+
+async function dispatchPointerDown(wrapper: KeyWrapper, pointerType: string) {
+  const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true })
+  Object.defineProperty(event, 'pointerType', { value: pointerType, configurable: true })
+  keyElement(wrapper).element.dispatchEvent(event)
+  await nextTick()
 }
 
 describe('内部 Key 文案颜色', () => {
@@ -105,6 +134,84 @@ describe('内部 Key 触摸契约（jsdom 逻辑，不代表 Vapor 手势）', (
     await keyElement(wrapper).trigger('click')
     await nextTick()
     expect(wrapper.emitted('press')).toHaveLength(1)
+  })
+
+  it.runIf(isWeb)('Web 端桌面鼠标 click 可独立派发 press；触摸来源合成 click 不二次派发', async () => {
+    const wrapper = mount(WdKey, { props: { text: 8, type: '' } })
+    await dispatchClick(wrapper, { pointerType: 'mouse', detail: 1 })
+    await dispatchClick(wrapper, { pointerType: 'mouse', detail: 1 })
+    expect(wrapper.emitted('press')).toEqual([
+      [8, ''],
+      [8, '']
+    ])
+
+    await start(wrapper)
+    await end(wrapper)
+    await dispatchClick(wrapper, { pointerType: 'touch', detail: 1 })
+    await dispatchClick(wrapper, { firesTouchEvents: true, detail: 1 })
+    expect(wrapper.emitted('press')).toHaveLength(3)
+  })
+
+  it.runIf(isWeb)('Web 端触摸后立刻鼠标点击、拖动取消/touchcancel后鼠标点击、键盘/辅助 click 不被误吞', async () => {
+    const wrapper = mount(WdKey, { props: { text: 1, type: '' } })
+
+    // 1. 触摸后 0ms 立即真实鼠标点击同键
+    await start(wrapper)
+    await end(wrapper)
+    await dispatchClick(wrapper, { pointerType: 'mouse', detail: 1, firesTouchEvents: false })
+    expect(wrapper.emitted('press')).toHaveLength(2)
+
+    // 2. 拖动取消后 0ms 立即真实鼠标点击同键
+    await start(wrapper, 100, 100)
+    await move(wrapper, 106, 106)
+    await end(wrapper)
+    await dispatchClick(wrapper, { pointerType: 'mouse', detail: 1, firesTouchEvents: false })
+    expect(wrapper.emitted('press')).toHaveLength(3)
+
+    // 3. touchcancel 后 0ms 立即真实鼠标点击同键
+    await start(wrapper)
+    await keyElement(wrapper).trigger('touchcancel')
+    await dispatchClick(wrapper, { pointerType: 'mouse', detail: 1, firesTouchEvents: false })
+    expect(wrapper.emitted('press')).toHaveLength(4)
+
+    // 4. 触摸后 0ms 立即键盘/辅助技术 click（pointerType: '', detail: 0）
+    await start(wrapper)
+    await end(wrapper)
+    await dispatchClick(wrapper, { pointerType: '', detail: 0 })
+    expect(wrapper.emitted('press')).toHaveLength(6)
+  })
+
+  it.runIf(isWeb)('Web 端未知来源普通 MouseEvent 单次去重且兼容 Safari 13–17 pointerdown(mouse)', async () => {
+    const wrapper = mount(WdKey, { props: { text: 6, type: '' } })
+
+    // touchstart -> touchend -> 普通 click 去重 1 次；紧接 0ms 第二次普通 click 正常放行
+    await start(wrapper)
+    await end(wrapper)
+    await dispatchClick(wrapper)
+    expect(wrapper.emitted('press')).toHaveLength(1)
+    await dispatchClick(wrapper)
+    expect(wrapper.emitted('press')).toHaveLength(2)
+
+    // 拖动取消后 pointerdown(mouse) 解除单次去重，随后的普通 click 正常派发（Safari 13–17）
+    await start(wrapper, 100, 100)
+    await move(wrapper, 106, 106)
+    await end(wrapper)
+    await dispatchPointerDown(wrapper, 'mouse')
+    await dispatchClick(wrapper)
+    expect(wrapper.emitted('press')).toHaveLength(3)
+
+    // touchcancel 后无 pointerdown(mouse) 的未知来源合成 click 仍拦截 1 次
+    await start(wrapper)
+    await keyElement(wrapper).trigger('touchcancel')
+    await dispatchClick(wrapper)
+    expect(wrapper.emitted('press')).toHaveLength(3)
+  })
+
+  it.runIf(!isWeb)('非 Web 端 click 与 pointerdown 保持不派发 press，保留 App/小程序纯触摸契约', async () => {
+    const wrapper = mount(WdKey, { props: { text: 9, type: '' } })
+    await dispatchPointerDown(wrapper, 'mouse')
+    await dispatchClick(wrapper, { pointerType: 'mouse', detail: 1 })
+    expect(wrapper.emitted('press')).toBeUndefined()
   })
 
   it('loading 只影响展示，不禁用按键', async () => {

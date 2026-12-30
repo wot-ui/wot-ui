@@ -1,6 +1,6 @@
 <template>
   <view :class="['wd-password-input', props.customClass]" :style="rootStyle">
-    <view :class="['wd-password-input__security', ...securityClasses]" :style="securityStyle" @touchstart="handleTouchStart">
+    <view :class="['wd-password-input__security', ...securityClasses]" :style="securityStyle" @touchstart="handleTouchStart" @click="handleClick">
       <view
         v-for="(_, index) in props.length"
         :key="index"
@@ -193,9 +193,17 @@ const infoTextStyle = computed(() =>
   })
 )
 
-/** 仅转发旧版 touchstart 对应的 focus 事件；组件本身不消费任何输入。 */
+/** 非 Web 端保持旧版 touchstart 触发 focus；Web 端延后到 click，避免弹出遮罩吞掉同一手势的合成 click。 */
 function handleTouchStart(event: Event) {
+  // #ifndef WEB
   emit('focus', event)
+  // #endif
+}
+
+function handleClick(event: Event) {
+  // #ifdef WEB
+  emit('focus', event)
+  // #endif
 }
 </script>
 

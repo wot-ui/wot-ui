@@ -6,6 +6,8 @@ import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provi
 import WdPasswordInput from '../uni_modules/wot-ui-x/components/wd-password-input/wd-password-input.vue'
 import { componentCssTokenNames } from '../uni_modules/wot-ui-x/styles/generated/tokens.generated'
 
+const isWeb = (process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'h5'
+
 enableAutoUnmount(afterEach)
 afterEach(() => {
   vi.restoreAllMocks()
@@ -104,15 +106,28 @@ describe('PasswordInput 展示契约（不是原生输入框）', () => {
     expect(info.find('.wd-password-input__info').exists()).toBe(false)
   })
 
-  it('touchstart 只派发 focus，不产生 update:modelValue 或 input', async () => {
+  it.runIf(!isWeb)('非 Web 端 touchstart 只派发 focus，click 不触发，不产生 update:modelValue 或 input', async () => {
     const wrapper = mount(WdPasswordInput, { props: { modelValue: '12' } })
-    const event = new Event('touchstart')
     await wrapper.get('.wd-password-input__security').trigger('touchstart')
+    await wrapper.get('.wd-password-input__security').trigger('click')
     expect(wrapper.emitted('focus')).toHaveLength(1)
     expect(wrapper.emitted('focus')?.[0]?.[0]).toBeInstanceOf(Event)
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
     expect(wrapper.emitted('input')).toBeUndefined()
-    expect(event).toBeInstanceOf(Event)
+  })
+
+  it.runIf(isWeb)('Web 端仅在 click 派发一次 focus，touchstart 不提前触发，避免遮罩吞掉同一手势', async () => {
+    const wrapper = mount(WdPasswordInput, { props: { modelValue: '12' } })
+    const security = wrapper.get('.wd-password-input__security')
+    await security.trigger('touchstart')
+    expect(wrapper.emitted('focus')).toBeUndefined()
+    await security.trigger('touchend')
+    expect(wrapper.emitted('focus')).toBeUndefined()
+    await security.trigger('click')
+    expect(wrapper.emitted('focus')).toHaveLength(1)
+    expect(wrapper.emitted('focus')?.[0]?.[0]).toBeInstanceOf(Event)
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    expect(wrapper.emitted('input')).toBeUndefined()
   })
 
   it('customClass/customStyle 应用到根节点，并保留外面距', () => {

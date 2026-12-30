@@ -6,6 +6,8 @@
     @touchmove="handleTouchMove"
     @touchend="handleTouchEnd"
     @touchcancel="handleTouchCancel"
+    @pointerdown="handlePointerDown"
+    @click="handleClick"
   >
     <!-- 0×0 探针：只有真实渲染的图标/加载指示器才建立主题读取，未显示时不计算 revision。 -->
     <WotStyleResolver
@@ -65,8 +67,23 @@ const theme = useComponentTheme(keyboardTheme)
 const active = ref(false)
 let tracking = false
 let startPoint: KeyTouchPoint | null = null
+let suppressUnknownClick = false
+
+function markTouchHandled() {
+  // #ifdef WEB
+  suppressUnknownClick = true
+  // #endif
+}
+
+function resetTouchState() {
+  tracking = false
+  active.value = false
+  startPoint = null
+  suppressUnknownClick = false
+}
 
 function handleTouchStart(event: TouchEvent) {
+  markTouchHandled()
   if (tracking) {
     active.value = false
     tracking = false
@@ -83,6 +100,7 @@ function handleTouchMove(event: TouchEvent) {
   const current = readKeyTouchPoint(event)
   if (!current || !startPoint) return
   if (isKeyTouchMoved(startPoint, current)) {
+    markTouchHandled()
     active.value = false
     tracking = false
     startPoint = null
@@ -91,6 +109,7 @@ function handleTouchMove(event: TouchEvent) {
 
 function handleTouchEnd() {
   if (!tracking) return
+  markTouchHandled()
   const shouldPress = active.value
   tracking = false
   active.value = false
@@ -100,12 +119,59 @@ function handleTouchEnd() {
 }
 
 function handleTouchCancel() {
+  markTouchHandled()
   tracking = false
   active.value = false
   startPoint = null
 }
 
-onBeforeUnmount(handleTouchCancel)
+function handlePointerDown(event: Event) {
+  // #ifdef WEB
+  const pointerType = (event as { pointerType?: unknown }).pointerType
+  if (typeof pointerType === 'string' && pointerType !== '' && pointerType !== 'touch') {
+    suppressUnknownClick = false
+  }
+  // #endif
+}
+
+function handleClick(event?: Event) {
+  // #ifdef WEB
+  const candidate = event as
+    | {
+        pointerType?: unknown
+        detail?: unknown
+        sourceCapabilities?: { firesTouchEvents?: unknown } | null
+      }
+    | undefined
+  let source: 'touch' | 'non-touch' | 'unknown' = 'unknown'
+  if (candidate) {
+    if (candidate.pointerType === 'touch') {
+      source = 'touch'
+    } else if (typeof candidate.pointerType === 'string' && candidate.pointerType !== '') {
+      source = 'non-touch'
+    } else if (candidate.pointerType === '' && candidate.detail === 0) {
+      source = 'non-touch'
+    } else if (candidate.sourceCapabilities && typeof candidate.sourceCapabilities.firesTouchEvents === 'boolean') {
+      source = candidate.sourceCapabilities.firesTouchEvents ? 'touch' : 'non-touch'
+    }
+  }
+  if (source === 'touch') {
+    suppressUnknownClick = false
+    return
+  }
+  if (source === 'unknown') {
+    if (suppressUnknownClick) {
+      suppressUnknownClick = false
+      return
+    }
+  } else {
+    suppressUnknownClick = false
+  }
+  emit('press', props.text, props.type)
+  // #endif
+}
+
+onBeforeUnmount(resetTouchState)
 
 const isClose = computed(() => props.type === 'close')
 const isDelete = computed(() => props.type === 'delete')
