@@ -62,13 +62,26 @@ import {
   type ResizeScrollDetail
 } from './sensor'
 import { RESIZE_OBSERVER_RETRIES, RESIZE_OBSERVER_RETRY_DELAY } from './local-tokens'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebResizeTheme } from '../../styles/generated/theme-web-resize.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
 
 defineOptions({ name: 'wd-resize', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 
 const props = defineProps(resizeProps)
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebResizeTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebResizeTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 const minimumStyle = computed(() => `min-width:${tokens.value['resize-container-min-size']};min-height:${tokens.value['resize-container-min-size']};`)
 const sensorStyle = computed(() => `z-index:${tokens.value['resize-wrapper-z-index']};`)
 const emit = defineEmits<{

@@ -57,11 +57,17 @@ import { computed, provide, useSlots, watch } from 'vue'
 import WdCell from '../wd-cell/wd-cell.vue'
 import { useParent } from '../../composables/use-parent'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebFormItemTheme } from '../../styles/generated/theme-web-form-item.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { getPropByPath, FORM_VALIDATE_EVENTS, formKey, isDefined, type FormContext, type FormEntry, type FormValidateEvent } from '../wd-form/types'
 import { formItemDisabledKey, formItemProps, formItemValidateKey } from './types'
 import { createFormItemId } from './id'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { formItemTheme } from './theme.generated'
 
 defineOptions({
@@ -72,8 +78,15 @@ defineOptions({
 const props = defineProps(formItemProps)
 const emit = defineEmits(['click'])
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(formItemTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebFormItemTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebFormItemTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(formItemTheme, tokens)
 
 const itemId = createFormItemId()
 let validationVersion = 0

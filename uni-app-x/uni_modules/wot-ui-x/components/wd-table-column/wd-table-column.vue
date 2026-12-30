@@ -42,7 +42,13 @@ import { resolveAlign, resolveFixedTransform, clampSpan, spanHeight, spanWidth, 
 import { createTableColumnId, tableKey, type TableColumnEntry } from '../wd-table/registry'
 import { resolveBorderWidth, resolveTableRightShadowGradient, resolveTableShadowGradient } from '../wd-table/style-values'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTableTheme } from '../../styles/generated/theme-web-table.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 
 defineOptions({ name: 'wd-table-column', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 
@@ -50,7 +56,14 @@ const props = defineProps(tableColumnProps)
 const slots = useSlots()
 const instance = getCurrentInstance()
 const scope = instance?.proxy
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTableTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTableTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 const borderWidth = computed(() => resolveBorderWidth(tokens.value['table-border-width']))
 
 const id = createTableColumnId()

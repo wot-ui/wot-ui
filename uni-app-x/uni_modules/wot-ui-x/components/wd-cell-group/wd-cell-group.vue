@@ -22,9 +22,16 @@ import type { CellElement } from './order'
 import { useChildren } from '../../composables/use-children'
 import { createChildCollection } from '../../common/child-collection'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCellGroupTheme } from '../../styles/generated/theme-web-cell-group.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import type { ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { cellGroupTheme } from './theme.generated'
 import { insetWidth } from './inset-width'
 // #ifdef APP
@@ -39,9 +46,16 @@ import { readVNodeOrder } from './order-vnode'
 defineOptions({ name: 'wd-cell-group', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(cellGroupProps)
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(cellGroupTheme)
-const token = (name: string) => tokens.value[name as ThemeToken]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCellGroupTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCellGroupTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(cellGroupTheme, tokens)
+const token = (name: string) => readThemeToken(tokens.value, name as ThemeToken)
 
 const body = shallowRef<CellElement | null>(null)
 const instance = getCurrentInstance()

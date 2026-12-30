@@ -18,15 +18,28 @@ import { countToProps, type CountToExpose } from './types'
 import { createCountdownTimer } from '../wd-count-down/countdown-timer'
 import { countToValueAt, formatCountToNumber } from './format'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCountToTheme } from '../../styles/generated/theme-web-count-to.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { countToTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-count-to', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(countToProps)
 const emit = defineEmits(['mounted', 'finish'])
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(countToTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCountToTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCountToTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(countToTheme, tokens)
 
 /** 主体和前后缀分别消费组件令牌，支持 Provider 独立覆盖；颜色由 props.color / type 决定。 */
 const separatorStyle = computed(() =>

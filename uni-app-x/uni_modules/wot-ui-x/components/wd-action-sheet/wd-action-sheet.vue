@@ -109,9 +109,15 @@ import WdLoading from '../wd-loading/wd-loading.vue'
 import { actionSheetProps, type Action, type ActionSheetPanelMode, type ActionSheetSelectPayload, type PanelRow, type Panels } from './types'
 import { readActionSheetViewport, resolveActionSheetActionsMaxHeight, subscribeActionSheetResize, type ActionSheetViewport } from './safe-area'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebActionSheetTheme } from '../../styles/generated/theme-web-action-sheet.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { actionSheetTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-action-sheet', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -129,8 +135,15 @@ const emit = defineEmits<{
   'update:modelValue': [value: boolean]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(actionSheetTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebActionSheetTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebActionSheetTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(actionSheetTheme, themeTokens)
 
 /** 旧版以首项是否为数组判定一维/二维；混合形状不新增 API，按合法形状防崩溃。 */
 const actionItems = computed<Action[]>(() => (Array.isArray(props.actions) ? props.actions : []))

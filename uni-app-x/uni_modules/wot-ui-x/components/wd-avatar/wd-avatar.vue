@@ -37,10 +37,17 @@ import { createAvatarMemberId } from './id'
 import { avatarFontScale, avatarLength, isPresetSize, scaleAvatarLength } from './sizes'
 import { styleToString } from '../../common/props'
 import { useParent } from '../../composables/use-parent'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebAvatarTheme } from '../../styles/generated/theme-web-avatar.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { avatarGroupKey, type AvatarGroupContext, type AvatarGroupEntry } from '../wd-avatar-group/types'
-import { componentBackground, type ComponentCssToken, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import type { ComponentCssToken, ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import { avatarTheme } from './theme.generated'
 
@@ -51,9 +58,16 @@ const emit = defineEmits<{
   click: []
 }>()
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(avatarTheme)
-const token = (name: ThemeToken) => tokens.value[name]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebAvatarTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebAvatarTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(avatarTheme, tokens)
+const token = (name: ThemeToken) => readThemeToken(tokens.value, name)
 type AvatarThemeRole = keyof typeof avatarTheme
 const roleOf = (name: ComponentCssToken) => name.slice('avatar-'.length) as AvatarThemeRole
 
@@ -73,7 +87,7 @@ const preset = computed(() => (isPresetSize(sizeValue.value) ? sizeValue.value :
 const radiusToken = computed<ComponentCssToken>(() => (shapeValue.value === 'round' ? 'avatar-border-radius-full' : 'avatar-border-radius'))
 const radiusRole = computed<AvatarThemeRole>(() => roleOf(radiusToken.value))
 /** 图片圆角通过 props 传给 wd-img，仍是具体值。 */
-const borderRadius = computed(() => tokens.value[radiusToken.value])
+const borderRadius = computed(() => readThemeToken(tokens.value, radiusToken.value))
 const fontSizeToken = computed<ComponentCssToken | undefined>(() =>
   preset.value ? (`avatar-font-size${preset.value === 'normal' ? '' : `-${preset.value}`}` as ComponentCssToken) : undefined
 )
@@ -82,8 +96,10 @@ const lineHeightToken = computed<ComponentCssToken>(
 )
 const fontSizeRole = computed<AvatarThemeRole | undefined>(() => (fontSizeToken.value ? roleOf(fontSizeToken.value) : undefined))
 const lineHeightRole = computed<AvatarThemeRole>(() => roleOf(lineHeightToken.value))
-const fontSize = computed(() => (fontSizeToken.value ? tokens.value[fontSizeToken.value] : scaleAvatarLength(sizeValue.value, avatarFontScale)))
-const lineHeight = computed(() => tokens.value[lineHeightToken.value])
+const fontSize = computed(() =>
+  fontSizeToken.value ? readThemeToken(tokens.value, fontSizeToken.value) : scaleAvatarLength(sizeValue.value, avatarFontScale)
+)
+const lineHeight = computed(() => readThemeToken(tokens.value, lineHeightToken.value))
 const iconColorFallback = theme.use('icon-color')
 const iconColorCssEnabled = theme.enabled('icon-color')
 const iconColorRevision = computed(() => JSON.stringify(['avatar-icon-color', iconColorFallback.value, iconColorCssEnabled.value]))

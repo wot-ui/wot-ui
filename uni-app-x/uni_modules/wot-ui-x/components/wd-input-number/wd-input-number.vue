@@ -65,9 +65,15 @@ import { useFormItemValidate } from '../wd-form-item/use-form-item'
 import { useFormDisabled } from '../wd-form/use-form-disabled'
 import { computed, nextTick, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebInputNumberTheme } from '../../styles/generated/theme-web-input-number.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBoxSides } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBoxSides } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { inputNumberProps, type InputNumberOperation } from './types'
 import {
   addStepRaw,
@@ -98,8 +104,15 @@ const emit = defineEmits<{
 const PRESS_DELAY = 600
 const PRESS_INTERVAL = 250
 
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(inputNumberTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebInputNumberTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebInputNumberTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(inputNumberTheme, tokens)
 type InputNumberRole = keyof typeof inputNumberTheme
 const rules = computed<NumberRules>(() => createNumberRules(props))
 

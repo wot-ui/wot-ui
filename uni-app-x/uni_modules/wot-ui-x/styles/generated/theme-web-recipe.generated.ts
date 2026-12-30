@@ -1588,21 +1588,31 @@ const darkOverrides: Record<number, CssExpression> = {
   '1539': 838,
   '1540': 832
 }
+const entriesCache: Partial<Record<'light' | 'dark', ReadonlyArray<readonly [string, string]>>> = {}
 const styles: Partial<Record<'light' | 'dark', string>> = {}
 function cssPart(part: string | number): string {
   return typeof part === 'number' ? 'var(' + webThemeCssNameAt(part) + ')' : part
+}
+/** 每种模式只生成一次 CSS 声明条目，供 Web 对象补丁与字符串序列化共用。 */
+export function getWebThemeCssEntries(mode: 'light' | 'dark'): ReadonlyArray<readonly [string, string]> {
+  const cached = entriesCache[mode]
+  if (cached !== undefined) return cached
+  const result: Array<readonly [string, string]> = []
+  for (let index = 0; index < expressions.length; index++) {
+    const expression = mode === 'dark' && darkOverrides[index] !== undefined ? darkOverrides[index] : expressions[index]
+    const value = Array.isArray(expression) ? expression.map(cssPart).join('') : cssPart(expression)
+    result.push([webThemeCssNameAt(index), value] as const)
+  }
+  entriesCache[mode] = result
+  return result
 }
 /** 每种模式只生成一次 CSS 声明，浏览器/小程序解析 var 链；这里不解析主题值。 */
 export function getWebThemeCssStyle(mode: 'light' | 'dark'): string {
   const cached = styles[mode]
   if (cached !== undefined) return cached
-  const declarations: string[] = []
-  for (let index = 0; index < expressions.length; index++) {
-    const expression = mode === 'dark' && darkOverrides[index] !== undefined ? darkOverrides[index] : expressions[index]
-    const value = Array.isArray(expression) ? expression.map(cssPart).join('') : cssPart(expression)
-    declarations.push(webThemeCssNameAt(index) + ':' + value + ';')
-  }
-  const result = declarations.join('')
+  const result = getWebThemeCssEntries(mode)
+    .map(([name, value]) => name + ':' + value + ';')
+    .join('')
   styles[mode] = result
   return result
 }

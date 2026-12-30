@@ -21,9 +21,15 @@
 import { computed, useSlots } from 'vue'
 import { cardProps } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCardTheme } from '../../styles/generated/theme-web-card.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { cardTheme } from './theme.generated'
 
 defineOptions({
@@ -34,8 +40,15 @@ defineOptions({
 
 const props = defineProps(cardProps)
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(cardTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCardTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCardTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(cardTheme, tokens)
 
 const isRectangle = computed(() => props.type === 'rectangle')
 const hasTitleText = computed(() => !!props.title)

@@ -51,9 +51,16 @@ import { computed, ref, useSlots } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { tagProps, type TagSize, type TagType, type TagVariant } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTagTheme } from '../../styles/generated/theme-web-tag.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ComponentCssToken, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import type { ComponentCssToken, ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tagTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
@@ -65,8 +72,15 @@ defineOptions({ name: 'wd-tag', styleIsolation: 'isolated', externalClasses: ['c
 const props = defineProps(tagProps)
 const emit = defineEmits(['click', 'close', 'confirm'])
 const slots = useSlots()
-const { config, tokens } = useGlobalConfig()
-const theme = useComponentTheme(tagTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTagTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTagTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { config, tokens } = themeConfigContext
+const theme = useThemeRoles(tagTheme, tokens)
 type TagRole = keyof typeof tagTheme
 const roleFromToken = (name: ComponentCssToken) => name.slice('tag-'.length) as TagRole
 
@@ -77,7 +91,7 @@ const tagSizes: TagSize[] = ['small', 'medium', 'large', 'extra-large', 'default
 const tagVariants: TagVariant[] = ['light', 'dark', 'plain', 'dashed', 'text']
 const tagTypes: TagType[] = ['default', 'primary', 'success', 'warning', 'danger', 'volcano', 'lightblue', 'cyan', 'pink', 'purple']
 
-const token = (name: string) => tokens.value[name as ThemeToken]
+const token = (name: string) => readThemeToken(tokens.value, name as ThemeToken)
 
 // 显式 props 优先于 Provider；Provider 未提供时回落到根级默认值。
 const effectiveSize = computed(() => {
@@ -102,7 +116,7 @@ const hasBorder = computed(() => effectiveVariant.value === 'plain' || effective
 const typeColorToken = computed<ComponentCssToken>(() => `tag-${typeKey.value}-color` as ComponentCssToken)
 const textColorToken = computed<ComponentCssToken>(() => (effectiveVariant.value === 'dark' ? 'tag-color' : typeColorToken.value))
 /** 用于图标与 placeholder 的最终文字色，仍是具体值。 */
-const textColor = computed(() => props.color || tokens.value[textColorToken.value])
+const textColor = computed(() => props.color || readThemeToken(tokens.value, textColorToken.value))
 /** 镂空/虚线只把 bgColor 用作边框色，纯文本变体保留类型色。 */
 const borderColorToken = computed<ComponentCssToken | undefined>(() => (props.bgColor ? undefined : typeColorToken.value))
 const paddingToken = computed<ComponentCssToken>(
@@ -177,11 +191,13 @@ const textStyle = computed(() =>
 const iconSizeToken = computed<ComponentCssToken>(() => `tag-${effectiveSize.value}-icon-size` as ComponentCssToken)
 const iconSizeRole = computed(() => roleFromToken(iconSizeToken.value))
 const iconSizeCssEnabled = computed(() => theme.enabled(iconSizeRole.value).value)
-const iconSizeRevision = computed(() => JSON.stringify([iconSizeRole.value, tokens.value[iconSizeToken.value], iconSizeCssEnabled.value]))
+const iconSizeRevision = computed(() =>
+  JSON.stringify([iconSizeRole.value, readThemeToken(tokens.value, iconSizeToken.value), iconSizeCssEnabled.value])
+)
 const iconSizeBridge = useResolvedStyleProperty(
   'font-size',
   iconSizeRevision,
-  computed(() => tokens.value[iconSizeToken.value]),
+  computed(() => readThemeToken(tokens.value, iconSizeToken.value)),
   iconSizeCssEnabled
 )
 const iconSizeCssReady = computed(() => iconSizeBridge.enabled.value)

@@ -63,9 +63,15 @@ import NavbarSideSensor from './side-sensor.vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { navbarProps } from './types'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebNavbarTheme } from '../../styles/generated/theme-web-navbar.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { navbarTheme } from './theme.generated'
 import { createNavbarId } from './id'
 import {
@@ -94,8 +100,15 @@ onBeforeUpdate(() => {
   hasLeftSlot.value = !!slots.left
 })
 const instance = getCurrentInstance()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(navbarTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebNavbarTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebNavbarTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(navbarTheme, tokens)
 
 const barId = createNavbarId()
 const leftId = barId + '-left'

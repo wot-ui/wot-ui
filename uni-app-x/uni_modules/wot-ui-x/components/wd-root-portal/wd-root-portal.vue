@@ -31,13 +31,17 @@ const page = usePagePortal()
 const native = usesNativePagePortal()
 // 逻辑主题在实际物理根重新发布；普通逻辑祖先的 CSS 不随外移转移。
 function usePortalTheme() {
+  let result:
+    | ReturnType<typeof useGlobalConfig>
+    | { config: ReturnType<typeof useWebConfigCore>['config']; themeStyle: ReturnType<typeof useWebCssBoundary> }
   // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
   const context = useWebConfigCore()
-  return { config: context.config, themeStyle: useWebCssBoundary(context) }
+  result = { config: context.config, themeStyle: useWebCssBoundary(context) }
   // #endif
   // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
-  return useGlobalConfig()
+  result = useGlobalConfig()
   // #endif
+  return result
 }
 const { config, themeStyle } = usePortalTheme()
 const portalId = createPortalId('content')

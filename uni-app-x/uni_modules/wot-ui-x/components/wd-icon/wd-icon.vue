@@ -24,12 +24,14 @@ defineOptions({ name: 'wd-icon', styleIsolation: 'isolated', externalClasses: ['
 const props = defineProps(iconProps)
 const emit = defineEmits(['click'])
 function useIconThemeConfig() {
+  let context: ReturnType<typeof useGlobalConfig> | ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebIconTheme>>>
   // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
-  return useWebThemeScope(resolveWebIconTheme)
+  context = useWebThemeScope(resolveWebIconTheme)
   // #endif
   // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
-  return useGlobalConfig()
+  context = useGlobalConfig()
   // #endif
+  return context
 }
 const { tokens } = useIconThemeConfig()
 const theme = useThemeRoles(iconTheme, tokens)

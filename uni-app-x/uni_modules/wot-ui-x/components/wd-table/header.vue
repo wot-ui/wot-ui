@@ -27,9 +27,15 @@ import WdSortButton from '../wd-sort-button/wd-sort-button.vue'
 import { resolveAlign, resolveFixedTransform, type ResolvedColumn } from './layout'
 import { resolveBorderWidth, resolveTableRightShadowGradient, resolveTableShadowGradient, TABLE_HEADER_HEIGHT } from './style-values'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTableTheme } from '../../styles/generated/theme-web-table.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tableTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-table-header', styleIsolation: 'isolated' })
@@ -52,8 +58,15 @@ const emit = defineEmits<{
   sort: [payload: { id: string; direction: 0 | 1 | -1 }]
 }>()
 
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(tableTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTableTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTableTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(tableTheme, tokens)
 const table = inject(tableKey, null)?.value
 const headerRef = ref<unknown>(null)
 let stopFixedScroll: (() => void) | undefined

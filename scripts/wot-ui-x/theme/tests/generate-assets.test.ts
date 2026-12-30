@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
 import { prepareGeneratedAssets, checkGeneratedAssets } from '../generate-assets'
-import { webThemeMetaPath, webThemeRecipePath, webThemeScopes, webThemeScopePath } from '../compile-web-theme'
+import { discoverWebThemeScopes, webThemeBasePath, webThemeMetaPath, webThemeRecipePath, webThemeScopePath } from '../compile-web-theme'
 import type { ThemeStyleCandidate } from '../theme-style-assets'
 import { writeGeneratedAssets } from '../write-generated-assets'
 
@@ -33,8 +33,9 @@ test('标准生成只读取 X 自有输入，保留大写图标名与原 51 个�
     for (const name of approved) assert.ok(legacy.includes(String(name)))
     const manifest = JSON.parse(outputs['styles/generated/theme-build.generated.json'])
     assert.equal(manifest.mode, 'production')
-    assert.equal(Object.keys(manifest.files).length, 7 + 2 + webThemeScopes.length)
-    for (const file of [webThemeMetaPath, webThemeRecipePath, ...webThemeScopes.map((scope) => webThemeScopePath(scope.name))]) {
+    const webThemeScopes = discoverWebThemeScopes(JSON.parse(read(path.join(source, 'styles/theme-schema.json'), 'utf8')))
+    assert.equal(Object.keys(manifest.files).length, 7 + 3 + webThemeScopes.length)
+    for (const file of [webThemeMetaPath, webThemeRecipePath, webThemeBasePath, ...webThemeScopes.map((scope) => webThemeScopePath(scope.name))]) {
       assert.equal(typeof outputs[file], 'string')
       assert.equal(manifest.files[file].length, 64)
     }

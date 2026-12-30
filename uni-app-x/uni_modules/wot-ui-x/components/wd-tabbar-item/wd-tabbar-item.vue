@@ -38,10 +38,16 @@ import { createTabbarItemId } from './id'
 import { mergeTabbarBadgeProps } from './badge'
 import { tabbarKey, type TabbarEntry, type TabbarProvide, type TabbarValue } from '../wd-tabbar/types'
 import { useParent } from '../../composables/use-parent'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTabbarItemTheme } from '../../styles/generated/theme-web-tabbar-item.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tabbarItemTheme } from './theme.generated'
 import type { BadgeProps } from '../wd-badge/types'
 
@@ -53,8 +59,15 @@ defineOptions({
 })
 const props = defineProps(tabbarItemProps)
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(tabbarItemTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTabbarItemTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTabbarItemTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(tabbarItemTheme, tokens)
 
 const itemId = createTabbarItemId()
 /** 只注册身份与直接读取 props 的 name；不传组件实例、VNode 或 $ 私有字段。 */

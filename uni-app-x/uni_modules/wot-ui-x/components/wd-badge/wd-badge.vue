@@ -12,16 +12,29 @@
 import { computed, useSlots } from 'vue'
 import { badgeProps, type BadgeType } from './types'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebBadgeTheme } from '../../styles/generated/theme-web-badge.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { badgeTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-badge', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(badgeProps)
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(badgeTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebBadgeTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebBadgeTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(badgeTheme, tokens)
 type BadgeThemeRole = keyof typeof badgeTheme
 
 const badgeTypes: BadgeType[] = ['primary', 'success', 'warning', 'danger', 'info']

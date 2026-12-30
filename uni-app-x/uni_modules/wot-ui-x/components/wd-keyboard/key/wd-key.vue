@@ -41,11 +41,17 @@ import { keyProps, type KeyboardKeyType } from './types'
 import { isKeyTouchMoved, readKeyTouchPoint, type KeyTouchPoint } from './touch'
 import { styleToString } from '../../../common/props'
 import type { ComponentCssToken } from '../../../styles/theme'
-import { useComponentTheme } from '../../../styles/theme-role'
+import { useThemeRoles } from '../../../styles/theme-role-core'
 import { keyboardTheme } from '../theme.generated'
 import WotStyleResolver from '../../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../../styles/use-resolved-style'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../../composables/use-web-theme-scope'
+import { resolveWebKeyboardTheme } from '../../../styles/generated/theme-web-keyboard.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../../composables/use-global-config'
+// #endif
 
 defineOptions({ name: 'wd-key', styleIsolation: 'isolated' })
 
@@ -54,8 +60,15 @@ const emit = defineEmits<{
   press: [text: string | number, type: KeyboardKeyType]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(keyboardTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebKeyboardTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebKeyboardTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(keyboardTheme, themeTokens)
 
 /**
  * Key 自有的触摸状态。旧版依赖 useTouch 的 direction，等幅对角移动不会取消；这里改为任意
@@ -116,7 +129,9 @@ const showIcon = computed(() => !props.loading && (props.type === 'delete' || pr
  * 文字色由 Keyboard 通过 color prop 注入（跨组件边界传具体值，与原生 placeholder-style 同理）；
  * 独立使用或未注入时回落到令牌默认值，避免依赖父级继承。
  */
-const textColorToken = computed<ComponentCssToken>(() => (isClose.value ? 'keyboard-key-primary-color' : 'keyboard-color'))
+const textColorToken = computed<'keyboard-key-primary-color' | 'keyboard-color'>(() =>
+  isClose.value ? 'keyboard-key-primary-color' : 'keyboard-color'
+)
 const textColor = computed(() => {
   const tokens = themeTokens.value
   const textMain = tokens['text-main']

@@ -36,7 +36,13 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
 import WdButton from '../wd-button/wd-button.vue'
 import WdConfigProvider from '../wd-config-provider/wd-config-provider.vue'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebFabTheme } from '../../styles/generated/theme-web-fab.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
 import type { ConfigProviderThemeVars } from '../wd-config-provider/types'
 import { fabProps, type FabDirection, type FabExpose } from './types'
@@ -91,7 +97,14 @@ const includeWindowTop = (() => {
 })()
 
 /** Button 尺寸/图标全部走公开 props 与 themeVars，不 deep 内部节点。 */
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebFabTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebFabTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 const triggerThemeVars = computed<ConfigProviderThemeVars>(() => ({
   buttonHeightLarge: tokens.value['fab-trigger-height'],
   buttonOnlyIconPaddingLarge: '0px',

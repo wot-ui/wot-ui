@@ -6,18 +6,31 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { overlayProps } from './types'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebOverlayTheme } from '../../styles/generated/theme-web-overlay.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
 import { usePageScrollLock } from '../../composables/use-page-scroll-lock'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { overlayTheme } from './theme.generated'
 import { styleToString } from '../../common/props'
 
 defineOptions({ name: 'wd-overlay', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(overlayProps)
 const emit = defineEmits(['click', 'before-enter', 'enter', 'after-enter', 'before-leave', 'leave', 'after-leave'])
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(overlayTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebOverlayTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebOverlayTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(overlayTheme, tokens)
 const rendered = ref(false)
 const phase = ref<'enter' | 'leave'>('enter')
 const duration = ref(0)

@@ -56,9 +56,15 @@ import {
 } from './gesture'
 import { readFloatingPanelViewport, subscribeFloatingPanelResize } from './viewport'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebFloatingPanelTheme } from '../../styles/generated/theme-web-floating-panel.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { floatingPanelTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-floating-panel', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -69,8 +75,17 @@ const emit = defineEmits<{
   'height-change': [payload: { height: number }]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(floatingPanelTheme)
+let themeConfigContext:
+  | ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebFloatingPanelTheme>>>
+  | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebFloatingPanelTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(floatingPanelTheme, themeTokens)
 
 const viewport = readFloatingPanelViewport()
 const windowHeight = ref<number>(viewport.windowHeight)

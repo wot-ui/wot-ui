@@ -136,11 +136,18 @@ import WdSwiper from '../wd-swiper/wd-swiper.vue'
 import WdRootPortal from '../wd-root-portal/wd-root-portal.vue'
 import { imagePreviewProps, type ImagePreviewOptions, type ImagePreviewExpose } from './types'
 import { getImagePreviewOptionKey, getImageUrl } from './index'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebImagePreviewTheme } from '../../styles/generated/theme-web-image-preview.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import type { ThemeToken } from '../../styles/theme'
+import { readThemeToken } from '../../styles/theme-value'
 import { styleToString } from '../../common/props'
 import { usePageScrollLock } from '../../composables/use-page-scroll-lock'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { imagePreviewTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-image-preview', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -164,9 +171,16 @@ let touchStart: { x: number; y: number } | undefined
 let gestureMoved = false
 let suppressClickUntil = 0
 const { active } = usePageScrollLock(() => false)
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(imagePreviewTheme)
-const token = (name: ThemeToken) => themeTokens.value[name]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebImagePreviewTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebImagePreviewTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(imagePreviewTheme, themeTokens)
+const token = (name: ThemeToken) => readThemeToken(themeTokens.value, name)
 const options = computed(() => ({ ...props, ...Object.fromEntries(Object.entries(request.value).filter(([, value]) => value !== undefined)) }))
 const images = computed(() => request.value.images ?? props.images)
 const rootStyle = computed(

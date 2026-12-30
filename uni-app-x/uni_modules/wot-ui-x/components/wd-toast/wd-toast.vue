@@ -31,9 +31,15 @@ import { type ToastDirection, type ToastIconType, type ToastLoadingType, type To
 import { injectToastChannel, toastIcon, type ToastController } from './index'
 import { usePageScrollLock } from '../../composables/use-page-scroll-lock'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebToastTheme } from '../../styles/generated/theme-web-toast.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { toastTheme } from './theme.generated'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import WdLoading from '../wd-loading/wd-loading.vue'
@@ -42,8 +48,15 @@ import WdTransition from '../wd-transition/wd-transition.vue'
 
 defineOptions({ name: 'wd-toast', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(toastProps)
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(toastTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebToastTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebToastTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(toastTheme, tokens)
 const { active } = usePageScrollLock(() => false)
 
 /** 展示态由最近一次请求与组件 props 合并得到；离场期间保留旧值。 */

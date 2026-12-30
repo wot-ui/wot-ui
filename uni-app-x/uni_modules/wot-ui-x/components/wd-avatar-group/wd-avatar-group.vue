@@ -26,7 +26,13 @@ import { alignOrder } from './order'
 import { createChildCollection } from '../../common/child-collection'
 import { useChildren } from '../../composables/use-children'
 import { avatarLength, scaleAvatarLength } from '../wd-avatar/sizes'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebAvatarTheme } from '../../styles/generated/theme-web-avatar.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 // #ifdef APP
 import { readElementOrder } from './order'
 // #endif
@@ -41,7 +47,14 @@ import { observeVNodeOrder } from './order-vnode'
 
 defineOptions({ name: 'wd-avatar-group', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(avatarGroupProps)
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebAvatarTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebAvatarTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 
 const body = shallowRef<AvatarGroupElement | null>(null)
 const instance = getCurrentInstance()

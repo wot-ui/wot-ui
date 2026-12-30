@@ -228,12 +228,14 @@ const nativeOpenType = computed(() => {
 })
 const slots = useSlots()
 function useButtonThemeConfig() {
+  let context: ReturnType<typeof useGlobalConfig> | ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebButtonTheme>>>
   // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
-  return useWebThemeScope(resolveWebButtonTheme)
+  context = useWebThemeScope(resolveWebButtonTheme)
   // #endif
   // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
-  return useGlobalConfig()
+  context = useGlobalConfig()
   // #endif
+  return context
 }
 const { config, tokens } = useButtonThemeConfig()
 const theme = useThemeRoles(buttonTheme, tokens)

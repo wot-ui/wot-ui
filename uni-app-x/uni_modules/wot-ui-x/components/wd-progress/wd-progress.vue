@@ -26,15 +26,28 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { progressProps, type ProgressColor } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebProgressTheme } from '../../styles/generated/theme-web-progress.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { progressTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-progress', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(progressProps)
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(progressTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebProgressTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebProgressTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(progressTheme, tokens)
 // 轨道背景沿用旧背景入口，保留其准入与主题回退。
 const trackColor = computed(() => componentBackground(tokens.value, 'progress-bg'))
 /** 状态图标尺寸：最终落在 wd-icon 的根尺寸与字形字号上。 */

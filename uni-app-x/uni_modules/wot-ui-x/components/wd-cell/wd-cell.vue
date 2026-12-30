@@ -127,9 +127,16 @@ import { createCellId } from './id'
 import { addUnit, styleToString } from '../../common/props'
 import { useParent } from '../../composables/use-parent'
 import { cellGroupKey, type CellGroupContext, type CellGroupEntry } from '../wd-cell-group/types'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCellTheme } from '../../styles/generated/theme-web-cell.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ComponentCssToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import type { ComponentCssToken } from '../../styles/theme'
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { cellTheme } from './theme.generated'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 
@@ -141,8 +148,15 @@ defineOptions({
 const props = defineProps(cellProps)
 const emit = defineEmits(['click'])
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(cellTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCellTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCellTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(cellTheme, tokens)
 const roleFromToken = (name: ComponentCssToken) => name.slice('cell-'.length) as keyof typeof cellTheme
 
 const cellId = createCellId()

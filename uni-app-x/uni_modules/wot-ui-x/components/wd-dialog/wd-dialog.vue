@@ -112,9 +112,15 @@ import DialogActionButton from './dialog-action-button.vue'
 import { dialogProps, type DialogAction, type DialogOptionsWithCallBack } from './types'
 import { useDialogChannel } from './dialog-channel'
 import { DIALOG_DEFAULT_OPTIONS, cloneDialogValue, getButtonText, getOpenTypeHandler, isButtonShown, resolveDialogIcon } from './dialog-options'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebDialogTheme } from '../../styles/generated/theme-web-dialog.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { dialogTheme } from './theme.generated'
 import { usePageScrollLock } from '../../composables/use-page-scroll-lock'
 import { styleToString } from '../../common/props'
@@ -131,8 +137,15 @@ defineOptions({ name: 'wd-dialog', styleIsolation: 'isolated', externalClasses: 
 
 const props = defineProps(dialogProps)
 const slots = useSlots()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(dialogTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebDialogTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebDialogTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(dialogTheme, themeTokens)
 const channel = useDialogChannel(props.selector)
 const inputValue = channel.input
 const showErr = channel.showErr

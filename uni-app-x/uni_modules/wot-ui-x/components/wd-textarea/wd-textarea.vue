@@ -100,13 +100,19 @@ import { useFormDisabled } from '../wd-form/use-form-disabled'
 import { computed, nextTick, onBeforeMount, onBeforeUnmount, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTextareaTheme } from '../../styles/generated/theme-web-textarea.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import { textareaProps, type TextareaProps } from './types'
 import { countTextareaCodePoints, formatTextareaValue, toTextareaText } from './textarea-value'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { textareaTheme } from './theme.generated'
 import { useTranslate } from '../../composables/use-translate'
 
@@ -123,8 +129,15 @@ const formItem = useFormItemValidate()
 const inFormItem = useInFormItem()
 const isCompact = computed(() => props.compact ?? inFormItem)
 const emit = defineEmits(['update:modelValue', 'input', 'focus', 'blur', 'clear', 'confirm', 'linechange', 'keyboardheightchange'])
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(textareaTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTextareaTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTextareaTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(textareaTheme, tokens)
 type TextareaThemeRole = keyof typeof textareaTheme
 
 const initialValue = formatTextareaValue(props.modelValue, props.maxlength, props.showWordLimit)

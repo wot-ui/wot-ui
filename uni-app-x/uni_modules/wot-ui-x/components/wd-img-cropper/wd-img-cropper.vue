@@ -79,9 +79,15 @@ import { assertImageInfo, readImageInfo } from './export'
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WdButton from '../wd-button/wd-button.vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebImgCropperTheme } from '../../styles/generated/theme-web-img-cropper.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { imgCropperTheme } from './theme.generated'
 import { usePageScrollLock } from '../../composables/use-page-scroll-lock'
 import { styleToString } from '../../common/props'
@@ -137,8 +143,15 @@ const emit = defineEmits<{
 }>()
 
 const instance = getCurrentInstance()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(imgCropperTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebImgCropperTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebImgCropperTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(imgCropperTheme, themeTokens)
 
 function toZIndex(value: string, fallback: number): number {
   const parsed = Number(value)

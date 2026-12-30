@@ -63,9 +63,15 @@ import { createDropMenuId } from './id'
 import { closeOtherMenus, registerMenuCloser, runMenuOperation } from './group'
 import { useChildren } from '../../composables/use-children'
 import { createChildCollection } from '../../common/child-collection'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebDropMenuTheme } from '../../styles/generated/theme-web-drop-menu.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { dropMenuTheme } from './theme.generated'
 import { themeStyleClass, themeStyleFallback } from '../../styles/theme-style'
 import { styleToString } from '../../common/props'
@@ -84,8 +90,15 @@ import { observeVNodeOrder } from './order-vnode'
 defineOptions({ name: 'wd-drop-menu', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 
 const props = defineProps(dropMenuProps)
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(dropMenuTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebDropMenuTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebDropMenuTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(dropMenuTheme, themeTokens)
 
 /** 主题类是 SCSS 消费入口；未验收的平台与落点仍由调用处输出当前主题的具体值。 */
 type StyleTokenName = Parameters<typeof themeStyleFallback>[1]

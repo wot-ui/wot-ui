@@ -58,13 +58,19 @@ import WdIcon from '../wd-icon/wd-icon.vue'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { STEPS_KEY } from '../wd-steps/types'
 import { useParent } from '../../composables/use-parent'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebStepTheme } from '../../styles/generated/theme-web-step.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
 import { createStepId } from './id'
 import { stepProps, type StepStatus } from './types'
 import { stepDefaultTitle } from './messages'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { stepTheme } from './theme.generated'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 
@@ -73,8 +79,15 @@ const props = defineProps(stepProps)
 const slots = useSlots()
 const id = createStepId()
 const steps = useParent(STEPS_KEY, { id })
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(stepTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebStepTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebStepTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(stepTheme, tokens)
 type StepRole = keyof typeof stepTheme
 
 const isPx = (value: string) => /^-?\d+(?:\.\d+)?px$/.test(value)

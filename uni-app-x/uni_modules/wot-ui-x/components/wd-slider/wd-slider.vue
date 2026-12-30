@@ -110,7 +110,13 @@ import { useFormDisabled } from '../wd-form/use-form-disabled'
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSliderTheme } from '../../styles/generated/theme-web-slider.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { sliderProps, type SliderDragEvent, type SliderPopoverVisible, type SliderTheme, type SliderValue } from './types'
 import {
   cloneSliderValue,
@@ -137,8 +143,9 @@ import {
 import { createSliderMeasure, resolveSliderTrack, type SliderRect } from './measure'
 import { createSliderId } from './id'
 import { formatSliderPx, parseSliderPx, resolveSliderSpacing, roundSliderPx } from './style-length'
-import { componentBackground, type ComponentCssToken, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import type { ComponentCssToken, ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { sliderTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
@@ -174,8 +181,15 @@ const THUMB_ICON_COLOR = '#868A9C'
 /** 手势结束后合成 click 的抑制窗口；过期后普通点击恢复生效。 */
 const CLICK_SUPPRESS_WINDOW = 400
 
-const themeTokens = useGlobalConfig().tokens
-const theme = useComponentTheme(sliderTheme)
+let context: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSliderTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+context = useWebThemeScope(resolveWebSliderTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+context = useGlobalConfig()
+// #endif
+const themeTokens = context.tokens
+const theme = useThemeRoles(sliderTheme, themeTokens)
 const roleBySignature = new Map(
   Object.entries(sliderTheme).map(([role, definition]) => [
     [definition.token, definition.consumer, definition.property, definition.selector].join('|'),
@@ -838,7 +852,7 @@ function scaleItemStyle(mark: SliderScaleItem, index: number): string {
 const scaleDescLetterToken = computed<ComponentCssToken>(() =>
   resolvedTheme.value === 'capsule' ? 'slider-marks-desc-capsule-spacing' : 'slider-marks-desc-spacing'
 )
-const scaleDescLetterConcrete = computed(() => resolveSliderSpacing(themeTokens.value[scaleDescLetterToken.value]))
+const scaleDescLetterConcrete = computed(() => resolveSliderSpacing(readThemeToken(themeTokens.value, scaleDescLetterToken.value)))
 const scaleDescModifier = computed(() => (resolvedTheme.value === 'capsule' ? 'capsule-spacing' : 'spacing'))
 const scaleDescProperty = computed(() => (isVertical.value ? 'right' : 'top'))
 const scaleDescSelector = computed(() => `.wd-slider__scale-desc--${scaleDescModifier.value}${isVertical.value ? '-vertical' : ''}`)

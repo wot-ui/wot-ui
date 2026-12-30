@@ -47,10 +47,17 @@ import { mergeSidebarBadgeProps } from './badge'
 import { sidebarKey, type SidebarEntry, type SidebarProvide } from '../wd-sidebar/types'
 import { resolveAdjacency, type SidebarAdjacency } from '../wd-sidebar/order'
 import { useParent } from '../../composables/use-parent'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSidebarItemTheme } from '../../styles/generated/theme-web-sidebar-item.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { componentBackground, type ComponentCssToken, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import type { ComponentCssToken, ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import type { BadgeProps } from '../wd-badge/types'
 import { sidebarItemTheme } from './theme.generated'
@@ -63,9 +70,16 @@ defineOptions({
 })
 const props = defineProps(sidebarItemProps)
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(sidebarItemTheme)
-const token = (name: ThemeToken) => tokens.value[name]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSidebarItemTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSidebarItemTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(sidebarItemTheme, tokens)
+const token = (name: ThemeToken) => readThemeToken(tokens.value, name)
 
 const itemId = createSidebarItemId()
 /** 只注册身份与直接读取 props 的取值函数，不传组件实例、VNode 或 $ 私有字段。 */
@@ -159,7 +173,7 @@ const iconSize = iconSizeBridge.value
 function onIconSizeResolved(values: Record<string, string>, revision?: string) {
   iconSizeBridge.onResolved(values, revision)
 }
-const iconColor = computed(() => tokens.value[colorToken.value])
+const iconColor = computed(() => readThemeToken(tokens.value, colorToken.value))
 const iconMarginCssEnabled = theme.enabled('icon-margin-right')
 const iconMarginFallback = theme.use('icon-margin-right')
 const iconMarginRevision = computed(() => JSON.stringify(['sidebar-item-icon-margin-right', iconMarginFallback.value, iconMarginCssEnabled.value]))

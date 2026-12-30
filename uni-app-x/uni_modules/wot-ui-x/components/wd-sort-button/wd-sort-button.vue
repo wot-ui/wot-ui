@@ -48,16 +48,29 @@ import WdIcon from '../wd-icon/wd-icon.vue'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { sortButtonProps, type SortButtonEmits, type SortButtonValue } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSortButtonTheme } from '../../styles/generated/theme-web-sort-button.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import { sortButtonTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-sort-button', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(sortButtonProps)
 const emit = defineEmits<SortButtonEmits>()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(sortButtonTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSortButtonTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSortButtonTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(sortButtonTheme, tokens)
 
 /** 只接受数字与 px 字符串；其它单位无法在原生端推导具体像素时返回 null。 */
 function parseSortButtonPx(value: string | undefined | null): number | null {

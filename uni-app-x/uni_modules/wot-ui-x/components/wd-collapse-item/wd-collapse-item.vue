@@ -44,9 +44,15 @@ import { createCollapseItemId } from './id'
 import { createCollapseHeightReader, readCollapseBodyHeight } from './measure'
 import { collapseKey, type CollapseItemEntry, type CollapseProvide } from '../wd-collapse/types'
 import { useParent } from '../../composables/use-parent'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCollapseItemTheme } from '../../styles/generated/theme-web-collapse-item.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { collapseItemTheme } from './theme.generated'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 
@@ -61,8 +67,15 @@ const itemId = createCollapseItemId()
 const bodyId = `${itemId}-body`
 const slots = useSlots()
 const scope = getCurrentInstance()?.proxy
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(collapseItemTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCollapseItemTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCollapseItemTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(collapseItemTheme, themeTokens)
 
 const expanded = ref(false)
 /** 首次同步绑定值不播放动画，之后才启用高度过渡。 */

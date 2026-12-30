@@ -66,12 +66,14 @@ defineOptions({ name: 'wd-loading', styleIsolation: 'isolated', externalClasses:
 const props = defineProps(loadingProps)
 const slots = useSlots()
 function useLoadingThemeConfig() {
+  let context: ReturnType<typeof useGlobalConfig> | ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebLoadingTheme>>>
   // #ifdef WEB || MP-WEIXIN || MP-ALIPAY
-  return useWebThemeScope(resolveWebLoadingTheme)
+  context = useWebThemeScope(resolveWebLoadingTheme)
   // #endif
   // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
-  return useGlobalConfig()
+  context = useGlobalConfig()
   // #endif
+  return context
 }
 const { tokens } = useLoadingThemeConfig()
 const theme = useThemeRoles(loadingTheme, tokens)

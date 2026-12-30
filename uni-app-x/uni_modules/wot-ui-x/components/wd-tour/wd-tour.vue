@@ -75,9 +75,15 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import WdButton from '../wd-button/wd-button.vue'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTourTheme } from '../../styles/generated/theme-web-tour.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tourTheme } from './theme.generated'
 import { tourProps, type TourEmits, type TourExpose, type TourHighlightStyle, type TourStep } from './types'
 import {
@@ -110,8 +116,15 @@ const emit = defineEmits<TourEmits>()
 const slots = useSlots()
 const instance = getCurrentInstance()
 const measurement = createTourMeasure()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(tourTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTourTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTourTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(tourTheme, themeTokens)
 
 /** 查询失败后的有界重试；页面尚未布局时不无限等待。 */
 const MEASURE_RETRY_DELAYS = [32, 96]

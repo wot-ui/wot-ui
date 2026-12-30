@@ -13,9 +13,15 @@ import { indexBarInjectionKey, type AnchorIndex, type IndexAnchorMeasure } from 
 import { createIndexBarId } from '../wd-index-bar/id'
 import { createIndexBarMeasureController } from '../wd-index-bar/measure'
 import { resolveAnchorPin } from '../wd-index-bar/geometry'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebIndexAnchorTheme } from '../../styles/generated/theme-web-index-anchor.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { indexAnchorTheme } from './theme.generated'
 import { styleToString } from '../../common/props'
 
@@ -34,8 +40,15 @@ defineOptions({
 })
 
 const props = defineProps(indexAnchorProps)
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(indexAnchorTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebIndexAnchorTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebIndexAnchorTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(indexAnchorTheme, themeTokens)
 const instance = getCurrentInstance()
 const parent = inject(indexBarInjectionKey, null)
 const anchorId = createIndexBarId('anchor')

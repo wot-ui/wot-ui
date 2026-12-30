@@ -107,9 +107,15 @@ import { keyboardProps, type CarKeyboardLang, type KeyboardKey, type KeyboardKey
 import { CAR_KEYBOARD_AREAS, CAR_KEYBOARD_KEYS } from './constants'
 import { readKeyboardBottomInset, subscribeKeyboardResize } from './safe-area'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebKeyboardTheme } from '../../styles/generated/theme-web-keyboard.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { keyboardTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
@@ -127,8 +133,15 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(keyboardTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebKeyboardTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebKeyboardTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(keyboardTheme, themeTokens)
 /**
  * 按键文字色：wd-key 的 color prop 不是系统原生参数，终点是文字 CSS color。
  * CSS 已接管时由探针从按键文字落点的计算值读回，未验收平台仍是当前主题值。

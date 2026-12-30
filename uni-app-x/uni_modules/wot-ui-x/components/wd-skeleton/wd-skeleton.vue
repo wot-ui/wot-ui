@@ -30,15 +30,28 @@ import { skeletonProps } from './types'
 import type { ParsedSkeletonCol, ParsedSkeletonRow, SkeletonTokenValues } from './parse'
 import { normalizeClass, normalizeCustomStyle, parseSkeletonRows, resolveRowCol } from './parse'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSkeletonTheme } from '../../styles/generated/theme-web-skeleton.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { skeletonTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-skeleton', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(skeletonProps)
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(skeletonTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSkeletonTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSkeletonTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(skeletonTheme, tokens)
 
 /** Provider 切换或局部覆盖时，组件令牌会重新解析并更新占位节点样式。 */
 const tokenValues = computed<SkeletonTokenValues>(() => {

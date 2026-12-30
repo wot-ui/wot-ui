@@ -20,10 +20,16 @@ import { callBeforeChange } from './interceptor'
 import { createTabbarMeasure, readTabbarRect } from './tabbar-measure'
 import { createChildCollection } from '../../common/child-collection'
 import { useChildren } from '../../composables/use-children'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTabbarTheme } from '../../styles/generated/theme-web-tabbar.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tabbarTheme } from './theme.generated'
 // #ifndef APP
 // #ifndef MP-WEIXIN
@@ -46,8 +52,15 @@ const emit = defineEmits<{
   'update:modelValue': [value: TabbarValue]
   change: [payload: { value: TabbarValue }]
 }>()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(tabbarTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTabbarTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTabbarTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(tabbarTheme, tokens)
 const instance = getCurrentInstance()
 
 const body = shallowRef<TabbarElement | null>(null)

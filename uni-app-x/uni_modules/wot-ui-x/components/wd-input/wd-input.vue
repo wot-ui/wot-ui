@@ -105,11 +105,17 @@ import { computed, nextTick, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { inputProps } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebInputTheme } from '../../styles/generated/theme-web-input.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { inputTheme } from './theme.generated'
 import { useTranslate } from '../../composables/use-translate'
 
@@ -141,8 +147,15 @@ const nativeIgnoreCompositionEvent = computed(() => {
   return value
 })
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(inputTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebInputTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebInputTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(inputTheme, tokens)
 type InputThemeRole = keyof typeof inputTheme
 const initialValue = formatInitialValue(props.modelValue)
 const inputValue = ref(initialValue.value)

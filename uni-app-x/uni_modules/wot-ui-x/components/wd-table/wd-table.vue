@@ -135,9 +135,15 @@ import {
 import { createTableColumnId, createTableId, createTableRegistry, tableKey, type TableContext, type TableOrderFailure } from './registry'
 import { resolveBorderWidth, TABLE_HEADER_HEIGHT } from './style-values'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTableTheme } from '../../styles/generated/theme-web-table.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tableTheme } from './theme.generated'
 import { readElementOrder, type TableColumnElement } from './order'
 import { createFixedScrollSync } from './fixed-scroll'
@@ -161,8 +167,15 @@ const emit = defineEmits<{
 
 const instance = getCurrentInstance()
 const scope = instance?.proxy
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(tableTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTableTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTableTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(tableTheme, tokens)
 const borderWidth = computed(() => resolveBorderWidth(tokens.value['table-border-width']))
 
 const rootId = createTableId()

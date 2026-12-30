@@ -6,11 +6,12 @@ import vm from 'node:vm'
 import ts from 'typescript'
 import {
   compileWebThemeAssets,
+  discoverWebThemeScopes,
+  webScopeTokenNames,
+  webThemeBasePath,
   webThemeMetaPath,
   webThemeRecipePath,
-  webThemeScopes,
-  webThemeScopePath,
-  webScopeTokenNames
+  webThemeScopePath
 } from '../compile-web-theme'
 import { themeConfigName } from '../compile-theme-schema'
 import { resolveLightTheme, resolveDarkTheme } from '../../../../uni-app-x/uni_modules/wot-ui-x/styles/generated/theme-resolver.generated'
@@ -20,6 +21,7 @@ const root = path.resolve(__dirname, '../../../..')
 const moduleRoot = path.join(root, 'uni-app-x/uni_modules/wot-ui-x')
 const schema: ThemeSchema = JSON.parse(fs.readFileSync(path.join(moduleRoot, 'styles/theme-schema.json'), 'utf8'))
 const dirs = fs.readdirSync(path.join(moduleRoot, 'components')).filter((name) => name.startsWith('wd-'))
+const scopes = discoverWebThemeScopes(schema)
 const outputs = compileWebThemeAssets(schema, dirs)
 
 function execute<T>(code: string, deps: Record<string, unknown> = {}): T {
@@ -42,9 +44,16 @@ const meta = execute<{
   webThemeCssNameAt: (index: number) => string
   webThemeCssNameForOverride: (key: string) => string | undefined
 }>(outputs[webThemeMetaPath])
-const recipe = execute<{ getWebThemeCssStyle: (mode: 'light' | 'dark') => string }>(outputs[webThemeRecipePath], {
+const recipe = execute<{
+  getWebThemeCssEntries: (mode: 'light' | 'dark') => ReadonlyArray<readonly [string, string]>
+  getWebThemeCssStyle: (mode: 'light' | 'dark') => string
+}>(outputs[webThemeRecipePath], {
   './theme-web-meta.generated': meta
 })
+const baseCore = execute<{
+  webBaseTokenNames: string[]
+  resolveWebBaseTheme: (mode: 'light' | 'dark', overrides?: Record<string, string | undefined>) => Record<string, string>
+}>(outputs[webThemeBasePath])
 const cssName = (key: string) => schema.tokens[key].cssVar ?? '--wot-x-internal-' + key
 function cssExpression(value: ThemeExpression): string {
   if (typeof value === 'string') return value
@@ -65,12 +74,18 @@ test('全部覆盖键/CSS 名称精确映射，基础语义为内部键，未知
   assert.equal(new Set(names.map(cssName)).size, names.length)
 })
 
-test('明暗完整 CSS 声明逐键与 Schema 直接引用等价，模式声明缓存且不求值', () => {
+test('明暗完整 CSS 声明及 entries 逐键与 Schema 直接引用等价，模式声明缓存且不求值', () => {
   for (const mode of ['light', 'dark'] as const) {
-    const expected = Object.keys(schema.tokens)
+    const expectedEntries = Object.keys(schema.tokens)
       .sort()
-      .map((key) => `${cssName(key)}:${cssExpression(schema.tokens[key].modes?.[mode] ?? schema.tokens[key].value)};`)
-      .join('')
+      .map((key) => [cssName(key), cssExpression(schema.tokens[key].modes?.[mode] ?? schema.tokens[key].value)] as const)
+    const expected = expectedEntries.map(([name, value]) => `${name}:${value};`).join('')
+    const actualEntries = recipe.getWebThemeCssEntries(mode)
+    assert.equal(
+      JSON.stringify(Array.from(actualEntries, ([name, value]) => [name, value])),
+      JSON.stringify(expectedEntries.map(([name, value]) => [name, value]))
+    )
+    assert.equal(recipe.getWebThemeCssEntries(mode), actualEntries)
     const actual = recipe.getWebThemeCssStyle(mode)
     assert.equal(actual, expected)
     assert.equal(recipe.getWebThemeCssStyle(mode), actual)
@@ -97,7 +112,13 @@ test('保留 Schema 自定义组件 CSS 名；与内部名称撞名时明确失�
   assert.throws(() => compileWebThemeAssets(tiny, ['wd-probe'], []), /CSS 名称冲突/)
 })
 
-test('代表组件各自精确 Token 闭包覆盖现有 role，逐级覆盖/明暗结果与全量解析器一致', () => {
+test('共享 base+semantic 核与全部 80 个组件薄片（明暗去重）逐级覆盖/明暗结果与全量解析器一致', () => {
+  assert.equal(scopes.length, 80)
+  const baseNames = Object.keys(schema.tokens)
+    .filter((key) => schema.tokens[key].layer !== 'component')
+    .sort()
+  assert.deepEqual(Array.from(baseCore.webBaseTokenNames), baseNames)
+
   const cases: Record<string, string | undefined>[] = [
     {},
     { blue6: '#123456', primary6: '#234567', buttonPrimaryBg: '#345678', n4: '9px', paddingExtraLoose: '30px' },
@@ -105,32 +126,55 @@ test('代表组件各自精确 Token 闭包覆盖现有 role，逐级覆盖/明�
     { unknown: 'ignored' },
     Object.fromEntries(Object.keys(schema.tokens).map((name, i) => [themeConfigName(name), i % 2 ? '' : i + 'px']))
   ]
-  for (const scope of webThemeScopes) {
+
+  for (const mode of ['light', 'dark'] as const) {
+    const full = mode === 'light' ? resolveLightTheme : resolveDarkTheme
+    for (const overrides of cases) {
+      const actualBase = baseCore.resolveWebBaseTheme(mode, overrides)
+      const expected = full(overrides)
+      assert.deepEqual(Object.keys(actualBase).sort(), baseNames)
+      for (const key of baseNames) assert.equal(actualBase[key], expected[key as keyof typeof expected], `base.${mode}.${key}`)
+    }
+  }
+
+  for (const scope of scopes) {
     const generated = outputs[webThemeScopePath(scope.name)]
+    assert.ok(generated, `missing generated scope for ${scope.name}`)
     const runtime = execute<Record<string, unknown>>(generated)
     const names = Array.from(runtime.scopeTokenNames as string[])
     assert.deepEqual(names, webScopeTokenNames(schema, scope))
+    for (const key of names) assert.equal(schema.tokens[key].layer, 'component', `${scope.name} 不应重复包含 base/semantic ${key}`)
     const scopeCssName = runtime.webScopeCssName as (key: string) => string | undefined
     for (const key of names) assert.equal(scopeCssName(key), schema.tokens[key].cssVar)
     assert.equal(scopeCssName('unknown'), undefined)
-    assert.ok(names.length < Object.keys(schema.tokens).length / 2, scope.name)
-    const roleSource = fs.readFileSync(path.join(moduleRoot, 'components', scope.owner, 'theme.generated.ts'), 'utf8')
-    for (const match of roleSource.matchAll(/token:\s*['"]([^'"]+)['"]/g)) assert.ok(names.includes(match[1]), `${scope.name} 缺少 role ${match[1]}`)
+
+    const roleFile = path.join(moduleRoot, 'components', scope.owner, 'theme.generated.ts')
+    if (fs.existsSync(roleFile)) {
+      const roleSource = fs.readFileSync(roleFile, 'utf8')
+      for (const match of roleSource.matchAll(/token:\s*['"]([^'"]+)['"]/g)) {
+        assert.ok(names.includes(match[1]), `${scope.name} 缺少 role ${match[1]}`)
+      }
+    }
+
     const resolver = Object.entries(runtime).find(([key]) => key.startsWith('resolveWeb'))?.[1] as (
       mode: 'light' | 'dark',
+      base: Record<string, string>,
       overrides: Record<string, string | undefined>
     ) => Record<string, string>
+    const expectedAllKeys = [...new Set([...baseNames, ...names])].sort()
     for (const mode of ['light', 'dark'] as const) {
       const full = mode === 'light' ? resolveLightTheme : resolveDarkTheme
       for (const overrides of cases) {
-        const actual = resolver(mode, overrides)
+        const base = baseCore.resolveWebBaseTheme(mode, overrides)
+        const actual = resolver(mode, base, overrides)
         const expected = full(overrides)
-        assert.deepEqual(Object.keys(actual).sort(), names)
-        for (const key of names) assert.equal(actual[key], expected[key as keyof typeof expected], `${scope.name}.${mode}.${key}`)
+        assert.deepEqual(Object.keys(actual).sort(), expectedAllKeys)
+        for (const key of expectedAllKeys) assert.equal(actual[key], expected[key as keyof typeof expected], `${scope.name}.${mode}.${key}`)
       }
       for (const key of names) {
         const overrides = { [themeConfigName(key)]: 'test' }
-        const actual = resolver(mode, overrides)
+        const base = baseCore.resolveWebBaseTheme(mode, overrides)
+        const actual = resolver(mode, base, overrides)
         const expected = full(overrides)
         for (const name of names) assert.equal(actual[name], expected[name as keyof typeof expected], `${scope.name}.${mode}.${name}`)
       }

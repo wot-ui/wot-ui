@@ -63,12 +63,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebPickerViewTheme } from '../../styles/generated/theme-web-picker-view.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import WotStyleResolver from '../../styles/style-resolver.vue'
-import { componentBackground, type ComponentCssToken } from '../../styles/theme'
+import type { ComponentCssToken } from '../../styles/theme'
+import { componentBackground } from '../../styles/theme-value'
 import { isThemeStyleEnabled, themeStyleClass } from '../../styles/theme-style'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { pickerViewTheme } from './theme.generated'
 import { isSamePickerValues, usePickerSelection } from './selection'
 import {
@@ -90,8 +97,15 @@ const emit = defineEmits<{
   'update:modelValue': [value: PickerValue[]]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(pickerViewTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebPickerViewTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebPickerViewTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(pickerViewTheme, themeTokens)
 
 const maskBgCssEnabled = theme.enabled('mask-bg')
 const maskStartColorCssEnabled = theme.enabled('mask-start-color')

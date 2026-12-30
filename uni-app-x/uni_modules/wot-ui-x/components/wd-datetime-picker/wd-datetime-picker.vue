@@ -131,8 +131,14 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onHide } from '@dcloudio/uni-app'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebDatetimePickerTheme } from '../../styles/generated/theme-web-datetime-picker.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { datetimePickerTheme } from './theme.generated'
 import { getColumnTypes, getPickerValue, padZero } from '../wd-datetime-picker-view/util'
 import type { DatetimePickerViewColumnFormatter, DatetimePickerViewOption } from '../wd-datetime-picker-view/types'
@@ -158,8 +164,17 @@ defineOptions({ name: 'wd-datetime-picker', styleIsolation: 'isolated', external
 const props = defineProps(datetimePickerProps)
 const emit = defineEmits<DatetimePickerEmits>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(datetimePickerTheme)
+let themeConfigContext:
+  | ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebDatetimePickerTheme>>>
+  | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebDatetimePickerTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(datetimePickerTheme, themeTokens)
 
 /** 弹窗显隐（真实状态）；对外只通过 update:visible 通知。 */
 const popupShow = ref(false)

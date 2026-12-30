@@ -119,9 +119,16 @@ import { createCheckboxId } from './id'
 import { resolveCheckboxLength } from './style-length'
 import { styleToString } from '../../common/props'
 import { useParent } from '../../composables/use-parent'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCheckboxTheme } from '../../styles/generated/theme-web-checkbox.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ComponentCssToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import type { ComponentCssToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { checkboxTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
@@ -140,8 +147,15 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(checkboxTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCheckboxTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCheckboxTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(checkboxTheme, themeTokens)
 const roleBySignature = new Map(
   Object.entries(checkboxTheme).map(([role, definition]) => [
     [definition.token, definition.consumer, definition.property, definition.selector].join('|'),
@@ -151,7 +165,7 @@ const roleBySignature = new Map(
 const roleFor = (name: ComponentCssToken, consumer: string, property: string, selector: string) =>
   roleBySignature.get([name, consumer, property, selector].join('|'))
 /** 旧 resolver 负责把令牌里的 calc 乘法折叠成具体像素；只作未验收平台的具体值回退。 */
-const concreteToken = (name: ComponentCssToken) => resolveCheckboxLength(themeTokens.value[name])
+const concreteToken = (name: ComponentCssToken) => resolveCheckboxLength(readThemeToken(themeTokens.value, name))
 
 /** 主题落点与未验收平台的具体值回退；全部按延迟 getter 读取当前主题。 */
 function tokenClass(name: ComponentCssToken, consumer: string, property: string, selector: string) {
@@ -243,10 +257,10 @@ const iconColorToken = computed<ComponentCssToken>(() =>
 const iconColorSelector = computed(
   () => `.wd-checkbox__icon--${isButton.value ? 'button-color' : isChecked.value || props.indeterminate ? 'checked' : 'unchecked'}`
 )
-const iconColorConcrete = computed(() => iconColorOverride.value || themeTokens.value[iconColorToken.value])
+const iconColorConcrete = computed(() => iconColorOverride.value || readThemeToken(themeTokens.value, iconColorToken.value))
 const iconSizeToken = computed<ComponentCssToken>(() => (isButton.value ? 'checkbox-button-icon-size' : 'checkbox-icon-size'))
 const iconSizeSelector = computed(() => `.wd-checkbox__icon--${isButton.value ? 'button-size' : 'size'}`)
-const iconSizeConcrete = computed(() => themeTokens.value[iconSizeToken.value])
+const iconSizeConcrete = computed(() => readThemeToken(themeTokens.value, iconSizeToken.value))
 /** 自定义 icon 插槽替换整个图形时不建立主题读取。 */
 const hasIcon = computed(() => !slots.icon && (isButton.value ? isChecked.value : true))
 const iconRevision = computed(() =>

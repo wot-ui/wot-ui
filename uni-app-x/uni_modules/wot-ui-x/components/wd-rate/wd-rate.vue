@@ -61,10 +61,16 @@ import { computed, getCurrentInstance, onBeforeUnmount, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { iconCodepoints } from '../wd-icon/icons.generated'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebRateTheme } from '../../styles/generated/theme-web-rate.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { rateTheme } from './theme.generated'
 import { rateProps, type RateChangePayload } from './types'
 import { createRateId } from './id'
@@ -94,8 +100,15 @@ interface RateHost {
 }
 declare const uni: RateHost
 
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(rateTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebRateTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebRateTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(rateTheme, tokens)
 /** 只按调用方字符串里出现的键读取令牌，不访问不存在的 typed token。 */
 const readToken = (key: string) => (tokens.value as Record<string, string>)[key]
 /**
