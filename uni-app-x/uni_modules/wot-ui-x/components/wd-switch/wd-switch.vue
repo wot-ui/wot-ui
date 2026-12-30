@@ -68,7 +68,7 @@ import { resolveWebSwitchTheme } from '../../styles/generated/theme-web-switch.g
 // #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
 // #endif
-import { componentBackground } from '../../styles/theme-value'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import { useThemeRoles } from '../../styles/theme-role-core'
@@ -166,7 +166,7 @@ const iconRevision = computed(() =>
       ])
     : ''
 )
-const innerIconColorFallback = computed(() => themeTokens.value[switchTheme[innerIconColorRole.value].token])
+const innerIconColorFallback = computed(() => readThemeToken(themeTokens.value, switchTheme[innerIconColorRole.value].token))
 const innerIconColorEnabled = computed(() => theme.enabled(innerIconColorRole.value).value)
 const innerIconColorBridge = useResolvedStyleProperty('color', iconRevision, innerIconColorFallback, innerIconColorEnabled)
 const actionIconColorBridge = useResolvedStyleProperty('color', iconRevision, theme.use('color-action-icon'), theme.enabled('color-action-icon'))

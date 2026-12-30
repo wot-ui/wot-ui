@@ -1,133 +1,72 @@
 // 由 pnpm build:x-roles 从 Schema、theme.contract.ts 与真实 SCSS 生成，勿手改。
-import type { ThemeRoleMap } from '../../styles/theme-role'
+import { decodeThemeRoles } from '../../styles/theme-role-core'
 
-export const dialogTheme = {
-  'actions-padding': { token: 'dialog-actions-padding', consumer: 'dialog.actions', property: 'padding', selector: '.wd-dialog__actions--padding' },
-  'actions-padding-vertical': {
-    token: 'dialog-actions-padding-vertical',
-    consumer: 'dialog.actions-vertical',
-    property: 'padding',
-    selector: '.wd-dialog__actions--vertical'
-  },
-  bg: { token: 'dialog-bg', consumer: 'dialog.container', property: 'background-color', selector: '.wd-dialog__container--bg' },
-  'body-element-spacing': {
-    token: 'dialog-body-element-spacing',
-    consumer: 'dialog.content',
-    property: 'margin-top',
-    selector: '.wd-dialog__content--spacing'
-  },
-  'body-padding': { token: 'dialog-body-padding', consumer: 'dialog.body', property: 'padding', selector: '.wd-dialog__body--padding' },
-  'close-icon-right': { token: 'dialog-close-icon-right', consumer: 'dialog.close', property: 'right', selector: '.wd-dialog__close--right' },
-  'close-icon-top': { token: 'dialog-close-icon-top', consumer: 'dialog.close', property: 'top', selector: '.wd-dialog__close--top' },
-  'content-color': { token: 'dialog-content-color', consumer: 'dialog.content-text', property: 'color', selector: '.wd-dialog__content-text--color' },
-  'content-font-size': {
-    token: 'dialog-content-font-size',
-    consumer: 'dialog.content-text',
-    property: 'font-size',
-    selector: '.wd-dialog__content-text--font-size'
-  },
-  'content-input-error-color': {
-    token: 'dialog-content-input-error-color',
-    consumer: 'dialog.input-error-text',
-    property: 'color',
-    selector: '.wd-dialog__input-error-text--color'
-  },
-  'content-input-font-size': {
-    token: 'dialog-content-input-font-size',
-    consumer: 'dialog.input-error-text',
-    property: 'font-size',
-    selector: '.wd-dialog__input-error-text--font-size'
-  },
-  'content-input-line-height': {
-    token: 'dialog-content-input-line-height',
-    consumer: 'dialog.input-error-text',
-    property: 'line-height',
-    selector: '.wd-dialog__input-error-text--line-height'
-  },
-  'content-input-padding-top': {
-    token: 'dialog-content-input-padding-top',
-    consumer: 'dialog.content',
-    property: 'padding-top',
-    selector: '.wd-dialog__content--padding-top'
-  },
-  'content-line-height': {
-    token: 'dialog-content-line-height',
-    consumer: 'dialog.content-text',
-    property: 'line-height',
-    selector: '.wd-dialog__content-text--line-height'
-  },
-  'content-max-height': {
-    token: 'dialog-content-max-height',
-    consumer: 'dialog.scroll',
-    property: 'max-height',
-    selector: '.wd-dialog__scroll--max-height'
-  },
-  'content-spacing-large': {
-    token: 'dialog-body-element-spacing-large',
-    consumer: 'dialog.content',
-    property: 'margin-top',
-    selector: '.wd-dialog__content--spacing-large'
-  },
-  'icon-margin-bottom': {
-    token: 'dialog-icon-margin-bottom',
-    consumer: 'dialog.icon',
-    property: 'margin-bottom',
-    selector: '.wd-dialog__icon-margin-probe'
-  },
-  'img-border-radius': {
-    token: 'dialog-img-border-radius',
-    consumer: 'dialog.img',
-    property: 'border-radius',
-    selector: '.wd-dialog__img--border-radius'
-  },
-  'radius-bottom-left': {
-    token: 'dialog-radius',
-    consumer: 'dialog.container',
-    property: 'border-bottom-left-radius',
-    selector: '.wd-dialog__container--radius'
-  },
-  'radius-bottom-right': {
-    token: 'dialog-radius',
-    consumer: 'dialog.container',
-    property: 'border-bottom-right-radius',
-    selector: '.wd-dialog__container--radius'
-  },
-  'radius-top-left': {
-    token: 'dialog-radius',
-    consumer: 'dialog.container',
-    property: 'border-top-left-radius',
-    selector: '.wd-dialog__container--radius'
-  },
-  'radius-top-right': {
-    token: 'dialog-radius',
-    consumer: 'dialog.container',
-    property: 'border-top-right-radius',
-    selector: '.wd-dialog__container--radius'
-  },
-  'title-color': { token: 'dialog-title-color', consumer: 'dialog.title-text', property: 'color', selector: '.wd-dialog__title-text--color' },
-  'title-font-size': {
-    token: 'dialog-title-font-size',
-    consumer: 'dialog.title-text',
-    property: 'font-size',
-    selector: '.wd-dialog__title-text--font-size'
-  },
-  'title-font-weight': {
-    token: 'dialog-title-font-weight',
-    consumer: 'dialog.title-text',
-    property: 'font-weight',
-    selector: '.wd-dialog__title-text--font-weight'
-  },
-  'title-line-height': {
-    token: 'dialog-title-line-height',
-    consumer: 'dialog.title-text',
-    property: 'line-height',
-    selector: '.wd-dialog__title-text--line-height'
-  },
-  'title-spacing-large': {
-    token: 'dialog-body-element-spacing-large',
-    consumer: 'dialog.title',
-    property: 'margin-top',
-    selector: '.wd-dialog__title--spacing-large'
-  },
-  width: { token: 'dialog-width', consumer: 'dialog.container', property: 'width', selector: '.wd-dialog__container--width' }
-} as const satisfies ThemeRoleMap
+export const dialogTheme = decodeThemeRoles(
+  'dialog-',
+  '.wd-dialog--',
+  [
+    'dialog.actions',
+    'dialog.actions-vertical',
+    'dialog.container',
+    'dialog.content',
+    'dialog.body',
+    'dialog.close',
+    'dialog.content-text',
+    'dialog.input-error-text',
+    'dialog.scroll',
+    'dialog.icon',
+    'dialog.img',
+    'dialog.title-text',
+    'dialog.title'
+  ],
+  [
+    'padding',
+    'background-color',
+    'margin-top',
+    'right',
+    'top',
+    'color',
+    'font-size',
+    'line-height',
+    'padding-top',
+    'max-height',
+    'margin-bottom',
+    'border-radius',
+    'border-bottom-left-radius',
+    'border-bottom-right-radius',
+    'border-top-left-radius',
+    'border-top-right-radius',
+    'font-weight',
+    'width'
+  ],
+  {
+    'actions-padding': [0, 0, '', '.wd-dialog__actions--padding'],
+    'actions-padding-vertical': [1, 0, '', '.wd-dialog__actions--vertical'],
+    bg: [2, 1, '', '.wd-dialog__container--bg'],
+    'body-element-spacing': [3, 2, '', '.wd-dialog__content--spacing'],
+    'body-padding': [4, 0, '', '.wd-dialog__body--padding'],
+    'close-icon-right': [5, 3, '', '.wd-dialog__close--right'],
+    'close-icon-top': [5, 4, '', '.wd-dialog__close--top'],
+    'content-color': [6, 5, '', '.wd-dialog__content-text--color'],
+    'content-font-size': [6, 6, '', '.wd-dialog__content-text--font-size'],
+    'content-input-error-color': [7, 5, '', '.wd-dialog__input-error-text--color'],
+    'content-input-font-size': [7, 6, '', '.wd-dialog__input-error-text--font-size'],
+    'content-input-line-height': [7, 7, '', '.wd-dialog__input-error-text--line-height'],
+    'content-input-padding-top': [3, 8, '', '.wd-dialog__content--padding-top'],
+    'content-line-height': [6, 7, '', '.wd-dialog__content-text--line-height'],
+    'content-max-height': [8, 9, '', '.wd-dialog__scroll--max-height'],
+    'content-spacing-large': [3, 2, 'dialog-body-element-spacing-large', '.wd-dialog__content--spacing-large'],
+    'icon-margin-bottom': [9, 10, '', '.wd-dialog__icon-margin-probe'],
+    'img-border-radius': [10, 11, '', '.wd-dialog__img--border-radius'],
+    'radius-bottom-left': [2, 12, 'dialog-radius', '.wd-dialog__container--radius'],
+    'radius-bottom-right': [2, 13, 'dialog-radius', '.wd-dialog__container--radius'],
+    'radius-top-left': [2, 14, 'dialog-radius', '.wd-dialog__container--radius'],
+    'radius-top-right': [2, 15, 'dialog-radius', '.wd-dialog__container--radius'],
+    'title-color': [11, 5, '', '.wd-dialog__title-text--color'],
+    'title-font-size': [11, 6, '', '.wd-dialog__title-text--font-size'],
+    'title-font-weight': [11, 16, '', '.wd-dialog__title-text--font-weight'],
+    'title-line-height': [11, 7, '', '.wd-dialog__title-text--line-height'],
+    'title-spacing-large': [12, 2, 'dialog-body-element-spacing-large', '.wd-dialog__title--spacing-large'],
+    width: [2, 17, '', '.wd-dialog__container--width']
+  }
+)

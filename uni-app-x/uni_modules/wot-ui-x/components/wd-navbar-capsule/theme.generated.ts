@@ -1,44 +1,20 @@
 // 由 pnpm build:x-roles 从 Schema、theme.contract.ts 与真实 SCSS 生成，勿手改。
-import type { ThemeRoleMap } from '../../styles/theme-role'
+import { decodeThemeRoles } from '../../styles/theme-role-core'
 
-export const navbarCapsuleTheme = {
-  'border-color': {
-    token: 'navbar-capsule-border-color',
-    consumer: 'navbar-capsule.border',
-    property: 'border-color',
-    selector: '.wd-navbar-capsule__border'
-  },
-  'border-radius': {
-    token: 'navbar-capsule-radius',
-    consumer: 'navbar-capsule.border',
-    property: 'border-radius',
-    selector: '.wd-navbar-capsule__border'
-  },
-  'border-width': {
-    token: 'navbar-capsule-border-width',
-    consumer: 'navbar-capsule.border',
-    property: 'border-width',
-    selector: '.wd-navbar-capsule__border'
-  },
-  height: { token: 'navbar-capsule-height', consumer: 'navbar-capsule.root', property: 'height', selector: '.wd-navbar-capsule' },
-  radius: { token: 'navbar-capsule-radius', consumer: 'navbar-capsule.root', property: 'border-radius', selector: '.wd-navbar-capsule' },
-  'separator-color': {
-    token: 'navbar-capsule-sperator-color',
-    consumer: 'navbar-capsule.separator',
-    property: 'background-color',
-    selector: '.wd-navbar-capsule__separator'
-  },
-  'separator-height': {
-    token: 'navbar-capsule-sperator-height',
-    consumer: 'navbar-capsule.separator',
-    property: 'height',
-    selector: '.wd-navbar-capsule__separator'
-  },
-  'separator-width': {
-    token: 'navbar-capsule-sperator-width',
-    consumer: 'navbar-capsule.separator',
-    property: 'width',
-    selector: '.wd-navbar-capsule__separator'
-  },
-  width: { token: 'navbar-capsule-width', consumer: 'navbar-capsule.root', property: 'width', selector: '.wd-navbar-capsule' }
-} as const satisfies ThemeRoleMap
+export const navbarCapsuleTheme = decodeThemeRoles(
+  'navbar-capsule-',
+  '.wd-navbar-capsule--',
+  ['navbar-capsule.border', 'navbar-capsule.root', 'navbar-capsule.separator'],
+  ['border-color', 'border-radius', 'border-width', 'height', 'background-color', 'width'],
+  {
+    'border-color': [0, 0, '', '.wd-navbar-capsule__border'],
+    'border-radius': [0, 1, 'navbar-capsule-radius', '.wd-navbar-capsule__border'],
+    'border-width': [0, 2, '', '.wd-navbar-capsule__border'],
+    height: [1, 3, '', '.wd-navbar-capsule'],
+    radius: [1, 1, '', '.wd-navbar-capsule'],
+    'separator-color': [2, 4, 'navbar-capsule-sperator-color', '.wd-navbar-capsule__separator'],
+    'separator-height': [2, 3, 'navbar-capsule-sperator-height', '.wd-navbar-capsule__separator'],
+    'separator-width': [2, 5, 'navbar-capsule-sperator-width', '.wd-navbar-capsule__separator'],
+    width: [1, 5, '', '.wd-navbar-capsule']
+  }
+)
