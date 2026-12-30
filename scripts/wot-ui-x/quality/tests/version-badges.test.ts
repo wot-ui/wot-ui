@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { checkVersionBadgeParity, isValidVersionMarker, scanDocVersionBadges } from '../version-badges'
+import { checkVersionBadgeParity, checkVersionBadgeRange, isValidVersionMarker, scanDocVersionBadges } from '../version-badges'
 
 test('校验版本标记格式并跳过代码块与行内代码', () => {
   assert.equal(isValidVersionMarker('2.5.1'), true)
@@ -275,4 +275,75 @@ test('非 1 起始有序列表不中断段落，其后的缩进围栏闭合后�
       [{ apiName: 'prose', version: '2.5.1' }]
     )
   }
+})
+
+test('版本范围允许 X 首发基线与当前版本并拦截明确越界', () => {
+  const doc = [
+    '| slidable ^(2.5.1) | 首发后新增 | `TabsSlidable` | `auto` |',
+    '| line-color ^($LOWEST_VERSION$) | 待发布 | `string` | `""` |',
+    '| baseline ^(2.5.0) | 基线版本 | `string` | - |',
+    '| current ^(2.6.0) | 当前版本 | `string` | - |',
+    '| inherited ^(2.4.0) | Classic 版本 | `string` | - |',
+    '| future ^(2.7.0) | 超出当前版本 | `string` | - |'
+  ].join('\n')
+  const issues = checkVersionBadgeRange('tabs', doc, '2.6.0')
+  assert.equal(issues.length, 2)
+  assert.match(issues[0], /第 5 行 inherited@2\.4\.0 早于 X 首发基线 2\.5\.0/)
+  assert.match(issues[1], /第 6 行 future@2\.7\.0 晚于当前 X 包版本 2\.6\.0/)
+  assert.deepEqual(checkVersionBadgeRange('tabs', doc.split('\n').slice(0, 2).join('\n'), '2.5.1'), [])
+})
+
+test('预发布渠道按 alpha、beta、rc、正式版顺序比较且序号按数值排序', () => {
+  const versions = ['2.5.1', '2.6.0-alpha.0', '2.6.0-alpha.2', '2.6.0-alpha.10', '2.6.0-beta.0', '2.6.0-rc.1', '2.6.0']
+  for (const [currentIndex, currentVersion] of versions.entries()) {
+    for (const [badgeIndex, badgeVersion] of versions.entries()) {
+      const issues = checkVersionBadgeRange('tabs', `| feature ^(${badgeVersion}) | description |`, currentVersion)
+      assert.equal(issues.length, badgeIndex > currentIndex ? 1 : 0, `${badgeVersion} / ${currentVersion}`)
+      if (issues.length > 0) assert.ok(issues[0].includes(`晚于当前 X 包版本 ${currentVersion}`))
+    }
+  }
+})
+
+test('版本主次补丁按数值比较并保留首发基线下界', () => {
+  for (const version of ['2.5.0-alpha.0', '2.4.99', '1.99.99']) {
+    assert.match(checkVersionBadgeRange('tabs', `feature ^(${version})`, '2.6.0')[0], /早于 X 首发基线/)
+  }
+  for (const [badgeVersion, currentVersion] of [
+    ['2.9.0', '2.10.0-alpha.0'],
+    ['2.6.9', '2.6.10-beta.0'],
+    ['2.99.0', '3.0.0-rc.0'],
+    ['2.6.0-alpha.9007199254740992', '2.6.0-alpha.9007199254740993']
+  ]) {
+    assert.deepEqual(checkVersionBadgeRange('tabs', `feature ^(${badgeVersion})`, currentVersion), [])
+    assert.match(checkVersionBadgeRange('tabs', `feature ^(${currentVersion})`, badgeVersion)[0], /晚于当前 X 包版本/)
+  }
+})
+
+test('仅接受发版流程支持的版本格式并报告包版本错误', () => {
+  for (const version of ['02.6.0', '2.06.0', '2.6.00', '2.6.0-beta.01', '2.6.0-preview.0', '2.6.0+build.1']) {
+    assert.match(checkVersionBadgeRange('tabs', `feature ^(${version})`, '2.6.0')[0], /不符合 X 发版版本格式/)
+  }
+  for (const version of ['2.6', '', 'latest', '2.6.0-beta.01']) {
+    assert.match(checkVersionBadgeRange('tabs', '', version)[0], /X 包版本 .* 不符合 X 发版版本格式/)
+  }
+})
+
+test('双语相同错误版本绕过一致性检查仍被范围检查拦截且可重复调用', () => {
+  for (const version of ['2.4.0', '2.7.0']) {
+    const zh = `| slidable ^(${version}) | 导航布局 |`
+    const en = `| slidable ^(${version}) | Navigation layout |`
+    assert.deepEqual(checkVersionBadgeParity('tabs', zh, en), [])
+    assert.equal(checkVersionBadgeRange('tabs', zh, '2.6.0').length, 1)
+    assert.deepEqual(checkVersionBadgeRange('tabs', zh, '2.6.0'), checkVersionBadgeRange('tabs', en, '2.6.0'))
+  }
+  const valid = '| line-color ^($LOWEST_VERSION$) | 待发布 |'
+  assert.deepEqual(checkVersionBadgeRange('tabs', valid, '2.6.0-beta.0'), [])
+  assert.deepEqual(checkVersionBadgeRange('tabs', valid, '2.6.0-beta.0'), [])
+})
+
+test('版本范围沿用代码过滤且不替代原有格式与双语校验', () => {
+  const doc = ['`^(2.4.0)`', '```md', 'feature ^(2.7.0)', '```', '| slidable ^(2.5.1) | desc |'].join('\n')
+  assert.deepEqual(checkVersionBadgeRange('tabs', doc, '2.6.0'), [])
+  assert.equal(checkVersionBadgeParity('tabs', doc, '').length, 1)
+  assert.equal(checkVersionBadgeParity('tabs', 'feature ^(invalid)', '').length, 1)
 })

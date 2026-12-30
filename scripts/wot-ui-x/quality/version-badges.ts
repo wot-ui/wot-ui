@@ -12,6 +12,9 @@ const ASCII_ONLY_RE = /^[ -~]+$/
 const CANONICAL_API_SECTION_RE =
   /^(?:([A-Za-z][A-Za-z0-9._-]*(?:\s+[A-Za-z][A-Za-z0-9._-]*)*)\s+)?(external\s+style\s+classes|external\s+classes|外部样式类|css\s+variables|css\s*变量|data\s+structure|数据结构|event\s+payload|事件载荷|attributes|props|属性|events|事件|slots|插槽|methods|expose|方法|options|配置项)$/i
 const LOWEST_VERSION_PLACEHOLDER = '$LOWEST_VERSION$'
+const RELEASE_VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(alpha|beta|rc)\.(0|[1-9]\d*))?$/
+
+export const X_FIRST_RELEASE = '2.5.0'
 
 interface CodeFenceState {
   char: '`' | '~'
@@ -248,6 +251,39 @@ function countKeys(entries: DocVersionBadgeEntry[]) {
 
 export function isValidVersionMarker(version: string) {
   return version === LOWEST_VERSION_PLACEHOLDER || SEMVER_VERSION_RE.test(version)
+}
+
+function compareReleaseVersions(left: string, right: string) {
+  const leftParts = left.match(RELEASE_VERSION_RE)!.slice(1)
+  const rightParts = right.match(RELEASE_VERSION_RE)!.slice(1)
+  for (let index = 0; index < 3; index++) {
+    if (leftParts[index] !== rightParts[index]) return BigInt(leftParts[index]) < BigInt(rightParts[index]) ? -1 : 1
+  }
+  if (leftParts[3] !== rightParts[3]) {
+    const channels = ['alpha', 'beta', 'rc', undefined]
+    return channels.indexOf(leftParts[3]) - channels.indexOf(rightParts[3])
+  }
+  if (leftParts[3] && leftParts[4] !== rightParts[4]) {
+    return BigInt(leftParts[4]) < BigInt(rightParts[4]) ? -1 : 1
+  }
+  return 0
+}
+
+export function checkVersionBadgeRange(slug: string, content: string, currentVersion: string): string[] {
+  if (!RELEASE_VERSION_RE.test(currentVersion)) return [`${slug}: X 包版本 ${currentVersion} 不符合 X 发版版本格式`]
+  const issues: string[] = []
+  for (const entry of scanDocVersionBadges(content).entries) {
+    if (entry.version === LOWEST_VERSION_PLACEHOLDER) continue
+    const key = `${entry.apiName}@${entry.version}`
+    if (!RELEASE_VERSION_RE.test(entry.version)) {
+      issues.push(`${slug}: 第 ${entry.line} 行 ${key} 不符合 X 发版版本格式`)
+    } else if (compareReleaseVersions(entry.version, X_FIRST_RELEASE) < 0) {
+      issues.push(`${slug}: 第 ${entry.line} 行 ${key} 早于 X 首发基线 ${X_FIRST_RELEASE}`)
+    } else if (compareReleaseVersions(entry.version, currentVersion) > 0) {
+      issues.push(`${slug}: 第 ${entry.line} 行 ${key} 晚于当前 X 包版本 ${currentVersion}，待发布 API 请使用 $LOWEST_VERSION$`)
+    }
+  }
+  return issues
 }
 
 export function scanDocVersionBadges(content: string): DocVersionBadgeAudit {
