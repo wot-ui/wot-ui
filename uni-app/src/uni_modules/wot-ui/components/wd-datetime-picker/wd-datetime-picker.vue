@@ -109,7 +109,7 @@ export default {
 <script lang="ts" setup>
 import wdPopup from '../wd-popup/wd-popup.vue'
 import wdDatetimePickerView from '../wd-datetime-picker-view/wd-datetime-picker-view.vue'
-import { getCurrentInstance, nextTick, onMounted, ref, watch, computed } from 'vue'
+import { getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch, computed } from 'vue'
 import { deepClone, isArray, isDef, isEqual, padZero } from '../../common/util'
 import { callInterceptor } from '../../common/interceptor'
 import { type DatetimePickerViewColumnType, type DatetimePickerViewOption, type DatetimePickerViewColumn } from '../wd-datetime-picker-view/types'
@@ -140,6 +140,8 @@ const showTabLabel = computed(() => {
 
 const isPicking = ref<boolean>(false) // 判断pickview是否还在滑动中
 const hasConfirmed = ref<boolean>(false) // 判断用户是否点击了确认按钮
+let confirmationVersion = 0
+let pickEndTimer: ReturnType<typeof setTimeout> | undefined
 
 const { proxy } = getCurrentInstance() as any
 
@@ -148,6 +150,10 @@ watch(
   (val, oldVal) => {
     if (isEqual(val, oldVal)) return
 
+    // change 后父级可能回写正在校验的草稿，同值回写仍保留本次确认。
+    if (!isEqual(val, region.value ? [innerValue.value, endInnerValue.value] : innerValue.value)) {
+      resetConfirmation()
+    }
     resetInnerValue()
   },
   {
@@ -162,6 +168,7 @@ watch(
     if (val) {
       showPopup()
     } else {
+      resetConfirmation()
       popupShow.value = false
     }
   }
@@ -170,6 +177,17 @@ watch(
 watch(popupShow, (val) => {
   emit('update:visible', val)
 })
+
+watch([() => props.type, () => props.useSecond], resetConfirmation)
+
+onBeforeUnmount(resetConfirmation)
+
+function resetConfirmation() {
+  confirmationVersion++
+  isPicking.value = false
+  hasConfirmed.value = false
+  clearTimeout(pickEndTimer)
+}
 
 function resetInnerValue() {
   const { modelValue } = props
@@ -363,6 +381,7 @@ function close() {
  */
 function showPopup() {
   if (popupShow.value) return
+  resetConfirmation()
   emit('open')
   resetInnerValue()
   popupShow.value = true
@@ -386,6 +405,7 @@ function onTabChange(tab: 'start' | 'end') {
  * @param {DatetimePickerViewColumn[]} params.columns 列
  */
 function onChangeStart({ value, columns }: { value: number | string; columns: DatetimePickerViewColumn[] }) {
+  confirmationVersion++
   if (region.value) {
     const currentArray = getPickerValue(value, props.type, props.useSecond)
     const boundaryArray = getPickerValue(endInnerValue.value, props.type, props.useSecond)
@@ -417,6 +437,7 @@ function onChangeStart({ value, columns }: { value: number | string; columns: Da
  * @param {DatetimePickerViewColumn[]} params.columns 列
  */
 function onChangeEnd({ value, columns }: { value: number | string; columns: DatetimePickerViewColumn[] }) {
+  confirmationVersion++
   const currentArray = getPickerValue(value, props.type, props.useSecond)
   const boundaryArray = getPickerValue(innerValue.value, props.type, props.useSecond)
 
@@ -438,6 +459,7 @@ function onChangeEnd({ value, columns }: { value: number | string; columns: Date
  * @description 点击取消按钮触发。关闭popup，触发cancel事件。
  */
 function onCancel() {
+  resetConfirmation()
   popupShow.value = false
   emit('cancel')
 }
@@ -452,12 +474,17 @@ function getConfirmValue() {
  * @description picker触发confirm事件，同步触发confirm事件
  */
 function onConfirm() {
+  const version = ++confirmationVersion
+  if (!popupShow.value) return
+
   // 如果当前还在滑动且未停止下来，则锁住先不确认，等滑完再自动确认，避免pickview值未更新
   if (isPicking.value) {
     hasConfirmed.value = true
     return
   }
 
+  hasConfirmed.value = false
+  clearTimeout(pickEndTimer)
   const { beforeConfirm } = props
   // 只在校验前取值，避免异步校验期间边界变化导致提交未经校验的值。
   const value = getConfirmValue()
@@ -465,6 +492,8 @@ function onConfirm() {
     // 区间模式仍向校验函数传入独立的数组，避免外部修改待提交值。
     args: [isArray(value) ? [...value] : value],
     done: () => {
+      // 取消、重开、草稿改变或新的确认都会废弃旧校验。
+      if (version !== confirmationVersion || !popupShow.value) return
       popupShow.value = false
       emit('update:modelValue', value)
       emit('confirm', { value })
@@ -473,6 +502,8 @@ function onConfirm() {
 }
 
 function onPickStart() {
+  confirmationVersion++
+  clearTimeout(pickEndTimer)
   isPicking.value = true
 }
 
@@ -480,8 +511,9 @@ function onPickEnd() {
   isPicking.value = false
 
   // 延迟一会，因为组件层级嵌套过多，日期的计算时间也较长
-  setTimeout(() => {
-    if (hasConfirmed.value) {
+  clearTimeout(pickEndTimer)
+  pickEndTimer = setTimeout(() => {
+    if (popupShow.value && hasConfirmed.value) {
       hasConfirmed.value = false
       onConfirm()
     }
