@@ -1274,6 +1274,22 @@
       ]
     },
     {
+      "name": "wd-text-ellipsis",
+      "demo": "uni-app/src/subPages/textEllipsis/Index.vue",
+      "routes": [
+        "subPages/textEllipsis/Index"
+      ],
+      "coverageStatus": "partial-functional",
+      "scenarios": [
+        "4dc63867fe19",
+        "e0432251190e",
+        "ddc7d00d2f84",
+        "bb635095163c",
+        "bd9cfcaf75ef",
+        "8240233aa304"
+      ]
+    },
+    {
       "name": "wd-textarea",
       "demo": "uni-app/src/subPages/textarea/Index.vue",
       "routes": [
@@ -14529,6 +14545,48 @@
       "id": "eadf9fd150e7",
       "file": "tests/e2e/smoke/routes.spec.ts",
       "title": "页面冒烟：subPages/waterfall/Index",
+      "results": {}
+    },
+    {
+      "id": "4dc63867fe19",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "长文本收起不超过 rows 行且操作不遮挡文字，短文本不显示操作",
+      "results": {}
+    },
+    {
+      "id": "e0432251190e",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "点击与键盘切换展开状态，焦点保持在同一操作上",
+      "results": {}
+    },
+    {
+      "id": "ddc7d00d2f84",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "受控展开：外部切换不派发 toggle，点击操作派发 toggle 并同步状态",
+      "results": {}
+    },
+    {
+      "id": "bb635095163c",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "容器宽度、内容与视口变化后重新计算，始终不超过 rows 行",
+      "results": {}
+    },
+    {
+      "id": "bd9cfcaf75ef",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "容器窄到参照行放不下时仍不超过 rows 行",
+      "results": {}
+    },
+    {
+      "id": "8240233aa304",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "连省略符和操作都放不下时只展示操作，不超过 rows 行，仍可展开与收起",
+      "results": {}
+    },
+    {
+      "id": "7e15e28d9533",
+      "file": "tests/e2e/smoke/routes.spec.ts",
+      "title": "页面冒烟：subPages/textEllipsis/Index",
       "results": {}
     }
   ]

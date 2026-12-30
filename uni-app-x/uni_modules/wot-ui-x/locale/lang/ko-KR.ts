@@ -146,5 +146,9 @@ export default {
   },
   treeSelect: {
     empty: '데이터가 없습니다'
+  },
+  textEllipsis: {
+    expand: '확장',
+    collapse: '축소'
   }
 }

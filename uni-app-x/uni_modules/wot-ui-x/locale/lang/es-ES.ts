@@ -146,5 +146,9 @@ export default {
   },
   treeSelect: {
     empty: 'Sin datos'
+  },
+  textEllipsis: {
+    expand: 'Expandir',
+    collapse: 'Contraer'
   }
 }

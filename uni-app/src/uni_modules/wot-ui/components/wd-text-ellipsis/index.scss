@@ -1,0 +1,77 @@
+@use '../../styles/variable.scss' as *;
+@use '../../styles/mixin/mixin.scss' as *;
+
+// 文字颜色
+$text-ellipsis-color: var(--wot-text-ellipsis-color, $text-main) !default;
+// 文字字号
+$text-ellipsis-font-size: var(--wot-text-ellipsis-font-size, $typography-body-size-main) !default;
+// 文字行高
+$text-ellipsis-line-height: var(--wot-text-ellipsis-line-height, $typography-body-line-height-size-main) !default;
+// 展开/收起操作文字颜色
+$text-ellipsis-action-color: var(--wot-text-ellipsis-action-color, $primary-6) !default;
+
+@include b(text-ellipsis) {
+  display: block;
+  color: $text-ellipsis-color;
+  font-size: $text-ellipsis-font-size;
+  line-height: $text-ellipsis-line-height;
+  word-break: normal;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+
+  @include e(body) {
+    position: relative;
+  }
+
+  @include e(content) {
+    display: block;
+
+    @include when(clamped) {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  }
+
+  // 展示中的操作与镜像候选中的操作必须使用同一套排版，测量才与实际一致。
+  @include e(action, probe-action) {
+    color: $text-ellipsis-action-color;
+    white-space: nowrap;
+  }
+
+  @include e(action) {
+    cursor: pointer;
+
+    @include when(measuring) {
+      position: absolute;
+      top: 0;
+      left: 0;
+      visibility: hidden;
+    }
+  }
+
+  @include e(placeholder) {
+    display: inline-block;
+    height: 0;
+  }
+
+  @include e(mirror) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @include e(measure) {
+    display: block;
+  }
+
+  // 参照行只保留显式换行，不随容器宽度软换行；否则极窄容器里参照高度翻倍，行数判断会放宽。
+  @include e(reference-text) {
+    white-space: pre;
+  }
+}

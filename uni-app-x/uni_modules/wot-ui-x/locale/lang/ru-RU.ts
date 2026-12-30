@@ -146,5 +146,9 @@ export default {
   },
   treeSelect: {
     empty: 'Нет данных'
+  },
+  textEllipsis: {
+    expand: 'Развернуть',
+    collapse: 'Свернуть'
   }
 }

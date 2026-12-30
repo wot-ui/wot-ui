@@ -61,3 +61,4 @@ export type {
   WaterfallExpose,
   WaterfallInstance
 } from './components/wd-waterfall/types'
+export type { TextEllipsisProps, TextEllipsisToggleEvent, TextEllipsisExpose, TextEllipsisInstance } from './components/wd-text-ellipsis/types'

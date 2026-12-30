@@ -1506,6 +1506,21 @@
             "navigationBarTitleText": "%sortable-title%"
             // #endif
           }
+        },
+        {
+          "path": "textEllipsis/Index",
+          "name": "textEllipsis",
+          "style": {
+            "mp-alipay": {
+              "allowsBounceVertical": "NO"
+            },
+            // #ifdef MP
+            "navigationBarTitleText": "TextEllipsis 文本省略",
+            // #endif
+            // #ifndef MP
+            "navigationBarTitleText": "%text-ellipsis-title%"
+            // #endif
+          }
         }
       ]
     }

@@ -146,5 +146,9 @@ export default {
   },
   treeSelect: {
     empty: 'ไม่มีข้อมูล'
+  },
+  textEllipsis: {
+    expand: 'ดูเพิ่มเติม',
+    collapse: 'ย่อ'
   }
 }

@@ -1916,6 +1916,13 @@ export type textareaThemeVars = {
   textareaPadding?: string // 文本域内边距
 }
 
+export type textEllipsisThemeVars = {
+  textEllipsisActionColor?: string // 展开/收起操作文字颜色
+  textEllipsisColor?: string // 文字颜色
+  textEllipsisFontSize?: string // 文字字号
+  textEllipsisLineHeight?: string // 文字行高
+}
+
 export type textThemeVars = {
   textDefaultColor?: string // 默认文字颜色
   textErrorColor?: string // 错误文字颜色
@@ -2126,6 +2133,7 @@ export type ConfigProviderThemeVars = baseThemeVars &
   tabsThemeVars &
   tagThemeVars &
   textareaThemeVars &
+  textEllipsisThemeVars &
   textThemeVars &
   toastThemeVars &
   tooltipThemeVars &

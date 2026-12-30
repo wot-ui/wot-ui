@@ -151,5 +151,9 @@ export default {
   },
   treeSelect: {
     empty: 'Veri yok'
+  },
+  textEllipsis: {
+    expand: 'Genişlet',
+    collapse: 'Daralt'
   }
 }

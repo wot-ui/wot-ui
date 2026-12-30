@@ -90,5 +90,9 @@ export default {
   },
   treeSelect: {
     empty: 'Không có dữ liệu'
+  },
+  textEllipsis: {
+    expand: 'Mở rộng',
+    collapse: 'Thu gọn'
   }
 }
