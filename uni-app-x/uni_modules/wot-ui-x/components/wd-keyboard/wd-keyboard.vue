@@ -29,55 +29,49 @@
         @resolved="onKeyPrimaryResolved"
       />
       <view v-if="showHeader" :class="['wd-keyboard__header', headerClass]" :style="headerStyle">
-        <view v-if="showCancel" class="wd-keyboard__header-side wd-keyboard__header-side--left">
-          <!-- #ifdef WEB -->
-          <view
-            class="wd-keyboard__cancel"
-            :style="cancelStyle"
-            role="button"
-            tabindex="0"
-            :aria-label="props.cancelText"
-            @touchstart="handleCancelPressStart"
-            @touchend="handleCancelPressEnd"
-            @touchcancel="handleCancelPressEnd"
-            @click="handleClose"
-            @keydown="(event: any) => handleCancelKeydown(event)"
-          >
-            <text class="wd-keyboard__header-label" :style="cancelTextStyle">{{ props.cancelText }}</text>
-          </view>
-          <!-- #endif -->
-          <!-- #ifndef WEB -->
-          <view
-            class="wd-keyboard__cancel"
-            :style="cancelStyle"
-            @touchstart="handleCancelPressStart"
-            @touchend="handleCancelPressEnd"
-            @touchcancel="handleCancelPressEnd"
-            @click="handleClose"
-          >
-            <text class="wd-keyboard__header-label" :style="cancelTextStyle">{{ props.cancelText }}</text>
-          </view>
-          <!-- #endif -->
+        <!-- #ifdef WEB -->
+        <view
+          v-if="showCancel"
+          class="wd-keyboard__cancel"
+          :style="cancelStyle"
+          role="button"
+          tabindex="0"
+          :aria-label="props.cancelText"
+          @touchstart="handleCancelPressStart"
+          @touchend="handleCancelPressEnd"
+          @touchcancel="handleCancelPressEnd"
+          @click="handleClose"
+          @keydown="(event: any) => handleCancelKeydown(event)"
+        >
+          <text class="wd-keyboard__header-label" :style="cancelTextStyle">{{ props.cancelText }}</text>
         </view>
-        <view v-if="showTitle" :class="showCancel ? 'wd-keyboard__title-area wd-keyboard__title-area--with-cancel' : 'wd-keyboard__title-area'">
-          <slot name="title">
-            <text :class="[titleClass, showCancel ? 'wd-keyboard__header-label' : '']" :style="titleStyle">{{ props.title }}</text>
-          </slot>
+        <!-- #endif -->
+        <!-- #ifndef WEB -->
+        <view
+          v-if="showCancel"
+          class="wd-keyboard__cancel"
+          :style="cancelStyle"
+          @touchstart="handleCancelPressStart"
+          @touchend="handleCancelPressEnd"
+          @touchcancel="handleCancelPressEnd"
+          @click="handleClose"
+        >
+          <text class="wd-keyboard__header-label" :style="cancelTextStyle">{{ props.cancelText }}</text>
         </view>
-        <view :class="showCancel ? 'wd-keyboard__header-side wd-keyboard__header-side--right' : 'wd-keyboard__header-side--legacy'">
-          <view
-            v-if="showClose"
-            :class="[closeClass, showCancel ? 'wd-keyboard__header-action--bounded' : '']"
-            :style="closeStyle"
-            @touchstart="closePressed = true"
-            @touchend="closePressed = false"
-            @touchcancel="closePressed = false"
-            @click="handleClose"
-          >
-            <text :class="[closeTextClass, showCancel ? 'wd-keyboard__header-label' : '']" :style="closeTextStyle">
-              {{ props.closeText }}
-            </text>
-          </view>
+        <!-- #endif -->
+        <slot v-if="showTitle" name="title">
+          <text :class="[titleClass, showCancel ? 'wd-keyboard__header-label' : '']" :style="titleStyle">{{ props.title }}</text>
+        </slot>
+        <view
+          v-if="showClose"
+          :class="[closeClass, showCancel ? 'wd-keyboard__close--with-cancel' : '']"
+          :style="closeStyle"
+          @touchstart="closePressed = true"
+          @touchend="closePressed = false"
+          @touchcancel="closePressed = false"
+          @click="handleClose"
+        >
+          <text :class="[closeTextClass, showCancel ? 'wd-keyboard__header-label' : '']" :style="closeTextStyle">{{ props.closeText }}</text>
         </view>
       </view>
 

@@ -1,7 +1,7 @@
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import WdKeyboard from '../uni_modules/wot-ui-x/components/wd-keyboard/wd-keyboard.vue'
 import WdKey from '../uni_modules/wot-ui-x/components/wd-keyboard/key/wd-key.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
@@ -459,15 +459,90 @@ describe('Keyboard cancelText 可选取消入口', () => {
     }
   })
 
-  it('title 插槽与取消入口共存，原有插槽内容仍渲染', async () => {
+  it.each(['default', 'custom', 'car'] as const)('%s 模式动态切换取消文案保留多根标题及其状态', async (mode) => {
+    const log: string[] = []
+    const mounted = vi.fn()
+    const unmounted = vi.fn()
+    const TitleField = defineComponent({
+      setup() {
+        onMounted(mounted)
+        onUnmounted(unmounted)
+        const value = ref('')
+        return () =>
+          h('input', {
+            class: 'title-start',
+            value: value.value,
+            onInput: (event: Event) => (value.value = (event.target as HTMLInputElement).value)
+          })
+      }
+    })
     const wrapper = mount(WdKeyboard, {
-      props: { visible: true, cancelText: '取消' },
-      slots: { title: '<text class="custom-title">自定义标题</text>' },
+      props: {
+        visible: true,
+        modelValue: '12',
+        mode,
+        extraKey: mode === 'custom' ? '.' : undefined,
+        closeText: '完成',
+        onClose: () => log.push('close'),
+        'onUpdate:visible': (value: boolean) => log.push(`visible:${value}`)
+      },
+      slots: { title: () => [h(TitleField), h('text', { class: 'title-end' }, '补充')] },
       attachTo: document.body
     })
     await flush()
-    expect(wrapper.get('.custom-title').text()).toBe('自定义标题')
-    expect(wrapper.get('.wd-keyboard__cancel').text()).toBe('取消')
+
+    const header = wrapper.get('.wd-keyboard__header')
+    const expectHeader = (withCancel: boolean) => {
+      const children = Array.from(header.element.children)
+      const expected = [
+        ...(withCancel ? ['wd-keyboard__cancel'] : []),
+        'title-start',
+        'title-end',
+        ...(mode === 'custom' ? [] : ['wd-keyboard__close'])
+      ]
+      expect(children).toHaveLength(expected.length)
+      expected.forEach((className, index) => expect(children[index].classList.contains(className)).toBe(true))
+      expect(header.classes().includes('wd-keyboard__header--with-cancel')).toBe(withCancel)
+    }
+    const pressRightAction = async () => {
+      if (mode === 'custom') {
+        const closeKey = keyList(wrapper).find((item) => item.props('type') === 'close')!
+        expect(closeKey.props('text')).toBe('完成')
+        await closeKey.trigger('touchstart', { touches: [{ clientX: 1, clientY: 1 }] })
+        await closeKey.trigger('touchend')
+      } else {
+        await wrapper.get('.wd-keyboard__close').trigger('click')
+      }
+    }
+
+    expectHeader(false)
+    const field = header.get<HTMLInputElement>('.title-start')
+    await field.setValue('保留标题输入')
+    field.element.focus()
+    const expectStableTitle = () => {
+      expect(mounted).toHaveBeenCalledTimes(1)
+      expect(unmounted).not.toHaveBeenCalled()
+      expect(header.get('.title-start').element).toBe(field.element)
+      expect(field.element.value).toBe('保留标题输入')
+      expect(document.activeElement).toBe(field.element)
+    }
+    expectStableTitle()
+    await wrapper.setProps({ cancelText: '取消' })
+    expectStableTitle()
+    expectHeader(true)
+    expect(header.get('.title-start + .title-end').text()).toBe('补充')
+    await wrapper.get('.wd-keyboard__cancel').trigger('click')
+    await pressRightAction()
+    await wrapper.setProps({ cancelText: '' })
+    expectStableTitle()
+    expectHeader(false)
+    await pressRightAction()
+    expect(log).toEqual(['close', 'visible:false', 'close', 'visible:false', 'close', 'visible:false'])
+    expect(wrapper.props('visible')).toBe(true)
+    expect(wrapper.props('modelValue')).toBe('12')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+    expect(unmounted).toHaveBeenCalledTimes(1)
   })
 
   it('取消点击沿用 close → update:visible(false)，不输入、不删除、不清值、不触发完成键', async () => {

@@ -1,6 +1,8 @@
 @use '../../styles/bem' as *;
 @use '../../styles/theme-role' as *;
 
+$keyboard-header-side-width: 32%;
+
 @include b(keyboard) {
   display: flex;
   flex-direction: column;
@@ -20,7 +22,18 @@
     justify-content: center;
     width: 100%;
     @include m(with-cancel) {
-      justify-content: space-between;
+      box-sizing: border-box;
+      padding-left: $keyboard-header-side-width;
+      padding-right: $keyboard-header-side-width;
+
+      /* #ifdef WEB */
+      > :not(.wd-keyboard__cancel):not(.wd-keyboard__close) {
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+      }
+      /* #endif */
     }
     @include m(height) {
       @include theme-use('header-height');
@@ -30,40 +43,6 @@
     }
     @include m(font-size) {
       @include theme-use('header-font-size');
-    }
-  }
-  @include e(header-side) {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    flex-shrink: 0;
-    width: 32%;
-    height: 100%;
-    @include m(left) {
-      justify-content: flex-start;
-    }
-    @include m(right) {
-      justify-content: flex-end;
-    }
-    @include m(legacy) {
-      position: absolute;
-      top: 0;
-      right: 0;
-      height: 100%;
-      display: flex;
-      flex-direction: row;
-      align-items: center;
-    }
-  }
-  @include e(title-area) {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    @include m(with-cancel) {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
     }
   }
   @include e(title) {
@@ -77,12 +56,15 @@
     }
   }
   @include e(cancel) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
     display: flex;
     flex-direction: row;
     align-items: center;
     box-sizing: border-box;
-    height: 100%;
-    max-width: 100%;
+    max-width: $keyboard-header-side-width;
     /* #ifdef WEB */
     &:focus-visible {
       outline: 2px solid currentColor;
@@ -90,23 +72,26 @@
     }
     /* #endif */
   }
-  @include e(header-action) {
-    @include m(bounded) {
-      box-sizing: border-box;
-      max-width: 100%;
-    }
-  }
   @include e(header-label) {
+    flex-shrink: 1;
+    min-width: 0;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   @include e(close) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
     flex-direction: row;
     align-items: center;
-    height: 100%;
+    @include m(with-cancel) {
+      box-sizing: border-box;
+      max-width: $keyboard-header-side-width;
+    }
     @include m(padding) {
       @include theme-use('close-padding');
     }

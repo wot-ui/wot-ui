@@ -12,36 +12,30 @@
   >
     <view :class="`wd-keyboard ${customClass}`" :style="customStyle">
       <view class="wd-keyboard__header" :class="{ 'wd-keyboard__header--with-cancel': showCancel }" v-if="showHeader">
-        <view class="wd-keyboard__header-side wd-keyboard__header-side-left">
-          <!-- #ifdef H5 -->
-          <view
-            v-if="showCancel"
-            class="wd-keyboard__cancel"
-            role="button"
-            tabindex="0"
-            :aria-label="cancelText"
-            hover-class="wd-keyboard__cancel--hover"
-            @click="handleClose"
-            @keydown="(event: any) => handleCancelKeydown(event)"
-          >
-            <text class="wd-keyboard__header-label">{{ cancelText }}</text>
-          </view>
-          <!-- #endif -->
-          <!-- #ifndef H5 -->
-          <view v-if="showCancel" class="wd-keyboard__cancel" hover-class="wd-keyboard__cancel--hover" @click="handleClose">
-            <text class="wd-keyboard__header-label">{{ cancelText }}</text>
-          </view>
-          <!-- #endif -->
+        <!-- #ifdef H5 -->
+        <view
+          v-if="showCancel"
+          class="wd-keyboard__cancel"
+          role="button"
+          tabindex="0"
+          :aria-label="cancelText"
+          hover-class="wd-keyboard__cancel--hover"
+          @click="handleClose"
+          @keydown="(event: any) => handleCancelKeydown(event)"
+        >
+          <text class="wd-keyboard__header-label">{{ cancelText }}</text>
         </view>
-        <view class="wd-keyboard__title-area" v-if="showTitle">
-          <slot name="title">
-            <text class="wd-keyboard__title">{{ title }}</text>
-          </slot>
+        <!-- #endif -->
+        <!-- #ifndef H5 -->
+        <view v-if="showCancel" class="wd-keyboard__cancel" hover-class="wd-keyboard__cancel--hover" @click="handleClose">
+          <text class="wd-keyboard__header-label">{{ cancelText }}</text>
         </view>
-        <view class="wd-keyboard__header-side wd-keyboard__header-side-right">
-          <view class="wd-keyboard__close" hover-class="wd-keyboard__close--hover" v-if="showClose" @click="handleClose">
-            <text class="wd-keyboard__header-label">{{ closeText }}</text>
-          </view>
+        <!-- #endif -->
+        <slot name="title" v-if="showTitle">
+          <text class="wd-keyboard__title">{{ title }}</text>
+        </slot>
+        <view class="wd-keyboard__close" hover-class="wd-keyboard__close--hover" v-if="showClose" @click="handleClose">
+          <text :class="{ 'wd-keyboard__header-label': showCancel }">{{ closeText }}</text>
         </view>
       </view>
       <template v-if="mode !== 'car'">

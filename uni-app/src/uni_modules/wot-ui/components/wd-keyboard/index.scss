@@ -21,6 +21,7 @@ $keyboard-close-opacity-hover: var(--wot-keyboard-close-opacity-hover, $opacity-
 $keyboard-close-font-size: var(--wot-keyboard-close-font-size, $typography-body-size-main) !default;
 // 关闭按钮内边距
 $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $padding-loose) !default;
+$keyboard-header-side-width: 32%;
 
 @include b(keyboard) {
   width: 100%;
@@ -36,23 +37,6 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
     height: $keyboard-header-height;
     color: $keyboard-title-color;
     font-size: $keyboard-title-font-size;
-  }
-
-  @include e(header-side) {
-    display: flex;
-    align-items: center;
-    height: 100%;
-  }
-
-  @include e(header-side-left) {
-    justify-content: flex-start;
-  }
-
-  @include e(header-side-right) {
-    position: absolute;
-    top: 0;
-    right: 0;
-    justify-content: flex-end;
   }
 
   @include e(title) {
@@ -96,8 +80,9 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
   }
 
   @include e(cancel) {
+    position: absolute;
+    left: 0;
     display: flex;
-    flex-shrink: 0;
     align-items: center;
     height: 100%;
     padding: $keyboard-close-padding;
@@ -120,8 +105,10 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
   }
 
   @include e(close) {
+    position: absolute;
     display: flex;
     align-items: center;
+    right: 0;
     height: 100%;
     padding: $keyboard-close-padding;
     color: $keyboard-close-color;
@@ -135,34 +122,28 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
   }
 
   .wd-keyboard__header--with-cancel {
-    justify-content: space-between;
-
-    .wd-keyboard__header-side {
-      position: relative;
-      flex-shrink: 0;
-      width: 32%;
-    }
-
-    .wd-keyboard__title-area {
-      display: flex;
-      justify-content: center;
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-    }
+    padding: 0 $keyboard-header-side-width;
 
     .wd-keyboard__cancel,
     .wd-keyboard__close {
       box-sizing: border-box;
-      max-width: 100%;
+      max-width: $keyboard-header-side-width;
     }
 
     .wd-keyboard__header-label,
     .wd-keyboard__title {
+      min-width: 0;
       max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    > :not(.wd-keyboard__cancel):not(.wd-keyboard__close) {
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
     }
   }
 

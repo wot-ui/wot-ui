@@ -41,6 +41,18 @@ test('车牌首位选择省份后自动切换英文键盘', async ({ page }) => 
   await expect(cell.locator('.wd-cell__value')).toHaveText('京A')
 })
 
+test('未设置取消文案时，自定义标题和右侧完成仍是标题栏的直接子项', async ({ page }) => {
+  await page.getByText(t('slot-zi-ding-yi-biao-ti'), { exact: true }).click()
+  const keyboard = page.locator('.wd-keyboard:visible')
+  const header = keyboard.locator('.wd-keyboard__header')
+  await expect(header.locator(':scope > *')).toHaveCount(2)
+  await expect(header.locator(':scope > .page-keyboard__custom-title')).toHaveText(t('zi-ding-yi-biao-ti'))
+  const close = header.locator(':scope > .wd-keyboard__close')
+  await expect(close).toHaveCSS('position', 'absolute')
+  await close.click()
+  await expect(keyboard).toHaveCount(0)
+})
+
 test('取消入口默认隐藏、样式与完成一致、主题变量覆盖且布局不重叠；点击只收起并保留输入', async ({ page }) => {
   const cell = page.locator('.page-keyboard .wd-cell').filter({ hasText: t('dai-qu-xiao-an-niu-de-jian-pan') })
   await cell.click()
