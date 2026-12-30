@@ -9,6 +9,7 @@ import {
   internalComponents,
   listComponentDirectories
 } from './component-inventory'
+import { checkVersionBadgeParity, checkVersionBadgeRange } from './version-badges'
 
 const repoRoot = resolve(fileURLToPath(new URL('../../..', import.meta.url)))
 const classicDocsRoot = join(repoRoot, 'docs/component')
@@ -17,6 +18,8 @@ const englishXDocsRoot = join(repoRoot, 'docs/en-US/x/component')
 const componentsRoot = join(repoRoot, 'uni-app-x/uni_modules/wot-ui-x/components')
 const docsDemoRoot = join(repoRoot, 'uni-app-x/docs-demo')
 const supportMatrixPath = join(repoRoot, 'uni-app-x/support-matrix.json')
+const xPackagePath = join(repoRoot, 'uni-app-x/uni_modules/wot-ui-x/package.json')
+const xPackageVersion: string = JSON.parse(readFileSync(xPackagePath, 'utf8')).version
 const pagesPath = join(docsDemoRoot, 'pages.json')
 
 const supplementalDemoRoutes = [
@@ -157,6 +160,7 @@ for (const slug of catalogSlugs) {
   const content = readFileSync(docPath, 'utf8')
   const demoContent = readFileSync(demoPath, 'utf8')
   const frontmatter = readFrontmatter(content)
+  failures.push(...checkVersionBadgeRange(slug, content, xPackageVersion))
   if (!frontmatter.includes(`demoUrl: ${expectedDemoUrl}`)) {
     failures.push(`${slug}: frontmatter demoUrl 应指向 ${expectedDemoUrl}`)
   }
@@ -213,6 +217,10 @@ for (const slug of catalogSlugs) {
   }
   if (cjkText.test(content)) {
     failures.push(`${slug}: 英文 X 文档不应包含中文正文`)
+  }
+  const zhDocPath = join(xDocsRoot, `${slug}.md`)
+  if (existsSync(zhDocPath)) {
+    failures.push(...checkVersionBadgeParity(slug, readFileSync(zhDocPath, 'utf8'), content))
   }
 }
 
