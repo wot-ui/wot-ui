@@ -211,6 +211,19 @@ describe('WdDatetimePicker 异步确认有效期', () => {
     expect(wrapper.emitted('confirm')).toEqual([[{ value: '08:18' }]])
   })
 
+  test('滚动中父级更新 modelValue 后，新的完成操作仍等待 pickend', async () => {
+    vi.useFakeTimers()
+    const { wrapper, confirm, view, beforeConfirm } = mountPicker()
+    await nextTick()
+    view().vm.$emit('pickstart')
+    await wrapper.setProps({ modelValue: '09:30' })
+    await confirm()
+    expect(beforeConfirm).not.toHaveBeenCalled()
+    view().vm.$emit('pickend')
+    await vi.advanceTimersByTimeAsync(60)
+    expect(beforeConfirm).toHaveBeenCalledWith('09:30')
+  })
+
   test('受控 v-model 更新在 confirm 前完成且只提交一次', async () => {
     const model = ref<string | number>('08:03')
     const visible = ref(true)

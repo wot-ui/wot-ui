@@ -152,7 +152,7 @@ watch(
 
     // change 后父级可能回写正在校验的草稿，同值回写仍保留本次确认。
     if (!isEqual(val, region.value ? [innerValue.value, endInnerValue.value] : innerValue.value)) {
-      resetConfirmation()
+      invalidateConfirmation()
     }
     resetInnerValue()
   },
@@ -182,11 +182,15 @@ watch([() => props.type, () => props.useSecond], resetConfirmation)
 
 onBeforeUnmount(resetConfirmation)
 
-function resetConfirmation() {
+function invalidateConfirmation() {
   confirmationVersion++
-  isPicking.value = false
   hasConfirmed.value = false
   clearTimeout(pickEndTimer)
+}
+
+function resetConfirmation() {
+  invalidateConfirmation()
+  isPicking.value = false
 }
 
 function resetInnerValue() {
