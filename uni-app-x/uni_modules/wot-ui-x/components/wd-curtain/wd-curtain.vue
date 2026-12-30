@@ -93,8 +93,14 @@ import WdPopup from '../wd-popup/wd-popup.vue'
 import { curtainProps } from './types'
 import { DEFAULT_IMAGE_SCALE, resolveImageScale, resolveImageStyle, type CurtainImageDetail } from './image-size'
 import { getStyleValue, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCurtainTheme } from '../../styles/generated/theme-web-curtain.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { curtainTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-curtain', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -117,8 +123,15 @@ const emit = defineEmits<{
 
 const slots = useSlots()
 const hasCustomClose = computed(() => !!slots.close)
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(curtainTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCurtainTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCurtainTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(curtainTheme, tokens)
 const closeSize = computed(() => getStyleValue(props.customCloseStyle, 'font-size') || tokens.value['curtain-content-close-size'])
 const closeColor = computed(() => getStyleValue(props.customCloseStyle, 'color') || tokens.value['curtain-content-close-color'])
 

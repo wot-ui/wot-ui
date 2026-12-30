@@ -38,10 +38,17 @@ import WdRootPortal from '../wd-root-portal/wd-root-portal.vue'
 import { videoPreviewProps, type VideoPreviewOptions, type VideoPreviewExpose } from './types'
 import { getVideoPreviewOptionKey } from './index'
 import { createPreviewVideoId, type PreviewVideoContext } from './video-context'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebVideoPreviewTheme } from '../../styles/generated/theme-web-video-preview.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { videoPreviewTheme } from './theme.generated'
 import type { ThemeToken } from '../../styles/theme'
+import { readThemeToken } from '../../styles/theme-value'
 import { styleToString } from '../../common/props'
 import { usePageScrollLock } from '../../composables/use-page-scroll-lock'
 
@@ -55,9 +62,16 @@ const show = ref(false)
 const ready = ref(false)
 const playerRevision = ref(0)
 const { active } = usePageScrollLock(() => false)
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(videoPreviewTheme)
-const token = (name: ThemeToken) => themeTokens.value[name]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebVideoPreviewTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebVideoPreviewTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(videoPreviewTheme, themeTokens)
+const token = (name: ThemeToken) => readThemeToken(themeTokens.value, name)
 const options = computed(() => ({
   ...props,
   zIndex: request.value.zIndex ?? props.zIndex ?? Number(token('video-preview-z-index')),

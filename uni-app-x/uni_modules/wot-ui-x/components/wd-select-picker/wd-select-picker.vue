@@ -128,10 +128,16 @@ import WdButton from '../wd-button/wd-button.vue'
 import WdLoading from '../wd-loading/wd-loading.vue'
 import WdSearch from '../wd-search/wd-search.vue'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSelectPickerTheme } from '../../styles/generated/theme-web-select-picker.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
 import { themeStyleClass, themeStyleFallback } from '../../styles/theme-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { selectPickerTheme } from './theme.generated'
 import { usePagePortal } from '../../composables/use-page-portal'
 import { selectPickerProps, type SelectPickerConfirmPayload, type SelectPickerExpose, type SelectPickerValue } from './types'
@@ -154,8 +160,15 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(selectPickerTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSelectPickerTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSelectPickerTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(selectPickerTheme, tokens)
 const pagePortal = usePagePortal()
 const active = computed(() => !pagePortal || !['hidden', 'disposed'].includes(pagePortal.status.value))
 const pickerId = createSelectPickerId()

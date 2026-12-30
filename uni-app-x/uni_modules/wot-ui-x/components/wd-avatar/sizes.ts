@@ -14,8 +14,8 @@ export function isPresetSize(value: string | number): value is AvatarSize {
 }
 
 /** 有效尺寸的具体长度：预设尺寸取像素值，自定义尺寸沿用 addUnit。 */
-export function avatarLength(value: string | number, tokens: ResolvedTheme): string {
-  return isPresetSize(value) ? tokens[('avatar-size-' + value) as keyof ResolvedTheme] : addUnit(value)
+export function avatarLength(value: string | number, tokens: Pick<ResolvedTheme, `avatar-size-${AvatarSize}`>): string {
+  return isPresetSize(value) ? tokens[`avatar-size-${value}`] : addUnit(value)
 }
 
 /**

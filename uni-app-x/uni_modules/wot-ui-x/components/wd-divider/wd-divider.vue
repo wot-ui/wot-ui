@@ -13,12 +13,24 @@
 import { computed, useSlots } from 'vue'
 import { dividerProps } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebBaseTheme } from '../../composables/use-web-theme-scope'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 
 defineOptions({ name: 'wd-divider', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(dividerProps)
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebBaseTheme> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebBaseTheme()
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 
 // 旧模板用 $slots.default 决定中线；这里只判断插槽是否存在，不读取 VNode。
 const hasContent = computed(() => !!slots.default)

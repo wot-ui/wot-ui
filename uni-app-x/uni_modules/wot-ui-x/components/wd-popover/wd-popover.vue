@@ -51,9 +51,15 @@ import { resolveFloatingAppearance } from '../wd-popover/appearance'
 import { resolvePopoverPosition } from '../wd-popover/position'
 import { createFloatingId, createFloatingMeasure } from '../wd-popover/measure'
 import { defaultFloatingQueue, floatingQueueKey } from '../wd-popover/queue'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebPopoverTheme } from '../../styles/generated/theme-web-popover.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { popoverTheme } from './theme.generated'
 defineOptions({ name: 'wd-popover', styleIsolation: 'isolated', externalClasses: ['custom-class', 'custom-pop', 'custom-arrow'] })
 const props = defineProps(popoverProps)
@@ -61,8 +67,15 @@ const emit = defineEmits(['update:modelValue', 'menuclick', 'change', 'open', 'c
 const scope = getCurrentInstance()?.proxy
 const measurement = createFloatingMeasure(scope)
 const queue = inject(floatingQueueKey, defaultFloatingQueue)
-const { tokens: inheritedTokens } = useGlobalConfig()
-const theme = useComponentTheme(popoverTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebPopoverTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebPopoverTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: inheritedTokens } = themeConfigContext
+const theme = useThemeRoles(popoverTheme, inheritedTokens)
 const tokens = computed(() => inheritedTokens.value)
 const appearance = computed(() => resolveFloatingAppearance(tokens.value, 'popover'))
 const color = computed(() => appearance.value.color)

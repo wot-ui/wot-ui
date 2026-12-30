@@ -35,19 +35,33 @@ import { createGridItemId } from '../wd-grid/id'
 import { gridKey, type GridContext, type GridEntry } from '../wd-grid/types'
 import { addUnit, styleToString } from '../../common/props'
 import { useParent } from '../../composables/use-parent'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebGridItemTheme } from '../../styles/generated/theme-web-grid-item.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import type { BadgeProps } from '../wd-badge/types'
-import { componentBackground, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import type { ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { gridItemTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-grid-item', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(gridItemProps)
 const emit = defineEmits(['click'])
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(gridItemTheme)
-const token = (name: ThemeToken) => tokens.value[name]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebGridItemTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebGridItemTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(gridItemTheme, tokens)
+const token = (name: ThemeToken) => readThemeToken(tokens.value, name)
 
 // 组件令牌由生成器递归解析基础、语义与浅暗主题依赖。
 const itemId = createGridItemId()

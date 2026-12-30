@@ -34,14 +34,29 @@ import WdIcon from '../wd-icon/wd-icon.vue'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { emptyProps } from './types'
 import { addUnit, styleToString } from '../../common/props'
-import { useComponentTheme } from '../../styles/theme-role'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebEmptyTheme } from '../../styles/generated/theme-web-empty.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { emptyTheme } from './theme.generated'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 
 defineOptions({ name: 'wd-empty', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(emptyProps)
 const slots = useSlots()
-const theme = useComponentTheme(emptyTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebEmptyTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebEmptyTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(emptyTheme, themeTokens)
 
 // 保留旧源码 `if (props.iconSize)` 的真值判断：数字 0 回退默认尺寸，字符串 '0' 进入 0px 处理。
 // 尺寸与颜色通过 props 传给 wd-icon，仍是具体值。

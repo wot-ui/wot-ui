@@ -68,7 +68,12 @@
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onResize } from '@dcloudio/uni-app'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebBaseTheme } from '../../composables/use-web-theme-scope'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import {
   buildCircularSlots,
   buildVisibleItems,
@@ -112,7 +117,14 @@ const emit = defineEmits<{
 
 const instance = getCurrentInstance()
 const scope = instance?.proxy
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebBaseTheme> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebBaseTheme()
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 
 const rootRef = ref<unknown>(null)
 const scrollRef = ref<unknown>(null)

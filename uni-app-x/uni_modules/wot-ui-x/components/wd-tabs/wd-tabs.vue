@@ -127,10 +127,16 @@ import { addUnit, styleToString } from '../../common/props'
 import { createIndicatorController, readIndicatorLayout, type IndicatorLayout } from './indicator'
 import { useNavScroll } from './nav-scroll'
 import { useChildren } from '../../composables/use-children'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tabsTheme } from './theme.generated'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTabsTheme } from '../../styles/generated/theme-web-tabs.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { useTranslate } from '../../composables/use-translate'
 import WdBadge from '../wd-badge/wd-badge.vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
@@ -148,8 +154,15 @@ const emit = defineEmits<{
   disabled: [value: TabsChange]
   error: [value: TabsOrderError]
 }>()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(tabsTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTabsTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTabsTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(tabsTheme, tokens)
 /** 根节点背景读取组件级变量；customStyle 仍后置覆盖。 */
 const rootStyle = computed(() => {
   const roleBackground = theme.style('nav-bg').value

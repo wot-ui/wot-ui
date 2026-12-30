@@ -46,9 +46,15 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebPickerTheme } from '../../styles/generated/theme-web-picker.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { pickerTheme } from './theme.generated'
 import WdPopup from '../wd-popup/wd-popup.vue'
 import WdPickerView from '../wd-picker-view/wd-picker-view.vue'
@@ -72,8 +78,15 @@ const emit = defineEmits<{
   'update:visible': [value: boolean]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(pickerTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebPickerTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebPickerTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(pickerTheme, themeTokens)
 
 /** 弹出层显隐（真实状态）；对外只通过 update:visible 通知。 */
 const popupShow = ref(false)

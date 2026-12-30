@@ -88,7 +88,12 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebBaseTheme } from '../../composables/use-web-theme-scope'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { useTranslate } from '../../composables/use-translate'
 import {
   countSelectedInCategory,
@@ -130,7 +135,14 @@ const emit = defineEmits<{
   limit: [payload: TreeSelectLimitPayload]
 }>()
 
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebBaseTheme> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebBaseTheme()
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 const { translate } = useTranslate('tree-select')
 
 const internalActiveCategory = ref<TreeSelectKey | undefined>(undefined)

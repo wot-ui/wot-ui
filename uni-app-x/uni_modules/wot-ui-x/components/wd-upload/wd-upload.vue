@@ -129,9 +129,16 @@ import type { VideoPreviewExpose } from '../wd-video-preview/types'
 import { uploadProps, type UploadExpose, type UploadFileItem } from './types'
 import { createUploadController } from './controller'
 import { mediaType, getUploadApi, type UploadPlatform } from './platform'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebUploadTheme } from '../../styles/generated/theme-web-upload.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ComponentCssToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import type { ComponentCssToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { uploadTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { styleToString } from '../../common/props'
@@ -159,8 +166,15 @@ const controller = createUploadController(
 )
 const { files } = controller
 const videoPreview = ref<VideoPreviewExpose>()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(uploadTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebUploadTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebUploadTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(uploadTheme, themeTokens)
 const roleBySignature = new Map(
   Object.entries(uploadTheme).map(([role, definition]) => [
     [definition.token, definition.consumer, definition.property, definition.selector].join('|'),
@@ -396,22 +410,22 @@ interface IconProbe {
   onResolved: (values: Record<string, string>, revision?: string) => void
 }
 const iconBridges = iconReads.map((read) => {
-  const revision = computed(() => (read.rendered.value ? JSON.stringify([themeTokens.value[read.token], read.selector]) : ''))
+  const revision = computed(() => (read.rendered.value ? JSON.stringify([readThemeToken(themeTokens.value, read.token), read.selector]) : ''))
   const bridge = useResolvedStyleProperty(
     read.property,
     revision,
-    computed(() => themeTokens.value[read.token]),
+    computed(() => readThemeToken(themeTokens.value, read.token)),
     computed(() => enabled(read.token, read.consumer, read.property, read.selector))
   )
   return { read, revision, bridge }
 })
 const evokeIconRevision = computed(() =>
-  hasEvokeIcon.value ? JSON.stringify([themeTokens.value[evokeIconColorToken.value], evokeIconColorSelector.value]) : ''
+  hasEvokeIcon.value ? JSON.stringify([readThemeToken(themeTokens.value, evokeIconColorToken.value), evokeIconColorSelector.value]) : ''
 )
 const evokeIconColorBridge = useResolvedStyleProperty(
   'color',
   evokeIconRevision,
-  computed(() => themeTokens.value[evokeIconColorToken.value]),
+  computed(() => readThemeToken(themeTokens.value, evokeIconColorToken.value)),
   computed(() => enabled(evokeIconColorToken.value, 'upload.evoke-icon', 'color', evokeIconColorSelector.value))
 )
 /** 图标真实渲染且该落点已被 CSS 接管时才建立探针；未验收平台不产生任何读取节点。 */

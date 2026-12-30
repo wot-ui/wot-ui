@@ -48,9 +48,15 @@ import {
 } from './types'
 import { createIndexBarId } from './id'
 import { createChildCollection } from '../../common/child-collection'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebIndexBarTheme } from '../../styles/generated/theme-web-index-bar.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { indexBarTheme } from './theme.generated'
 import { styleToString } from '../../common/props'
 import { createIndexBarMeasureController, type IndexBarSidebarMetrics } from './measure'
@@ -79,8 +85,15 @@ import { observeVNodeOrder } from './order-vnode'
 defineOptions({ name: 'wd-index-bar', styleIsolation: 'isolated' })
 
 const props = defineProps(indexBarProps)
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(indexBarTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebIndexBarTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebIndexBarTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(indexBarTheme, themeTokens)
 
 const instance = getCurrentInstance()
 const scope = instance?.proxy

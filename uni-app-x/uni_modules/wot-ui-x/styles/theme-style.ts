@@ -1,10 +1,11 @@
 import { themeStyleEnabled } from './generated/theme-style.generated'
-import type { ComponentThemeToken, ResolvedTheme } from './generated/theme-resolver.generated'
+import type { ComponentThemeToken } from './generated/theme-resolver.generated'
+import { readThemeToken, type ThemeTokenValues } from './theme-value'
 import { getStyleValue } from '../common/props'
 
 /** CSS 已接管的路径不读取主题快照，避免无关响应式依赖。 */
-type ThemeStyleTokens = ResolvedTheme | (() => ResolvedTheme)
-const tokenValue = (tokens: ThemeStyleTokens, name: ComponentThemeToken) => (typeof tokens === 'function' ? tokens() : tokens)[name]
+type ThemeStyleTokens = ThemeTokenValues | (() => ThemeTokenValues)
+const tokenValue = (tokens: ThemeStyleTokens, name: ComponentThemeToken) => readThemeToken(typeof tokens === 'function' ? tokens() : tokens, name)
 
 /** 只匹配完整覆盖；一个方向的长写不能接管简写的其余方向。 */
 function hasExplicitProperty(style: string, property: string): boolean {

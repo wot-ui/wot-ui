@@ -55,9 +55,16 @@ import { radioProps, type RadioDirection, type RadioPlacement, type RadioType } 
 import { radioGroupKey } from '../wd-radio-group/types'
 import { resolveRadioLength } from './style-length'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebRadioTheme } from '../../styles/generated/theme-web-radio.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ComponentCssToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import type { ComponentCssToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { radioTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
@@ -71,10 +78,17 @@ defineOptions({
 const props = defineProps(radioProps)
 const formDisabled = useFormDisabled(props)
 const slots = useSlots()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(radioTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebRadioTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebRadioTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(radioTheme, themeTokens)
 /** 旧 resolver 负责把令牌里的 calc 乘法折叠成具体像素；只作未验收平台的具体值回退。 */
-const concreteToken = (name: ComponentCssToken) => resolveRadioLength(themeTokens.value[name])
+const concreteToken = (name: ComponentCssToken) => resolveRadioLength(readThemeToken(themeTokens.value, name))
 
 /** 只读取最近一层 Group；无 Group 时不建立独立选择模式。 */
 const radioGroup = inject(radioGroupKey, null)

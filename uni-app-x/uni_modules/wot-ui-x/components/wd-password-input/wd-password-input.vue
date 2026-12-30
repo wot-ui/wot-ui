@@ -27,10 +27,16 @@
 import { computed } from 'vue'
 import { passwordInputProps } from './types'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebPasswordInputTheme } from '../../styles/generated/theme-web-password-input.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import type { ComponentCssToken } from '../../styles/theme'
 import { themeStyleClass, themeStyleFallback } from '../../styles/theme-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { passwordInputTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-password-input', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -40,8 +46,17 @@ const emit = defineEmits<{
   focus: [event: Event]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(passwordInputTheme)
+let themeConfigContext:
+  | ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebPasswordInputTheme>>>
+  | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebPasswordInputTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(passwordInputTheme, themeTokens)
 type PasswordThemeRole = keyof typeof passwordInputTheme
 /** 旧版用真值判断：数字 0 显示分隔边框，字符串 '0' 视为有间距而不显示边框。 */
 const hasGutter = computed(() => !!props.gutter)

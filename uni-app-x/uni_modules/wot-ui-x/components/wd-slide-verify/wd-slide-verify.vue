@@ -75,13 +75,20 @@ import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref
 import { onHide, onShow } from '@dcloudio/uni-app'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSlideVerifyTheme } from '../../styles/generated/theme-web-slide-verify.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ComponentCssToken } from '../../styles/theme'
+// #endif
+import type { ComponentCssToken } from '../../styles/theme'
+import { componentBackground } from '../../styles/theme-value'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import { isThemeStyleEnabled, themeStyleClass } from '../../styles/theme-style'
 import { slideVerifyProps, type SlideVerifyExpose, type SlideVerifyIconMode } from './types'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { slideVerifyTheme } from './theme.generated'
 import { createSlideVerifyId } from './id'
 import { SLIDE_VERIFY_RESET_DURATION, SLIDE_VERIFY_RESET_TRANSITION, formatSlideVerifyPx, resolveSlideVerifyPx } from './style-values'
@@ -109,8 +116,15 @@ const emit = defineEmits<{
   fail: []
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(slideVerifyTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSlideVerifyTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSlideVerifyTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(slideVerifyTheme, themeTokens)
 
 /**
  * 普通视觉属性统一走令牌通道：SCSS 平坦 BEM 修饰类给出落点，未验收平台继续输出具体值内联回退，

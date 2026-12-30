@@ -17,14 +17,26 @@
 import { computed, useSlots, watch } from 'vue'
 import { textProps, type TextType } from './types'
 import { getStyleValue, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebBaseTheme } from '../../composables/use-web-theme-scope'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { formatTextValue } from './format-text'
 
 defineOptions({ name: 'wd-text', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(textProps)
 const emit = defineEmits(['click'])
 const slots = useSlots()
-const { tokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebBaseTheme> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebBaseTheme()
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
 
 const textTypes: TextType[] = ['primary', 'error', 'warning', 'success', 'default']
 

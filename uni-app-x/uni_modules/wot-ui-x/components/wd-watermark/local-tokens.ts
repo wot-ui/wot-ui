@@ -1,4 +1,4 @@
-import type { ResolvedTheme } from '../../styles/theme'
+import type { ThemeTokenValues } from '../../styles/theme-value'
 
 /**
  * `wd-watermark` 的透明度令牌解析。
@@ -19,7 +19,7 @@ export interface WatermarkTokens {
 }
 
 /** 读取主题里的组件/基础令牌；只返回具体值，不把 `var()` 透传到原生样式。 */
-export function resolveWatermarkTokens(theme: ResolvedTheme): WatermarkTokens {
+export function resolveWatermarkTokens(theme: ThemeTokenValues): WatermarkTokens {
   const values = theme as unknown as Record<string, string | undefined>
   const direct = normalizeOpacity(values[WATERMARK_OPACITY_TOKEN])
   if (direct) return { opacity: direct }

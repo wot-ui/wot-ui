@@ -1,4 +1,13 @@
-import { resolveTheme, type ResolvedTheme, type ThemeToken } from '../../styles/theme'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { resolveWebBaseTheme } from '../../styles/generated/theme-web-base.generated'
+import { resolveWebCalendarViewTheme } from '../../styles/generated/theme-web-calendar-view.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+import { resolveTheme } from '../../styles/theme'
+// #endif
+import type { ThemeToken } from '../../styles/theme'
+import type { ThemeTokenValues } from '../../styles/theme-value'
+import { readThemeToken } from '../../styles/theme-value'
 import { parsePx, parseSpacing, verticalSpacing } from './layout'
 
 export interface CalendarViewTokens {
@@ -15,32 +24,38 @@ export interface CalendarViewTokens {
   itemPadding: string
 }
 
-const defaultTheme = resolveTheme()
+let defaultTheme: ThemeTokenValues
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+defaultTheme = resolveWebCalendarViewTheme('light', resolveWebBaseTheme('light'))
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+defaultTheme = resolveTheme()
+// #endif
 
-function normalizeLength(theme: ResolvedTheme, key: ThemeToken): string {
-  const fallback = parsePx(defaultTheme[key], 0)
-  return `${Math.max(0, parsePx(theme[key], fallback))}px`
+function normalizeLength(theme: ThemeTokenValues, key: ThemeToken): string {
+  const fallback = parsePx(readThemeToken(defaultTheme, key), 0)
+  return `${Math.max(0, parsePx(readThemeToken(theme, key), fallback))}px`
 }
 
-function normalizeSpacing(theme: ResolvedTheme, key: ThemeToken): string {
-  const fallback = parseSpacing(defaultTheme[key])
-  return parseSpacing(theme[key], fallback)
+function normalizeSpacing(theme: ThemeTokenValues, key: ThemeToken): string {
+  const fallback = parseSpacing(readThemeToken(defaultTheme, key))
+  return parseSpacing(readThemeToken(theme, key), fallback)
     .map((value) => `${key === 'calendar-view-panel-title-margin' ? value : Math.max(0, value)}px`)
     .join(' ')
 }
 
 /** 为面板渲染和滚动定位共用解析后的尺寸。 */
-export function resolveCalendarViewTokens(theme: ResolvedTheme): CalendarViewTokens {
+export function resolveCalendarViewTokens(theme: ThemeTokenValues): CalendarViewTokens {
   return {
     panelTitleLineHeight: normalizeLength(theme, 'calendar-view-panel-title-line-height'),
     panelTitlePadding: normalizeSpacing(theme, 'calendar-view-panel-title-padding'),
     panelTitleMargin: normalizeSpacing(theme, 'calendar-view-panel-title-margin'),
-    dayFontSize: theme['calendar-view-day-font-size'],
-    dayFontWeight: theme['calendar-view-day-font-weight'],
+    dayFontSize: readThemeToken(theme, 'calendar-view-day-font-size'),
+    dayFontWeight: readThemeToken(theme, 'calendar-view-day-font-weight'),
     dayHeight: normalizeLength(theme, 'calendar-view-day-height'),
     monthHeight: normalizeLength(theme, 'calendar-view-month-height'),
-    infoFontSize: theme['calendar-view-info-font-size'],
-    infoLineHeight: theme['calendar-view-info-line-height'],
+    infoFontSize: readThemeToken(theme, 'calendar-view-info-font-size'),
+    infoLineHeight: readThemeToken(theme, 'calendar-view-info-line-height'),
     itemMarginBottom: normalizeLength(theme, 'calendar-view-item-margin-bottom'),
     itemPadding: normalizeSpacing(theme, 'calendar-view-item-padding')
   }

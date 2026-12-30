@@ -26,7 +26,13 @@
 <script setup lang="ts">
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onHide, onShow } from '@dcloudio/uni-app'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebWatermarkTheme } from '../../styles/generated/theme-web-watermark.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { resolveWatermarkTokens } from './local-tokens'
 import { watermarkProps } from './types'
 import { drawWatermarkImage, drawWatermarkText, resolveWatermarkTileGeometry } from './draw'
@@ -44,7 +50,14 @@ defineOptions({ name: 'wd-watermark', styleIsolation: 'isolated', externalClasse
 
 const props = defineProps(watermarkProps)
 const instance = getCurrentInstance()
-const { tokens: themeTokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebWatermarkTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebWatermarkTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
 
 const tokens = computed(() => resolveWatermarkTokens(themeTokens.value))
 const rootId = createWatermarkId('root')

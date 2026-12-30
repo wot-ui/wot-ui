@@ -12,14 +12,29 @@ import { countDownProps, type CountDownExpose } from './types'
 import { createCountdownTimer } from './countdown-timer'
 import { parseCountDownFormat } from './format'
 import { getStyleValue, styleToString } from '../../common/props'
-import { useComponentTheme } from '../../styles/theme-role'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCountDownTheme } from '../../styles/generated/theme-web-count-down.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { countDownTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-count-down', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(countDownProps)
 const emit = defineEmits(['change', 'finish'])
 const slots = useSlots()
-const theme = useComponentTheme(countDownTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCountDownTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCountDownTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(countDownTheme, themeTokens)
 
 /** 只复制真实存在的显式属性，保持 customStyle 高于默认令牌。 */
 function explicitStyle(style: string, properties: string[]) {

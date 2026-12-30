@@ -2,8 +2,15 @@
 import { computed } from 'vue'
 import { styleToString } from '../../../common/props'
 import { usePanelContext } from '../use-panel-tokens'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../../composables/use-web-theme-scope'
+import { resolveWebCalendarViewTheme } from '../../../styles/generated/theme-web-calendar-view.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../../composables/use-global-config'
-import { componentBackground, componentStyleToken, type ComponentCssToken } from '../../../styles/theme'
+// #endif
+import type { ComponentCssToken } from '../../../styles/theme'
+import { componentBackground, componentStyleToken } from '../../../styles/theme-value'
 import { useCalendarViewTheme } from '../use-role-lookup'
 import { buildYearMonths } from '../calendar-data'
 import {
@@ -33,7 +40,14 @@ const emit = defineEmits<{
 }>()
 
 const { token } = usePanelContext()
-const { tokens: themeTokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCalendarViewTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCalendarViewTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
 const { roleFallback } = useCalendarViewTheme()
 // 选择器必须与 index.scss 的实际落点逐字一致；未启用 CSS 的落点继续输出当前主题的具体值。
 const YEAR_TITLE = '.wd-calendar-view__year-title'

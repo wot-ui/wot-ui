@@ -18,9 +18,15 @@ import { computed } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { navbarCapsuleProps } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebNavbarCapsuleTheme } from '../../styles/generated/theme-web-navbar-capsule.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { navbarCapsuleTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-navbar-capsule', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -29,8 +35,17 @@ const emit = defineEmits<{
   back: []
   'back-home': []
 }>()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(navbarCapsuleTheme)
+let themeConfigContext:
+  | ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebNavbarCapsuleTheme>>>
+  | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebNavbarCapsuleTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(navbarCapsuleTheme, tokens)
 
 const iconSize = computed(() => componentStyleToken(tokens.value, 'navbar-capsule-icon-size', 'navbar-capsule.icon'))
 const iconColor = computed(() => componentStyleToken(tokens.value, 'navbar-capsule-icon-color', 'navbar-capsule.icon'))

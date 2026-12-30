@@ -59,7 +59,14 @@ import WdIcon from '../wd-icon/wd-icon.vue'
 import { styleToString } from '../../common/props'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import WotStyleResolver from '../../styles/style-resolver.vue'
-import { useComponentTheme } from '../../styles/theme-role'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebPopupTheme } from '../../styles/generated/theme-web-popup.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { popupTheme } from './theme.generated'
 import { usePageScrollLock } from '../../composables/use-page-scroll-lock'
 defineOptions({ name: 'wd-popup-content', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -75,7 +82,15 @@ const emit = defineEmits([
   'leave',
   'after-leave'
 ])
-const theme = useComponentTheme(popupTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebPopupTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebPopupTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(popupTheme, themeTokens)
 const visible = ref(false)
 // 面板离场完成才释放；没有遮罩时也可锁定。Overlay 自身的锁独立清理。
 usePageScrollLock(() => visible.value && props.lockScroll)

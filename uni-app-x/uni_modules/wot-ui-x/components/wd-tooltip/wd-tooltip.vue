@@ -33,9 +33,15 @@ import { resolveFloatingAppearance } from '../wd-popover/appearance'
 import { resolvePopoverPosition } from '../wd-popover/position'
 import { createFloatingId, createFloatingMeasure } from '../wd-popover/measure'
 import { defaultFloatingQueue, floatingQueueKey } from '../wd-popover/queue'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebTooltipTheme } from '../../styles/generated/theme-web-tooltip.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { tooltipTheme } from './theme.generated'
 defineOptions({ name: 'wd-tooltip', styleIsolation: 'isolated', externalClasses: ['custom-class', 'custom-pop', 'custom-arrow'] })
 const props = defineProps(tooltipProps)
@@ -43,9 +49,16 @@ const emit = defineEmits(['update:modelValue', 'menuclick', 'change', 'open', 'c
 const scope = getCurrentInstance()?.proxy
 const measurement = createFloatingMeasure(scope)
 const queue = inject(floatingQueueKey, defaultFloatingQueue)
-const { tokens: inheritedTokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebTooltipTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebTooltipTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: inheritedTokens } = themeConfigContext
 const tokens = computed(() => inheritedTokens.value)
-const theme = useComponentTheme(tooltipTheme)
+const theme = useThemeRoles(tooltipTheme, inheritedTokens)
 const appearance = computed(() => resolveFloatingAppearance(tokens.value, 'tooltip'))
 const color = computed(() => appearance.value.color)
 const rootStyle = computed(() => `z-index:${displayed.value ? appearance.value.zIndex : 0};${props.customStyle}`)

@@ -26,9 +26,16 @@ import { segmentedProps, type SegmentedExpose, type SegmentedOption } from './ty
 import { createSegmentedMeasure, type SegmentedRect, type SegmentedRects, type SliderGeometry } from './measure'
 import { createSegmentedId } from './id'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSegmentedTheme } from '../../styles/generated/theme-web-segmented.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import type { ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { segmentedTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-segmented', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -57,12 +64,19 @@ const emit = defineEmits<{
   click: [option: SegmentedOption | { value: string | number }]
 }>()
 
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(segmentedTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSegmentedTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSegmentedTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(segmentedTheme, tokens)
 const slots = useSlots()
 const instance = getCurrentInstance()
 const scope = instance?.proxy
-const token = (name: ThemeToken) => tokens.value[name]
+const token = (name: ThemeToken) => readThemeToken(tokens.value, name)
 
 const TRANSITION = 'all 0.2s cubic-bezier(0.645, 0.045, 0.355, 1)'
 const RETRY_LIMIT = 2

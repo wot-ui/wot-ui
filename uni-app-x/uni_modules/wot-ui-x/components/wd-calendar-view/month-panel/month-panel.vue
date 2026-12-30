@@ -5,8 +5,15 @@ import { getCurrentInstance } from 'vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { styleToString } from '../../../common/props'
 import { usePanelContext } from '../use-panel-tokens'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../../composables/use-web-theme-scope'
+import { resolveWebCalendarViewTheme } from '../../../styles/generated/theme-web-calendar-view.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../../composables/use-global-config'
-import { componentStyleToken, type ComponentCssToken } from '../../../styles/theme'
+// #endif
+import type { ComponentCssToken } from '../../../styles/theme'
+import { componentStyleToken } from '../../../styles/theme-value'
 import { useCalendarViewTheme } from '../use-role-lookup'
 import { useCalendarWindow } from '../calendar-window'
 import { useCalendarScrollCover } from '../calendar-scroll-cover'
@@ -36,7 +43,14 @@ const emit = defineEmits<{
 
 const toast = useToast()
 const { token, metrics } = usePanelContext(true)
-const { tokens: themeTokens } = useGlobalConfig()
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCalendarViewTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCalendarViewTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
 const { roleFallback } = useCalendarViewTheme()
 /** 上/下页控制图标：尺寸与状态色最终落在 wd-icon 的根尺寸与字形上。 */
 const controlIconSize = computed(() => componentStyleToken(themeTokens.value, 'calendar-view-control-icon-size', 'calendar-view.control-icon'))

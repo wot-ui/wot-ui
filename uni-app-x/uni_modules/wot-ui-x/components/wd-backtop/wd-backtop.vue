@@ -22,10 +22,16 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { addUnit, getStyleValue, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebBacktopTheme } from '../../styles/generated/theme-web-backtop.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { backtopProps } from './types'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import { backtopTheme } from './theme.generated'
 
@@ -36,8 +42,15 @@ defineOptions({
 })
 
 const props = defineProps(backtopProps)
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(backtopTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebBacktopTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebBacktopTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(backtopTheme, themeTokens)
 
 /** 形状是平坦 BEM 变体：圆角令牌随 modifier 落到同一个根节点。 */
 const shapeClass = computed(() => (props.shape === 'square' ? 'wd-backtop--square' : 'wd-backtop--circle'))

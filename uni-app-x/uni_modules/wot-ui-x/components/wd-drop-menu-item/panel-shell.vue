@@ -19,9 +19,15 @@
 import { computed } from 'vue'
 import WdRootPortal from '../wd-root-portal/wd-root-portal.vue'
 import WdTransition from '../wd-transition/wd-transition.vue'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebDropMenuItemTheme } from '../../styles/generated/theme-web-drop-menu-item.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { dropMenuItemTheme } from './theme.generated'
 import type { DropDirection } from '../wd-drop-menu/types'
 
@@ -50,8 +56,15 @@ const emit = defineEmits<{
   'after-leave': []
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(dropMenuItemTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebDropMenuItemTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebDropMenuItemTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(dropMenuItemTheme, themeTokens)
 
 const transitionName = computed(() => (props.direction === 'up' ? 'slide-up' : 'slide-down'))
 const layerStyle = computed(() =>

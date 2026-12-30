@@ -20,9 +20,15 @@ import { computed } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { swiperNavProps } from './types'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSwiperNavTheme } from '../../styles/generated/theme-web-swiper-nav.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentBoxSides, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { swiperNavTheme } from './theme.generated'
 
 defineOptions({
@@ -36,8 +42,15 @@ const emit = defineEmits<{
   change: [payload: { dir: 'prev' | 'next'; source: 'nav' }]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(swiperNavTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSwiperNavTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSwiperNavTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(swiperNavTheme, themeTokens)
 /** 两侧按钮图标：尺寸与颜色最终落在 wd-icon 的根尺寸与字形上。 */
 const iconSize = computed(() => componentStyleToken(themeTokens.value, 'swiper-nav-btn-icon-size', 'swiper-nav.btn-icon'))
 const iconColor = computed(() => componentStyleToken(themeTokens.value, 'swiper-nav-btn-color', 'swiper-nav.btn-icon'))

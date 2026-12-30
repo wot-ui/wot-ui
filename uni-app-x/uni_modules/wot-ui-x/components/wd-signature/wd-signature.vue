@@ -54,9 +54,15 @@ import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref
 import { onHide, onShow } from '@dcloudio/uni-app'
 import WdButton from '../wd-button/wd-button.vue'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSignatureTheme } from '../../styles/generated/theme-web-signature.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { signatureTheme } from './theme.generated'
 import {
   signatureProps,
@@ -118,8 +124,15 @@ const emit = defineEmits<{
 }>()
 
 const instance = getCurrentInstance()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(signatureTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSignatureTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSignatureTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(signatureTheme, themeTokens)
 
 const canvasId = createSignatureCanvasId()
 const exportCanvasId = createSignatureCanvasId()

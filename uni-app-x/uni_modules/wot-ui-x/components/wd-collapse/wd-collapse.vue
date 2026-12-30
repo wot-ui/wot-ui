@@ -42,10 +42,16 @@ import {
 import type { CollapseElement } from './order'
 import { createChildCollection } from '../../common/child-collection'
 import { useChildren } from '../../composables/use-children'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCollapseTheme } from '../../styles/generated/theme-web-collapse.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { collapseTheme } from './theme.generated'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
 import { useTranslate } from '../../composables/use-translate'
@@ -71,8 +77,15 @@ const emit = defineEmits<{
   change: [value: { value: CollapseValue }]
 }>()
 
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(collapseTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCollapseTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCollapseTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(collapseTheme, themeTokens)
 
 /** 与旧版 isDef 一致：undefined / null 视为未受控。 */
 function isDefined(value: unknown): boolean {

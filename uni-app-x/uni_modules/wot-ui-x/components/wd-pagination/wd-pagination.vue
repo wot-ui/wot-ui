@@ -66,10 +66,17 @@ import { paginationProps, type PaginationChangePayload } from './types'
 import { formatPaginationMessage } from './message'
 import { resolveTotalPage } from './total-page'
 import { styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { provideWebConfig } from '../../composables/use-web-config-provider'
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebPaginationTheme } from '../../styles/generated/theme-web-pagination.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { provideGlobalConfig, useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
 import { isThemeStyleEnabled } from '../../styles/theme-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { paginationTheme } from './theme.generated'
 import { useTranslate } from '../../composables/use-translate'
 
@@ -82,11 +89,23 @@ const emit = defineEmits<{
   change: [payload: PaginationChangePayload]
   'update:modelValue': [value: number]
 }>()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(paginationTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebPaginationTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebPaginationTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(paginationTheme, tokens)
 
 /** 用局部 Provider 的既有配置将分页图标尺寸传给 Button，无需扩展 Button API。 */
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+provideWebConfig(() => ({ themeVars: { buttonSizeIconSmall: tokens.value['pagination-icon-size'] } }))
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 provideGlobalConfig(() => ({ themeVars: { buttonSizeIconSmall: tokens.value['pagination-icon-size'] } }))
+// #endif
 
 /** 响应式总页数；props 变化即时重算，不写内部副本，也不因此自动发事件。 */
 const totalPageNum = computed(() => resolveTotalPage({ total: props.total, totalPage: props.totalPage, pageSize: props.pageSize }))

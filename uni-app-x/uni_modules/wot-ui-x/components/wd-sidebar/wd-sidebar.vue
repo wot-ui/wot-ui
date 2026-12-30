@@ -24,10 +24,17 @@ import { readElementOrder } from './order'
 import { callBeforeChange } from './interceptor'
 import { createChildCollection } from '../../common/child-collection'
 import { useChildren } from '../../composables/use-children'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSidebarTheme } from '../../styles/generated/theme-web-sidebar.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { styleToString } from '../../common/props'
-import { componentBackground, type ThemeToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import type { ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { sidebarTheme } from './theme.generated'
 // #ifndef APP
 // #ifndef MP-WEIXIN
@@ -41,9 +48,16 @@ import { observeVNodeOrder } from './order-vnode'
 defineOptions({ name: 'wd-sidebar', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 const props = defineProps(sidebarProps)
 const emit = defineEmits(['change', 'update:modelValue'])
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(sidebarTheme)
-const token = (name: ThemeToken) => tokens.value[name]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSidebarTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSidebarTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(sidebarTheme, tokens)
+const token = (name: ThemeToken) => readThemeToken(tokens.value, name)
 
 const body = shallowRef<SidebarElement | null>(null)
 const instance = getCurrentInstance()

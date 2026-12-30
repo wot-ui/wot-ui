@@ -68,9 +68,15 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { getStyleValue, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSearchTheme } from '../../styles/generated/theme-web-search.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { searchTheme } from './theme.generated'
 import WotStyleResolver from '../../styles/style-resolver.vue'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
@@ -87,8 +93,15 @@ defineOptions({
 const props = defineProps(searchProps)
 const emit = defineEmits(['update:modelValue', 'change', 'clear', 'search', 'focus', 'blur', 'cancel', 'click'])
 
-const { config, tokens, customStyle: providerCustomStyle } = useGlobalConfig()
-const theme = useComponentTheme(searchTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSearchTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSearchTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { config, tokens, customStyle: providerCustomStyle } = themeConfigContext
+const theme = useThemeRoles(searchTheme, tokens)
 
 /** 旧版使用 pause(100) 隐藏 cover，再用 pause()（约 33ms）完成聚焦。 */
 const COVER_DELAY = 100

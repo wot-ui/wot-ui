@@ -168,8 +168,15 @@ import { resolveItemPoster, resolveItemText, resolveItemValue, resolveMediaSigna
 import { createSwiperId, createVideoElementId } from './id'
 import { createVideoContextCache, type SwiperVideoContext } from './video-contexts'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebSwiperTheme } from '../../styles/generated/theme-web-swiper.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import type { ThemeToken } from '../../styles/theme'
+import { readThemeToken } from '../../styles/theme-value'
 // #ifdef APP-HARMONY
 import { useMediaMembership } from './media-membership'
 // #endif
@@ -233,8 +240,15 @@ const slots = useSlots()
 const instance = getCurrentInstance()
 /** 公开组件作用域；video 上下文只在这里查询，不能退化成页面栈顶作用域。 */
 const scope = instance?.proxy ?? undefined
-const { tokens: themeTokens } = useGlobalConfig()
-const token = (name: ThemeToken) => themeTokens.value[name]
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebSwiperTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebSwiperTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const token = (name: ThemeToken) => readThemeToken(themeTokens.value, name)
 
 const swiperId = createSwiperId()
 interface MediaEntry {

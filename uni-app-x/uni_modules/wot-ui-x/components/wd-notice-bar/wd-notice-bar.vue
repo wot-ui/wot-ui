@@ -94,11 +94,18 @@ import {
   type NoticeBarStepPhase
 } from './measure'
 import { getStyleValue, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebNoticeBarTheme } from '../../styles/generated/theme-web-notice-bar.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, type ComponentCssToken, type ThemeToken } from '../../styles/theme'
+// #endif
+import type { ComponentCssToken, ThemeToken } from '../../styles/theme'
+import { componentBackground, readThemeToken } from '../../styles/theme-value'
 import { isThemeStyleEnabled, themeStyleClass } from '../../styles/theme-style'
 import { useResolvedStyleProperty } from '../../styles/use-resolved-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { noticeBarTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-notice-bar', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
@@ -110,8 +117,15 @@ const emit = defineEmits<{
   click: [payload: NoticeBarClickPayload]
 }>()
 
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(noticeBarTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebNoticeBarTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebNoticeBarTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(noticeBarTheme, tokens)
 const slots = useSlots()
 const instance = getCurrentInstance()
 const scope = instance?.proxy
@@ -126,7 +140,7 @@ const RECOVERY_DELAY = 1000
 /** transitionend 缺失时的兜底余量；原生端不会因此被无限等待阻塞。 */
 const END_MARGIN_MS = 250
 
-const token = (name: ThemeToken) => tokens.value[name]
+const token = (name: ThemeToken) => readThemeToken(tokens.value, name)
 /** 仍保留具体值的用途：wd-icon 的尺寸/颜色是原生参数，关闭图标的 inherit 分支也要在逻辑层合并。 */
 const noticeBarTokens = computed(() => ({
   suffixColor: token('notice-bar-suffix-color')

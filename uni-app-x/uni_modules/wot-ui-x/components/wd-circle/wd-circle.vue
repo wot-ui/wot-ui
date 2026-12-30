@@ -13,7 +13,13 @@
 import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onHide, onShow } from '@dcloudio/uni-app'
 import { addUnit, getStyleValue, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCircleTheme } from '../../styles/generated/theme-web-circle.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
+// #endif
 import { circleProps } from './types'
 import {
   CIRCLE_DEFAULT_LAYER_COLOR,
@@ -24,16 +30,23 @@ import {
   normalizeStrokeLinecap
 } from './draw'
 import { acquireCircleCanvas, createCircleCanvasId, readCirclePixelRatio, type CircleCanvas } from './canvas'
-import { componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+import { componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { circleTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-circle', styleIsolation: 'isolated', externalClasses: ['custom-class'] })
 
 const props = defineProps(circleProps)
 const instance = getCurrentInstance()
-const { tokens: themeTokens } = useGlobalConfig()
-const theme = useComponentTheme(circleTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCircleTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCircleTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens: themeTokens } = themeConfigContext
+const theme = useThemeRoles(circleTheme, themeTokens)
 
 const hasText = computed(() => typeof props.text === 'string' && props.text.length > 0)
 const canvasSize = computed(() => normalizeCircleSize(props.size))

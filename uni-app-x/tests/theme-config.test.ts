@@ -1,3 +1,4 @@
+import { readPublishedCss } from './theme-pilot/published-css'
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, reactive } from 'vue'
@@ -37,7 +38,7 @@ describe('语义化主题配置', () => {
       props: { theme: 'light', themeConfig, themeVars: { primary6: '#abcdef' } }
     })
     try {
-      expect((wrapper.element as HTMLElement).style.getPropertyValue('--wot-button-primary-bg')).toBe('#abcdef')
+      expect(readPublishedCss((wrapper.element as HTMLElement).style, '--wot-button-primary-bg')).toBe('#abcdef')
     } finally {
       wrapper.unmount()
     }
@@ -55,23 +56,23 @@ describe('语义化主题配置', () => {
     })
     try {
       const style = (wrapper.element as HTMLElement).style
-      expect(style.getPropertyValue('--wot-button-primary-bg')).toBe('#111111')
+      expect(readPublishedCss(style, '--wot-button-primary-bg')).toBe('#111111')
       await wrapper.setProps({
         themeConfig: defineTheme({
           light: { colors: { brand: '#333333' } },
           dark: { colors: { brand: '#444444' } }
         })
       })
-      expect(style.getPropertyValue('--wot-button-primary-bg')).toBe('#333333')
+      expect(readPublishedCss(style, '--wot-button-primary-bg')).toBe('#333333')
       await wrapper.setProps({ theme: 'dark' })
-      expect(style.getPropertyValue('--wot-button-primary-bg')).toBe('#444444')
+      expect(readPublishedCss(style, '--wot-button-primary-bg')).toBe('#444444')
       await wrapper.setProps({
         themeConfig: defineTheme({
           light: { colors: { brand: '#555555' } },
           dark: { colors: { brand: '#666666' } }
         })
       })
-      expect(style.getPropertyValue('--wot-button-primary-bg')).toBe('#666666')
+      expect(readPublishedCss(style, '--wot-button-primary-bg')).toBe('#666666')
     } finally {
       wrapper.unmount()
     }
@@ -92,7 +93,7 @@ describe('语义化主题配置', () => {
     const wrapper = mount(Root)
     try {
       const providers = wrapper.findAllComponents(WdConfigProvider)
-      const color = (index: number, name: string) => (providers[index].element as HTMLElement).style.getPropertyValue(name)
+      const color = (index: number, name: string) => readPublishedCss((providers[index].element as HTMLElement).style, name)
       expect(color(0, '--wot-button-primary-bg')).toBe('#111111')
       expect(color(1, '--wot-button-primary-bg')).toBe('#111111')
       expect(color(1, '--wot-card-title-color')).toBe('#333333')
@@ -130,12 +131,12 @@ describe('语义化主题配置', () => {
     try {
       const provider = wrapper.findComponent(WdConfigProvider).element as HTMLElement
       const inside = wrapper.get('.inside').element as HTMLElement
-      expect(provider.style.getPropertyValue('--wot-button-primary-bg')).toBe('#111111')
+      expect(readPublishedCss(provider.style, '--wot-button-primary-bg')).toBe('#111111')
       expect(inside.style.getPropertyValue('--wot-button-primary-bg')).toBe('#fedcba')
       local.style = ''
       await nextTick()
       expect(inside.style.getPropertyValue('--wot-button-primary-bg')).toBe('')
-      expect(provider.style.getPropertyValue('--wot-button-primary-bg')).toBe('#111111')
+      expect(readPublishedCss(provider.style, '--wot-button-primary-bg')).toBe('#111111')
     } finally {
       wrapper.unmount()
     }

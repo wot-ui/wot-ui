@@ -125,10 +125,16 @@ import { cascaderProps, type CascaderExpose, type CascaderConfirmPayload, type C
 import { createCascaderSelection } from './selection'
 import { readPixelHeight, resolveFixedWindow } from '../../common/fixed-window'
 import { resolveListHeight } from './list-height'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebCascaderTheme } from '../../styles/generated/theme-web-cascader.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground } from '../../styles/theme'
+// #endif
+import { componentBackground } from '../../styles/theme-value'
 import { themeStyleClass, themeStyleFallback } from '../../styles/theme-style'
-import { useComponentTheme } from '../../styles/theme-role'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { cascaderTheme } from './theme.generated'
 import { styleToString } from '../../common/props'
 import { useTranslate } from '../../composables/use-translate'
@@ -147,8 +153,15 @@ let disposed = false
 const pickerShow = ref(false)
 const inited = ref(false)
 const tabsRef = ref<TabsExpose | null>(null)
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(cascaderTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebCascaderTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebCascaderTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(cascaderTheme, tokens)
 const listHeight = computed(() => resolveListHeight(tokens.value['cascader-list-height']))
 const selection = createCascaderSelection(props, (payload) => {
   setVisible(false)

@@ -45,9 +45,15 @@ import { computed, ref, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import { imgProps, type ImageStatus } from './types'
 import { addUnit, styleToString } from '../../common/props'
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+import { useWebThemeScope } from '../../composables/use-web-theme-scope'
+import { resolveWebImgTheme } from '../../styles/generated/theme-web-img.generated'
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
 import { useGlobalConfig } from '../../composables/use-global-config'
-import { componentBackground, componentStyleToken } from '../../styles/theme'
-import { useComponentTheme } from '../../styles/theme-role'
+// #endif
+import { componentBackground, componentStyleToken } from '../../styles/theme-value'
+import { useThemeRoles } from '../../styles/theme-role-core'
 import { imgTheme } from './theme.generated'
 
 defineOptions({ name: 'wd-img', styleIsolation: 'isolated', externalClasses: ['custom-class', 'custom-image'] })
@@ -57,8 +63,15 @@ const emit = defineEmits<{
   error: [event: unknown]
   click: [event: unknown]
 }>()
-const { tokens } = useGlobalConfig()
-const theme = useComponentTheme(imgTheme)
+let themeConfigContext: ReturnType<typeof useWebThemeScope<keyof ReturnType<typeof resolveWebImgTheme>>> | ReturnType<typeof useGlobalConfig>
+// #ifdef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useWebThemeScope(resolveWebImgTheme)
+// #endif
+// #ifndef WEB || MP-WEIXIN || MP-ALIPAY
+themeConfigContext = useGlobalConfig()
+// #endif
+const { tokens } = themeConfigContext
+const theme = useThemeRoles(imgTheme, tokens)
 
 /** 显式 0 是合法尺寸，只有 null/undefined 视为未设置。 */
 const isDefined = (value: unknown): value is string | number => value !== undefined && value !== null
