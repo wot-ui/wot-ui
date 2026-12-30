@@ -100,10 +100,20 @@ describe('Progress 行为契约（jsdom 仅验证逻辑与结构，不代表 Vap
     expect(css(zero.get('.wd-progress__label'), 'color')).toBe(normalize('color', tokens['text-secondary']))
   })
 
-  it('外置文案固定宽度与间距；部分 percent-position 对象不被补齐字段', async () => {
+  it('外置文案用主题宽度作为最小宽度，百分比变化时不设固定宽度', async () => {
+    const wrapper = mount(WdProgress)
+    for (const percentage of [0, 1, 99, 100, 99.99]) {
+      await wrapper.setProps({ percentage })
+      const label = wrapper.get('.wd-progress__label')
+      expect(label.text()).toBe(`${percentage}%`)
+      expect(css(label, 'min-width')).toBe('34px')
+      expect(css(label, 'width')).toBe('')
+    }
+  })
+
+  it('外置文案保留间距与排版；部分 percent-position 对象不被补齐字段', async () => {
     const wrapper = mount(WdProgress, { props: { percentage: 50 } })
     const label = wrapper.get('.wd-progress__label')
-    expect(css(label, 'width')).toBe('34px')
     expect(css(label, 'margin-left')).toBe('8px')
     expect(css(label, 'font-size')).toBe('14px')
     expect(css(label, 'line-height')).toBe('18px')
@@ -203,7 +213,8 @@ describe('Progress 行为契约（jsdom 仅验证逻辑与结构，不代表 Vap
     expectThemeBackground(css(track(progress as unknown as HostWrapper), 'background-color'), 'progress-bg', normalize('background-color', '#F0F0F0'))
     expect(css(fill(progress as unknown as HostWrapper), 'background-color')).toBe(normalize('background-color', '#123456'))
     expect(css(progress.get('.wd-progress__label'), 'color')).toBe(normalize('color', '#654321'))
-    await wrapper.setProps({ themeVars: { primary6: '#abcdef', filledContent: '#EEEEEE', textMain: '#111111' } })
+    await wrapper.setProps({ themeVars: { primary6: '#abcdef', filledContent: '#EEEEEE', textMain: '#111111', progressLabelWidth: '50px' } })
+    expect(css(progress.get('.wd-progress__label'), 'min-width')).toBe('50px')
     expect(css(fill(progress as unknown as HostWrapper), 'background-color')).toBe(normalize('background-color', '#abcdef'))
     expect(css(progress.get('.wd-progress__label'), 'color')).toBe(normalize('color', '#111111'))
   })

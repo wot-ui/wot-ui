@@ -176,7 +176,7 @@ const outerLabelStyle = computed(() =>
     ...theme.style('outer-label-color').value,
     ...theme.style('outer-label-font-size').value,
     ...theme.style('outer-label-line-height').value,
-    width: componentStyleToken(tokens.value, 'progress-label-width', 'progress.outer-label'),
+    'min-width': componentStyleToken(tokens.value, 'progress-label-width', 'progress.outer-label'),
     'margin-left': componentStyleToken(tokens.value, 'progress-label-margin-left', 'progress.outer-label')
   })
 )
