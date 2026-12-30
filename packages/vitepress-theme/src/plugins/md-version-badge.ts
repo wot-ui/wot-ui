@@ -89,6 +89,7 @@ function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
 
   const containerIndent = state.listIndents.length > 0 ? state.listIndents[state.listIndents.length - 1] : 0
   const relIndent = indent - containerIndent
+  if (relIndent >= 4 && !state.inParagraph) return true
   if (relIndent <= 3) {
     const opened = tryOpenFence(rest, containerIndent)
     if (opened) {
@@ -120,7 +121,11 @@ function advanceBlockState(line: string, state: MarkdownBlockState): boolean {
         const contentIndent = afterSpaces.length === 0 || spaceCols >= 5 ? markerEndCol + 1 : markerEndCol + spaceCols
         state.listIndents.push(contentIndent)
 
-        if (afterSpaces.length > 0 && spaceCols - (contentIndent - markerEndCol) <= 3) {
+        if (afterSpaces.length > 0) {
+          if (spaceCols - (contentIndent - markerEndCol) >= 4) {
+            state.inParagraph = false
+            return true
+          }
           const inlineFence = tryOpenFence(afterSpaces, contentIndent)
           if (inlineFence) {
             state.fence = inlineFence

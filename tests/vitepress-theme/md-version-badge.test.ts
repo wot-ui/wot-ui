@@ -197,4 +197,27 @@ describe('mdVersionBadgePlugin 对 Wot UI X 文档的转换', () => {
       ['text', '', '2. item', '', '    ```md', '    literal ^(2.5.1)', '    ```', '', 'outside <Badge type="tip" text="v2.5.1" />'].join('\n')
     )
   })
+
+  test('标准缩进代码块保留字面量且块内围栏不影响块外徽标', async () => {
+    for (const code of [
+      'Example:\n\n    feature ^(2.4.0)\n\n    another ^(2.7.0)\n    ^(invalid) <Badge />',
+      '\tfeature ^(2.4.0)\n\t```\n\t^(invalid) <Badge />',
+      '- example\n\n      feature ^(2.4.0)\n\n      ^(invalid) <Badge />',
+      '-     feature ^(2.4.0)\n      ^(invalid) <Badge />',
+      '1. example\n\n       feature ^(2.4.0)\n       ^(invalid) <Badge />',
+      '- outer\n  - inner\n\n        feature ^(2.4.0)\n        ^(invalid) <Badge />'
+    ]) {
+      expect(await runTransform(`${code}\noutside ^(2.5.1)`, '/repo/docs/x/component/tabs.md')).toBe(
+        `${code}\noutside <Badge type="tip" text="v2.5.1" />`
+      )
+    }
+  })
+
+  test('缩进不能中断已有段落且列表内不足四列的文本仍渲染徽标', async () => {
+    for (const prefix of ['paragraph\n    ', '- example\n\n    ']) {
+      expect(await runTransform(`${prefix}feature ^(2.5.1)`, '/repo/docs/x/component/tabs.md')).toBe(
+        `${prefix}feature <Badge type="tip" text="v2.5.1" />`
+      )
+    }
+  })
 })

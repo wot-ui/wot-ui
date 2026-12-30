@@ -347,3 +347,33 @@ test('版本范围沿用代码过滤且不替代原有格式与双语校验', ()
   assert.equal(checkVersionBadgeParity('tabs', doc, '').length, 1)
   assert.equal(checkVersionBadgeParity('tabs', 'feature ^(invalid)', '').length, 1)
 })
+
+test('范围检查跳过段落外的标准缩进代码块并继续检查块外版本', () => {
+  assert.deepEqual(checkVersionBadgeRange('tabs', 'Example:\n\n    feature ^(2.4.0)', '2.6.0'), [])
+  for (const code of [
+    '    feature ^(2.4.0)\n\n    another ^(2.7.0)\n    ^(invalid) <Badge />',
+    '\tfeature ^(2.4.0)\n\t```\n\t^(invalid) <Badge />',
+    '- example\n\n      feature ^(2.4.0)\n\n      ^(invalid) <Badge />',
+    '-     feature ^(2.4.0)\n      ^(invalid) <Badge />',
+    '1. example\n\n       feature ^(2.4.0)\n       ^(invalid) <Badge />',
+    '- outer\n  - inner\n\n        feature ^(2.4.0)\n        ^(invalid) <Badge />'
+  ]) {
+    const doc = `${code}\noutside ^(2.7.0)`
+    const result = scanDocVersionBadges(doc)
+    assert.deepEqual(result.invalidMarkers, [], code)
+    assert.deepEqual(result.rawBadgeLines, [], code)
+    assert.deepEqual(
+      result.entries.map(({ version }) => version),
+      ['2.7.0'],
+      code
+    )
+    assert.match(checkVersionBadgeRange('tabs', doc, '2.6.0')[0], /晚于当前 X 包版本/)
+  }
+})
+
+test('缩进不能中断已有段落且列表内不足四列的文本仍接受范围检查', () => {
+  for (const doc of ['paragraph\n    feature ^(2.4.0)', '- example\n\n    feature ^(2.4.0)']) {
+    assert.match(checkVersionBadgeRange('tabs', doc, '2.6.0')[0], /早于 X 首发基线/)
+    assert.equal(checkVersionBadgeParity('tabs', doc, '').length, 1)
+  }
+})
