@@ -67,6 +67,12 @@ export const keyboardProps = {
    */
   closeText: String,
   /**
+   * 取消按钮文本；为空时不显示。
+   * 类型: string
+   * 默认值: ''
+   */
+  cancelText: { type: String, default: '' },
+  /**
    * 删除按钮文本；为空时显示删除图标。
    * 类型: string
    */

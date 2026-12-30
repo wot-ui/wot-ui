@@ -19,6 +19,7 @@
             <demo-group-item title="标题与额外按键" no-padding>
               <wd-cell-group border>
                 <wd-cell title="带标题的键盘" is-link @click="showKeyboard(4)" />
+                <wd-cell title="带取消按钮的键盘" :value="value17" is-link @click="showKeyboard(17)" />
                 <wd-cell title="slot自定义标题" is-link @click="showKeyboard(9)" />
                 <wd-cell title="多个额外按键" is-link @click="showKeyboard(5)" />
                 <wd-cell title="随机数字键盘" is-link @click="showKeyboard(6)" />
@@ -135,6 +136,16 @@
         @input="onInput"
         @delete="onDelete"
       />
+      <wd-keyboard
+        v-model="value17"
+        v-model:visible="visible[16]"
+        title="取消后保留输入"
+        extra-key="."
+        cancel-text="取消"
+        close-text="完成"
+        @input="onInput"
+        @delete="onDelete"
+      />
 
       <wd-toast />
     </wd-config-provider>
@@ -179,8 +190,9 @@ const value1 = ref<string>('')
 const value10 = ref<string>('')
 const value11 = ref<string>('')
 const value16 = ref<string>('')
+const value17 = ref<string>('')
 const carLang = ref<'zh' | 'en'>('zh')
-const visible = ref<boolean[]>(Array.from({ length: 16 }, () => false))
+const visible = ref<boolean[]>(Array.from({ length: 17 }, () => false))
 
 /** 与旧版一致：同一时刻只显示一个键盘。 */
 function showKeyboard(index: number) {

@@ -64,6 +64,7 @@ const EXPECTED_CELLS = [
   '车牌号键盘(非受控)',
   '车牌号键盘(受控)',
   '带标题的键盘',
+  '带取消按钮的键盘',
   'slot自定义标题',
   '多个额外按键',
   '随机数字键盘',
@@ -167,12 +168,12 @@ describe('Keyboard Demo 结构对齐旧页并追加平台验证', () => {
     expect(wrapper.findAllComponents(DemoGroup).map((item) => item.props('title'))).toEqual(EXPECTED_GROUPS)
     expect(wrapper.findAllComponents(DemoGroupItem).map((item) => item.props('title'))).toEqual(EXPECTED_ITEMS)
     expect(cells(wrapper).map((item) => item.props('title'))).toEqual(EXPECTED_CELLS)
-    expect(keyboards(wrapper)).toHaveLength(16)
+    expect(keyboards(wrapper)).toHaveLength(17)
   })
 
-  it('旧 Demo 的初值保持：三个绑定值均空，所有键盘初始隐藏', () => {
+  it('旧 Demo 的初值保持：绑定值均空，所有键盘初始隐藏', () => {
     const wrapper = mountPage()
-    expect(cells(wrapper).filter((item) => item.props('value') === '')).toHaveLength(16)
+    expect(cells(wrapper).filter((item) => item.props('value') === '')).toHaveLength(17)
     expect(keyboards(wrapper).every((item) => item.props('visible') === false)).toBe(true)
     expect(keyboards(wrapper).every((item) => item.props('modelValue') === '')).toBe(true)
   })
@@ -195,6 +196,8 @@ describe('Keyboard Demo 结构对齐旧页并追加平台验证', () => {
     expect(list[9].props('autoSwitchLang')).toBe(true)
     expect(list[10].props('mode')).toBe('car')
     expect(list[10].props('carLang')).toBe('zh')
+    expect(list[16].props('cancelText')).toBe('取消')
+    expect(list[16].props('closeText')).toBe('完成')
   })
 })
 
@@ -230,6 +233,26 @@ describe('Keyboard Demo 交互：互斥显示、Toast 反馈与受控语言', ()
     await keyboards(wrapper)[3].get('.wd-keyboard__close').trigger('click')
     await settle()
     expect(keyboards(wrapper)[3].props('visible')).toBe(false)
+    expect(keyboards(wrapper).filter((item) => item.props('visible') === true)).toHaveLength(0)
+  })
+
+  it('取消按钮收起键盘并保留已输入值，不触发完成或清空', async () => {
+    const wrapper = mountPage()
+    await clickCell(wrapper, '带标题的键盘')
+    await clickCell(wrapper, '带取消按钮的键盘')
+    const target = keyboards(wrapper)[16]
+    expect(target.props('visible')).toBe(true)
+    expect(target.props('cancelText')).toBe('取消')
+    await pressKey(target, 1, '')
+    await pressKey(keyboards(wrapper)[16], 2, '')
+    expect(keyboards(wrapper)[16].props('modelValue')).toBe('12')
+    expect(cellByTitle(wrapper, '带取消按钮的键盘').props('value')).toBe('12')
+
+    await keyboards(wrapper)[16].get('.wd-keyboard__cancel').trigger('click')
+    await settle()
+    expect(keyboards(wrapper)[16].props('visible')).toBe(false)
+    expect(keyboards(wrapper)[16].props('modelValue')).toBe('12')
+    expect(cellByTitle(wrapper, '带取消按钮的键盘').props('value')).toBe('12')
     expect(keyboards(wrapper).filter((item) => item.props('visible') === true)).toHaveLength(0)
   })
 

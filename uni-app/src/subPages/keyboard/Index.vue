@@ -19,6 +19,7 @@
         <demo-group-item :title="$t('biao-ti-yuewai-an-jian')" no-padding>
           <wd-cell-group border>
             <wd-cell :title="$t('dai-biao-ti-de-jian-pan')" is-link @click="showKeyBoard(4)" />
+            <wd-cell :title="$t('dai-qu-xiao-an-niu-de-jian-pan')" :value="value12" is-link @click="showKeyBoard(12)" />
             <wd-cell :title="$t('slot-zi-ding-yi-biao-ti')" is-link @click="showKeyBoard(9)" />
             <wd-cell :title="$t('duo-geewai-an-jian')" is-link @click="showKeyBoard(5)" />
             <wd-cell :title="$t('sui-ji-shu-zi-jian-pan')" is-link @click="showKeyBoard(6)" />
@@ -79,6 +80,16 @@
 
     <wd-keyboard v-model="value10" v-model:visible="visible10" mode="car" auto-switch-lang @input="onInput" @delete="onDelete" />
     <wd-keyboard v-model="value11" v-model:visible="visible11" v-model:car-lang="carLang" mode="car" @input="onInput" @delete="onDelete" />
+    <wd-keyboard
+      v-model="value12"
+      v-model:visible="visible12"
+      :title="$t('jian-pan-biao-ti')"
+      extra-key="."
+      :cancel-text="$t('qu-xiao')"
+      :close-text="$t('wan-cheng')"
+      @input="onInput"
+      @delete="onDelete"
+    />
   </page-wraper>
 </template>
 <script lang="ts" setup>
@@ -98,12 +109,14 @@ const visible8 = ref<boolean>(false)
 const visible9 = ref<boolean>(false)
 const visible10 = ref<boolean>(false)
 const visible11 = ref<boolean>(false)
+const visible12 = ref<boolean>(false)
 
-const visibleArr = [visible1, visible2, visible3, visible4, visible5, visible6, visible7, visible8, visible9, visible10, visible11]
+const visibleArr = [visible1, visible2, visible3, visible4, visible5, visible6, visible7, visible8, visible9, visible10, visible11, visible12]
 
 const value1 = ref<string>('')
 const value10 = ref<string>('')
 const value11 = ref<string>('')
+const value12 = ref<string>('')
 const carLang = ref<'zh' | 'en'>('zh')
 function showKeyBoard(index: number) {
   visibleArr.forEach((item, i) => (i === index - 1 ? (item.value = true) : (item.value = false)))

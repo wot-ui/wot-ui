@@ -152,6 +152,17 @@ const onInput = (value) => showToast(`${value}`)
 const onDelete = () => showToast('删除')
 ```
 
+### 带取消按钮的键盘
+
+设置 `cancel-text` 后，`default`、`custom` 和 `car` 模式都会在标题栏左侧显示取消按钮。默认留空，不显示按钮。取消按钮沿用标题栏关闭按钮的主题样式，不受 `custom` 模式右侧完成键加载状态影响。
+
+点击取消只请求收起键盘：先触发 `close`，再触发 `update:visible(false)`，不会清空或更新输入值。若由父组件控制 `visible`，是否收起仍由父组件决定。
+
+```html
+<wd-cell title="带取消按钮的键盘" :value="value" is-link @click="visible = true" />
+<wd-keyboard v-model="value" v-model:visible="visible" title="输入金额" cancel-text="取消" close-text="完成" />
+```
+
 ### 使用 slot 自定义标题
 
 ```html
@@ -292,6 +303,7 @@ const onDelete = () => showToast('删除')
 | show-delete-key | 是否显示删除键；仅对默认数字键盘与右侧栏键盘生效 | `boolean` | `true` |
 | random-key-order | 是否随机排序数字按键 | `boolean` | `false` |
 | close-text | 关闭按钮文本；在默认/车牌模式中显示在头部，在 `custom` 模式中显示在右侧大按钮上 | `string` | - |
+| cancel-text | 标题栏左侧的取消按钮文本，适用于所有模式；为空时不显示 | `string` | `''` |
 | delete-text | 删除按钮文本 | `string` | - |
 | close-button-loading | 关闭按钮是否显示加载状态 | `boolean` | `false` |
 | modal | 是否显示蒙层；设为 `false` 时蒙层透明 | `boolean` | `false` |
@@ -317,7 +329,7 @@ const onDelete = () => showToast('删除')
 | --- | --- | --- |
 | input | 点击可输入按键时触发 | `key: string` |
 | delete | 点击删除键时触发 | - |
-| close | 点击关闭按钮或遮罩关闭时触发 | - |
+| close | 点击取消按钮、关闭按钮或遮罩时触发 | - |
 | update:visible | 键盘显隐状态变化时触发 | `visible: boolean` |
 | update:modelValue | 当前输入值变化时触发 | `value: string` |
 | update:carLang | 车牌键盘语言变化时触发 | `lang: 'zh' \| 'en'` |

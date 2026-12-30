@@ -38,6 +38,23 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
     font-size: $keyboard-title-font-size;
   }
 
+  @include e(header-side) {
+    display: flex;
+    align-items: center;
+    height: 100%;
+  }
+
+  @include e(header-side-left) {
+    justify-content: flex-start;
+  }
+
+  @include e(header-side-right) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    justify-content: flex-end;
+  }
+
   @include e(title) {
     display: inline-block;
     font-weight: normal;
@@ -78,11 +95,33 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
     }
   }
 
+  @include e(cancel) {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 100%;
+    padding: $keyboard-close-padding;
+    color: $keyboard-close-color;
+    font-size: $keyboard-close-font-size;
+    white-space: nowrap;
+    background-color: transparent;
+    border: none;
+
+    &:active {
+      opacity: $keyboard-close-opacity-hover;
+    }
+
+    /* #ifdef H5 */
+    &:focus-visible {
+      outline: 2px solid $keyboard-close-color;
+      outline-offset: -2px;
+    }
+    /* #endif */
+  }
+
   @include e(close) {
-    position: absolute;
     display: flex;
     align-items: center;
-    right: 0;
     height: 100%;
     padding: $keyboard-close-padding;
     color: $keyboard-close-color;
@@ -93,7 +132,38 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
     &:active {
       opacity: $keyboard-close-opacity-hover;
     }
+  }
 
+  .wd-keyboard__header--with-cancel {
+    justify-content: space-between;
+
+    .wd-keyboard__header-side {
+      position: relative;
+      flex-shrink: 0;
+      width: 32%;
+    }
+
+    .wd-keyboard__title-area {
+      display: flex;
+      justify-content: center;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .wd-keyboard__cancel,
+    .wd-keyboard__close {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+
+    .wd-keyboard__header-label,
+    .wd-keyboard__title {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 
   @include e(sidebar) {

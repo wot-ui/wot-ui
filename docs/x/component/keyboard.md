@@ -57,6 +57,17 @@ demoUrl: /x/demo/index.html#/pages/keyboard/index
 <wd-keyboard v-model="value" v-model:visible="visible" title="请输入数字" close-text="完成" />
 ```
 
+### 带取消按钮的键盘
+
+设置 `cancel-text` 后，`default`、`custom` 和 `car` 模式都会在标题栏左侧显示取消按钮。默认留空，不显示按钮。取消按钮沿用标题栏关闭按钮的主题样式，不受 `custom` 模式右侧完成键加载状态影响。
+
+点击取消只请求收起键盘：先触发 `close`，再触发 `update:visible(false)`，不会清空或更新输入值。若由父组件控制 `visible`，是否收起仍由父组件决定。
+
+```html
+<wd-cell title="带取消按钮的键盘" :value="value" is-link @click="visible = true" />
+<wd-keyboard v-model="value" v-model:visible="visible" title="输入金额" cancel-text="取消" close-text="完成" />
+```
+
 ### 使用 slot 自定义标题
 
 ```vue
@@ -117,6 +128,7 @@ demoUrl: /x/demo/index.html#/pages/keyboard/index
 | show-delete-key | 是否显示删除键；仅影响 `default`、`custom` 模式，`car` 模式始终提供删除键 | `boolean` | `true` |
 | random-key-order | 是否随机打乱 1 至 9 的数字键；不影响 `car` 模式 | `boolean` | `false` |
 | close-text | 关闭按钮文案 | `string` | - |
+| cancel-text | 标题栏左侧的取消按钮文本，适用于所有模式；为空时不显示 | `string` | `''` |
 | delete-text | 删除按钮文案，为空时显示图标 | `string` | - |
 | close-button-loading | `custom` 模式右侧关闭键是否显示加载状态 | `boolean` | `false` |
 | modal | 是否使用深色遮罩 | `boolean` | `false` |
@@ -142,7 +154,7 @@ demoUrl: /x/demo/index.html#/pages/keyboard/index
 | --- | --- | --- |
 | input | 点击可输入按键 | `string \| number` |
 | delete | 点击删除键 | - |
-| close | 点击关闭入口或外部遮罩 | - |
+| close | 点击取消按钮、关闭按钮或外部遮罩 | - |
 | update:visible | 显隐状态变化 | `boolean` |
 | update:modelValue | 输入值变化 | `string` |
 | update:carLang | 车牌键盘语言变化 | `'zh' \| 'en'` |

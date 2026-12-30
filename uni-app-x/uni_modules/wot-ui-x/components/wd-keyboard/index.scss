@@ -19,6 +19,9 @@
     align-items: center;
     justify-content: center;
     width: 100%;
+    @include m(with-cancel) {
+      justify-content: space-between;
+    }
     @include m(height) {
       @include theme-use('header-height');
     }
@@ -27,6 +30,40 @@
     }
     @include m(font-size) {
       @include theme-use('header-font-size');
+    }
+  }
+  @include e(header-side) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    width: 32%;
+    height: 100%;
+    @include m(left) {
+      justify-content: flex-start;
+    }
+    @include m(right) {
+      justify-content: flex-end;
+    }
+    @include m(legacy) {
+      position: absolute;
+      top: 0;
+      right: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+  @include e(title-area) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    @include m(with-cancel) {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
     }
   }
   @include e(title) {
@@ -39,14 +76,37 @@
       @include theme-use('title-font-size');
     }
   }
-  @include e(close) {
-    position: absolute;
-    top: 0;
-    right: 0;
-    bottom: 0;
+  @include e(cancel) {
     display: flex;
     flex-direction: row;
     align-items: center;
+    box-sizing: border-box;
+    height: 100%;
+    max-width: 100%;
+    /* #ifdef WEB */
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+    /* #endif */
+  }
+  @include e(header-action) {
+    @include m(bounded) {
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+  }
+  @include e(header-label) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  @include e(close) {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    height: 100%;
     @include m(padding) {
       @include theme-use('close-padding');
     }
