@@ -24,6 +24,26 @@ export type ThemeRoleResult<T extends ThemeRoleMap> = {
   style(role: keyof T, options?: ThemeRoleOptions): ComputedRef<Record<string, string>>
 }
 
+export type CompactThemeRoleEntry = readonly [number, number] | readonly [number, number, string] | readonly [number, number, string, string]
+
+/** 从紧凑索引表还原角色定义，运行时返回与展开对象等价的映射。 */
+export function decodeThemeRoles<T extends Record<string, CompactThemeRoleEntry>>(
+  tokenPrefix: string,
+  selectorPrefix: string,
+  consumers: readonly string[],
+  properties: readonly string[],
+  spec: T
+): Readonly<Record<keyof T & string, ThemeRoleDefinition>> {
+  const result: Record<string, ThemeRoleDefinition> = {}
+  for (const key of Object.keys(spec)) {
+    const entry = spec[key]
+    const token = (entry[2] || tokenPrefix + key) as ComponentThemeToken
+    const selector = entry[3] || selectorPrefix + key
+    result[key] = { token, consumer: consumers[entry[0]], property: properties[entry[1]], selector }
+  }
+  return result as Readonly<Record<keyof T & string, ThemeRoleDefinition>>
+}
+
 /** 组件内部 role API；只消费已生成的单层组件 Token，不暴露给业务主题配置。 */
 export function useThemeRoles<T extends ThemeRoleMap>(roles: T, tokens: ComputedRef<ThemeTokenValues>): ThemeRoleResult<T> {
   const role = (name: keyof T) => {

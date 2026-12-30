@@ -137,6 +137,9 @@ test('共享 base+semantic 核与全部 80 个组件薄片（明暗去重）逐�
     }
   }
 
+  const themeUses = JSON.parse(fs.readFileSync(path.join(moduleRoot, 'styles/generated/theme-uses.generated.json'), 'utf8')) as {
+    uses: Array<{ owner: string; role: string; token: string }>
+  }
   for (const scope of scopes) {
     const generated = outputs[webThemeScopePath(scope.name)]
     assert.ok(generated, `missing generated scope for ${scope.name}`)
@@ -148,12 +151,8 @@ test('共享 base+semantic 核与全部 80 个组件薄片（明暗去重）逐�
     for (const key of names) assert.equal(scopeCssName(key), schema.tokens[key].cssVar)
     assert.equal(scopeCssName('unknown'), undefined)
 
-    const roleFile = path.join(moduleRoot, 'components', scope.owner, 'theme.generated.ts')
-    if (fs.existsSync(roleFile)) {
-      const roleSource = fs.readFileSync(roleFile, 'utf8')
-      for (const match of roleSource.matchAll(/token:\s*['"]([^'"]+)['"]/g)) {
-        assert.ok(names.includes(match[1]), `${scope.name} 缺少 role ${match[1]}`)
-      }
+    for (const use of themeUses.uses.filter((entry) => entry.owner === scope.owner)) {
+      assert.ok(names.includes(use.token), `${scope.name} 缺少 role ${use.token}`)
     }
 
     const resolver = Object.entries(runtime).find(([key]) => key.startsWith('resolveWeb'))?.[1] as (

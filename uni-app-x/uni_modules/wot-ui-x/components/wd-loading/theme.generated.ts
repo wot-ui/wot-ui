@@ -1,70 +1,49 @@
 // 由 pnpm build:x-roles 从 Schema、theme.contract.ts 与真实 SCSS 生成，勿手改。
-import type { ThemeRoleMap } from '../../styles/theme-role'
+import { decodeThemeRoles } from '../../styles/theme-role-core'
 
-export const loadingTheme = {
-  'bar-background': { token: 'loading-color-main', consumer: 'loading.spinner', property: 'background-color', selector: '.wd-loading__bar--color' },
-  'bar-height': { token: 'loading-spinner-dot-height', consumer: 'loading.spinner', property: 'height', selector: '.wd-loading__bar--height' },
-  'bar-radius': { token: 'loading-spinner-dot-radius', consumer: 'loading.spinner', property: 'border-radius', selector: '.wd-loading__bar--radius' },
-  'bar-width': { token: 'loading-spinner-dot-width', consumer: 'loading.spinner', property: 'width', selector: '.wd-loading__bar--width' },
-  'dot-background': { token: 'loading-color-main', consumer: 'loading.dot', property: 'background-color', selector: '.wd-loading__dot--color' },
-  'dot-delay': {
-    token: 'loading-spinner-animation-duration',
-    consumer: 'loading.dot-duration',
-    property: 'animation-delay',
-    selector: '.wd-loading__dot-duration-probe'
-  },
-  'dot-duration': {
-    token: 'loading-spinner-animation-duration',
-    consumer: 'loading.dot-duration',
-    property: 'animation-duration',
-    selector: '.wd-loading__dot-duration-probe'
-  },
-  'dot-height': { token: 'loading-spinner-dots-dot-size', consumer: 'loading.dot', property: 'height', selector: '.wd-loading__dot--size' },
-  'dot-radius': {
-    token: 'loading-spinner-dots-dot-radius',
-    consumer: 'loading.dot',
-    property: 'border-radius',
-    selector: '.wd-loading__dot--radius'
-  },
-  'dot-width': { token: 'loading-spinner-dots-dot-size', consumer: 'loading.dot', property: 'width', selector: '.wd-loading__dot--size' },
-  'spinner-duration': {
-    token: 'loading-spinner-animation-duration',
-    consumer: 'loading.spinner',
-    property: 'animation-duration',
-    selector: '.wd-loading__spinner-duration-probe'
-  },
-  'spinner-height': { token: 'loading-size', consumer: 'loading.root', property: 'height', selector: '.wd-loading__spinner--size' },
-  'spinner-padding': { token: 'loading-spinner-padding', consumer: 'loading.root', property: 'padding', selector: '.wd-loading__spinner--padding' },
-  'spinner-width': { token: 'loading-size', consumer: 'loading.root', property: 'width', selector: '.wd-loading__spinner--size' },
-  'text-color': { token: 'loading-color-main', consumer: 'loading.text', property: 'color', selector: '.wd-loading__text--color' },
-  'text-font-size': { token: 'loading-text-font-size', consumer: 'loading.text', property: 'font-size', selector: '.wd-loading__text--font-size' },
-  'text-line-height': {
-    token: 'loading-text-line-height',
-    consumer: 'loading.text',
-    property: 'line-height',
-    selector: '.wd-loading__text--line-height'
-  },
-  'text-spacing-left': {
-    token: 'loading-text-spacing',
-    consumer: 'loading.text',
-    property: 'margin-left',
-    selector: '.wd-loading__text--spacing-left'
-  },
-  'text-spacing-top': { token: 'loading-text-spacing', consumer: 'loading.text', property: 'margin-top', selector: '.wd-loading__text--spacing-top' },
-  'wave-background': {
-    token: 'loading-color-main',
-    consumer: 'loading.wave',
-    property: 'background-color',
-    selector: '.wd-loading__wave-bar--color'
-  },
-  'wave-duration': {
-    token: 'loading-wave-animation-duration',
-    consumer: 'loading.wave',
-    property: 'animation-duration',
-    selector: '.wd-loading__wave-duration-probe'
-  },
-  'wave-gap': { token: 'loading-wave-gap', consumer: 'loading.wave', property: 'margin-left', selector: '.wd-loading__wave-bar--gap' },
-  'wave-height': { token: 'loading-wave-bar-height', consumer: 'loading.wave', property: 'height', selector: '.wd-loading__wave-bar--height' },
-  'wave-radius': { token: 'loading-wave-bar-radius', consumer: 'loading.wave', property: 'border-radius', selector: '.wd-loading__wave-bar--radius' },
-  'wave-width': { token: 'loading-wave-bar-width', consumer: 'loading.wave', property: 'width', selector: '.wd-loading__wave-bar--width' }
-} as const satisfies ThemeRoleMap
+export const loadingTheme = decodeThemeRoles(
+  'loading-',
+  '.wd-loading--',
+  ['loading.spinner', 'loading.dot', 'loading.dot-duration', 'loading.root', 'loading.text', 'loading.wave'],
+  [
+    'background-color',
+    'height',
+    'border-radius',
+    'width',
+    'animation-delay',
+    'animation-duration',
+    'padding',
+    'color',
+    'font-size',
+    'line-height',
+    'margin-left',
+    'margin-top'
+  ],
+  {
+    'bar-background': [0, 0, 'loading-color-main', '.wd-loading__bar--color'],
+    'bar-height': [0, 1, 'loading-spinner-dot-height', '.wd-loading__bar--height'],
+    'bar-radius': [0, 2, 'loading-spinner-dot-radius', '.wd-loading__bar--radius'],
+    'bar-width': [0, 3, 'loading-spinner-dot-width', '.wd-loading__bar--width'],
+    'dot-background': [1, 0, 'loading-color-main', '.wd-loading__dot--color'],
+    'dot-delay': [2, 4, 'loading-spinner-animation-duration', '.wd-loading__dot-duration-probe'],
+    'dot-duration': [2, 5, 'loading-spinner-animation-duration', '.wd-loading__dot-duration-probe'],
+    'dot-height': [1, 1, 'loading-spinner-dots-dot-size', '.wd-loading__dot--size'],
+    'dot-radius': [1, 2, 'loading-spinner-dots-dot-radius', '.wd-loading__dot--radius'],
+    'dot-width': [1, 3, 'loading-spinner-dots-dot-size', '.wd-loading__dot--size'],
+    'spinner-duration': [0, 5, 'loading-spinner-animation-duration', '.wd-loading__spinner-duration-probe'],
+    'spinner-height': [3, 1, 'loading-size', '.wd-loading__spinner--size'],
+    'spinner-padding': [3, 6, '', '.wd-loading__spinner--padding'],
+    'spinner-width': [3, 3, 'loading-size', '.wd-loading__spinner--size'],
+    'text-color': [4, 7, 'loading-color-main', '.wd-loading__text--color'],
+    'text-font-size': [4, 8, '', '.wd-loading__text--font-size'],
+    'text-line-height': [4, 9, '', '.wd-loading__text--line-height'],
+    'text-spacing-left': [4, 10, 'loading-text-spacing', '.wd-loading__text--spacing-left'],
+    'text-spacing-top': [4, 11, 'loading-text-spacing', '.wd-loading__text--spacing-top'],
+    'wave-background': [5, 0, 'loading-color-main', '.wd-loading__wave-bar--color'],
+    'wave-duration': [5, 5, 'loading-wave-animation-duration', '.wd-loading__wave-duration-probe'],
+    'wave-gap': [5, 10, '', '.wd-loading__wave-bar--gap'],
+    'wave-height': [5, 1, 'loading-wave-bar-height', '.wd-loading__wave-bar--height'],
+    'wave-radius': [5, 2, 'loading-wave-bar-radius', '.wd-loading__wave-bar--radius'],
+    'wave-width': [5, 3, 'loading-wave-bar-width', '.wd-loading__wave-bar--width']
+  }
+)

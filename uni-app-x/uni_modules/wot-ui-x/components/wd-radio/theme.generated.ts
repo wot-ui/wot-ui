@@ -1,91 +1,67 @@
 // 由 pnpm build:x-roles 从 Schema、theme.contract.ts 与真实 SCSS 生成，勿手改。
-import type { ThemeRoleMap } from '../../styles/theme-role'
+import { decodeThemeRoles } from '../../styles/theme-role-core'
 
-export const radioTheme = {
-  'button-bg-checked': {
-    token: 'radio-button-checked-bg',
-    consumer: 'radio.button',
-    property: 'background-color',
-    selector: '.wd-radio--button-bg-checked'
-  },
-  'button-border-checked': {
-    token: 'radio-checked-color',
-    consumer: 'radio.button',
-    property: 'border-color',
-    selector: '.wd-radio--button-border-checked'
-  },
-  'button-border-color': { token: 'radio-button-bg', consumer: 'radio.button', property: 'border-color', selector: '.wd-radio--button-border' },
-  'button-border-radius': {
-    token: 'radio-button-border-radius',
-    consumer: 'radio.button',
-    property: 'border-radius',
-    selector: '.wd-radio--button-radius'
-  },
-  'button-border-width': {
-    token: 'radio-button-border-width',
-    consumer: 'radio.button',
-    property: 'border-width',
-    selector: '.wd-radio--button-border-width'
-  },
-  'button-font-size': { token: 'radio-button-font-size', consumer: 'radio.button', property: 'font-size', selector: '.wd-radio--button-font-size' },
-  'button-icon-color': { token: 'radio-button-icon-color', consumer: 'radio.icon', property: 'color', selector: '.wd-radio__icon--button-color' },
-  'button-icon-font-size': {
-    token: 'radio-button-icon-size',
-    consumer: 'radio.icon',
-    property: 'font-size',
-    selector: '.wd-radio__icon--button-size'
-  },
-  'button-icon-height': { token: 'radio-button-icon-size', consumer: 'radio.icon', property: 'height', selector: '.wd-radio__icon--button-size' },
-  'button-icon-left': { token: 'radio-button-icon-left', consumer: 'radio.button-icon', property: 'left', selector: '.wd-radio__icon--button-left' },
-  'button-icon-right': {
-    token: 'radio-button-icon-right',
-    consumer: 'radio.button-icon',
-    property: 'right',
-    selector: '.wd-radio__icon--button-right'
-  },
-  'button-icon-top': { token: 'radio-button-icon-top', consumer: 'radio.button-icon', property: 'top', selector: '.wd-radio__icon--button-top' },
-  'button-icon-width': { token: 'radio-button-icon-size', consumer: 'radio.icon', property: 'width', selector: '.wd-radio__icon--button-size' },
-  'button-margin': { token: 'radio-button-margin', consumer: 'radio.button', property: 'margin', selector: '.wd-radio--button-margin' },
-  'button-max-width': { token: 'radio-button-max-width', consumer: 'radio.button', property: 'max-width', selector: '.wd-radio--button-max-width' },
-  'button-min-width': { token: 'radio-button-min-width', consumer: 'radio.button', property: 'min-width', selector: '.wd-radio--button-min-width' },
-  'button-padding': { token: 'radio-button-padding', consumer: 'radio.label-gap', property: 'padding', selector: '.wd-radio__label--button-padding' },
-  'button-shape-border-radius': {
-    token: 'radio-button-shape-border-radius',
-    consumer: 'radio.shape',
-    property: 'border-radius',
-    selector: '.wd-radio__shape--radius'
-  },
-  'button-shape-height': { token: 'radio-button-shape-size', consumer: 'radio.shape', property: 'height', selector: '.wd-radio__shape--size' },
-  'button-shape-left': { token: 'radio-button-shape-left', consumer: 'radio.shape', property: 'left', selector: '.wd-radio__shape--left' },
-  'button-shape-right': { token: 'radio-button-shape-right', consumer: 'radio.shape', property: 'right', selector: '.wd-radio__shape--right' },
-  'button-shape-top': { token: 'radio-button-shape-top', consumer: 'radio.shape', property: 'top', selector: '.wd-radio__shape--top' },
-  'button-shape-width': { token: 'radio-button-shape-size', consumer: 'radio.shape', property: 'width', selector: '.wd-radio__shape--size' },
-  disabled: { token: 'radio-disabled', consumer: 'radio.root', property: 'opacity', selector: '.wd-radio--disabled' },
-  'horizontal-margin': { token: 'radio-horizontal-margin', consumer: 'radio.member', property: 'margin', selector: '.wd-radio--member-margin' },
-  'icon-checked': { token: 'radio-checked-color', consumer: 'radio.icon', property: 'color', selector: '.wd-radio__icon--checked' },
-  'icon-font-size': { token: 'radio-icon-size', consumer: 'radio.icon', property: 'font-size', selector: '.wd-radio__icon--size' },
-  'icon-height': { token: 'radio-icon-size', consumer: 'radio.icon', property: 'height', selector: '.wd-radio__icon--size' },
-  'icon-width': { token: 'radio-icon-size', consumer: 'radio.icon', property: 'width', selector: '.wd-radio__icon--size' },
-  'label-color': { token: 'radio-label-color', consumer: 'radio.label', property: 'color', selector: '.wd-radio__label-text--color' },
-  'label-font-size': { token: 'radio-label-font-size', consumer: 'radio.label', property: 'font-size', selector: '.wd-radio__label-text--font-size' },
-  'label-line-height': {
-    token: 'radio-label-line-height',
-    consumer: 'radio.label',
-    property: 'line-height',
-    selector: '.wd-radio__label-text--line-height'
-  },
-  'label-margin-left': {
-    token: 'radio-label-margin',
-    consumer: 'radio.label-gap',
-    property: 'margin-left',
-    selector: '.wd-radio__label--margin-left'
-  },
-  'label-margin-right': {
-    token: 'radio-label-margin',
-    consumer: 'radio.label-gap',
-    property: 'margin-right',
-    selector: '.wd-radio__label--margin-right'
-  },
-  'shape-bg': { token: 'radio-checked-color', consumer: 'radio.shape', property: 'background-color', selector: '.wd-radio__shape--bg' },
-  'unchecked-color': { token: 'radio-unchecked-color', consumer: 'radio.icon', property: 'color', selector: '.wd-radio__icon--unchecked' }
-} as const satisfies ThemeRoleMap
+export const radioTheme = decodeThemeRoles(
+  'radio-',
+  '.wd-radio--',
+  ['radio.button', 'radio.icon', 'radio.button-icon', 'radio.label-gap', 'radio.shape', 'radio.root', 'radio.member', 'radio.label'],
+  [
+    'background-color',
+    'border-color',
+    'border-radius',
+    'border-width',
+    'font-size',
+    'color',
+    'height',
+    'left',
+    'right',
+    'top',
+    'width',
+    'margin',
+    'max-width',
+    'min-width',
+    'padding',
+    'opacity',
+    'line-height',
+    'margin-left',
+    'margin-right'
+  ],
+  {
+    'button-bg-checked': [0, 0, 'radio-button-checked-bg'],
+    'button-border-checked': [0, 1, 'radio-checked-color'],
+    'button-border-color': [0, 1, 'radio-button-bg', '.wd-radio--button-border'],
+    'button-border-radius': [0, 2, '', '.wd-radio--button-radius'],
+    'button-border-width': [0, 3],
+    'button-font-size': [0, 4],
+    'button-icon-color': [1, 5, '', '.wd-radio__icon--button-color'],
+    'button-icon-font-size': [1, 4, 'radio-button-icon-size', '.wd-radio__icon--button-size'],
+    'button-icon-height': [1, 6, 'radio-button-icon-size', '.wd-radio__icon--button-size'],
+    'button-icon-left': [2, 7, '', '.wd-radio__icon--button-left'],
+    'button-icon-right': [2, 8, '', '.wd-radio__icon--button-right'],
+    'button-icon-top': [2, 9, '', '.wd-radio__icon--button-top'],
+    'button-icon-width': [1, 10, 'radio-button-icon-size', '.wd-radio__icon--button-size'],
+    'button-margin': [0, 11],
+    'button-max-width': [0, 12],
+    'button-min-width': [0, 13],
+    'button-padding': [3, 14, '', '.wd-radio__label--button-padding'],
+    'button-shape-border-radius': [4, 2, '', '.wd-radio__shape--radius'],
+    'button-shape-height': [4, 6, 'radio-button-shape-size', '.wd-radio__shape--size'],
+    'button-shape-left': [4, 7, '', '.wd-radio__shape--left'],
+    'button-shape-right': [4, 8, '', '.wd-radio__shape--right'],
+    'button-shape-top': [4, 9, '', '.wd-radio__shape--top'],
+    'button-shape-width': [4, 10, 'radio-button-shape-size', '.wd-radio__shape--size'],
+    disabled: [5, 15],
+    'horizontal-margin': [6, 11, '', '.wd-radio--member-margin'],
+    'icon-checked': [1, 5, 'radio-checked-color', '.wd-radio__icon--checked'],
+    'icon-font-size': [1, 4, 'radio-icon-size', '.wd-radio__icon--size'],
+    'icon-height': [1, 6, 'radio-icon-size', '.wd-radio__icon--size'],
+    'icon-width': [1, 10, 'radio-icon-size', '.wd-radio__icon--size'],
+    'label-color': [7, 5, '', '.wd-radio__label-text--color'],
+    'label-font-size': [7, 4, '', '.wd-radio__label-text--font-size'],
+    'label-line-height': [7, 16, '', '.wd-radio__label-text--line-height'],
+    'label-margin-left': [3, 17, 'radio-label-margin', '.wd-radio__label--margin-left'],
+    'label-margin-right': [3, 18, 'radio-label-margin', '.wd-radio__label--margin-right'],
+    'shape-bg': [4, 0, 'radio-checked-color', '.wd-radio__shape--bg'],
+    'unchecked-color': [1, 5, '', '.wd-radio__icon--unchecked']
+  }
+)

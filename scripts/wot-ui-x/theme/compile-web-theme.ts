@@ -243,11 +243,37 @@ export function compileWebThemeAssets(input: unknown, componentDirectories: read
     if (token.layer !== 'component') privateIndexes.push(index)
     else if (name !== '--wot-' + key) customNames[index] = name
   }
+  const prefixAlphabet = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  let previousKey = ''
+  const encodedNames = keys.map((key) => {
+    let shared = 0
+    while (shared < previousKey.length && shared < key.length && previousKey[shared] === key[shared] && shared < prefixAlphabet.length - 1) shared++
+    const part = prefixAlphabet[shared] + key.slice(shared)
+    previousKey = key
+    return part
+  })
+  const privateRanges: number[] = []
+  for (let i = 0; i < privateIndexes.length; ) {
+    let j = i
+    while (j + 1 < privateIndexes.length && privateIndexes[j + 1] === privateIndexes[j] + 1) j++
+    privateRanges.push(privateIndexes[i], j - i + 1)
+    i = j + 1
+  }
   const meta =
     generatedThemeHeader +
     [
-      'export const webThemeTokenNames = ' + JSON.stringify(keys) + ' as const',
-      'const privateIndexes = new Set<number>(' + JSON.stringify(privateIndexes) + ')',
+      `const prefixAlphabet = ${q(prefixAlphabet)}`,
+      `const packedTokenNames = ${q(encodedNames.join('|'))}.split(${q('|')})`,
+      `let previousTokenName = ${q('')}`,
+      'export const webThemeTokenNames: readonly string[] = packedTokenNames.map((entry) => {',
+      '  previousTokenName = previousTokenName.slice(0, prefixAlphabet.indexOf(entry[0])) + entry.slice(1)',
+      '  return previousTokenName',
+      '})',
+      `const privateRanges = ${JSON.stringify(privateRanges)}`,
+      'const privateIndexes = new Set<number>()',
+      'for (let i = 0; i < privateRanges.length; i += 2) {',
+      '  for (let j = 0; j < privateRanges[i + 1]; j++) privateIndexes.add(privateRanges[i] + j)',
+      '}',
       'const customNames: Record<number, string> = ' + JSON.stringify(customNames),
       'export const webThemeOverrideNames = webThemeTokenNames.map((name) => name.replace(/-([a-z\\d])/g, (_, char: string) => char.toUpperCase()))',
       'const tokenIndexByOverride = new Map(webThemeOverrideNames.map((name, index) => [name, index]))',

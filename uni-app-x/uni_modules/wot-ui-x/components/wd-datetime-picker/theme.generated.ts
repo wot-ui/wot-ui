@@ -1,143 +1,46 @@
 // 由 pnpm build:x-roles 从 Schema、theme.contract.ts 与真实 SCSS 生成，勿手改。
-import type { ThemeRoleMap } from '../../styles/theme-role'
+import { decodeThemeRoles } from '../../styles/theme-role-core'
 
-export const datetimePickerTheme = {
-  'action-color': {
-    token: 'datetime-picker-action-color',
-    consumer: 'datetime-picker.action-text',
-    property: 'color',
-    selector: '.wd-datetime-picker__action-text'
-  },
-  'action-font-size': {
-    token: 'datetime-picker-action-font-size',
-    consumer: 'datetime-picker.action-text',
-    property: 'font-size',
-    selector: '.wd-datetime-picker__action-text'
-  },
-  'action-line-height': {
-    token: 'datetime-picker-action-line-height',
-    consumer: 'datetime-picker.action-text',
-    property: 'line-height',
-    selector: '.wd-datetime-picker__action-text'
-  },
-  'range-font-size': {
-    token: 'datetime-picker-range-font-size',
-    consumer: 'datetime-picker.range',
-    property: 'font-size',
-    selector: '.wd-datetime-picker__range'
-  },
-  'range-item-color': {
-    token: 'datetime-picker-range-item-color',
-    consumer: 'datetime-picker.range-text-active',
-    property: 'color',
-    selector: '.wd-datetime-picker__range-text--active'
-  },
-  'range-item-font-size': {
-    token: 'datetime-picker-range-item-font-size',
-    consumer: 'datetime-picker.range-text',
-    property: 'font-size',
-    selector: '.wd-datetime-picker__range-text'
-  },
-  'range-item-font-weight': {
-    token: 'datetime-picker-range-item-font-weight',
-    consumer: 'datetime-picker.range-text',
-    property: 'font-weight',
-    selector: '.wd-datetime-picker__range-text'
-  },
-  'range-item-line-color': {
-    token: 'datetime-picker-range-item-line-color',
-    consumer: 'datetime-picker.range-item-active',
-    property: 'border-bottom-color',
-    selector: '.wd-datetime-picker__range-item--active'
-  },
-  'range-item-line-height': {
-    token: 'datetime-picker-range-item-line-height',
-    consumer: 'datetime-picker.range-text',
-    property: 'line-height',
-    selector: '.wd-datetime-picker__range-text'
-  },
-  'range-item-line-placeholder-color': {
-    token: 'datetime-picker-range-item-line-placeholder-color',
-    consumer: 'datetime-picker.range-item-placeholder',
-    property: 'border-bottom-color',
-    selector: '.wd-datetime-picker__range-item--placeholder'
-  },
-  'range-item-padding': {
-    token: 'datetime-picker-range-item-padding',
-    consumer: 'datetime-picker.range-item',
-    property: 'padding',
-    selector: '.wd-datetime-picker__range-item'
-  },
-  'range-item-placeholder-color': {
-    token: 'datetime-picker-range-item-placeholder-color',
-    consumer: 'datetime-picker.range-text-placeholder',
-    property: 'color',
-    selector: '.wd-datetime-picker__range-text--placeholder'
-  },
-  'range-padding': {
-    token: 'datetime-picker-range-padding',
-    consumer: 'datetime-picker.range',
-    property: 'padding',
-    selector: '.wd-datetime-picker__range'
-  },
-  'range-separator-color': {
-    token: 'datetime-picker-range-separator-color',
-    consumer: 'datetime-picker.range-separator',
-    property: 'background-color',
-    selector: '.wd-datetime-picker__range-separator'
-  },
-  'range-separator-height': {
-    token: 'datetime-picker-range-separator-height',
-    consumer: 'datetime-picker.range-separator',
-    property: 'height',
-    selector: '.wd-datetime-picker__range-separator'
-  },
-  'range-separator-margin': {
-    token: 'datetime-picker-range-separator-margin',
-    consumer: 'datetime-picker.range-separator',
-    property: 'margin',
-    selector: '.wd-datetime-picker__range-separator'
-  },
-  'range-separator-width': {
-    token: 'datetime-picker-range-separator-width',
-    consumer: 'datetime-picker.range-separator',
-    property: 'width',
-    selector: '.wd-datetime-picker__range-separator'
-  },
-  'title-color': {
-    token: 'datetime-picker-title-color',
-    consumer: 'datetime-picker.title-text',
-    property: 'color',
-    selector: '.wd-datetime-picker__title-text'
-  },
-  'title-font-size': {
-    token: 'datetime-picker-title-font-size',
-    consumer: 'datetime-picker.title-text',
-    property: 'font-size',
-    selector: '.wd-datetime-picker__title-text'
-  },
-  'title-font-weight': {
-    token: 'datetime-picker-title-font-weight',
-    consumer: 'datetime-picker.title-text',
-    property: 'font-weight',
-    selector: '.wd-datetime-picker__title-text'
-  },
-  'title-height': {
-    token: 'datetime-picker-title-height',
-    consumer: 'datetime-picker.title',
-    property: 'height',
-    selector: '.wd-datetime-picker__title'
-  },
-  'title-line-height': {
-    token: 'datetime-picker-title-line-height',
-    consumer: 'datetime-picker.title-text',
-    property: 'line-height',
-    selector: '.wd-datetime-picker__title-text'
-  },
-  'title-padding': {
-    token: 'datetime-picker-title-padding',
-    consumer: 'datetime-picker.title',
-    property: 'padding',
-    selector: '.wd-datetime-picker__title'
+export const datetimePickerTheme = decodeThemeRoles(
+  'datetime-picker-',
+  '.wd-datetime-picker--',
+  [
+    'datetime-picker.action-text',
+    'datetime-picker.range',
+    'datetime-picker.range-text-active',
+    'datetime-picker.range-text',
+    'datetime-picker.range-item-active',
+    'datetime-picker.range-item-placeholder',
+    'datetime-picker.range-item',
+    'datetime-picker.range-text-placeholder',
+    'datetime-picker.range-separator',
+    'datetime-picker.title-text',
+    'datetime-picker.title'
+  ],
+  ['color', 'font-size', 'line-height', 'font-weight', 'border-bottom-color', 'padding', 'background-color', 'height', 'margin', 'width'],
+  {
+    'action-color': [0, 0, '', '.wd-datetime-picker__action-text'],
+    'action-font-size': [0, 1, '', '.wd-datetime-picker__action-text'],
+    'action-line-height': [0, 2, '', '.wd-datetime-picker__action-text'],
+    'range-font-size': [1, 1, '', '.wd-datetime-picker__range'],
+    'range-item-color': [2, 0, '', '.wd-datetime-picker__range-text--active'],
+    'range-item-font-size': [3, 1, '', '.wd-datetime-picker__range-text'],
+    'range-item-font-weight': [3, 3, '', '.wd-datetime-picker__range-text'],
+    'range-item-line-color': [4, 4, '', '.wd-datetime-picker__range-item--active'],
+    'range-item-line-height': [3, 2, '', '.wd-datetime-picker__range-text'],
+    'range-item-line-placeholder-color': [5, 4, '', '.wd-datetime-picker__range-item--placeholder'],
+    'range-item-padding': [6, 5, '', '.wd-datetime-picker__range-item'],
+    'range-item-placeholder-color': [7, 0, '', '.wd-datetime-picker__range-text--placeholder'],
+    'range-padding': [1, 5, '', '.wd-datetime-picker__range'],
+    'range-separator-color': [8, 6, '', '.wd-datetime-picker__range-separator'],
+    'range-separator-height': [8, 7, '', '.wd-datetime-picker__range-separator'],
+    'range-separator-margin': [8, 8, '', '.wd-datetime-picker__range-separator'],
+    'range-separator-width': [8, 9, '', '.wd-datetime-picker__range-separator'],
+    'title-color': [9, 0, '', '.wd-datetime-picker__title-text'],
+    'title-font-size': [9, 1, '', '.wd-datetime-picker__title-text'],
+    'title-font-weight': [9, 3, '', '.wd-datetime-picker__title-text'],
+    'title-height': [10, 7, '', '.wd-datetime-picker__title'],
+    'title-line-height': [9, 2, '', '.wd-datetime-picker__title-text'],
+    'title-padding': [10, 5, '', '.wd-datetime-picker__title']
   }
-} as const satisfies ThemeRoleMap
+)

@@ -13,7 +13,7 @@ import type { ThemeContract } from '../../../uni-app-x/uni_modules/wot-ui-x/styl
 
 const root = path.resolve(__dirname, '../../..')
 const generatedHeader = '// 由 pnpm build:x-roles 从 Schema、theme.contract.ts 与真实 SCSS 生成，勿手改。\n'
-const roleMapImport = "import type { ThemeRoleMap } from '../../styles/theme-role'\n\n" // eslint-disable-line quotes, prettier/prettier
+const roleMapImport = "import { decodeThemeRoles } from '../../styles/theme-role-core'\n\n" // eslint-disable-line quotes, prettier/prettier
 const hash = (value: string | Buffer) => crypto.createHash('sha256').update(value).digest('hex')
 const requireModule = createRequire(__filename)
 const requireBuild = createRequire(requireModule.resolve('vite'))
@@ -323,17 +323,25 @@ function roleSass(definitions: RoleDefinition[]) {
 }
 
 function facade(owner: string, uses: RoleUse[]) {
-  const lines = uses
-    .slice()
-    .sort((a, b) => a.role.localeCompare(b.role, 'en'))
-    .map(
-      (role) =>
-        `  ${JSON.stringify(role.role)}: { token: ${JSON.stringify(role.token)}, consumer: ${JSON.stringify(
-          role.consumer
-        )}, property: ${JSON.stringify(role.property)}, selector: ${JSON.stringify(role.selector)} }`
-    )
+  const tokenPrefix = owner.slice(3) + '-'
+  const selectorPrefix = '.' + owner + '--'
+  const sorted = uses.slice().sort((a, b) => a.role.localeCompare(b.role, 'en'))
+  const consumers = [...new Set(sorted.map((role) => role.consumer))]
+  const properties = [...new Set(sorted.map((role) => role.property))]
+  const lines = sorted.map((role) => {
+    const ci = consumers.indexOf(role.consumer)
+    const pi = properties.indexOf(role.property)
+    const customToken = role.token === tokenPrefix + role.role ? '' : role.token
+    const customSelector = role.selector === selectorPrefix + role.role ? '' : role.selector
+    const tuple = customSelector ? [ci, pi, customToken, customSelector] : customToken ? [ci, pi, customToken] : [ci, pi]
+    return `  ${JSON.stringify(role.role)}: ${JSON.stringify(tuple)}`
+  })
   return formatGeneratedTypescript(
-    generatedHeader + roleMapImport + `export const ${componentName(owner)}Theme = {\n${lines.join(',\n')}\n} as const satisfies ThemeRoleMap\n`
+    generatedHeader +
+      roleMapImport +
+      `export const ${componentName(owner)}Theme = decodeThemeRoles(${JSON.stringify(tokenPrefix)}, ${JSON.stringify(
+        selectorPrefix
+      )}, ${JSON.stringify(consumers)}, ${JSON.stringify(properties)}, {\n${lines.join(',\n')}\n})\n`
   )
 }
 
