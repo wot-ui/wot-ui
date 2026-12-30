@@ -27,19 +27,11 @@ export default {
 <script lang="ts" setup>
 import wdPickerView from '../wd-picker-view/wd-picker-view.vue'
 import { getCurrentInstance, onBeforeMount, ref, watch, computed } from 'vue'
-import { isDef, padZero, range, isArray, isString } from '../../common/util'
+import { padZero, isArray } from '../../common/util'
 import { datetimePickerViewProps, type DatetimePickerViewColumnType, type DatetimePickerViewExpose } from './types'
 import type { PickerViewInstance } from '../wd-picker-view/types'
-import { getPickerValue } from './util'
+import { getPickerValue, normalizePickerValue } from './util'
 import { type Numeric } from '../../common/props'
-
-// 本地时间戳
-/**
- * @description 判断时间戳是否合法
- * @param {string | number | Date} date 时间
- * @returns {boolean} 是否合法
- */
-const isValidDate = (date: string | number | Date) => isDef(date) && !Number.isNaN(date)
 
 /**
  * @description 生成n个元素，并使用iterator接口进行填充
@@ -235,32 +227,7 @@ function getRanges(): Array<{ type: DatetimePickerViewColumnType; range: number[
  * @returns {string | number} innerValue
  */
 function correctValue(value: string | number | Date): string | number {
-  const isDateType = props.type !== 'time'
-  if (isDateType && !isValidDate(value)) {
-    // 是Date类型，但入参不可用，使用最小时间戳代替
-    value = props.minDate
-  } else if (!isDateType && !value) {
-    // 非Date类型，无入参，使用最小小时代替
-    value = props.useSecond ? `${padZero(props.minHour)}:00:00` : `${padZero(props.minHour)}:00`
-  }
-
-  // 当type为time时
-  if (!isDateType) {
-    // 非Date类型，直接走此逻辑
-    let [hour, minute, second = '00'] = (isString(value) ? value : value.toString()).split(':')
-    hour = padZero(range(Number(hour), props.minHour, props.maxHour))
-    minute = padZero(range(Number(minute), props.minMinute, props.maxMinute))
-    if (props.useSecond) {
-      second = padZero(range(Number(second), props.minSecond, props.maxSecond))
-      return `${hour}:${minute}:${second}`
-    }
-    return `${hour}:${minute}`
-  }
-
-  // date type
-  value = Math.min(Math.max(Number(value), props.minDate), props.maxDate)
-
-  return value
+  return normalizePickerValue(value, props)
 }
 
 /**

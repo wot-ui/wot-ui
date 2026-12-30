@@ -116,7 +116,7 @@ import { type DatetimePickerViewColumnType, type DatetimePickerViewOption, type 
 import { useTranslate } from '../../composables/useTranslate'
 import { datetimePickerProps, type DatetimePickerExpose } from './types'
 import { formatDate } from '../../common/formatDate'
-import { getPickerValue } from '../wd-datetime-picker-view/util'
+import { getPickerValue, normalizePickerValue } from '../wd-datetime-picker-view/util'
 
 const props = defineProps(datetimePickerProps)
 const emit = defineEmits(['change', 'open', 'toggle', 'cancel', 'confirm', 'update:modelValue', 'update:visible'])
@@ -442,6 +442,12 @@ function onCancel() {
   emit('cancel')
 }
 
+/** 复用滚轮时，选中项未变就不会回传修正值。只在确认时取值，避免改变初始化的 change 事件。 */
+function getConfirmValue() {
+  if (region.value) return [innerValue.value, endInnerValue.value]
+  return normalizePickerValue(innerValue.value, props)
+}
+
 /**
  * @description picker触发confirm事件，同步触发confirm事件
  */
@@ -453,10 +459,15 @@ function onConfirm() {
   }
 
   const { beforeConfirm } = props
+  // 只在校验前取值，避免异步校验期间边界变化导致提交未经校验的值。
+  const value = getConfirmValue()
   callInterceptor(beforeConfirm, {
-    args: [region.value ? [innerValue.value, endInnerValue.value] : innerValue.value],
+    // 区间模式仍向校验函数传入独立的数组，避免外部修改待提交值。
+    args: [isArray(value) ? [...value] : value],
     done: () => {
-      handleConfirm()
+      popupShow.value = false
+      emit('update:modelValue', value)
+      emit('confirm', { value })
     }
   })
 }
@@ -475,15 +486,6 @@ function onPickEnd() {
       onConfirm()
     }
   }, 50)
-}
-
-function handleConfirm() {
-  const value = region.value ? [innerValue.value, endInnerValue.value] : innerValue.value
-  popupShow.value = false
-  emit('update:modelValue', value)
-  emit('confirm', {
-    value
-  })
 }
 
 /**
