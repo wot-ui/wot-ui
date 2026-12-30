@@ -91,8 +91,8 @@
             :max-second="props.maxSecond"
             :immediate-change="props.immediateChange"
             @change="onStartChange"
-            @pickstart="onPickStart"
-            @pickend="onPickEnd"
+            @pickstart="onPickStart('start')"
+            @pickend="onPickEnd('start')"
           />
         </view>
         <view v-if="region" class="wd-datetime-picker__panel" :style="showStart ? panelHideStyle : panelShowStyle">
@@ -118,8 +118,8 @@
             :max-second="props.maxSecond"
             :immediate-change="props.immediateChange"
             @change="onEndChange"
-            @pickstart="onPickStart"
-            @pickend="onPickEnd"
+            @pickstart="onPickStart('end')"
+            @pickend="onPickEnd('end')"
           />
         </view>
       </view>
@@ -169,7 +169,9 @@ const showStart = ref(true)
 const innerValue = ref<string | number>('')
 /** 结束侧草稿；非区间模式不使用。 */
 const endInnerValue = ref<string | number>('')
-const isPicking = ref(false)
+let pickingStart = false
+let pickingEnd = false
+let pickRevision = 0
 const pendingConfirm = ref(false)
 const bottomInset = ref(0)
 
@@ -215,6 +217,7 @@ watch(
   () => props.modelValue,
   (value, oldValue) => {
     if (isSameDatetimeValue(value, oldValue)) return
+    if (!Array.isArray(value)) pickingEnd = false
     cancelPendingConfirm()
     resetInnerValue()
   },
@@ -244,7 +247,7 @@ onMounted(() => {
 
 onHide(() => {
   cancelPendingConfirm()
-  isPicking.value = false
+  pickingStart = pickingEnd = false
 })
 
 onBeforeUnmount(() => {
@@ -394,7 +397,7 @@ function showPopup() {
 function hide() {
   popupSessionOpen = false
   cancelPendingConfirm()
-  isPicking.value = false
+  pickingStart = pickingEnd = false
   if (popupShow.value) popupShow.value = false
 }
 
@@ -402,7 +405,7 @@ function hide() {
 function onCancel() {
   popupSessionOpen = false
   cancelPendingConfirm()
-  isPicking.value = false
+  pickingStart = pickingEnd = false
   if (popupShow.value) popupShow.value = false
   emit('cancel')
 }
@@ -498,17 +501,9 @@ function currentValue(): DatetimePickerValue {
  * 等待期间合并重复确认，草稿、外部模型或会话变化会废弃旧校验结果。
  */
 function onConfirm() {
-  if (!popupShow.value) return
-  if (isPicking.value) {
-    pendingConfirm.value = true
-    return
-  }
-  pendingConfirm.value = false
-  const session = sessionRevision
-  nextTick(() => {
-    if (disposed || !popupShow.value || session !== sessionRevision) return
-    startConfirm()
-  })
+  if (!popupShow.value || confirming || pendingConfirm.value) return
+  pendingConfirm.value = true
+  schedulePendingConfirm()
 }
 
 function startConfirm() {
@@ -550,27 +545,35 @@ function cancelPendingConfirm() {
 }
 
 /** 滚动中确认的延迟提交入口；等 view 的 change 纠偏后再校验。 */
-function startPendingConfirm(session = sessionRevision) {
-  if (!pendingConfirm.value || isPicking.value) return
+function startPendingConfirm(session = sessionRevision, revision = pickRevision) {
+  if (!pendingConfirm.value || pickingStart || pickingEnd) return
   nextTick(() => {
-    if (disposed || session !== sessionRevision || !pendingConfirm.value || isPicking.value || !popupShow.value) return
+    if (disposed || session !== sessionRevision || revision !== pickRevision || !pendingConfirm.value || !popupShow.value) return
     pendingConfirm.value = false
     startConfirm()
   })
 }
 
-function onPickStart() {
+function onPickStart(side: 'start' | 'end') {
   if (confirming) cancelPendingConfirm()
-  isPicking.value = true
+  pickRevision++
+  if (side === 'start') pickingStart = true
+  else pickingEnd = true
 }
 
-function onPickEnd() {
-  isPicking.value = false
-  if (!pendingConfirm.value) return
+function onPickEnd(side: 'start' | 'end') {
+  if (side === 'start') pickingStart = false
+  else pickingEnd = false
+  schedulePendingConfirm()
+}
+
+function schedulePendingConfirm() {
+  if (!pendingConfirm.value || pickingStart || pickingEnd) return
   // PickerView 分两拍纠偏并派发 change。即使 pickend 先到，也要等这两步完成后再读取日期草稿。
   const session = sessionRevision
+  const revision = pickRevision
   nextTick(() => {
-    nextTick(() => startPendingConfirm(session))
+    nextTick(() => startPendingConfirm(session, revision))
   })
 }
 
