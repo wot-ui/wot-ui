@@ -21,6 +21,7 @@ $keyboard-close-opacity-hover: var(--wot-keyboard-close-opacity-hover, $opacity-
 $keyboard-close-font-size: var(--wot-keyboard-close-font-size, $typography-body-size-main) !default;
 // 关闭按钮内边距
 $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $padding-loose) !default;
+$keyboard-header-side-width: 32%;
 
 @include b(keyboard) {
   width: 100%;
@@ -78,6 +79,31 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
     }
   }
 
+  @include e(cancel) {
+    position: absolute;
+    left: 0;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: $keyboard-close-padding;
+    color: $keyboard-close-color;
+    font-size: $keyboard-close-font-size;
+    white-space: nowrap;
+    background-color: transparent;
+    border: none;
+
+    &:active {
+      opacity: $keyboard-close-opacity-hover;
+    }
+
+    /* #ifdef H5 */
+    &:focus-visible {
+      outline: 2px solid $keyboard-close-color;
+      outline-offset: -2px;
+    }
+    /* #endif */
+  }
+
   @include e(close) {
     position: absolute;
     display: flex;
@@ -93,7 +119,32 @@ $keyboard-close-padding: var(--wot-keyboard-close-padding, $padding-zero $paddin
     &:active {
       opacity: $keyboard-close-opacity-hover;
     }
+  }
 
+  .wd-keyboard__header--with-cancel {
+    padding: 0 $keyboard-header-side-width;
+
+    .wd-keyboard__cancel,
+    .wd-keyboard__close {
+      box-sizing: border-box;
+      max-width: $keyboard-header-side-width;
+    }
+
+    .wd-keyboard__header-label,
+    .wd-keyboard__title {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    > :not(.wd-keyboard__cancel):not(.wd-keyboard__close) {
+      flex-shrink: 1;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
   }
 
   @include e(sidebar) {

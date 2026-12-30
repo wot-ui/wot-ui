@@ -59,6 +59,17 @@ In uncontrolled mode, `auto-switch-lang` switches the language automatically. Us
 <wd-keyboard v-model="value" v-model:visible="visible" title="Enter a number" close-text="Done" />
 ```
 
+### Keyboard with a Cancel Button
+
+Set `cancel-text` to show a Cancel button on the left of the header in `default`, `custom`, or `car` mode. The default is empty, so the button is hidden. Cancel uses the header close button's theme styles and remains available while the right-hand Done key is loading in `custom` mode.
+
+Cancel only requests dismissal: it emits `close`, then `update:visible(false)`, without clearing or updating the input value. If the parent controls `visible`, it still decides whether to dismiss the keyboard.
+
+```html
+<wd-cell title="Keyboard with a Cancel Button" :value="value" is-link @click="visible = true" />
+<wd-keyboard v-model="value" v-model:visible="visible" title="Enter amount" cancel-text="Cancel" close-text="Done" />
+```
+
 ### Use Slot for Custom Title
 
 ```vue
@@ -119,6 +130,7 @@ In uncontrolled mode, `auto-switch-lang` switches the language automatically. Us
 | show-delete-key | Whether to show the delete key in `default` and `custom` modes. `car` mode always provides one | `boolean` | `true` |
 | random-key-order | Whether to shuffle keys 1 through 9. Has no effect in `car` mode | `boolean` | `false` |
 | close-text | Close-button text | `string` | - |
+| cancel-text | Cancel button text on the left of the header in all modes; hidden when empty | `string` | `''` |
 | delete-text | Delete-button text. Shows an icon when empty | `string` | - |
 | close-button-loading | Whether to show a loading state on the `custom` mode close key | `boolean` | `false` |
 | modal | Whether to use a dark mask | `boolean` | `false` |
@@ -144,7 +156,7 @@ In uncontrolled mode, `auto-switch-lang` switches the language automatically. Us
 | --- | --- | --- |
 | input | An input key is clicked | `string \| number` |
 | delete | The delete key is clicked | - |
-| close | The close entry point or outside mask is clicked | - |
+| close | Cancel, the close button, or the overlay is clicked | - |
 | update:visible | Visibility changes | `boolean` |
 | update:modelValue | Input value changes | `string` |
 | update:carLang | License-plate keyboard language changes | `'zh' \| 'en'` |

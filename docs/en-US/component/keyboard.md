@@ -152,6 +152,17 @@ const onInput = (value) => showToast(`${value}`)
 const onDelete = () => showToast('Delete')
 ```
 
+### Keyboard with a Cancel Button
+
+Set `cancel-text` to show a Cancel button on the left of the header in `default`, `custom`, or `car` mode. The default is empty, so the button is hidden. Cancel uses the header close button's theme styles and remains available while the right-hand Done key is loading in `custom` mode.
+
+Cancel only requests dismissal: it emits `close`, then `update:visible(false)`, without clearing or updating the input value. If the parent controls `visible`, it still decides whether to dismiss the keyboard.
+
+```html
+<wd-cell title="Keyboard with a Cancel Button" :value="value" is-link @click="visible = true" />
+<wd-keyboard v-model="value" v-model:visible="visible" title="Enter amount" cancel-text="Cancel" close-text="Done" />
+```
+
 ### Use Slot for Custom Title
 
 ```html
@@ -292,6 +303,7 @@ const onDelete = () => showToast('Delete')
 | show-delete-key | Whether to show delete key; only effective for default numeric keyboard and sidebar keyboard | `boolean` | `true` |
 | random-key-order | Whether to randomly sort numeric keys | `boolean` | `false` |
 | close-text | Close button text; displayed in header for default/license plate mode, displayed on right large button for `custom` mode | `string` | - |
+| cancel-text | Cancel button text on the left of the header in all modes; hidden when empty | `string` | `''` |
 | delete-text | Delete button text | `string` | - |
 | close-button-loading | Whether close button shows loading state | `boolean` | `false` |
 | modal | Whether to show mask; when set to `false`, mask is transparent | `boolean` | `false` |
@@ -317,7 +329,7 @@ const onDelete = () => showToast('Delete')
 | --- | --- | --- |
 | input | Triggered when clicking an inputtable key | `key: string` |
 | delete | Triggered when clicking delete key | - |
-| close | Triggered when clicking close button or mask to close | - |
+| close | Triggered when clicking Cancel, the close button, or the overlay | - |
 | update:visible | Triggered when keyboard visibility changes | `visible: boolean` |
 | update:modelValue | Triggered when current input value changes | `value: string` |
 | update:carLang | Triggered when license plate keyboard language changes | `lang: 'zh' \| 'en'` |

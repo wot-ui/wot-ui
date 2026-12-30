@@ -29,19 +29,49 @@
         @resolved="onKeyPrimaryResolved"
       />
       <view v-if="showHeader" :class="['wd-keyboard__header', headerClass]" :style="headerStyle">
+        <!-- #ifdef WEB -->
+        <view
+          v-if="showCancel"
+          class="wd-keyboard__cancel"
+          :style="cancelStyle"
+          role="button"
+          tabindex="0"
+          :aria-label="props.cancelText"
+          @touchstart="handleCancelPressStart"
+          @touchend="handleCancelPressEnd"
+          @touchcancel="handleCancelPressEnd"
+          @click="handleClose"
+          @keydown="(event: any) => handleCancelKeydown(event)"
+        >
+          <text class="wd-keyboard__header-label" :style="cancelTextStyle">{{ props.cancelText }}</text>
+        </view>
+        <!-- #endif -->
+        <!-- #ifndef WEB -->
+        <view
+          v-if="showCancel"
+          class="wd-keyboard__cancel"
+          :style="cancelStyle"
+          @touchstart="handleCancelPressStart"
+          @touchend="handleCancelPressEnd"
+          @touchcancel="handleCancelPressEnd"
+          @click="handleClose"
+        >
+          <text class="wd-keyboard__header-label" :style="cancelTextStyle">{{ props.cancelText }}</text>
+        </view>
+        <!-- #endif -->
         <slot v-if="showTitle" name="title">
-          <text :class="['wd-keyboard__title', titleClass]" :style="titleStyle">{{ props.title }}</text>
+          <text :class="[titleClass, showCancel ? 'wd-keyboard__header-label' : '']" :style="titleStyle">{{ props.title }}</text>
         </slot>
         <view
           v-if="showClose"
-          :class="['wd-keyboard__close', closeClass]"
+          :class="[closeClass, showCancel ? 'wd-keyboard__close--with-cancel' : '']"
           :style="closeStyle"
           @touchstart="closePressed = true"
           @touchend="closePressed = false"
           @touchcancel="closePressed = false"
           @click="handleClose"
         >
-          <text :class="['wd-keyboard__close-text', closeTextClass]" :style="closeTextStyle">{{ props.closeText }}</text>
+          <text :class="[closeTextClass, showCancel ? 'wd-keyboard__header-label' : '']" :style="closeTextStyle">{{ props.closeText }}</text>
         </view>
       </view>
 
@@ -188,8 +218,9 @@ watch(
 )
 
 const showClose = computed(() => !!props.closeText && (props.mode === 'default' || props.mode === 'car'))
+const showCancel = computed(() => !!props.cancelText)
 const showTitle = computed(() => !!props.title || !!slots.title)
-const showHeader = computed(() => showTitle.value || showClose.value)
+const showHeader = computed(() => showTitle.value || showClose.value || showCancel.value)
 // 遮罩仍承接点击；透明背景不会被 Overlay 的原生 opacity 进场动画覆盖。
 const modalStyle = computed(() => (props.modal ? '' : 'background-color:transparent;'))
 
@@ -263,6 +294,38 @@ function handleClose() {
   emit('update:visible', false)
 }
 
+const cancelPressed = ref(false)
+
+function handleCancelPressStart() {
+  cancelPressed.value = true
+}
+
+function handleCancelPressEnd() {
+  cancelPressed.value = false
+}
+
+// #ifdef WEB
+/**
+ * Web 取消入口的键盘激活：沿用按钮语义，只响应无修饰键的单次 Enter/Space。
+ */
+function handleCancelKeydown(event: KeyboardEvent) {
+  if (
+    event.repeat ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Space' && event.key !== 'Spacebar')
+  ) {
+    return
+  }
+  event.preventDefault()
+  event.stopPropagation()
+  handleClose()
+}
+// #endif
+
 /**
  * 旧版事件顺序：input → update:modelValue，delete → update:modelValue，close →
  * update:visible(false)。长度判断在追加前进行，因此 maxlength 是软上限：'00' 等额外键
@@ -326,6 +389,7 @@ const rootStyle = computed(() => {
 })
 const headerClass = computed(() => [
   'wd-keyboard__header',
+  showCancel.value ? 'wd-keyboard__header--with-cancel' : '',
   theme.class('header-height').value,
   theme.class('header-color').value,
   theme.class('header-font-size').value
@@ -349,7 +413,6 @@ const closeClass = computed(() => [
   theme.class('close-padding').value,
   theme.class('close-color').value,
   theme.class('close-font-size').value,
-  // 按下态才读写透明度；默认 1 由内联值给出。
   ...(closePressed.value ? [theme.class('close-opacity-hover').value] : [])
 ])
 const closeStyle = computed(() =>
@@ -365,6 +428,18 @@ const closeTextStyle = computed(() =>
   styleToString({
     ...theme.style('close-text-color').value,
     ...theme.style('close-text-font-size').value
+  })
+)
+const cancelTextTheme = computed(() => ({
+  color: themeTokens.value['keyboard-close-color'],
+  'font-size': themeTokens.value['keyboard-close-font-size']
+}))
+const cancelTextStyle = computed(() => styleToString(cancelTextTheme.value))
+const cancelStyle = computed(() =>
+  styleToString({
+    padding: themeTokens.value['keyboard-close-padding'],
+    ...cancelTextTheme.value,
+    opacity: cancelPressed.value ? themeTokens.value['keyboard-close-opacity-hover'] : '1'
   })
 )
 const bodyClass = computed(() => [

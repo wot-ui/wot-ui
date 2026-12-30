@@ -1,7 +1,7 @@
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import WdKeyboard from '../uni_modules/wot-ui-x/components/wd-keyboard/wd-keyboard.vue'
 import WdKey from '../uni_modules/wot-ui-x/components/wd-keyboard/key/wd-key.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
@@ -48,6 +48,7 @@ function press(wrapper: Awaited<ReturnType<typeof mountKeyboard>>, text: string 
 function eventFixture(props: Record<string, unknown> = {}, acceptVisible = true) {
   const log: string[] = []
   const show = ref(true)
+  const model = ref(typeof props.modelValue === 'string' ? props.modelValue : '')
   const wrapper = mount(
     defineComponent({
       setup() {
@@ -55,13 +56,17 @@ function eventFixture(props: Record<string, unknown> = {}, acceptVisible = true)
           h(WdKeyboard, {
             ...props,
             visible: show.value,
+            modelValue: model.value,
             'onUpdate:visible': (value: boolean) => {
               log.push(`visible:${value}`)
               if (acceptVisible) show.value = value
             },
             onInput: (text: string | number) => log.push(`input:${String(text)}`),
             onDelete: () => log.push('delete'),
-            'onUpdate:modelValue': (value: string) => log.push(`model:${value}`),
+            'onUpdate:modelValue': (value: string) => {
+              log.push(`model:${value}`)
+              model.value = value
+            },
             onClose: () => log.push('close'),
             'onUpdate:carLang': (value: string) => log.push(`lang:${value}`)
           })
@@ -69,7 +74,7 @@ function eventFixture(props: Record<string, unknown> = {}, acceptVisible = true)
     }),
     { attachTo: document.body }
   )
-  return { wrapper, log, show, keyboard: () => wrapper.findComponent(WdKeyboard) }
+  return { wrapper, log, show, model, keyboard: () => wrapper.findComponent(WdKeyboard) }
 }
 
 describe('Keyboard 公共 API 与旧版默认值', () => {
@@ -96,6 +101,7 @@ describe('Keyboard 公共 API 与旧版默认值', () => {
     expect(wrapper.props().title).toBeUndefined()
     expect(wrapper.props().closeText).toBeUndefined()
     expect(wrapper.props().deleteText).toBeUndefined()
+    expect(wrapper.props().cancelText).toBe('')
     expect(wrapper.props().extraKey).toBeUndefined()
     expect(wrapper.props().carLang).toBeUndefined()
     expect(Object.keys(WdPopup.props)).not.toContain('safeAreaInsetBottom')
@@ -402,7 +408,351 @@ describe('Keyboard Popup 映射、透明遮罩与安全区', () => {
   })
 })
 
+describe('Keyboard cancelText 可选取消入口', () => {
+  it('cancelText 默认空字符串，不渲染取消入口也不产生头部', async () => {
+    const wrapper = await mountKeyboard({})
+    expect(wrapper.props('cancelText')).toBe('')
+    expect(wrapper.find('.wd-keyboard__cancel').exists()).toBe(false)
+    expect(wrapper.find('.wd-keyboard__header').exists()).toBe(false)
+  })
+
+  it('三种模式可按 dynamic cancelText 显示取消入口，不依赖标题或完成文案', async () => {
+    for (const mode of ['default', 'custom', 'car'] as const) {
+      const wrapper = await mountKeyboard({
+        mode,
+        ...(mode === 'custom' ? { extraKey: '.' } : {}),
+        cancelText: '取消'
+      })
+      expect(wrapper.find('.wd-keyboard__header').exists()).toBe(true)
+      expect(wrapper.find('.wd-keyboard__title').exists()).toBe(false)
+      expect(wrapper.find('.wd-keyboard__close').exists()).toBe(false)
+      expect(wrapper.get('.wd-keyboard__cancel').text()).toBe('取消')
+
+      await wrapper.setProps({ cancelText: '' })
+      await flush()
+      expect(wrapper.find('.wd-keyboard__cancel').exists()).toBe(false)
+      expect(wrapper.find('.wd-keyboard__header').exists()).toBe(false)
+
+      await wrapper.setProps({ cancelText: 'Cancel' })
+      await flush()
+      expect(wrapper.get('.wd-keyboard__cancel').text()).toBe('Cancel')
+    }
+  })
+
+  it('三种模式中标题、取消与右侧完成按钮共存；custom 头部无完成而侧栏完成键保留加载态', async () => {
+    for (const mode of ['default', 'custom', 'car'] as const) {
+      const wrapper = await mountKeyboard({
+        mode,
+        ...(mode === 'custom' ? { extraKey: '.', closeButtonLoading: true } : {}),
+        title: '输入密码',
+        closeText: '完成',
+        cancelText: '取消'
+      })
+      expect(wrapper.get('.wd-keyboard__title').text()).toBe('输入密码')
+      expect(wrapper.get('.wd-keyboard__cancel').text()).toBe('取消')
+      expect(wrapper.find('.wd-keyboard__close').exists()).toBe(mode !== 'custom')
+      if (mode === 'custom') {
+        const closeKey = keyList(wrapper).find((item) => item.props('type') === 'close')
+        expect(closeKey?.props('text')).toBe('完成')
+        expect(closeKey?.props('loading')).toBe(true)
+      }
+    }
+  })
+
+  it.each(['default', 'custom', 'car'] as const)('%s 模式动态切换取消文案保留多根标题及其状态', async (mode) => {
+    const log: string[] = []
+    const mounted = vi.fn()
+    const unmounted = vi.fn()
+    const TitleField = defineComponent({
+      setup() {
+        onMounted(mounted)
+        onUnmounted(unmounted)
+        const value = ref('')
+        return () =>
+          h('input', {
+            class: 'title-start',
+            value: value.value,
+            onInput: (event: Event) => (value.value = (event.target as HTMLInputElement).value)
+          })
+      }
+    })
+    const wrapper = mount(WdKeyboard, {
+      props: {
+        visible: true,
+        modelValue: '12',
+        mode,
+        extraKey: mode === 'custom' ? '.' : undefined,
+        closeText: '完成',
+        onClose: () => log.push('close'),
+        'onUpdate:visible': (value: boolean) => log.push(`visible:${value}`)
+      },
+      slots: { title: () => [h(TitleField), h('text', { class: 'title-end' }, '补充')] },
+      attachTo: document.body
+    })
+    await flush()
+
+    const header = wrapper.get('.wd-keyboard__header')
+    const expectHeader = (withCancel: boolean) => {
+      const children = Array.from(header.element.children)
+      const expected = [
+        ...(withCancel ? ['wd-keyboard__cancel'] : []),
+        'title-start',
+        'title-end',
+        ...(mode === 'custom' ? [] : ['wd-keyboard__close'])
+      ]
+      expect(children).toHaveLength(expected.length)
+      expected.forEach((className, index) => expect(children[index].classList.contains(className)).toBe(true))
+      expect(header.classes().includes('wd-keyboard__header--with-cancel')).toBe(withCancel)
+    }
+    const pressRightAction = async () => {
+      if (mode === 'custom') {
+        const closeKey = keyList(wrapper).find((item) => item.props('type') === 'close')!
+        expect(closeKey.props('text')).toBe('完成')
+        await closeKey.trigger('touchstart', { touches: [{ clientX: 1, clientY: 1 }] })
+        await closeKey.trigger('touchend')
+      } else {
+        await wrapper.get('.wd-keyboard__close').trigger('click')
+      }
+    }
+
+    expectHeader(false)
+    const field = header.get<HTMLInputElement>('.title-start')
+    await field.setValue('保留标题输入')
+    field.element.focus()
+    const expectStableTitle = () => {
+      expect(mounted).toHaveBeenCalledTimes(1)
+      expect(unmounted).not.toHaveBeenCalled()
+      expect(header.get('.title-start').element).toBe(field.element)
+      expect(field.element.value).toBe('保留标题输入')
+      expect(document.activeElement).toBe(field.element)
+    }
+    expectStableTitle()
+    await wrapper.setProps({ cancelText: '取消' })
+    expectStableTitle()
+    expectHeader(true)
+    expect(header.get('.title-start + .title-end').text()).toBe('补充')
+    await wrapper.get('.wd-keyboard__cancel').trigger('click')
+    await pressRightAction()
+    await wrapper.setProps({ cancelText: '' })
+    expectStableTitle()
+    expectHeader(false)
+    await pressRightAction()
+    expect(log).toEqual(['close', 'visible:false', 'close', 'visible:false', 'close', 'visible:false'])
+    expect(wrapper.props('visible')).toBe(true)
+    expect(wrapper.props('modelValue')).toBe('12')
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+    wrapper.unmount()
+    expect(unmounted).toHaveBeenCalledTimes(1)
+  })
+
+  it('取消点击沿用 close → update:visible(false)，不输入、不删除、不清值、不触发完成键', async () => {
+    const f = eventFixture(
+      {
+        modelValue: '12',
+        mode: 'custom',
+        extraKey: '.',
+        closeText: '完成',
+        closeButtonLoading: true,
+        title: '标题',
+        cancelText: '取消'
+      },
+      false
+    )
+    await flush()
+    press(f.keyboard(), 3, '')
+    expect(f.model.value).toBe('123')
+    expect(f.log).toEqual(['input:3', 'model:123'])
+    const closeKey = f
+      .keyboard()
+      .findAllComponents(WdKey)
+      .find((item) => item.props('type') === 'close')
+    expect(closeKey?.props('loading')).toBe(true)
+    f.log.length = 0
+
+    await f.keyboard().get('.wd-keyboard__cancel').trigger('click')
+    expect(f.log).toEqual(['close', 'visible:false'])
+    expect(f.model.value).toBe('123')
+    expect(f.show.value).toBe(true)
+    expect(f.keyboard().findComponent(WdPopup).props('modelValue')).toBe(true)
+    expect(closeKey?.props('loading')).toBe(true)
+  })
+
+  it('三种模式下父级接受时取消只收起键盘，已输入值不变', async () => {
+    for (const mode of ['default', 'custom', 'car'] as const) {
+      const f = eventFixture({
+        modelValue: '12',
+        mode,
+        ...(mode === 'custom' ? { extraKey: '.', closeText: '完成' } : {}),
+        cancelText: '取消'
+      })
+      await flush()
+      await f.keyboard().get('.wd-keyboard__cancel').trigger('click')
+      expect(f.log).toEqual(['close', 'visible:false'])
+      expect(f.show.value).toBe(false)
+      expect(f.keyboard().findComponent(WdPopup).props('modelValue')).toBe(false)
+      expect(f.model.value).toBe('12')
+      f.wrapper.unmount()
+    }
+  })
+
+  it('父级异步决定收起时仍保持可见且值不变，完成结算后收起', async () => {
+    const log: string[] = []
+    const show = ref(true)
+    const value = ref('12')
+    let settle: (() => void) | undefined
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(WdKeyboard, {
+              visible: show.value,
+              modelValue: value.value,
+              cancelText: '取消',
+              onClose: () => {
+                log.push('close')
+                settle = () => {
+                  show.value = false
+                  log.push('settled')
+                }
+              },
+              'onUpdate:visible': (next: boolean) => log.push(`visible:${next}`),
+              'onUpdate:modelValue': (next: string) => log.push(`model:${next}`)
+            })
+        }
+      }),
+      { attachTo: document.body }
+    )
+    await flush()
+    await wrapper.get('.wd-keyboard__cancel').trigger('click')
+    await flush()
+    expect(log).toEqual(['close', 'visible:false'])
+    expect(show.value).toBe(true)
+    expect(wrapper.findComponent(WdPopup).props('modelValue')).toBe(true)
+    expect(value.value).toBe('12')
+
+    settle?.()
+    await flush()
+    expect(log).toEqual(['close', 'visible:false', 'settled'])
+    expect(show.value).toBe(false)
+    expect(value.value).toBe('12')
+  })
+
+  it('未提供取消文案时完成与遮罩仍按旧契约触发一次 close', async () => {
+    const closeFixture = eventFixture({ closeText: '完成', title: '标题' })
+    await flush()
+    await closeFixture.keyboard().get('.wd-keyboard__close').trigger('click')
+    expect(closeFixture.log).toEqual(['close', 'visible:false'])
+
+    const maskFixture = eventFixture({ cancelText: '' })
+    await flush()
+    maskFixture.keyboard().findComponent(WdPopup).vm.$emit('click-modal')
+    expect(maskFixture.log).toEqual(['close', 'visible:false'])
+  })
+
+  it('取消入口与关闭入口共存时 close 仍只发一次关闭请求', async () => {
+    const f = eventFixture({ cancelText: '取消', closeText: '完成', title: '标题' })
+    await flush()
+    await f.keyboard().get('.wd-keyboard__close').trigger('click')
+    expect(f.log).toEqual(['close', 'visible:false'])
+    expect(f.model.value).toBe('')
+  })
+
+  it('取消按下后卸载不触发额外事件，触摸态随节点销毁', async () => {
+    const f = eventFixture({ cancelText: '取消' }, false)
+    await flush()
+    const cancel = f.keyboard().get('.wd-keyboard__cancel')
+    await cancel.trigger('touchstart')
+    await cancel.trigger('touchend')
+    expect(f.log).toEqual([])
+    f.wrapper.unmount()
+    await flush()
+    expect(f.log).toEqual([])
+    expect(document.querySelector('.wd-keyboard')).toBeNull()
+  })
+
+  it.runIf(process.env.WOT_X_TEST_PLATFORM === 'h5')('Web 取消入口可聚焦，Enter 与 Space 激活一次并阻止默认行为和冒泡', async () => {
+    for (const key of ['Enter', ' ']) {
+      const f = eventFixture({ modelValue: '12', cancelText: '取消' })
+      await flush()
+      const cancel = f.keyboard().get<HTMLElement>('.wd-keyboard__cancel')
+      expect(cancel.attributes('role')).toBe('button')
+      expect(cancel.attributes('tabindex')).toBe('0')
+      expect(cancel.attributes('aria-label')).toBe('取消')
+      cancel.element.focus()
+      expect(document.activeElement).toBe(cancel.element)
+
+      const outerListener = vi.fn()
+      document.addEventListener('keydown', outerListener)
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      expect(cancel.element.dispatchEvent(event)).toBe(false)
+      document.removeEventListener('keydown', outerListener)
+      expect(event.defaultPrevented).toBe(true)
+      expect(outerListener).not.toHaveBeenCalled()
+      expect(f.log).toEqual(['close', 'visible:false'])
+      expect(f.model.value).toBe('12')
+      f.wrapper.unmount()
+    }
+  })
+
+  it.runIf(process.env.WOT_X_TEST_PLATFORM === 'h5')('Web 取消入口忽略输入法组合、重复、修饰键和非激活键', async () => {
+    const f = eventFixture({ cancelText: '取消' }, false)
+    await flush()
+    const cancel = f.keyboard().get<HTMLElement>('.wd-keyboard__cancel')
+    cancel.element.focus()
+    for (const init of [
+      { key: 'Enter', isComposing: true },
+      { key: 'Enter', repeat: true },
+      { key: 'Enter', ctrlKey: true },
+      { key: 'Enter', metaKey: true },
+      { key: 'Enter', altKey: true },
+      { key: 'a' },
+      { key: 'Tab' },
+      { key: 'Escape' }
+    ]) {
+      cancel.element.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init }))
+    }
+    await flush()
+    expect(f.log).toEqual([])
+  })
+
+  it.runIf(process.env.WOT_X_TEST_PLATFORM !== 'h5')('非 Web 取消入口不输出 ARIA/tabindex 与键盘处理', async () => {
+    const f = eventFixture({ cancelText: '取消' }, false)
+    await flush()
+    const cancel = f.keyboard().get<HTMLElement>('.wd-keyboard__cancel')
+    expect(cancel.attributes('role')).toBeUndefined()
+    expect(cancel.attributes('tabindex')).toBeUndefined()
+    expect(cancel.attributes('aria-label')).toBeUndefined()
+    await cancel.trigger('keydown', { key: 'Enter' })
+    await flush()
+    expect(f.log).toEqual([])
+    await cancel.trigger('click')
+    expect(f.log).toEqual(['close', 'visible:false'])
+  })
+})
+
 describe('Keyboard 生成令牌的实际消费', () => {
+  it('取消与完成动态复用完整 padding 简写，保留 calc 内部空格', async () => {
+    const wrapper = mount(WdConfigProvider, {
+      slots: { default: () => h(WdKeyboard, { visible: true, closeText: '完成', cancelText: '取消' }) }
+    })
+    for (const padding of ['4px 10px', 'calc(2px + 2px) 10px', '1px 2px 3px 4px', '2px calc(3px + 7px)']) {
+      await wrapper.setProps({ themeVars: { keyboardClosePadding: padding } })
+      await flush()
+      const expected = document.createElement('div')
+      expected.style.padding = padding
+      expect(expected.style.padding).not.toBe('')
+      const close = wrapper.get<HTMLElement>('.wd-keyboard__close').element.style
+      const cancel = wrapper.get<HTMLElement>('.wd-keyboard__cancel').element.style
+      expect(close.padding).toBe(expected.style.padding)
+      expect([cancel.paddingTop, cancel.paddingRight, cancel.paddingBottom, cancel.paddingLeft]).toEqual([
+        close.paddingTop,
+        close.paddingRight,
+        close.paddingBottom,
+        close.paddingLeft
+      ])
+    }
+  })
+
   it('局部组件覆盖优先，基础依赖仍传递，四值 padding 不截断', async () => {
     const wrapper = mount(WdConfigProvider, {
       props: {
@@ -410,19 +760,29 @@ describe('Keyboard 生成令牌的实际消费', () => {
           keyboardBg: '#112233',
           keyboardColor: '#223344',
           keyboardClosePadding: '1px 2px 3px 4px',
+          keyboardCloseFontSize: '19px',
           keyboardCloseOpacityHover: '0.25',
           keyboardKeyHeight: '60px',
           keyboardKeyBgActive: '#334455'
         }
       },
-      slots: { default: () => h(WdKeyboard, { visible: true, closeText: '完成' }) }
+      slots: { default: () => h(WdKeyboard, { visible: true, closeText: '完成', cancelText: '取消', title: '标题' }) }
     })
     await flush()
     expectThemeBackground((wrapper.get('.wd-keyboard').element as HTMLElement).style.backgroundColor, 'keyboard-bg', 'rgb(17, 34, 51)')
     const close = wrapper.get('.wd-keyboard__close')
+    const cancel = wrapper.get('.wd-keyboard__cancel')
     expect((close.element as HTMLElement).style.padding).toBe('1px 2px 3px 4px')
+    expect((cancel.element as HTMLElement).style.padding).toBe('1px 2px 3px 4px')
+    expect((cancel.element as HTMLElement).style.color).toBe((close.element as HTMLElement).style.color)
+    expect(cancel.get<HTMLElement>('text').element.style.fontSize).toBe('19px')
+    expect(close.get<HTMLElement>('text').element.style.fontSize).toBe('19px')
     await close.trigger('touchstart')
     expect((close.element as HTMLElement).style.opacity).toBe('0.25')
+    await cancel.trigger('touchstart')
+    expect((cancel.element as HTMLElement).style.opacity).toBe('0.25')
+    await cancel.trigger('touchcancel')
+    expect((cancel.element as HTMLElement).style.opacity).toBe('1')
     const key = wrapper.findComponent(WdKey)
     expect((key.get('.wd-key').element as HTMLElement).style.height).toBe('60px')
     expect(key.get<HTMLElement>('text').element.style.color).toBe('rgb(34, 51, 68)')
@@ -431,6 +791,8 @@ describe('Keyboard 生成令牌的实际消费', () => {
     await wrapper.setProps({ theme: 'dark', themeVars: { primary6: '#445566' } })
     await flush()
     expect((close.element as HTMLElement).style.color).toBe('rgb(68, 85, 102)')
+    expect((cancel.element as HTMLElement).style.color).toBe('rgb(68, 85, 102)')
+    expect(cancel.get<HTMLElement>('text').element.style.color).toBe('rgb(68, 85, 102)')
     const dark = resolveTheme('dark')
     const expected = document.createElement('div')
     expected.style.backgroundColor = dark['keyboard-bg']

@@ -11,12 +11,31 @@
     @click-modal="handleClose"
   >
     <view :class="`wd-keyboard ${customClass}`" :style="customStyle">
-      <view class="wd-keyboard__header" v-if="showHeader">
+      <view class="wd-keyboard__header" :class="{ 'wd-keyboard__header--with-cancel': showCancel }" v-if="showHeader">
+        <!-- #ifdef H5 -->
+        <view
+          v-if="showCancel"
+          class="wd-keyboard__cancel"
+          role="button"
+          tabindex="0"
+          :aria-label="cancelText"
+          hover-class="wd-keyboard__cancel--hover"
+          @click="handleClose"
+          @keydown="(event: any) => handleCancelKeydown(event)"
+        >
+          <text class="wd-keyboard__header-label">{{ cancelText }}</text>
+        </view>
+        <!-- #endif -->
+        <!-- #ifndef H5 -->
+        <view v-if="showCancel" class="wd-keyboard__cancel" hover-class="wd-keyboard__cancel--hover" @click="handleClose">
+          <text class="wd-keyboard__header-label">{{ cancelText }}</text>
+        </view>
+        <!-- #endif -->
         <slot name="title" v-if="showTitle">
           <text class="wd-keyboard__title">{{ title }}</text>
         </slot>
         <view class="wd-keyboard__close" hover-class="wd-keyboard__close--hover" v-if="showClose" @click="handleClose">
-          <text>{{ closeText }}</text>
+          <text :class="{ 'wd-keyboard__header-label': showCancel }">{{ closeText }}</text>
         </view>
       </view>
       <template v-if="mode !== 'car'">
@@ -87,12 +106,16 @@ const showClose = computed(() => {
   return props.closeText && (props.mode === 'default' || props.mode === 'car')
 })
 
+const showCancel = computed(() => {
+  return !!props.cancelText
+})
+
 const showTitle = computed(() => {
   return !!props.title || !!slots.title
 })
 
 const showHeader = computed(() => {
-  return showTitle.value || showClose.value
+  return showTitle.value || showClose.value || showCancel.value
 })
 
 /**
@@ -188,6 +211,28 @@ const handleClose = () => {
   emit('close')
   emit('update:visible', false)
 }
+
+// #ifdef H5
+/**
+ * Web 取消入口的键盘激活：沿用按钮语义，只响应无修饰键的单次 Enter/Space。
+ */
+function handleCancelKeydown(event: KeyboardEvent) {
+  if (
+    event.repeat ||
+    event.isComposing ||
+    event.keyCode === 229 ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Space' && event.key !== 'Spacebar')
+  ) {
+    return
+  }
+  event.preventDefault()
+  event.stopPropagation()
+  handleClose()
+}
+// #endif
 
 /**
  * 处理按键点击事件

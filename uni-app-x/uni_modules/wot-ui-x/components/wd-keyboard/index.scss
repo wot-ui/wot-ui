@@ -1,6 +1,8 @@
 @use '../../styles/bem' as *;
 @use '../../styles/theme-role' as *;
 
+$keyboard-header-side-width: 32%;
+
 @include b(keyboard) {
   display: flex;
   flex-direction: column;
@@ -19,6 +21,20 @@
     align-items: center;
     justify-content: center;
     width: 100%;
+    @include m(with-cancel) {
+      box-sizing: border-box;
+      padding-left: $keyboard-header-side-width;
+      padding-right: $keyboard-header-side-width;
+
+      /* #ifdef WEB */
+      > :not(.wd-keyboard__cancel):not(.wd-keyboard__close) {
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+      }
+      /* #endif */
+    }
     @include m(height) {
       @include theme-use('header-height');
     }
@@ -39,6 +55,31 @@
       @include theme-use('title-font-size');
     }
   }
+  @include e(cancel) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    max-width: $keyboard-header-side-width;
+    /* #ifdef WEB */
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+    /* #endif */
+  }
+  @include e(header-label) {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   @include e(close) {
     position: absolute;
     top: 0;
@@ -47,6 +88,10 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+    @include m(with-cancel) {
+      box-sizing: border-box;
+      max-width: $keyboard-header-side-width;
+    }
     @include m(padding) {
       @include theme-use('close-padding');
     }
