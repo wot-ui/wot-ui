@@ -69,4 +69,9 @@ $text-ellipsis-action-color: var(--wot-text-ellipsis-action-color, $primary-6) !
   @include e(measure) {
     display: block;
   }
+
+  // 参照行只保留显式换行，不随容器宽度软换行；否则极窄容器里参照高度翻倍，行数判断会放宽。
+  @include e(reference-text) {
+    white-space: pre;
+  }
 }

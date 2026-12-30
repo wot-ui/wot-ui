@@ -157,3 +157,47 @@ test('容器宽度、内容与视口变化后重新计算，始终不超过 rows
   await expectCollapsed(ellipsis(page, 'text-ellipsis-long-word'), 2, '展开')
   await expectCollapsed(ellipsis(page, 'text-ellipsis-custom-style'), 2, '展开')
 })
+
+test('容器窄到参照行放不下时仍不超过 rows 行', async ({ page }) => {
+  const item = demoItem(page, t('text-ellipsis-dynamic'))
+  const root = item.locator('.wd-text-ellipsis')
+  const wide = await expectCollapsed(root, 2, '展开')
+  // 24px 放不下参照行“国M”；参照行若随宽度软换行，参照高度翻倍，组件会按 4 行判断。
+  await item.locator('[data-testid="dynamic-box"]').evaluate((node) => {
+    ;(node as HTMLElement).style.width = '24px'
+  })
+  await expect.poll(async () => (await readState(root)).body.length).toBeLessThan(wide.body.length)
+  await expectCollapsed(root, 2, '展开')
+})
+
+test('连省略符和操作都放不下时只展示操作，不超过 rows 行，仍可展开与收起', async ({ page }) => {
+  const root = ellipsis(page, 'jiBenYongFa')
+  const wide = await expectCollapsed(root, 1, '展开')
+  // 24px 窄于“...展开”：若仍展示“省略符 + 操作”，操作会换到第 2 行，超出 rows=1。
+  await root.evaluate((node) => {
+    ;(node.parentElement as HTMLElement).style.width = '24px'
+  })
+  const action = root.locator('.wd-text-ellipsis__action')
+  await expect
+    .poll(async () => {
+      const state = await readState(root)
+      return { body: state.body, action: state.action, withinRows: state.lines <= 1 }
+    })
+    .toEqual({ body: '', action: '展开', withinRows: true })
+
+  await action.click()
+  await expect(action).toHaveAttribute('aria-expanded', 'true')
+  await expect(action).toHaveText('收起')
+  expect((await readState(root)).lines).toBeGreaterThan(1)
+
+  await action.click()
+  await expect(action).toHaveAttribute('aria-expanded', 'false')
+  await expect.poll(async () => (await readState(root)).lines).toBeLessThanOrEqual(1)
+  expect((await readState(root)).body).toBe('')
+
+  await root.evaluate((node) => {
+    ;(node.parentElement as HTMLElement).style.width = ''
+  })
+  await expect.poll(async () => (await readState(root)).body).toBe(wide.body)
+  await expectCollapsed(root, 1, '展开')
+})

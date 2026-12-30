@@ -7,6 +7,9 @@
  */
 @include b(text-ellipsis) {
   box-sizing: border-box;
+  /* #ifdef WEB */
+  width: 100%;
+  /* #endif */
   /* #ifndef APP */
   display: block;
   word-break: normal;
@@ -40,6 +43,13 @@
   @include e(value) {
     /* #ifndef APP */
     display: inline;
+    /* #endif */
+  }
+  // 参照行只保留显式换行，不随容器宽度软换行；否则极窄容器里参照高度翻倍，行数判断会放宽。
+  // App 原生 text 对 white-space: pre 的支持未经真端验证，App 端不设置。
+  @include e(reference-text) {
+    /* #ifndef APP */
+    white-space: pre;
     /* #endif */
   }
   @include e(action) {

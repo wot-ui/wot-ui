@@ -47,9 +47,11 @@ The truncation is recalculated after `content`, `rows`, action text, or `custom-
 <view :style="{ width: narrow ? '60%' : '100%' }">
   <wd-text-ellipsis ref="ellipsisRef" :content="text" :rows="2" />
 </view>
+<wd-button size="small" variant="plain" @click="switchWidth">Switch width</wd-button>
 ```
 
 ```ts
+import { nextTick, ref } from 'vue'
 import type { TextEllipsisInstance } from '@/uni_modules/wot-ui'
 
 const narrow = ref(false)
@@ -125,6 +127,7 @@ When the runtime lacks `Intl.Segmenter`, the component falls back to a built-in 
 
 - The component measures the heights of the full text, a `rows`-line reference, and candidate truncations in hidden nodes of the same width. It probes candidates in batches and narrows the range each round to find the longest prefix that fits. Each round reads all candidates with one `uni.createSelectorQuery` call.
 - When the content or width changes quickly, or the component unmounts, unfinished measurements are discarded and never write a stale truncation.
+- When the container is too narrow for the ellipsis and the action to fit in `rows` lines, the collapsed state shows only the action, clamped to `rows` lines, and the action can still be clicked to expand. If the action is wider than the container, the part outside the container is clipped.
 - When the container width is 0 (for example inside a hidden tab or popup), the component does not guess: it keeps the row-clamped display and shows no action. H5 calculates once the container gets a width. Mini programs and App calculate when the node enters the viewport or the window resizes, and you can also call `measure()`.
 - Without `uni.createSelectorQuery`, the full text is shown with no action. Server-side rendering outputs the row-clamped display, and the truncation is calculated after the client mounts.
 - Clicking the action does not bubble to outer nodes. On H5 the action has button semantics: it can be focused with Tab and toggled with Enter or Space, and focus stays on the same action after toggling.

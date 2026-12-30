@@ -25,7 +25,7 @@
         </view>
         <view class="wd-text-ellipsis__measure wd-text-ellipsis__reference">
           <text class="wd-text-ellipsis__text" :style="textStyle">
-            <text class="wd-text-ellipsis__value" :style="textStyle">{{ mirror.reference }}</text>
+            <text class="wd-text-ellipsis__value wd-text-ellipsis__reference-text" :style="textStyle">{{ mirror.reference }}</text>
           </text>
         </view>
         <view v-for="probe in mirror.probes" :key="probe.count" class="wd-text-ellipsis__measure wd-text-ellipsis__probe">
@@ -110,6 +110,8 @@ interface TextEllipsisRunInput {
   slotAction: boolean
   measureAction: boolean
   actionLabel: string
+  /** 收起态是否展示操作（插槽或非空展开文案）。 */
+  hasAction: boolean
 }
 
 /** 插槽占位前的 WORD JOINER，禁止候选在省略符与占位之间换行，占位比真实操作更保守。 */
@@ -130,6 +132,8 @@ const actionRef = ref<unknown>(null)
 const phase = ref<TextEllipsisPhase>('pending')
 const truncatedText = ref('')
 const truncationReady = ref(false)
+/** 连“省略符 + 操作”都放不下 rows 行：收起态按 rows 行截断，有操作时只展示操作。 */
+const noFit = ref(false)
 const measuringAction = ref(false)
 const innerExpanded = ref(false)
 /** 收起态插槽操作的实测宽度；插槽为短静态内容，展开期间复用最近一次收起态结果。 */
@@ -179,8 +183,11 @@ const actionVisible = computed(() => {
   return truncationReady.value && (hasActionSlot() || expandLabel.value !== '')
 })
 const actionRendered = computed(() => actionVisible.value || measuringAction.value)
-/** 收起态尚无最终截断结果时，用原生行数截断占位，避免首帧整段文字撑开再回缩。 */
-const clamped = computed(() => !currentExpanded.value && (phase.value === 'pending' || (phase.value === 'overflow' && !truncationReady.value)))
+const showNoFit = computed(() => showTruncated.value && noFit.value)
+/** 收起态尚无最终截断结果时，用原生行数截断占位，避免首帧整段文字撑开再回缩；放不下时同样按行数截断，并裁剪超出容器的操作。 */
+const clamped = computed(
+  () => !currentExpanded.value && (phase.value === 'pending' || (phase.value === 'overflow' && !truncationReady.value) || showNoFit.value)
+)
 const maxLines = computed(() => (clamped.value ? rows.value : -1))
 const contentClass = computed(() => (clamped.value ? 'wd-text-ellipsis__content wd-text-ellipsis__content--clamped' : 'wd-text-ellipsis__content'))
 const textClass = computed(() => (clamped.value ? 'wd-text-ellipsis__text wd-text-ellipsis__text--clamped' : 'wd-text-ellipsis__text'))
@@ -207,6 +214,7 @@ let stopVisibility: (() => void) | null = null
 // #ifndef MP
 let resizeObserver: PublicResizeObserver | null = null
 let checkingWidth = false
+let recheckWidth = false
 // #endif
 // #ifdef WEB
 let resizeFrame: number | null = null
@@ -327,7 +335,9 @@ function commit(run: TextEllipsisRunInput, outcome: TextEllipsisOutcome, fromVis
     if (outcome.count === null) {
       truncationReady.value = false
     } else {
-      truncatedText.value = buildTruncatedText(run.graphemes, outcome.count)
+      noFit.value = !!outcome.noFit
+      // 连“省略符 + 操作”都放不下 rows 行时只展示操作，收起态不超过 rows 行，操作仍可点击。
+      truncatedText.value = noFit.value && run.hasAction ? '' : buildTruncatedText(run.graphemes, outcome.count)
       truncationReady.value = true
       if (outcome.actionWidth) actionWidth = outcome.actionWidth
     }
@@ -368,7 +378,8 @@ async function runMeasure() {
     rows: rows.value,
     slotAction,
     measureAction,
-    actionLabel: expandLabel.value
+    actionLabel: expandLabel.value,
+    hasAction: slotAction || expandLabel.value !== ''
   }
   const outcome = await runTextEllipsisMeasurement({
     graphemes: run.graphemes,
@@ -458,14 +469,27 @@ watchPostEffect(() => {
 // #ifndef MP
 /** observer 只提示“尺寸可能变化”，宽度以 selector query 读取为准；仅高度变化（展开/收起）不重新测量。 */
 async function handleResizeNotify() {
-  if (checkingWidth || !mounted || disposed) return
+  if (!mounted || disposed) return
+  if (checkingWidth) {
+    // 复核查询在途时到达的通知可能对应更新的宽度（例如过渡末尾），查询返回后再复核一次。
+    recheckWidth = true
+    return
+  }
   checkingWidth = true
   const result = await queryTextEllipsisRects(scope, [{ selector: '.wd-text-ellipsis__body' }])
   checkingWidth = false
-  if (disposed || !result) return
-  const body = result[0] as TextEllipsisRect | null
-  if (!body || Math.abs(body.width - committedWidth) < 0.5) return
-  invalidate(true)
+  if (disposed) return
+  const body = result ? (result[0] as TextEllipsisRect | null) : null
+  if (body && Math.abs(body.width - committedWidth) >= 0.5) {
+    // 新一轮测量会读取届时的最新宽度，在途期间的通知无需再单独复核。
+    recheckWidth = false
+    invalidate(true)
+    return
+  }
+  if (recheckWidth) {
+    recheckWidth = false
+    void handleResizeNotify()
+  }
 }
 
 /**

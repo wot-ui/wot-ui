@@ -51,9 +51,11 @@ The truncation is recalculated after `content`, `rows`, action text, theme token
 <view :class="['box', narrow ? 'box--narrow' : '']">
   <wd-text-ellipsis ref="ellipsisRef" :content="text" :rows="2" />
 </view>
+<wd-button size="small" variant="plain" text="Switch width" @click="switchWidth" />
 ```
 
 ```ts
+import { nextTick, ref } from 'vue'
 import type { TextEllipsisExpose } from '../../uni_modules/wot-ui-x'
 
 const narrow = ref(false)
@@ -144,6 +146,8 @@ When the runtime lacks `Intl.Segmenter`, the component falls back to a built-in 
 
 - The component measures the heights of the full text, a `rows`-line reference, and candidate truncations in hidden nodes of the same width. It probes candidates in batches and narrows the range each round to find the longest prefix that fits. Each round reads all candidates with one `uni.createSelectorQuery` call.
 - When the content or width changes quickly, or the component unmounts, unfinished measurements are discarded and never write a stale truncation.
+- On Web, the component fills its parent width by default so that full text cannot stretch it in a flex layout and produce an incorrect measurement. Set the desired width on the outer container.
+- When the container is too narrow for the ellipsis and the action to fit in `rows` lines, the collapsed state shows only the action, clamped to `rows` lines, and the action can still be clicked to expand. If the action is wider than the container, the part outside the container is clipped. This case has not been verified on real App devices with native layout.
 - Before the first measurement and while the container width is 0 (for example inside a hidden tab or popup), the text is clamped to `rows` lines with no action, and the width is never guessed. App and Web calculate once the container gets a width. Mini programs calculate when the node enters the viewport or the window resizes, and you can also call `measure()`.
 - Without `uni.createSelectorQuery`, the full text is shown with no action.
 - Clicking the action does not bubble to outer nodes. On Web the action has button semantics: it can be focused with Tab and toggled with Enter or Space, and focus stays on the same action after toggling.

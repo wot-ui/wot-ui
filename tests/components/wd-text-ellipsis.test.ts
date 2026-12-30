@@ -287,7 +287,7 @@ describe('TextEllipsis 截断引擎', () => {
         return counts.map((count) => heightFor(count, 3.5))
       }
     })
-    expect(outcome).toMatchObject({ status: 'overflow', count: 26 })
+    expect(outcome).toMatchObject({ status: 'overflow', count: 26, noFit: false })
     expect(probeBatches.length).toBeLessThanOrEqual(4)
     probeBatches.forEach((batch) => expect(batch.length).toBeLessThanOrEqual(8))
   })
@@ -324,7 +324,7 @@ describe('TextEllipsis 截断引擎', () => {
       measureBase: async () => ({ width: 10, fullHeight: 40, referenceHeight: 20 }),
       measureProbes: async (counts) => counts.map(() => 40)
     })
-    expect(outcome).toMatchObject({ status: 'overflow', count: 0 })
+    expect(outcome).toMatchObject({ status: 'overflow', count: 0, noFit: true })
   })
 })
 
@@ -795,6 +795,94 @@ describe('WdTextEllipsis 组件契约（jsdom 布局模型）', () => {
       wrapper.unmount()
     })
   }
+
+  function collapsedHeight(wrapper: ReturnType<typeof mount>, width: number): number {
+    return layoutHeight(wrapper.get('.wd-text-ellipsis__content > .wd-text-ellipsis__text').element, width)
+  }
+
+  // 模型中省略符宽 24、“展开”宽 32：30 宽的容器里“省略符 + 操作”必然占两行。
+  test('rows=1 且连省略符和操作都放不下时只展示操作，不超过 rows 行，展开与收起仍可用', async () => {
+    layout.width = 30
+    const wrapper = mount(WdTextEllipsis, { props: { content: LONG_TEXT, rows: 1 }, attachTo: document.body })
+    await settle()
+    const action = wrapper.get('.wd-text-ellipsis__action')
+    expect(action.text()).toBe('展开')
+    expect(action.attributes('tabindex')).toBe('0')
+    expect(visibleContent(wrapper)).toBe('')
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).toContain('is-clamped')
+    expect(collapsedHeight(wrapper, 30)).toBe(LINE_HEIGHT)
+
+    await action.trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([[{ expanded: true }]])
+    expect(visibleContent(wrapper)).toBe(LONG_TEXT)
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).not.toContain('is-clamped')
+    expect(wrapper.get('.wd-text-ellipsis__action').element).toBe(action.element)
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起')
+
+    await wrapper.get('.wd-text-ellipsis__action').trigger('keydown', { key: 'Enter' })
+    expect(wrapper.emitted('toggle')).toEqual([[{ expanded: true }], [{ expanded: false }]])
+    expect(visibleContent(wrapper)).toBe('')
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).toContain('is-clamped')
+    expect(wrapper.get('.wd-text-ellipsis__action').element).toBe(action.element)
+
+    // 容器变宽后恢复正常截断，不再按行数截断占位。
+    layout.width = 160
+    const done = (wrapper.vm as unknown as TextEllipsisExpose).measure()
+    await settle()
+    await done
+    expect(visibleContent(wrapper).endsWith(TEXT_ELLIPSIS_DOTS)).toBe(true)
+    expect(visibleContent(wrapper).length).toBeGreaterThan(TEXT_ELLIPSIS_DOTS.length)
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).not.toContain('is-clamped')
+    expect(collapsedHeight(wrapper, 160)).toBe(LINE_HEIGHT)
+    wrapper.unmount()
+  })
+
+  test('rows=2 时省略符与操作分两行放得下，照常展示省略符，不改为只展示操作', async () => {
+    layout.width = 30
+    const wrapper = mount(WdTextEllipsis, { props: { content: LONG_TEXT, rows: 2 }, attachTo: document.body })
+    await settle()
+    expect(visibleContent(wrapper)).toBe(TEXT_ELLIPSIS_DOTS)
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开')
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).not.toContain('is-clamped')
+    expect(collapsedHeight(wrapper, 30)).toBe(2 * LINE_HEIGHT)
+    wrapper.unmount()
+  })
+
+  test('#action 插槽放不下时同样只展示操作；内容变短后恢复原文且不显示操作', async () => {
+    layout.width = 30
+    const wrapper = mount(WdTextEllipsis, {
+      props: { content: LONG_TEXT, rows: 1 },
+      slots: { action: ({ expanded }: { expanded: boolean }) => (expanded ? '收起全文' : '展开全文') },
+      attachTo: document.body
+    })
+    await settle()
+    expect(wrapper.findAll('.wd-text-ellipsis__action')).toHaveLength(1)
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开全文')
+    expect(visibleContent(wrapper)).toBe('')
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).toContain('is-clamped')
+    await wrapper.get('.wd-text-ellipsis__action').trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([[{ expanded: true }]])
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起全文')
+    expect(visibleContent(wrapper)).toBe(LONG_TEXT)
+    await wrapper.get('.wd-text-ellipsis__action').trigger('click')
+
+    await wrapper.setProps({ content: '短' })
+    await settle()
+    expect(wrapper.find('.wd-text-ellipsis__action').exists()).toBe(false)
+    expect(visibleContent(wrapper)).toBe('短')
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).not.toContain('is-clamped')
+    wrapper.unmount()
+  })
+
+  test('只显示省略符（expand-text 为空）时照常展示省略符，不受操作放不下的处理影响', async () => {
+    layout.width = 30
+    const wrapper = mount(WdTextEllipsis, { props: { content: LONG_TEXT, rows: 1, expandText: '' }, attachTo: document.body })
+    await settle()
+    expect(wrapper.find('.wd-text-ellipsis__action').exists()).toBe(false)
+    expect(visibleContent(wrapper)).toBe(TEXT_ELLIPSIS_DOTS)
+    expect(wrapper.get('.wd-text-ellipsis__content').classes()).not.toContain('is-clamped')
+    wrapper.unmount()
+  })
 
   test('rows 变化后重新计算，非法值按 1 行处理', async () => {
     const wrapper = mount(WdTextEllipsis, { props: { content: LONG_TEXT, rows: 3 }, attachTo: document.body })

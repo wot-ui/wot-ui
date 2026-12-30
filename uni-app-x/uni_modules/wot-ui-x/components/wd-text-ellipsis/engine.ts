@@ -199,7 +199,15 @@ export type TextEllipsisOutcome =
   | { status: 'unknown-width' }
   | { status: 'failed' }
   | { status: 'fit'; width: number }
-  | { status: 'overflow'; width: number; count: number | null; rounds: number; actionWidth?: number }
+  | {
+      status: 'overflow'
+      width: number
+      count: number | null
+      rounds: number
+      actionWidth?: number
+      /** 连“省略符 + 操作”都放不下 rows 行；此时 count 为 0，由调用方决定改为只展示操作。 */
+      noFit?: boolean
+    }
 
 /** 测量运行器的输入；测量函数返回 null 表示本次读取失败。 */
 export interface TextEllipsisRunOptions {
@@ -248,5 +256,5 @@ export async function runTextEllipsisMeasurement(options: TextEllipsisRunOptions
     )
   }
   if (!isSearchSettled(range)) return { status: 'failed' }
-  return { status: 'overflow', width: base.width, count: Math.max(0, range.low), rounds, actionWidth: base.actionWidth }
+  return { status: 'overflow', width: base.width, count: Math.max(0, range.low), rounds, actionWidth: base.actionWidth, noFit: range.low < 0 }
 }

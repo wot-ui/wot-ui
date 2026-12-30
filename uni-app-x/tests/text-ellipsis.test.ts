@@ -1,6 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
+import { compileString } from 'sass'
+import { initPreContext, preCss } from '@dcloudio/uni-cli-shared'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -325,6 +327,23 @@ describe('TextEllipsis X 字素簇与截断引擎', () => {
     expect(await runTextEllipsisMeasurement({ ...common, isStale: () => true, measureBase: async () => base })).toEqual({ status: 'stale' })
     expect(await runTextEllipsisMeasurement({ ...common, measureBase: async () => base })).toEqual({ status: 'fit', width: 160 })
   })
+
+  it('运行器：连省略符和操作都放不下时保留 0 个字素并标记 noFit，放得下时不标记', async () => {
+    const options = { graphemes: ['长', '文'], rows: 1, needTruncation: true, isStale: () => false }
+    const base = async () => ({ width: 10, fullHeight: 40, referenceHeight: 20 })
+    expect(await runTextEllipsisMeasurement({ ...options, measureBase: base, measureProbes: async (counts) => counts.map(() => 40) })).toMatchObject({
+      status: 'overflow',
+      count: 0,
+      noFit: true
+    })
+    expect(
+      await runTextEllipsisMeasurement({
+        ...options,
+        measureBase: base,
+        measureProbes: async (counts) => counts.map((count) => (count < 1 ? 20 : 40))
+      })
+    ).toMatchObject({ status: 'overflow', count: 0, noFit: false })
+  })
 })
 
 describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局模型，不代表 Vapor 或原生排版）', () => {
@@ -541,6 +560,35 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
     expect(clampState(wrapper).clamped).toBe(false)
   })
 
+  it('measure() 中途被新的测量取代时，等最新一次测量提交后再 resolve', async () => {
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1 })
+    await settle()
+    const narrow = visibleText(wrapper)
+    layout.paused = true
+    let resolved = false
+    const first = exposed(wrapper)
+      .measure()
+      .then(() => {
+        resolved = true
+      })
+    await settle(5)
+    expect(layout.pending).toHaveLength(1)
+    layout.width = 320
+    await wrapper.setProps({ content: `${LONG_TEXT}${LONG_TEXT}` })
+    await settle(5)
+    // 旧轮次的结果先返回但已过期：不提交，也不提前 resolve。
+    layout.releaseNext()
+    await settle(5)
+    expect(resolved).toBe(false)
+    layout.paused = false
+    layout.release()
+    await settle()
+    await first
+    expect(resolved).toBe(true)
+    expect(visibleText(wrapper).length).toBeGreaterThan(narrow.length)
+    expect(visibleText(wrapper).endsWith(TEXT_ELLIPSIS_DOTS)).toBe(true)
+  })
+
   it('卸载后迟到的查询结果不再提交，监听全部解除', async () => {
     layout.paused = true
     const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1 })
@@ -679,6 +727,50 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
     expect(disconnect).toHaveBeenCalled()
   })
 
+  it.runIf(!isMp)('宽度复核查询在途时到达的尺寸通知不丢失，过渡结束时的宽度仍会重新测量', async () => {
+    let notify: (() => void) | null = null
+    const frames = new Map<number, () => void>()
+    let nextFrame = 0
+    const flushFrames = () => {
+      const pending = [...frames.values()]
+      frames.clear()
+      pending.forEach((callback) => callback())
+    }
+    vi.stubGlobal('requestAnimationFrame', (callback: () => void) => {
+      frames.set(++nextFrame, callback)
+      return nextFrame
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = callback
+        }
+        observe() {}
+        disconnect() {}
+      }
+    )
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1 })
+    await settle()
+    const narrow = visibleText(wrapper)
+    // 过渡中途：宽度尚未变化，复核查询发出后挂起。
+    layout.paused = true
+    notify!()
+    flushFrames()
+    await settle(5)
+    expect(layout.pending).toHaveLength(1)
+    // 过渡结束：最终宽度的通知在复核查询返回前到达。
+    layout.width = 320
+    notify!()
+    flushFrames()
+    await settle(5)
+    layout.paused = false
+    layout.release()
+    await settle()
+    expect(visibleText(wrapper).length).toBeGreaterThan(narrow.length)
+  })
+
   it('#action 插槽按平台测量操作占位，收起后不超过 rows 行', async () => {
     const received = ref<boolean[]>([])
     const wrapper = mountEllipsis(
@@ -759,6 +851,81 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
     })
   }
 
+  // 模型中省略符宽 24、“展开”宽 32：30 宽的容器里“省略符 + 操作”必然占两行。
+  it('rows=1 且连省略符和操作都放不下时只展示操作，不超过 rows 行，展开与收起仍可用', async () => {
+    layout.width = 30
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1 })
+    await settle()
+    const action = wrapper.get('.wd-text-ellipsis__action')
+    expect(action.text()).toBe('展开')
+    expect(visibleText(wrapper)).toBe('')
+    expect(clampState(wrapper)).toEqual({ clamped: true, maxLines: '1', lineClamp: isApp ? '' : '1' })
+    expect(visibleHeight(wrapper, 30)).toBe(LINE_HEIGHT)
+
+    await action.trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([[{ expanded: true }]])
+    expect(visibleText(wrapper)).toBe(LONG_TEXT)
+    expect(clampState(wrapper).clamped).toBe(false)
+    expect(wrapper.get('.wd-text-ellipsis__action').element).toBe(action.element)
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起')
+
+    await wrapper.get('.wd-text-ellipsis__action').trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([[{ expanded: true }], [{ expanded: false }]])
+    expect(visibleText(wrapper)).toBe('')
+    expect(clampState(wrapper).clamped).toBe(true)
+    expect(wrapper.get('.wd-text-ellipsis__action').element).toBe(action.element)
+
+    // 容器变宽后恢复正常截断，不再按行数截断占位。
+    layout.width = 160
+    const done = exposed(wrapper).measure()
+    await settle()
+    await done
+    expect(visibleText(wrapper).endsWith(TEXT_ELLIPSIS_DOTS)).toBe(true)
+    expect(visibleText(wrapper).length).toBeGreaterThan(TEXT_ELLIPSIS_DOTS.length)
+    expect(clampState(wrapper)).toEqual({ clamped: false, maxLines: '-1', lineClamp: '' })
+    expect(visibleHeight(wrapper, 160)).toBe(LINE_HEIGHT)
+  })
+
+  it('rows=2 时省略符与操作分两行放得下，照常展示省略符，不改为只展示操作', async () => {
+    layout.width = 30
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 2 })
+    await settle()
+    expect(visibleText(wrapper)).toBe(TEXT_ELLIPSIS_DOTS)
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开')
+    expect(clampState(wrapper).clamped).toBe(false)
+    expect(visibleHeight(wrapper, 30)).toBe(2 * LINE_HEIGHT)
+  })
+
+  it('#action 插槽放不下时同样只展示操作；内容变短后恢复原文且不显示操作', async () => {
+    layout.width = 30
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1 }, { action: ({ expanded }) => (expanded ? '收起全文' : '展开全文') })
+    await settle()
+    expect(wrapper.findAll('.wd-text-ellipsis__action')).toHaveLength(1)
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('展开全文')
+    expect(visibleText(wrapper)).toBe('')
+    expect(clampState(wrapper).clamped).toBe(true)
+    await wrapper.get('.wd-text-ellipsis__action').trigger('click')
+    expect(wrapper.emitted('toggle')).toEqual([[{ expanded: true }]])
+    expect(wrapper.get('.wd-text-ellipsis__action').text()).toBe('收起全文')
+    expect(visibleText(wrapper)).toBe(LONG_TEXT)
+    await wrapper.get('.wd-text-ellipsis__action').trigger('click')
+
+    await wrapper.setProps({ content: '短' })
+    await settle()
+    expect(wrapper.find('.wd-text-ellipsis__action').exists()).toBe(false)
+    expect(visibleText(wrapper)).toBe('短')
+    expect(clampState(wrapper).clamped).toBe(false)
+  })
+
+  it('只显示省略符（expand-text 为空）时照常展示省略符，不受操作放不下的处理影响', async () => {
+    layout.width = 30
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 1, expandText: '' })
+    await settle()
+    expect(wrapper.find('.wd-text-ellipsis__action').exists()).toBe(false)
+    expect(visibleText(wrapper)).toBe(TEXT_ELLIPSIS_DOTS)
+    expect(clampState(wrapper).clamped).toBe(false)
+  })
+
   it('rows 变化后重新计算，非法值按 1 行处理', async () => {
     const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 3 })
     await settle()
@@ -832,6 +999,43 @@ describe('WdTextEllipsis X 组件契约（浏览器 Vue 逻辑与确定性布局
     const action = custom.get('.wd-text-ellipsis__action').element
     expect(css(action, 'font-size')).toBe('18px')
     expect(css(action, 'color')).toBe(normalize('color', tokens['primary-6']))
+  })
+
+  it('仅 Web 端按父容器宽度测量，避免横向 flex 由全文或截断后的文本撑出宽度', () => {
+    initPreContext(platform as Parameters<typeof initPreContext>[0], {}, undefined, true)
+    const file = path.resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-text-ellipsis/index.scss')
+    const compiled = compileString(preCss(fs.readFileSync(file, 'utf8'), file), { loadPaths: [path.dirname(file)] }).css
+    const root = /\.wd-text-ellipsis\s*\{([^}]*)\}/.exec(compiled)?.[1] ?? ''
+    expect(root).toContain('box-sizing: border-box;')
+    expect(/(?:^|\s)width: 100%;/.test(root)).toBe(isWeb)
+  })
+
+  it('参照行文本只保留显式换行：非 App 端按 white-space: pre 编译，App 端不设置未验证的样式', async () => {
+    layout.paused = true
+    const wrapper = mountEllipsis({ content: LONG_TEXT, rows: 2 })
+    await settle(5)
+    const reference = wrapper.get('.wd-text-ellipsis__reference .wd-text-ellipsis__value')
+    expect(reference.classes()).toContain('wd-text-ellipsis__reference-text')
+    expect(reference.text()).toBe('国M\n国M')
+    layout.paused = false
+    layout.release()
+    await settle()
+
+    const file = path.resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-text-ellipsis/index.scss')
+    const scss = fs.readFileSync(file, 'utf8')
+    const ruleOf = (target: 'mp-weixin' | 'h5' | 'app' | 'app-harmony') => {
+      initPreContext(target, {}, undefined, true)
+      const compiled = compileString(preCss(scss, file), { loadPaths: [path.dirname(file)] }).css
+      return /\.wd-text-ellipsis__reference-text\s*\{([^}]*)\}/.exec(compiled)?.[1] ?? ''
+    }
+    try {
+      expect(ruleOf('mp-weixin')).toContain('white-space: pre;')
+      expect(ruleOf('h5')).toContain('white-space: pre;')
+      expect(ruleOf('app')).not.toContain('white-space')
+      expect(ruleOf('app-harmony')).not.toContain('white-space')
+    } finally {
+      initPreContext(platform as 'mp-weixin' | 'h5' | 'app' | 'app-harmony', {}, undefined, true)
+    }
   })
 })
 

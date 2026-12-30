@@ -47,9 +47,11 @@ function handleToggle(event: TextEllipsisToggleEvent) {
 <view :style="{ width: narrow ? '60%' : '100%' }">
   <wd-text-ellipsis ref="ellipsisRef" :content="text" :rows="2" />
 </view>
+<wd-button size="small" variant="plain" @click="switchWidth">切换宽度</wd-button>
 ```
 
 ```ts
+import { nextTick, ref } from 'vue'
 import type { TextEllipsisInstance } from '@/uni_modules/wot-ui'
 
 const narrow = ref(false)
@@ -125,6 +127,7 @@ async function switchWidth() {
 
 - 组件在同宽的隐藏节点中实测完整文本、`rows` 行参照文本和候选截断文本的高度，分批取候选、逐轮缩小范围，找出能放下的最长前缀。每轮的候选通过一次 `uni.createSelectorQuery` 批量读取。
 - 内容、宽度快速变化或组件卸载后，未完成的测量结果会被丢弃，不会写回过期的截断。
+- 容器窄到连省略符和操作都放不下 `rows` 行时，收起态只展示操作并按 `rows` 行截断，操作仍可点击展开；操作比容器还宽时，超出容器的部分被裁剪。
 - 容器宽度为 0（例如位于未显示的标签页或弹出层中）时不猜测：保持按行数截断展示，不显示操作。H5 在容器获得宽度后自动计算；小程序和 App 在节点进入视口或窗口尺寸变化后计算，也可手动调用 `measure()`。
 - 运行环境没有 `uni.createSelectorQuery` 时完整展示文本，不显示操作。服务端渲染首屏按行数截断展示，客户端挂载后再计算省略位置。
 - 点击操作不会冒泡到外层节点。H5 中操作带有按钮语义，可用 Tab 聚焦，按 Enter 或空格切换，切换前后焦点保持在同一个操作上。

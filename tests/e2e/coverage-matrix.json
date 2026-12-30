@@ -1284,7 +1284,9 @@
         "4dc63867fe19",
         "e0432251190e",
         "ddc7d00d2f84",
-        "bb635095163c"
+        "bb635095163c",
+        "bd9cfcaf75ef",
+        "8240233aa304"
       ]
     },
     {
@@ -14567,6 +14569,18 @@
       "id": "bb635095163c",
       "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
       "title": "容器宽度、内容与视口变化后重新计算，始终不超过 rows 行",
+      "results": {}
+    },
+    {
+      "id": "bd9cfcaf75ef",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "容器窄到参照行放不下时仍不超过 rows 行",
+      "results": {}
+    },
+    {
+      "id": "8240233aa304",
+      "file": "tests/e2e/components/wd-text-ellipsis.spec.ts",
+      "title": "连省略符和操作都放不下时只展示操作，不超过 rows 行，仍可展开与收起",
       "results": {}
     },
     {
