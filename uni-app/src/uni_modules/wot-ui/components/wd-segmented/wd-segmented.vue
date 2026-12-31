@@ -2,8 +2,8 @@
   <view :class="`wd-segmented ${theme ? `wd-segmented--${theme}` : ''} ${customClass}`" :style="customStyle">
     <view
       :class="`wd-segmented__item ${state.activeIndex === index ? 'is-active' : ''} ${
-        disabled || (isObj(option) ? option.disabled : false) ? 'is-disabled' : ''
-      }`"
+        theme === 'card' && !state.activeStyle && state.activeIndex === index ? 'is-active-bg' : ''
+      } ${disabled || (isObj(option) ? option.disabled : false) ? 'is-disabled' : ''}`"
       @click="handleClick(option, index)"
       v-for="(option, index) in options"
       :key="index"
@@ -98,10 +98,13 @@ function updateActiveStyle(animation: boolean = true) {
   }
 
   getRect($item, true, proxy).then((rects) => {
-    const rect = rects[state.activeIndex]
+    const rect = rects?.[state.activeIndex]
+    if (!rect || !rect.width) {
+      return
+    }
     const style: CSSProperties = {
       position: 'absolute',
-      width: addUnit(rect.width!),
+      width: addUnit(rect.width),
       'z-index': 0
     }
     const left = rects.slice(0, state.activeIndex).reduce((prev, curr) => prev + Number(curr.width), 0)
