@@ -39,6 +39,19 @@
               </wd-segmented>
             </view>
           </demo-group-item>
+          <demo-group-item no-padding title="通过 ConfigProvider 自定义颜色">
+            <view class="page-segmented__section">
+              <wd-config-provider
+                :theme-vars="{
+                  segmentedRadius: '9999px',
+                  segmentedItemBgActive: 'var(--primary-wx, #07c160)',
+                  segmentedItemColorActive: '#ffffff'
+                }"
+              >
+                <wd-segmented :options="list" v-model:value="currentTheme"></wd-segmented>
+              </wd-config-provider>
+            </view>
+          </demo-group-item>
         </demo-group>
 
         <demo-group :title="$t('te-shu-yang-shi')">
@@ -111,6 +124,7 @@ const currentBasic = ref(t('xiang-qing'))
 const currentOutline = ref(t('pingLun'))
 const currentVibrate = ref(t('da-shang-0'))
 const currentCustom = ref(t('han-mei-mei-0'))
+const currentTheme = ref(t('pingLun'))
 const currentDisabled = ref(t('pingLun'))
 
 function handleChange(option: SegmentedOption) {

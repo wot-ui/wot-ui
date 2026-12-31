@@ -39,11 +39,12 @@ const themeClass = computed(() => {
 })
 
 const themeStyle = computed(() => {
-  if (hooksProvider !== None) {
-    return hooksProvider.themeStyle.value
-  }
   const styleObj = mapThemeVarsToCSSVars(props.themeVars)
-  return styleObj ? `${objToStyle(styleObj)}` : ''
+  const localThemeStyle = styleObj ? `${objToStyle(styleObj)}` : ''
+  if (hooksProvider !== None) {
+    return `${hooksProvider.themeStyle.value}${localThemeStyle}`
+  }
+  return localThemeStyle
 })
 
 const rootStyle = computed(() => {

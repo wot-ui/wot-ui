@@ -75,10 +75,15 @@ $segmented-outline-item-bg-active-disabled: var(--wot-segmented-outline-item-bg-
     color: $segmented-item-color;
     text-align: center;
     border-radius: $segmented-radius;
+    transition: color 0.2s cubic-bezier(0.645, 0.045, 0.355, 1);
 
     @include when(active) {
       font-weight: $segmented-item-font-weight-active;
       color: $segmented-item-color-active;
+    }
+
+    @include when(active-bg) {
+      background: $segmented-item-bg-active;
     }
 
     @include when(disabled) {
