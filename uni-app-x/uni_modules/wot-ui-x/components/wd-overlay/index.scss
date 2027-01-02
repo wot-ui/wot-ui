@@ -11,6 +11,13 @@
   flex-direction: column;
   animation-timing-function: ease;
   @include theme-use('bg');
+  // 样式隔离会重命名关键帧，动画名也需要在同一份样式中编译。
+  @include m(enter) {
+    animation-name: wd-overlay-enter;
+  }
+  @include m(leave) {
+    animation-name: wd-overlay-leave;
+  }
 }
 @keyframes wd-overlay-enter {
   from {

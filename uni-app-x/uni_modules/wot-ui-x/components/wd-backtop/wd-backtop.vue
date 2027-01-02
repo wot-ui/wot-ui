@@ -1,5 +1,5 @@
 <template>
-  <view :class="['wd-backtop', props.customClass, shapeClass, backgroundClass]" :style="rootStyle" @click="handleBacktop">
+  <view :class="['wd-backtop', props.customClass, shapeClass, backgroundClass, fadeClass]" :style="rootStyle" @click="handleBacktop">
     <slot>
       <view class="wd-backtop__content">
         <WotStyleResolver
@@ -42,6 +42,7 @@ const theme = useComponentTheme(backtopTheme)
 /** 形状是平坦 BEM 变体：圆角令牌随 modifier 落到同一个根节点。 */
 const shapeClass = computed(() => (props.shape === 'square' ? 'wd-backtop--square' : 'wd-backtop--circle'))
 const backgroundClass = computed(() => theme.class('bg').value)
+const fadeClass = computed(() => (displayed.value ? (leaving.value ? 'wd-backtop--fade-out' : 'wd-backtop--fade-in') : ''))
 
 /** 旧版为严格大于：scrollTop === top 时不显示。 */
 const show = computed(() => props.scrollTop > props.top)
@@ -106,9 +107,9 @@ const rootStyle = computed(() => {
       ...border,
       ...radius,
       ...theme.style('color').value,
-      opacity: displayed.value ? '1' : '0',
+      opacity: displayed.value && !leaving.value ? '1' : '0',
       display: displayed.value ? 'flex' : 'none',
-      'animation-name': displayed.value ? (leaving.value ? 'wd-backtop-fade-out' : 'wd-backtop-fade-in') : 'none',
+      ...(displayed.value ? {} : { 'animation-name': 'none' }),
       'animation-duration': `${BACKTOP_FADE_DURATION}ms`,
       'animation-timing-function': 'ease'
     }) + props.customStyle

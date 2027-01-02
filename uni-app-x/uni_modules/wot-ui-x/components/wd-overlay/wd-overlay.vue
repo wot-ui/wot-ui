@@ -1,5 +1,11 @@
 <template>
-  <view v-if="rendered" :class="['wd-overlay', props.customClass]" :style="rootStyle" @click="handleClick" @touchmove="handleTouchMove">
+  <view
+    v-if="rendered"
+    :class="['wd-overlay', animationClass, props.customClass]"
+    :style="rootStyle"
+    @click="handleClick"
+    @touchmove="handleTouchMove"
+  >
     <slot />
   </view>
 </template>
@@ -42,15 +48,14 @@ const overlayBackground = computed(() => {
   const legacy = componentBackground(tokens.value, 'overlay-bg')
   return styleToString(legacy.startsWith('var(') ? { 'background-color': legacy } : style)
 })
+const animationClass = computed(() => (nativeTransition ? '' : `wd-overlay--${phase.value}`))
 const rootStyle = computed(() => {
   const base = `${overlayBackground.value}z-index:${props.zIndex};`
   if (nativeTransition)
     return `${base}opacity:${nativeShown.value ? 1 : 0};animation-name:none;transition-property:opacity;transition-duration:${
       preparing.value ? 0 : duration.value
     }ms;transition-timing-function:ease;${props.customStyle}`
-  return `${base}opacity:${phase.value === 'enter' ? 1 : 0};animation-name:wd-overlay-${phase.value};animation-duration:${duration.value}ms;${
-    props.customStyle
-  }`
+  return `${base}opacity:${phase.value === 'enter' ? 1 : 0};animation-duration:${duration.value}ms;${props.customStyle}`
 })
 function clearTimer() {
   version++
