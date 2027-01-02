@@ -387,6 +387,53 @@ describe.runIf((process.env.WOT_X_TEST_PLATFORM || 'mp-weixin') === 'h5')('Slide
     expect(wrapper.emitted('change')).toBeUndefined()
   })
 
+  it('左键拖动期间释放中键或右键不得提前结束，直到主键真正释放仅收尾一次', async () => {
+    const wrapper = mountSlider({ modelValue: 30, popoverVisible: 'normal' })
+    await settle()
+    const dot = dots(wrapper)[0]
+
+    await dot.trigger('mousedown', { button: 0, buttons: 1, clientX: 100, clientY: 20 })
+    dispatchWindowMouse('mousemove', 140, 20, { buttons: 1 })
+    await settle()
+
+    dispatchWindowMouse('mouseup', 140, 20, { button: 1, buttons: 1 })
+    dispatchWindowMouse('mouseup', 140, 20, { button: 2, buttons: 1 })
+    await settle()
+
+    expect(wrapper.emitted('dragend')).toBeUndefined()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.findAll('.wd-slider__dot-popover.is-visible')).toHaveLength(1)
+
+    dispatchWindowMouse('mousemove', 180, 20, { buttons: 1 })
+    await settle()
+    dispatchWindowMouse('mouseup', 180, 20, { button: 0, buttons: 0 })
+    dispatchWindowMouse('mouseup', 180, 20, { button: 0, buttons: 0 })
+    await settle()
+
+    expect(wrapper.emitted('dragmove')).toEqual([[{ value: 50 }], [{ value: 70 }]])
+    expect(wrapper.emitted('dragend')).toEqual([[{ value: 70 }]])
+    expect(wrapper.emitted('change')).toEqual([[70]])
+    expect(wrapper.findAll('.wd-slider__dot-popover.is-visible')).toHaveLength(0)
+  })
+
+  it('非主键 mouseup 且主键已丢失（buttons===0）时仍收尾一次并解绑监听', async () => {
+    const wrapper = mountSlider({ modelValue: 30 })
+    await settle()
+    const dot = dots(wrapper)[0]
+
+    await dot.trigger('mousedown', { button: 0, buttons: 1, clientX: 100, clientY: 20 })
+    dispatchWindowMouse('mousemove', 140, 20, { buttons: 1 })
+    await settle()
+    dispatchWindowMouse('mouseup', 140, 20, { button: 1, buttons: 0 })
+    dispatchWindowMouse('mousemove', 180, 20, { buttons: 1 })
+    dispatchWindowMouse('mouseup', 180, 20, { button: 0, buttons: 0 })
+    await settle()
+
+    expect(wrapper.emitted('dragmove')).toEqual([[{ value: 50 }]])
+    expect(wrapper.emitted('dragend')).toEqual([[{ value: 50 }]])
+    expect(wrapper.emitted('change')).toEqual([[50]])
+  })
+
   it('拖动途中左键丢失（buttons===0）收尾一次并解绑监听', async () => {
     const wrapper = mountSlider({ modelValue: 30 })
     await settle()

@@ -989,7 +989,12 @@ function attachMouseListeners() {
     const mouseEvent = event as SliderTouchEvent
     moveDrag(mouseEvent, readSliderMousePoint(mouseEvent), 'mouse')
   }
-  const onWindowMouseUp = () => {
+  const onWindowMouseUp = (event: MouseEvent) => {
+    if (!isDragging.value || activePointerKind !== 'mouse') return
+    const mouseEvent = event as SliderTouchEvent
+    const primaryReleased = isSliderPrimaryMouseButton(mouseEvent)
+    const primaryLost = mouseButtonsTracked && (event.buttons & 1) === 0
+    if (!primaryReleased && !primaryLost) return
     finishDrag('mouse')
   }
   const onWindowBlur = () => {
