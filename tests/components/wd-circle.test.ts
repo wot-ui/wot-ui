@@ -324,3 +324,301 @@ describe('WdCircle', () => {
     expect(wrapper.props('modelValue')).toBe(50)
   })
 })
+
+interface WechatDrawSnapshot {
+  clearArgs: number[] | undefined
+  arcArgs: number[] | undefined
+  width: number
+  height: number
+  scaleX: number
+  scaleY: number
+}
+
+function trackWechatCanvasState() {
+  let width = 300
+  let height = 150
+  let scaleX = 1
+  let scaleY = 1
+  let resets = 0
+  const draws: WechatDrawSnapshot[] = []
+  const attached = new WeakSet<HTMLCanvasElement>()
+
+  const base = createCanvasContextMock()
+  const context = {
+    ...base,
+    setLineCap: vi.fn(),
+    clearRect: vi.fn((...args: number[]) => {
+      draws.push({
+        clearArgs: args,
+        arcArgs: undefined,
+        width,
+        height,
+        scaleX,
+        scaleY
+      })
+    }),
+    arc: vi.fn((...args: number[]) => {
+      const current = draws.at(-1)
+      if (current) {
+        current.arcArgs = args
+        current.width = width
+        current.height = height
+        current.scaleX = scaleX
+        current.scaleY = scaleY
+      }
+    }),
+    scale: vi.fn((x: number, y: number) => {
+      scaleX *= x
+      scaleY *= y
+    })
+  }
+
+  function attachCanvas(el: HTMLCanvasElement) {
+    if (attached.has(el)) return
+    attached.add(el)
+    Object.defineProperty(el, 'width', {
+      configurable: true,
+      get: () => width,
+      set: (value: number) => {
+        width = Math.max(0, Math.trunc(Number(value) || 0))
+        resets += 1
+        scaleX = 1
+        scaleY = 1
+      }
+    })
+    Object.defineProperty(el, 'height', {
+      configurable: true,
+      get: () => height,
+      set: (value: number) => {
+        height = Math.max(0, Math.trunc(Number(value) || 0))
+        resets += 1
+        scaleX = 1
+        scaleY = 1
+      }
+    })
+  }
+
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockImplementation(function (this: HTMLCanvasElement) {
+    attachCanvas(this)
+    return context as unknown as CanvasRenderingContext2D
+  })
+
+  return {
+    context,
+    draws,
+    attachCanvas,
+    get width() {
+      return width
+    },
+    get height() {
+      return height
+    },
+    get scaleX() {
+      return scaleX
+    },
+    get scaleY() {
+      return scaleY
+    },
+    get resets() {
+      return resets
+    }
+  }
+}
+
+async function flushMicrotasks(times = 6) {
+  for (let i = 0; i < times; i++) {
+    await nextTick()
+    await Promise.resolve()
+  }
+}
+
+describe.runIf(process.env.UNI_PLATFORM === 'mp-weixin')('WeChat canvas 缓存与尺寸/DPR 边界', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(createCanvasContextMock() as unknown as CanvasRenderingContext2D)
+  })
+
+  afterEach(() => {
+    vi.mocked(HTMLCanvasElement.prototype.getContext).mockRestore()
+    vi.useRealTimers()
+  })
+
+  test('缓存 ctx 后连续 size 变化同步 backing store 并恢复单次 scale', async () => {
+    const state = trackWechatCanvasState()
+    const wrapper = mount(WdCircle, { props: { modelValue: 50, size: 120 } })
+    await flushMicrotasks()
+
+    const canvas = wrapper.get('canvas').element
+    expect(canvas.width).toBe(240)
+    expect(canvas.height).toBe(240)
+    expect(state.draws.at(-1)).toMatchObject({ width: 240, height: 240, scaleX: 2, scaleY: 2, clearArgs: [0, 0, 120, 120] })
+    expect(state.context.scale).toHaveBeenCalledTimes(1)
+
+    await wrapper.setProps({ size: 160 })
+    await vi.advanceTimersByTimeAsync(30)
+    await wrapper.setProps({ size: 200 })
+
+    await vi.advanceTimersByTimeAsync(50)
+    await flushMicrotasks()
+    expect(wrapper.get('canvas').attributes('style')).toContain('width: 200px')
+    expect(wrapper.get('canvas').attributes('style')).toContain('height: 200px')
+    expect(canvas.width).toBe(400)
+    expect(canvas.height).toBe(400)
+    expect(state.draws.at(-1)).toMatchObject({ width: 400, height: 400, scaleX: 2, scaleY: 2, clearArgs: [0, 0, 200, 200] })
+    expect(state.draws.at(-1)?.arcArgs?.[0]).toBe(100)
+    expect(state.draws.at(-1)?.arcArgs?.[1]).toBe(100)
+    expect(state.context.scale).toHaveBeenCalledTimes(2)
+
+    // 同尺寸重绘不重设位图也不重复 scale
+    const resetsBeforeSameSize = state.resets
+    await wrapper.setProps({ color: '#ff0000' })
+    await flushMicrotasks()
+    expect(canvas.width).toBe(400)
+    expect(state.resets).toBe(resetsBeforeSameSize)
+    expect(state.context.scale).toHaveBeenCalledTimes(2)
+    expect(state.draws.at(-1)).toMatchObject({ scaleX: 2, scaleY: 2 })
+
+    // 缩小尺寸同样同步位图并维持单次 DPR scale
+    await wrapper.setProps({ size: 80 })
+    await vi.advanceTimersByTimeAsync(50)
+    await flushMicrotasks()
+    expect(canvas.width).toBe(160)
+    expect(canvas.height).toBe(160)
+    expect(state.draws.at(-1)).toMatchObject({ width: 160, height: 160, scaleX: 2, scaleY: 2, clearArgs: [0, 0, 80, 80] })
+    expect(state.context.scale).toHaveBeenCalledTimes(3)
+
+    wrapper.unmount()
+  })
+
+  test('DPR 变化（含同像素总数）、小数 size*dpr 四舍五入与非法 DPR 回退 1', async () => {
+    const baseWindowInfo = uni.getWindowInfo()
+    const windowInfoMock = vi.mocked(uni.getWindowInfo)
+    const prevWindowInfoImpl = windowInfoMock.getMockImplementation()
+    windowInfoMock.mockReturnValue({ ...baseWindowInfo, pixelRatio: 2 })
+    try {
+      const state = trackWechatCanvasState()
+      const wrapper = mount(WdCircle, { props: { modelValue: 50, size: 120 } })
+      await flushMicrotasks()
+
+      const canvas = wrapper.get('canvas').element
+      expect(canvas.width).toBe(240)
+      expect(canvas.height).toBe(240)
+      expect(state.draws.at(-1)).toMatchObject({ scaleX: 2, scaleY: 2 })
+
+      // 120*2 = 240 -> 80*3 = 240：像素总数不变但 DPR 改变，无 setTransform 下也必须重置位图后再 scale(3, 3)
+      windowInfoMock.mockReturnValue({ ...baseWindowInfo, pixelRatio: 3 })
+      await wrapper.setProps({ size: 80 })
+      await vi.advanceTimersByTimeAsync(50)
+      await flushMicrotasks()
+      expect(canvas.width).toBe(240)
+      expect(canvas.height).toBe(240)
+      expect(state.draws.at(-1)).toMatchObject({ scaleX: 3, scaleY: 3 })
+
+      // 小数像素：101 * 1.5 = 151.5 -> 152，后续同尺寸重绘不应因截断差异反复重置
+      windowInfoMock.mockReturnValue({ ...baseWindowInfo, pixelRatio: 1.5 })
+      await wrapper.setProps({ size: 101 })
+      await vi.advanceTimersByTimeAsync(50)
+      await flushMicrotasks()
+      expect(canvas.width).toBe(152)
+      expect(canvas.height).toBe(152)
+      expect(state.draws.at(-1)).toMatchObject({ scaleX: 1.5, scaleY: 1.5 })
+
+      const resetsAfterFractional = state.resets
+      const scaleCallsAfterFractional = state.context.scale.mock.calls.length
+      await wrapper.setProps({ color: '#00aa00' })
+      await flushMicrotasks()
+      expect(state.resets).toBe(resetsAfterFractional)
+      expect(state.context.scale).toHaveBeenCalledTimes(scaleCallsAfterFractional)
+      wrapper.unmount()
+
+      // 非法 DPR (0 / NaN) 回退为 1
+      for (const invalidRatio of [0, Number.NaN]) {
+        windowInfoMock.mockReturnValue({ ...baseWindowInfo, pixelRatio: invalidRatio })
+        const invalidState = trackWechatCanvasState()
+        const invalidWrapper = mount(WdCircle, { props: { modelValue: 25, size: 120 } })
+        await flushMicrotasks()
+        expect(invalidWrapper.get('canvas').element.width).toBe(120)
+        expect(invalidState.draws.at(-1)).toMatchObject({ scaleX: 1, scaleY: 1 })
+        invalidWrapper.unmount()
+      }
+    } finally {
+      if (prevWindowInfoImpl) {
+        windowInfoMock.mockImplementation(prevWindowInfoImpl)
+      } else {
+        windowInfoMock.mockReturnValue(baseWindowInfo)
+      }
+    }
+  })
+
+  test('高速动画每帧只查询窗口 DPR，不重复查询设备及应用信息', async () => {
+    const state = trackWechatCanvasState()
+    const wrapper = mount(WdCircle, { props: { modelValue: 0, size: 120, speed: 1000 } })
+    await flushMicrotasks()
+    vi.mocked(uni.getDeviceInfo).mockClear()
+    vi.mocked(uni.getAppBaseInfo).mockClear()
+    vi.mocked(uni.getWindowInfo).mockClear()
+    const beforeDraws = state.draws.length
+    await wrapper.setProps({ modelValue: 10 })
+    await vi.advanceTimersByTimeAsync(10)
+    await flushMicrotasks()
+    const draws = state.draws.length - beforeDraws
+    expect(draws).toBe(10)
+    expect(uni.getWindowInfo).toHaveBeenCalledTimes(draws)
+    expect(uni.getDeviceInfo).not.toHaveBeenCalled()
+    expect(uni.getAppBaseInfo).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  test('窗口信息 API 不可用时使用旧系统信息中的 DPR，恢复后继续实时同步', async () => {
+    const state = trackWechatCanvasState()
+    const wrapper = mount(WdCircle, { props: { modelValue: 50, size: 120 } })
+    await flushMicrotasks()
+    const legacyInfo = uni.getSystemInfoSync()
+    vi.mocked(uni.getWindowInfo).mockImplementationOnce(() => {
+      throw new Error('getWindowInfo unavailable')
+    })
+    vi.mocked(uni.getSystemInfoSync).mockReturnValueOnce({ ...legacyInfo, pixelRatio: 3 })
+    await wrapper.setProps({ size: 80 })
+    await vi.advanceTimersByTimeAsync(50)
+    await flushMicrotasks()
+    expect(state.draws.at(-1)).toMatchObject({ width: 240, height: 240, scaleX: 3, scaleY: 3 })
+    await wrapper.setProps({ color: '#123456' })
+    await flushMicrotasks()
+    expect(state.draws.at(-1)).toMatchObject({ width: 160, height: 160, scaleX: 2, scaleY: 2 })
+    wrapper.unmount()
+  })
+
+  test('动画中尺寸变更同步 backing store、延迟重绘不重复 reset', async () => {
+    const state = trackWechatCanvasState()
+    const wrapper = mount(WdCircle, { props: { modelValue: 0, size: 120, speed: 50 } })
+    await flushMicrotasks()
+
+    const canvas = wrapper.get('canvas').element
+    expect(canvas.width).toBe(240)
+    expect(state.draws.at(-1)).toMatchObject({ scaleX: 2, scaleY: 2 })
+
+    await wrapper.setProps({ modelValue: 50 })
+    await vi.advanceTimersByTimeAsync(20)
+    await flushMicrotasks()
+    expect(canvas.width).toBe(240)
+    expect(state.context.scale).toHaveBeenCalledTimes(1)
+
+    // t = 20ms 修改 size -> 尺寸重绘将在 t = 70ms 到期；动画下一帧将在 t = 40ms 先触发
+    await wrapper.setProps({ size: 180 })
+    await vi.advanceTimersByTimeAsync(20)
+    await flushMicrotasks()
+    expect(canvas.width).toBe(360)
+    expect(canvas.height).toBe(360)
+    expect(state.draws.at(-1)).toMatchObject({ width: 360, height: 360, scaleX: 2, scaleY: 2, clearArgs: [0, 0, 180, 180] })
+    const resetsAfterTick = state.resets
+    const scaleCallsAfterTick = state.context.scale.mock.calls.length
+
+    // t = 70ms 延迟尺寸重绘到期时，位图和 DPR 已同步，不再重复 reset 或 scale
+    await vi.advanceTimersByTimeAsync(30)
+    await flushMicrotasks()
+    expect(state.resets).toBe(resetsAfterTick)
+    expect(state.context.scale).toHaveBeenCalledTimes(scaleCallsAfterTick)
+
+    wrapper.unmount()
+  })
+})
