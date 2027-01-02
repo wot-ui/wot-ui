@@ -550,6 +550,44 @@ describe.runIf(process.env.UNI_PLATFORM === 'mp-weixin')('WeChat canvas 缓存�
     }
   })
 
+  test('高速动画每帧只查询窗口 DPR，不重复查询设备及应用信息', async () => {
+    const state = trackWechatCanvasState()
+    const wrapper = mount(WdCircle, { props: { modelValue: 0, size: 120, speed: 1000 } })
+    await flushMicrotasks()
+    vi.mocked(uni.getDeviceInfo).mockClear()
+    vi.mocked(uni.getAppBaseInfo).mockClear()
+    vi.mocked(uni.getWindowInfo).mockClear()
+    const beforeDraws = state.draws.length
+    await wrapper.setProps({ modelValue: 10 })
+    await vi.advanceTimersByTimeAsync(10)
+    await flushMicrotasks()
+    const draws = state.draws.length - beforeDraws
+    expect(draws).toBe(10)
+    expect(uni.getWindowInfo).toHaveBeenCalledTimes(draws)
+    expect(uni.getDeviceInfo).not.toHaveBeenCalled()
+    expect(uni.getAppBaseInfo).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  test('窗口信息 API 不可用时使用旧系统信息中的 DPR，恢复后继续实时同步', async () => {
+    const state = trackWechatCanvasState()
+    const wrapper = mount(WdCircle, { props: { modelValue: 50, size: 120 } })
+    await flushMicrotasks()
+    const legacyInfo = uni.getSystemInfoSync()
+    vi.mocked(uni.getWindowInfo).mockImplementationOnce(() => {
+      throw new Error('getWindowInfo unavailable')
+    })
+    vi.mocked(uni.getSystemInfoSync).mockReturnValueOnce({ ...legacyInfo, pixelRatio: 3 })
+    await wrapper.setProps({ size: 80 })
+    await vi.advanceTimersByTimeAsync(50)
+    await flushMicrotasks()
+    expect(state.draws.at(-1)).toMatchObject({ width: 240, height: 240, scaleX: 3, scaleY: 3 })
+    await wrapper.setProps({ color: '#123456' })
+    await flushMicrotasks()
+    expect(state.draws.at(-1)).toMatchObject({ width: 160, height: 160, scaleX: 2, scaleY: 2 })
+    wrapper.unmount()
+  })
+
   test('动画中尺寸变更同步 backing store、延迟重绘不重复 reset', async () => {
     const state = trackWechatCanvasState()
     const wrapper = mount(WdCircle, { props: { modelValue: 0, size: 120, speed: 50 } })

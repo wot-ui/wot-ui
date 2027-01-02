@@ -255,7 +255,13 @@ function renderDot(context: UniApp.CanvasContext) {
 /** 每次绘制前同步位图；仅尺寸或 DPR 变化时重置变换，避免重复缩放。 */
 function syncWechatCanvasSize(context: UniApp.CanvasContext) {
   if (!canvasNode) return
-  const ratio = getSystemInfo().pixelRatio
+  let ratio: number
+  try {
+    ratio = uni.getWindowInfo().pixelRatio
+  } catch {
+    // 兼容不支持 getWindowInfo 的旧基础库。
+    ratio = uni.getSystemInfoSync().pixelRatio
+  }
   const dpr = typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 1
   const size = Math.round(props.size * dpr)
   if (canvasNode.width === size && canvasNode.height === size && canvasPixelSize === size && canvasPixelRatio === dpr) return
