@@ -37,7 +37,13 @@
       {{ config.min }}
     </text>
 
-    <view :class="['wd-slider__bar', barClass]" :style="barStyle" @click="handleBarClick" @touchstart="handleBarTouchStart">
+    <view
+      :class="['wd-slider__bar', barClass]"
+      :style="barStyle"
+      @click="handleBarClick"
+      @touchstart="handleBarTouchStart"
+      @mousedown="handleBarMouseDown"
+    >
       <!-- 可滑动有效轨道：尺寸测量与 marks 定位都基于这一节点 -->
       <view :id="trackId" class="wd-slider__track" :style="trackStyle">
         <view
@@ -64,6 +70,7 @@
           @touchmove="handleTouchMove"
           @touchend="handleTouchEnd"
           @touchcancel="handleTouchEnd"
+          @mousedown="handleLeftMouseDown"
         >
           <view v-if="shouldRenderPopover(0)" class="wd-slider__dot-popover" :class="popoverClass(0)" :style="popoverStyle(0)">
             <text :class="['wd-slider__dot-popover-text', popoverTextClass]" :style="popoverTextStyle">{{ dotDisplayValue(0) }}</text>
@@ -84,6 +91,7 @@
           @touchmove="handleTouchMove"
           @touchend="handleTouchEnd"
           @touchcancel="handleTouchEnd"
+          @mousedown="handleRightMouseDown"
         >
           <view v-if="shouldRenderPopover(1)" class="wd-slider__dot-popover" :class="popoverClass(1)" :style="popoverStyle(1)">
             <text :class="['wd-slider__dot-popover-text', popoverTextClass]" :style="popoverTextStyle">{{ dotDisplayValue(1) }}</text>
@@ -127,6 +135,8 @@ import {
   type SliderScaleItem
 } from './value'
 import {
+  isSliderPrimaryMouseButton,
+  readSliderMousePoint,
   readSliderPointerPosition,
   readSliderTouchPoint,
   stopSliderPropagation,
@@ -173,6 +183,19 @@ const THUMB_ICON_SIZE = '14px'
 const THUMB_ICON_COLOR = '#868A9C'
 /** 手势结束后合成 click 的抑制窗口；过期后普通点击恢复生效。 */
 const CLICK_SUPPRESS_WINDOW = 400
+/** 触摸结束后忽略浏览器合成 mouse 事件的时间窗口。 */
+const TOUCH_MOUSE_GUARD_MS = 500
+
+const isWebRuntime = (() => {
+  let web = false
+  // #ifdef WEB
+  web = true
+  // #endif
+  // #ifdef H5
+  web = true
+  // #endif
+  return web
+})()
 
 const themeTokens = useGlobalConfig().tokens
 const theme = useComponentTheme(sliderTheme)
@@ -317,6 +340,10 @@ let disposed = false
 let startValue: SliderValue = 0
 let touchStartPoint: SliderTouchPoint | null = null
 let touchTrackSize = 0
+let activePointerKind: 'none' | 'touch' | 'mouse' = 'none'
+let lastTouchTime = Number.NEGATIVE_INFINITY
+let mouseButtonsTracked = false
+let removeMouseListeners: (() => void) | null = null
 let pendingExternalValue: SliderValue | null = null
 let suppressClick = false
 let suppressClickUntil = 0
@@ -943,7 +970,50 @@ function initSlider() {
   })
 }
 
+function detachMouseListeners() {
+  if (!removeMouseListeners) return
+  const cleanup = removeMouseListeners
+  removeMouseListeners = null
+  cleanup()
+}
+
+function attachMouseListeners() {
+  detachMouseListeners()
+  if (!isWebRuntime || typeof window === 'undefined') return
+  const onWindowMouseMove = (event: MouseEvent) => {
+    if (!isDragging.value || activePointerKind !== 'mouse') return
+    if (mouseButtonsTracked && (event.buttons & 1) === 0) {
+      finishDrag('mouse')
+      return
+    }
+    const mouseEvent = event as SliderTouchEvent
+    moveDrag(mouseEvent, readSliderMousePoint(mouseEvent), 'mouse')
+  }
+  const onWindowMouseUp = () => {
+    finishDrag('mouse')
+  }
+  const onWindowBlur = () => {
+    finishDrag('mouse')
+  }
+  const onVisibilityChange = () => {
+    if (typeof document !== 'undefined' && document.hidden) finishDrag('mouse')
+  }
+  window.addEventListener('mousemove', onWindowMouseMove)
+  window.addEventListener('mouseup', onWindowMouseUp)
+  window.addEventListener('blur', onWindowBlur)
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange)
+  removeMouseListeners = () => {
+    window.removeEventListener('mousemove', onWindowMouseMove)
+    window.removeEventListener('mouseup', onWindowMouseUp)
+    window.removeEventListener('blur', onWindowBlur)
+    if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange)
+  }
+}
+
 function abortGesture() {
+  detachMouseListeners()
+  activePointerKind = 'none'
+  mouseButtonsTracked = false
   isDragging.value = false
   touchStartPoint = null
   pendingExternalValue = null
@@ -963,28 +1033,8 @@ function updateValue(value: SliderValue) {
   if (!isSameSliderValue(next, innerValue.value)) innerValue.value = next
 }
 
-/** 左右滑块使用独立入口，模板不传额外参数。 */
-function handleLeftTouchStart(event: unknown) {
-  handleTouchStart(event, 0)
-}
-
-function handleRightTouchStart(event: unknown) {
-  handleTouchStart(event, 1)
-}
-
-/** 触摸开始：尺寸有效后才创建手势；隐藏/零尺寸只请求重测，不伪造事件。 */
-function handleTouchStart(event: unknown, index: number) {
-  const touchEvent = event as SliderTouchEvent | null | undefined
-  if (isInteractionDisabled.value) return
-  if (isDragging.value) return
-  const point = readSliderTouchPoint(touchEvent)
-  if (!point) return
-  if (trackSize.value <= 0) {
-    initSlider()
-    return
-  }
-  interactionVersion++
-  stopSliderPropagation(touchEvent)
+function beginDrag(index: number, point: SliderTouchPoint, kind: 'touch' | 'mouse') {
+  activePointerKind = kind
   touchIndex.value = config.value.range ? index : 0
   isDragging.value = true
   startValue = cloneSliderValue(innerValue.value)
@@ -996,19 +1046,16 @@ function handleTouchStart(event: unknown, index: number) {
   emit('dragstart', { value: cloneSliderValue(innerValue.value) })
 }
 
-/** 触摸移动：按快照 + 位移换算；尺寸无效或坐标非有限时不发 dragmove。 */
-function handleTouchMove(event: unknown) {
-  const touchEvent = event as SliderTouchEvent | null | undefined
-  if (!isDragging.value || isInteractionDisabled.value) return
-  const point = readSliderTouchPoint(touchEvent)
+function moveDrag(event: SliderTouchEvent | null | undefined, point: SliderTouchPoint | null, kind: 'touch' | 'mouse') {
+  if (!isDragging.value || activePointerKind !== kind || isInteractionDisabled.value) return
   if (!point || !touchStartPoint) return
   if (touchTrackSize <= 0) {
-    stopSliderTouch(touchEvent)
+    stopSliderTouch(event)
     return
   }
   const delta = isVertical.value ? point.clientY - touchStartPoint.clientY : point.clientX - touchStartPoint.clientX
   if (!isSliderNumber(delta)) return
-  stopSliderTouch(touchEvent)
+  stopSliderTouch(event)
 
   const current = config.value
   const diff = (delta / touchTrackSize) * current.scope
@@ -1027,9 +1074,11 @@ function handleTouchMove(event: unknown) {
   emit('dragmove', { value: cloneSliderValue(innerValue.value) })
 }
 
-/** 结束或取消：有效手势只收尾一次；重复 touchend 不再发事件。 */
-function handleTouchEnd() {
-  if (!isDragging.value) return
+function finishDrag(kind: 'touch' | 'mouse') {
+  if (!isDragging.value || activePointerKind !== kind) return
+  detachMouseListeners()
+  activePointerKind = 'none'
+  mouseButtonsTracked = false
   isDragging.value = false
   touchStartPoint = null
   suppressClick = true
@@ -1039,9 +1088,85 @@ function handleTouchEnd() {
   applyPendingExternalValue()
 }
 
+/** 左右滑块使用独立入口，模板不传额外参数。 */
+function handleLeftTouchStart(event: unknown) {
+  handleTouchStart(event, 0)
+}
+
+function handleRightTouchStart(event: unknown) {
+  handleTouchStart(event, 1)
+}
+
+function handleLeftMouseDown(event: unknown) {
+  handleMouseDown(event, 0)
+}
+
+function handleRightMouseDown(event: unknown) {
+  handleMouseDown(event, 1)
+}
+
+/** 触摸开始：尺寸有效后才创建手势；隐藏/零尺寸只请求重测，不伪造事件。 */
+function handleTouchStart(event: unknown, index: number) {
+  lastTouchTime = Date.now()
+  const touchEvent = event as SliderTouchEvent | null | undefined
+  if (isInteractionDisabled.value) return
+  if (isDragging.value) return
+  const point = readSliderTouchPoint(touchEvent)
+  if (!point) return
+  if (trackSize.value <= 0) {
+    initSlider()
+    return
+  }
+  interactionVersion++
+  stopSliderPropagation(touchEvent)
+  beginDrag(index, point, 'touch')
+}
+
+/** 触摸移动：按快照 + 位移换算；尺寸无效或坐标非有限时不发 dragmove。 */
+function handleTouchMove(event: unknown) {
+  lastTouchTime = Date.now()
+  const touchEvent = event as SliderTouchEvent | null | undefined
+  moveDrag(touchEvent, readSliderTouchPoint(touchEvent), 'touch')
+}
+
+/** 结束或取消：有效手势只收尾一次；重复 touchend 不再发事件。 */
+function handleTouchEnd() {
+  lastTouchTime = Date.now()
+  finishDrag('touch')
+}
+
+/** Web 桌面鼠标开始拖动：忽略触摸后合成事件与非主键，并在 window 上捕获 move/up/blur。 */
+function handleMouseDown(event: unknown, index: number) {
+  const mouseEvent = event as SliderTouchEvent | null | undefined
+  if (!isWebRuntime || isInteractionDisabled.value || isDragging.value) return
+  if (Date.now() - lastTouchTime < TOUCH_MOUSE_GUARD_MS) return
+  if (!isSliderPrimaryMouseButton(mouseEvent)) return
+  const point = readSliderMousePoint(mouseEvent)
+  if (!point) return
+  if (trackSize.value <= 0) {
+    initSlider()
+    return
+  }
+  interactionVersion++
+  stopSliderTouch(mouseEvent)
+  mouseButtonsTracked = typeof mouseEvent?.buttons === 'number' && (mouseEvent.buttons & 1) === 1
+  beginDrag(index, point, 'mouse')
+  attachMouseListeners()
+}
+
 /** 新的轨道触摸是独立点击，不能被上一手势的防重时间窗吞掉。 */
 function handleBarTouchStart() {
+  lastTouchTime = Date.now()
   if (!isDragging.value) suppressClick = false
+  interactionVersion++
+}
+
+/** Web 桌面下新的轨道鼠标按下是独立点击，不能被上一手势的防重时间窗吞掉。 */
+function handleBarMouseDown(event: unknown) {
+  if (!isWebRuntime || isDragging.value) return
+  if (Date.now() - lastTouchTime < TOUCH_MOUSE_GUARD_MS) return
+  if (!isSliderPrimaryMouseButton(event as SliderTouchEvent | null | undefined)) return
+  suppressClick = false
   interactionVersion++
 }
 
