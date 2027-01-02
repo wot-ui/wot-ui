@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick, h } from 'vue'
+import fs from 'node:fs'
+import path from 'node:path'
+import sass from 'sass'
 import ConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import { resolveTheme } from '../uni_modules/wot-ui-x/styles/theme'
 import Popover from '../uni_modules/wot-ui-x/components/wd-popover/wd-popover.vue'
@@ -14,6 +17,9 @@ let pending: (() => void)[] = []
 let defer = false
 let invalid = false
 let contentWidth = 180
+let targetWidth = 100
+let targetHeight = 40
+let queryCalls = 0
 const rect = (width: number, height: number) => ({ width, height, top: 100, left: 50, bottom: 100 + height, right: 50 + width })
 beforeEach(() => {
   vi.useFakeTimers()
@@ -23,9 +29,13 @@ beforeEach(() => {
   defer = false
   invalid = false
   contentWidth = 180
+  targetWidth = 100
+  targetHeight = 40
+  queryCalls = 0
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubGlobal('uni', {
     createSelectorQuery() {
+      queryCalls++
       let selector = '',
         callback: (value: unknown) => void
       const query = {
@@ -41,7 +51,7 @@ beforeEach(() => {
           return query
         },
         exec() {
-          const value = invalid ? null : selector.includes('target') ? rect(100, 40) : rect(contentWidth, 60)
+          const value = invalid ? null : selector.includes('target') ? rect(targetWidth, targetHeight) : rect(contentWidth, 60)
           const complete = () => callback(value)
           if (defer) pending.push(complete)
           else complete()
@@ -268,5 +278,116 @@ describe('旧定位契约', () => {
     expect(resolvePopoverPosition(100, 40, 180, 60, 'bottom', 99, true).pop).toContain('left: 50px')
     expect(resolvePopoverPosition(100, 40, 180, 60, 'right-start', [7, 0], true).pop).toContain('top: 7px')
     expect(resolvePopoverPosition(100, 40, 180, 60, 'right-start', { x: 7, y: 0 }, true).pop).toContain('top: 0px')
+  })
+})
+describe('Popover 锚点收紧与竞态取消回归 (#369)', () => {
+  it('anchor 包裹 target 在前与 pos 在后，空白根节点不吞没外部点击', async () => {
+    const onParentClick = vi.fn()
+    const wrapper = mount({
+      components: { Popover },
+      template: '<view class="outer" @click="onParentClick"><popover content="提示"><text>按钮</text></popover></view>',
+      setup: () => ({ onParentClick })
+    })
+    const anchor = wrapper.get('.wd-popover__anchor')
+    const children = Array.from(anchor.element.children)
+    expect(children).toHaveLength(2)
+    expect(children[0].classList.contains('wd-popover__target')).toBe(true)
+    expect(children[1].classList.contains('wd-popover__pos')).toBe(true)
+
+    await wrapper.get('.wd-popover__target').trigger('click')
+    await settle()
+    expect(onParentClick).toHaveBeenCalledTimes(0)
+    await wrapper.get('.wd-popover__pos').trigger('click')
+    await settle()
+    expect(onParentClick).toHaveBeenCalledTimes(0)
+    await wrapper.get('.wd-popover').trigger('click')
+    await settle()
+    expect(onParentClick).toHaveBeenCalledTimes(1)
+  })
+  it('SCSS 契约：根节点左收紧、anchor 独立定位、兼容 block 与无显式宽度插槽且保留默认 z-index: 500', () => {
+    const scssPath = path.resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-popover/index.scss')
+    const raw = fs.readFileSync(scssPath, 'utf8')
+    const css = sass.compile(scssPath).css
+    expect(css).toMatch(/\.wd-popover\s*\{[^}]*align-items:\s*flex-start/)
+    expect(css).toMatch(/\.wd-popover__anchor\s*\{[^}]*position:\s*relative/)
+    expect(css).toMatch(/\.wd-popover__anchor\s*\{[^}]*display:\s*flex/)
+    expect(css).toMatch(/\.wd-popover__anchor\s*\{[^}]*flex-direction:\s*column/)
+    expect(css).toMatch(/\.wd-popover__anchor\s*\{[^}]*overflow:\s*visible/)
+    expect(css).toMatch(/\.wd-popover__pos\s*\{[^}]*z-index:\s*500/)
+    expect(css).toMatch(/\.wd-popover__anchor:has\(>\s*\.wd-popover__target\s*>\s*\.wd-button--block\)\s*\{[^}]*align-self:\s*stretch/)
+    expect(css).toMatch(/\.wd-popover__anchor:has\(>\s*\.wd-popover__target\s*>\s*\.wd-button--block\)\s*\{[^}]*width:\s*100%/)
+    expect(css).toMatch(/\.wd-popover__pos\s*\{[^}]*width:\s*max-content/)
+    expect(css).toMatch(/\.wd-popover__pos\s*\{[^}]*max-width:\s*100vw/)
+    // 确认仅在对应平台条件编译块内输出，避免 App Vapor 编译不支持的选择器或宽度关键字。
+    expect(raw).toMatch(
+      /\/\*\s*#ifdef WEB\s*\*\/[\s\S]*?\.wd-popover__anchor:has\(>\s*\.wd-popover__target\s*>\s*\.wd-button--block\)[\s\S]*?\/\*\s*#endif\s*\*\//
+    )
+    expect(raw).toMatch(
+      /\/\*\s*#ifdef WEB \|\| MP-WEIXIN\s*\*\/[\s\S]*?\.wd-popover__pos[\s\S]*?width:\s*max-content[\s\S]*?max-width:\s*100vw[\s\S]*?\/\*\s*#endif\s*\*\//
+    )
+  })
+  it('不同触发器宽度与四向/边角定位均按真实触发器尺寸计算并支持重测', async () => {
+    targetWidth = 64
+    targetHeight = 36
+    const wrapper = mount(Popover, { props: { modelValue: true, placement: 'bottom', content: '提示' } })
+    await settle()
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('left: 32px')
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('top: 50px')
+
+    targetWidth = 120
+    targetHeight = 44
+    await wrapper.setProps({ placement: 'top-start' })
+    await settle()
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('bottom: 58px')
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('left: 0px')
+
+    await wrapper.setProps({ placement: 'right-end' })
+    await settle()
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('left: 134px')
+
+    targetWidth = 160
+    await wrapper.setProps({ placement: 'left-start' })
+    await settle()
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('right: 174px')
+
+    targetWidth = 88
+    wrapper.vm.updatePosition()
+    await settle()
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('right: 102px')
+  })
+  it('在 nextTick 期间关闭、隐藏、重测或卸载不会发起过期查询或回写', async () => {
+    const wrapper = mount(Popover, { props: { modelValue: true, content: '提示' } })
+    await settle()
+    queryCalls = 0
+    wrapper.vm.updatePosition()
+    wrapper.vm.close()
+    await settle()
+    expect(queryCalls).toBe(0)
+    await vi.advanceTimersByTimeAsync(350)
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('display: none')
+
+    wrapper.vm.open()
+    await settle()
+    queryCalls = 0
+    wrapper.vm.updatePosition()
+    lifecycle.hide.forEach((fn) => fn())
+    await settle()
+    expect(queryCalls).toBe(0)
+    expect(wrapper.find('.wd-popover__pos').attributes('style')).toContain('opacity: 0')
+
+    lifecycle.show.forEach((fn) => fn())
+    await settle()
+    queryCalls = 0
+    wrapper.vm.updatePosition()
+    wrapper.vm.updatePosition()
+    await settle()
+    // 每次读 target + content 两次；两次并发只应执行最新一次。
+    expect(queryCalls).toBe(2)
+
+    queryCalls = 0
+    wrapper.vm.updatePosition()
+    wrapper.unmount()
+    await settle()
+    expect(queryCalls).toBe(0)
   })
 })

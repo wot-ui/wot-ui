@@ -1,43 +1,45 @@
 <template>
-  <view :class="['wd-popover', props.customClass]" :style="rootStyle" @click.stop>
-    <!-- target 在前，浮层在后：App 同层兄弟的实际顺序与层级一致。 -->
-    <view :id="targetId" class="wd-popover__target" @click="toggle"><slot /></view>
-    <view class="wd-popover__pos" :style="positionStyle">
-      <wd-transition
-        custom-style="overflow:visible;"
-        :show="visible && ready && pageActive"
-        :duration="300"
-        :destroy="false"
-        @after-leave="afterLeave"
-      >
-        <view :id="contentId" :class="['wd-popover__container', props.customPop, ...containerTokenClasses]" :style="containerStyle">
-          <view v-if="props.visibleArrow" :class="['wd-popover__arrow', props.customArrow]" :style="arrowStyle" />
-          <slot name="content">
-            <view v-if="props.mode === 'menu'" :class="['wd-popover__menu', ...menuTokenClasses]" :style="menuTokenStyle">
-              <view
-                v-for="(item, index) in menuItems"
-                :key="index"
-                :class="['wd-popover__menu-item', ...menuItemTokenClasses]"
-                :style="menuStyle(index)"
-                @click="menuClick(index)"
-              >
-                <wd-icon
-                  v-if="item.iconClass"
-                  :name="item.iconClass"
-                  :size="appearance.menuIconSize"
-                  :color="color"
-                  :custom-style="`margin-right:${appearance.menuIconMargin};`"
-                />
-                <text :class="['wd-popover__text', ...menuTextTokenClasses]" :style="menuTextStyle">{{ item.content }}</text>
+  <view :class="['wd-popover', props.customClass]" :style="rootStyle">
+    <!-- anchor 按触发内容收紧，使绝对定位与测量共享真实触发器坐标系；target 在前，浮层在后，保持 App 同层兄弟层级顺序。 -->
+    <view class="wd-popover__anchor" @click.stop>
+      <view :id="targetId" class="wd-popover__target" @click="toggle"><slot /></view>
+      <view class="wd-popover__pos" :style="positionStyle">
+        <wd-transition
+          custom-style="overflow:visible;"
+          :show="visible && ready && pageActive"
+          :duration="300"
+          :destroy="false"
+          @after-leave="afterLeave"
+        >
+          <view :id="contentId" :class="['wd-popover__container', props.customPop, ...containerTokenClasses]" :style="containerStyle">
+            <view v-if="props.visibleArrow" :class="['wd-popover__arrow', props.customArrow]" :style="arrowStyle" />
+            <slot name="content">
+              <view v-if="props.mode === 'menu'" :class="['wd-popover__menu', ...menuTokenClasses]" :style="menuTokenStyle">
+                <view
+                  v-for="(item, index) in menuItems"
+                  :key="index"
+                  :class="['wd-popover__menu-item', ...menuItemTokenClasses]"
+                  :style="menuStyle(index)"
+                  @click="menuClick(index)"
+                >
+                  <wd-icon
+                    v-if="item.iconClass"
+                    :name="item.iconClass"
+                    :size="appearance.menuIconSize"
+                    :color="color"
+                    :custom-style="`margin-right:${appearance.menuIconMargin};`"
+                  />
+                  <text :class="['wd-popover__text', ...menuTextTokenClasses]" :style="menuTextStyle">{{ item.content }}</text>
+                </view>
               </view>
+              <text v-else :class="['wd-popover__inner', ...innerTokenClasses]" :style="textStyle">{{ props.content }}</text>
+            </slot>
+            <view v-if="props.showClose" :class="['wd-popover__close', ...closeTokenClasses]" :style="closeStyle" @click="toggle">
+              <wd-icon name="close" :size="appearance.closeSize" :color="appearance.closeColor" />
             </view>
-            <text v-else :class="['wd-popover__inner', ...innerTokenClasses]" :style="textStyle">{{ props.content }}</text>
-          </slot>
-          <view v-if="props.showClose" :class="['wd-popover__close', ...closeTokenClasses]" :style="closeStyle" @click="toggle">
-            <wd-icon name="close" :size="appearance.closeSize" :color="appearance.closeColor" />
           </view>
-        </view>
-      </wd-transition>
+        </wd-transition>
+      </view>
     </view>
   </view>
 </template>
@@ -141,6 +143,7 @@ async function updatePosition() {
   measurement.cancel()
   if (!visible.value || !active || disposed) return
   await nextTick()
+  if (ticket !== generation || disposed || !visible.value || !active) return
   const [target, content] = await Promise.all([measurement.read('#' + targetId), measurement.read('#' + contentId)])
   if (ticket !== generation || disposed || !visible.value || !active) return
   if (!target || !content || target.width <= 0 || target.height <= 0 || content.width <= 0 || content.height <= 0) {
