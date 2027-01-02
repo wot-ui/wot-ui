@@ -7,8 +7,15 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   align-self: auto;
   overflow: visible;
+  @include e(anchor) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+  }
   @include e(target) {
     display: flex;
     flex-direction: column;
