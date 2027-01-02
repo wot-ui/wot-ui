@@ -451,7 +451,9 @@ function finishDrag(cancelled: boolean) {
   }
 
   const usable = isSlideVerifyGeometryUsable(geometry.value)
-  const reached = usable && Math.abs(maxPosition.value - currentPosition.value) <= props.tolerance
+  // 有限容差不能让零位移的轻触或回到起点通过验证；无穷容差仍需要有效行程。
+  const validPosition = currentPosition.value > 0 || props.tolerance === Number.POSITIVE_INFINITY
+  const reached = usable && validPosition && Math.abs(maxPosition.value - currentPosition.value) <= props.tolerance
   if (reached) {
     clearResetTimer()
     isResetting.value = false

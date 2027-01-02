@@ -609,6 +609,34 @@ describe('插槽与图标能力', () => {
 })
 
 describe('动态几何与延迟测量交叠', () => {
+  it('有限容差覆盖全程时零位移仍失败；无穷容差仅可在有效行程初始位置通过', async () => {
+    const wrapper = await mountVerify({ tolerance: 999 })
+    await touchStart(wrapper, 0)
+    await touchEnd(wrapper, 0, 0)
+    expect(wrapper.emitted('fail')).toHaveLength(1)
+    await touchStart(wrapper, 0)
+    await touchMove(wrapper, 100)
+    await touchMove(wrapper, 0)
+    await touchEnd(wrapper, 0, 0)
+    expect(wrapper.emitted('fail')).toHaveLength(2)
+    expect(wrapper.emitted('success')).toBeUndefined()
+    await wrapper.setProps({ tolerance: Number.POSITIVE_INFINITY })
+    currentRect = { left: 0, top: 0, width: 40, height: 40 }
+    await wrapper.vm.init()
+    await flush()
+    await touchStart(wrapper, 0)
+    await touchEnd(wrapper, 0, 0)
+    expect(wrapper.emitted('fail')).toHaveLength(3)
+    expect(wrapper.emitted('success')).toBeUndefined()
+    currentRect = { left: 0, top: 0, width: 300, height: 40 }
+    await wrapper.vm.init()
+    await flush()
+    await touchStart(wrapper, 0)
+    await touchEnd(wrapper, 0, 0)
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    expect(wrapper.emitted('fail')).toHaveLength(3)
+  })
+
   it('拖动期间 customStyle 连续变化时，旧 selector 结果在 nextTick 窗口内到达不会清零当前位移', async () => {
     const wrapper = await mountVerify({ customStyle: 'width:300px;' })
     await touchStart(wrapper, 0)

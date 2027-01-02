@@ -140,7 +140,9 @@ const maxPosition = computed(() => {
 // 完成状态判断
 const isComplete = computed(() => {
   const distance = Math.abs(maxPosition.value - currentPosition.value)
-  return distance <= props.tolerance // 容差范围内完成
+  // 必须有可滑动行程；有限容差不能让零位移的轻触或回到起点通过验证。
+  const validPosition = currentPosition.value > 0 || props.tolerance === Number.POSITIVE_INFINITY
+  return maxPosition.value > 0 && validPosition && distance <= props.tolerance
 })
 
 // 位置状态

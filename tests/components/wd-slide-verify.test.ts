@@ -312,6 +312,72 @@ describe('动态几何与并发测量', () => {
     }
   })
 
+  test.each([
+    ['行程归零', false, 10],
+    ['测量失败', true, 10],
+    ['行程归零（无穷容差）', false, Number.POSITIVE_INFINITY],
+    ['测量失败（无穷容差）', true, Number.POSITIVE_INFINITY]
+  ] as const)('%s：拖动途中失去有效行程后直接抬手只失败一次，恢复后可再次成功', async (_, reject, tolerance) => {
+    let rect = { width: 300, height: 40 }
+    let failed = false
+    const measure = vi.spyOn(utils, 'getRect').mockImplementation(async () => {
+      if (failed) throw new Error('query failed')
+      return rect
+    })
+    const wrapper = mount(WdSlideVerify, { props: { tolerance } })
+    try {
+      await flushPromises()
+      const slider = wrapper.get('.wd-slide-verify__button')
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(200))
+      failed = reject
+      rect = { width: 40, height: 40 }
+      await wrapper.vm.init()
+      await slider.trigger('touchend')
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('fail')).toHaveLength(1)
+      expect(wrapper.emitted('success')).toBeUndefined()
+      expect(wrapper.classes()).not.toContain('is-success')
+
+      failed = false
+      rect = { width: 300, height: 40 }
+      await wrapper.vm.init()
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(260))
+      await slider.trigger('touchend')
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('success')).toHaveLength(1)
+      expect(wrapper.emitted('fail')).toHaveLength(1)
+    } finally {
+      measure.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
+  test('有限容差覆盖全程时零位移仍失败；无穷容差仅可在有效行程初始位置通过', async () => {
+    const w = mount(WdSlideVerify, { props: { tolerance: 999 } })
+    try {
+      await flushPromises()
+      const slider = w.get('.wd-slide-verify__button')
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchend')
+      expect(w.emitted('fail')).toHaveLength(1)
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(100))
+      await slider.trigger('touchmove', point(0))
+      await slider.trigger('touchend')
+      expect(w.emitted('fail')).toHaveLength(2)
+      expect(w.emitted('success')).toBeUndefined()
+      await w.setProps({ tolerance: Number.POSITIVE_INFINITY })
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchend')
+      expect(w.emitted('success')).toHaveLength(1)
+      expect(w.emitted('fail')).toHaveLength(2)
+    } finally {
+      w.unmount()
+    }
+  })
+
   test('回弹期间并发与延迟 init 交叠时只提交最新测量结果', async () => {
     vi.useFakeTimers()
     const pending: Array<ReturnType<typeof createDeferred<{ width: number; height: number }>>> = []
