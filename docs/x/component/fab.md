@@ -12,10 +12,24 @@ Fab 用于在页面边缘提供一组悬浮操作，支持停靠位置、展开�
 
 默认触发器点击后展开或收起 `default` 插槽中的操作按钮。通过 `type` 设置触发器主题。
 
+`wd-fab` 会沿触发器中心线对齐 `default` 插槽内的 `wd-button`（同时保留显式 `align-self` 与 `block` 优先级），并提供外侧 `fab-actions-padding`（默认 `16px`）间距；单个操作按钮的等宽高圆形尺寸、内边距和相邻按钮的 `margin` 仍由使用方通过 `custom-style` 或 `custom-class` 控制，不会强制改写任意插槽内容。
+
 ```html
 <wd-fab type="primary">
-  <wd-button icon="heart-fill" type="primary" round @click="handleLike" />
-  <wd-button icon="star" type="success" round @click="handleCollect" />
+  <wd-button
+    icon="heart-fill"
+    type="primary"
+    round
+    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    @click="handleLike"
+  />
+  <wd-button
+    icon="star"
+    type="success"
+    round
+    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    @click="handleCollect"
+  />
 </wd-fab>
 ```
 

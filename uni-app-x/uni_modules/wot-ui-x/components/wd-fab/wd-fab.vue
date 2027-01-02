@@ -26,16 +26,18 @@
     </view>
 
     <!-- 共享 Transition 的方向是百分比位移，不满足旧 Fab 的 40px 偏移；这里用局部 transition。 -->
-    <view v-if="props.expandable && actionsMounted" :class="['wd-fab__actions', 'wd-fab__actions--' + fabDirection]" :style="actionsStyle">
+    <fab-actions v-if="props.expandable && actionsMounted" :direction="fabDirection" :actions-style="actionsStyle">
       <slot />
-    </view>
+    </fab-actions>
   </view>
 </template>
 
 <script setup lang="ts">
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useSlots, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, onUpdated, provide, ref, useSlots, watch } from 'vue'
 import WdButton from '../wd-button/wd-button.vue'
 import WdConfigProvider from '../wd-config-provider/wd-config-provider.vue'
+import FabActions from './fab-actions.vue'
+import { fabActionsKey } from './actions-context'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { styleToString } from '../../common/props'
 import type { ConfigProviderThemeVars } from '../wd-config-provider/types'
@@ -74,6 +76,8 @@ const triggerId = `wd-fab-trigger-${uid}`
 const instance = getCurrentInstance()
 const scope = instance?.proxy
 const group = useFabGroup()
+// 隔离外层 fab-actions 上下文，避免嵌套 wd-fab 的触发器误继承居中覆盖。
+provide(fabActionsKey, false)
 /** 只暴露公开 close，组关闭其他实例时不经过私有字段。 */
 const groupHandle: FabGroupHandle = { close: () => close() }
 let unregister = () => {}

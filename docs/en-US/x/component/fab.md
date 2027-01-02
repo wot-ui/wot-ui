@@ -12,10 +12,24 @@ Fab provides a group of floating actions at the page edge. It supports docking p
 
 By default, clicking the trigger expands or collapses the action buttons in the `default` slot. Set the trigger theme with `type`.
 
+`wd-fab` aligns `wd-button` items inside the `default` slot along the trigger's center axis (while preserving explicit `align-self` and `block` precedence) and provides outer `fab-actions-padding` (`16px` by default). Individual action button dimensions, circular sizing, padding, and inter-item `margin` remain caller-controlled via `custom-style` or `custom-class` so arbitrary slot content is not forcibly altered.
+
 ```html
 <wd-fab type="primary">
-  <wd-button icon="heart-fill" type="primary" round @click="handleLike" />
-  <wd-button icon="star" type="success" round @click="handleCollect" />
+  <wd-button
+    icon="heart-fill"
+    type="primary"
+    round
+    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    @click="handleLike"
+  />
+  <wd-button
+    icon="star"
+    type="success"
+    round
+    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    @click="handleCollect"
+  />
 </wd-fab>
 ```
 
