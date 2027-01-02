@@ -144,4 +144,4 @@ The component does not provide any slots.
 
 ## Platform Notes
 
-Non-finite `min` and `max` values fall back to `0` and `100`. A non-finite or non-positive `step` falls back to `1`, and interaction remains available. Interaction is disabled only when the normalized `max` is less than `min`. The component does not write `NaN` or `Infinity` into values or event payloads. When there is limited vertical scrolling space, place the slider in a container with a stable fixed height.
+Non-finite `min` and `max` values fall back to `0` and `100`. A non-finite or non-positive `step` falls back to `1`, and interaction remains available. Interaction is disabled only when the normalized `max` is less than `min`. The component does not write `NaN` or `Infinity` into values or event payloads. When there is limited vertical scrolling space, place the slider in a container with a stable fixed height. On Web, thumbs can also be dragged with the primary mouse button and finish cleanly on window blur or page visibility loss, while touch dragging remains unchanged.

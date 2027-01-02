@@ -14,6 +14,8 @@ export interface SliderTouchEvent {
   detail?: { x?: number; y?: number } | null
   clientX?: number
   clientY?: number
+  button?: number
+  buttons?: number
   preventDefault?: () => void
   stopPropagation?: () => void
 }
@@ -54,6 +56,18 @@ export function readSliderPointerPosition(event: SliderTouchEvent | null | undef
   const point = readSliderTouchPoint(event)
   if (!point) return null
   return vertical ? point.clientY : point.clientX
+}
+
+/** 读取鼠标事件公开的 client 坐标；非有限或缺失时返回 null。 */
+export function readSliderMousePoint(event: SliderTouchEvent | null | undefined): SliderTouchPoint | null {
+  if (!event || !isFiniteNumber(event.clientX) || !isFiniteNumber(event.clientY)) return null
+  return { clientX: event.clientX, clientY: event.clientY }
+}
+
+/** 仅允许鼠标主键（左键）或未携带 button 的兼容事件启动拖动。 */
+export function isSliderPrimaryMouseButton(event: SliderTouchEvent | null | undefined): boolean {
+  if (!event) return false
+  return event.button === undefined || event.button === 0
 }
 
 /** 拖动中锁住页面滚动；支付宝等平台没有这两个方法，按能力调用。 */
