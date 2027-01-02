@@ -42,9 +42,6 @@
   @include m(disabled) {
     @include theme-use('disabled');
   }
-  @include m(fab-action) {
-    align-self: center;
-  }
   @include m(block) {
     align-self: stretch;
     width: 100%;

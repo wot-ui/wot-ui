@@ -12,7 +12,7 @@ Fab provides a group of floating actions at the page edge. It supports docking p
 
 By default, clicking the trigger expands or collapses the action buttons in the `default` slot. Set the trigger theme with `type`.
 
-`wd-fab` aligns `wd-button` items inside the `default` slot along the trigger's center axis (while preserving explicit `align-self` and `block` precedence) and provides outer `fab-actions-padding` (`16px` by default). Individual action button dimensions, circular sizing, padding, and inter-item `margin` remain caller-controlled via `custom-style` or `custom-class` so arbitrary slot content is not forcibly altered.
+In the current implementation, non-`block` `wd-button` defaults to `align-self: flex-start`, which overrides `.wd-fab__actions`'s `align-items: center` during both horizontal (`left` / `right`) and vertical (`top` / `bottom`) expansion and shifts action buttons off the trigger's center axis. `wd-fab` only provides outer `fab-actions-padding` (`16px` by default) and does not forcibly alter the size, circularity, or inter-item spacing of arbitrary `default` slot content. To achieve centered circular icon actions with even spacing (matching the official demo), explicitly set equal width/height, zero padding, `align-self:center`, and `margin` on each child `wd-button`:
 
 ```html
 <wd-fab type="primary">
@@ -20,18 +20,20 @@ By default, clicking the trigger expands or collapses the action buttons in the 
     icon="heart-fill"
     type="primary"
     round
-    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    custom-style="width:32px;height:32px;padding:0;align-self:center;margin:6px;"
     @click="handleLike"
   />
   <wd-button
     icon="star"
     type="success"
     round
-    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    custom-style="width:32px;height:32px;padding:0;align-self:center;margin:6px;"
     @click="handleCollect"
   />
 </wd-fab>
 ```
+
+You can also apply single-axis margins based on expansion direction (for example `margin:0 6px;` for horizontal expansion and `margin:6px 0;` for vertical expansion). Sizing, circularity, and spacing follow caller-supplied styles without changing existing `wd-fab` / `wd-button` APIs, standalone icon-only `round` button sizing, `block` behavior, or custom non-button slot layouts. This documents an explicit-style workaround grounded in current source and the official demo; it does not claim an automatic cross-platform fix or native-device verification.
 
 ## Component Variant
 

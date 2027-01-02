@@ -1,13 +1,7 @@
 <template>
   <view
     ref="rootElement"
-    :class="[
-      'wd-button',
-      props.block ? 'wd-button--block' : '',
-      inFabActions && !props.block ? 'wd-button--fab-action' : '',
-      ...getRootTokenClasses(pressed),
-      props.customClass
-    ]"
+    :class="['wd-button', props.block ? 'wd-button--block' : '', ...getRootTokenClasses(pressed), props.customClass]"
     :style="getRootStyle(pressed)"
     @touchstart="handleTouchStart"
     @touchend="handlePressEnd"
@@ -169,11 +163,10 @@
  * @event {Function} chooseavatar 获取用户头像回调
  * @event {Function} agreeprivacyauthorization 用户同意隐私协议回调
  */
-import { computed, inject, onBeforeUnmount, ref, useSlots, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useSlots, watch } from 'vue'
 import WdIcon from '../wd-icon/wd-icon.vue'
 import WdLoading from '../wd-loading/wd-loading.vue'
 import { buttonProps } from './types'
-import { fabActionsKey } from '../wd-fab/actions-context'
 import { useGlobalConfig } from '../../composables/use-global-config'
 import { styleToString } from '../../common/props'
 import { componentBackground, type ComponentCssToken } from '../../styles/theme'
@@ -268,7 +261,6 @@ const nativeOpenType = computed(() => {
   return undefined
 })
 const slots = useSlots()
-const inFabActions = inject(fabActionsKey, false)
 const { config, tokens } = useGlobalConfig()
 const theme = useComponentTheme(buttonTheme)
 const roleBySignature = new Map(
@@ -485,7 +477,6 @@ useExplicitStyle(
     'padding-right',
     'padding-bottom',
     'padding-left',
-    'align-self',
     'opacity'
   ]
 )

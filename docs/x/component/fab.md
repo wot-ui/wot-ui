@@ -12,7 +12,7 @@ Fab 用于在页面边缘提供一组悬浮操作，支持停靠位置、展开�
 
 默认触发器点击后展开或收起 `default` 插槽中的操作按钮。通过 `type` 设置触发器主题。
 
-`wd-fab` 会沿触发器中心线对齐 `default` 插槽内的 `wd-button`（同时保留显式 `align-self` 与 `block` 优先级），并提供外侧 `fab-actions-padding`（默认 `16px`）间距；单个操作按钮的等宽高圆形尺寸、内边距和相邻按钮的 `margin` 仍由使用方通过 `custom-style` 或 `custom-class` 控制，不会强制改写任意插槽内容。
+当前实现中，非 `block` 的 `wd-button` 默认带有 `align-self: flex-start`，在水平展开（`left` / `right`）或垂直展开（`top` / `bottom`）时会覆盖 `.wd-fab__actions` 的 `align-items: center`，导致子按钮相对触发器中心线偏移；同时 `wd-fab` 动作区仅提供外侧 `fab-actions-padding`（默认 `16px`），不会强制改写任意 `default` 插槽内容的尺寸、圆度或相邻间距。若需与官方示例一致的正圆居中且间距均匀的图标动作按钮，请在每个子 `wd-button` 上显式设置宽高、零内边距、`align-self:center` 和 `margin`（与官方 Demo 保持一致）：
 
 ```html
 <wd-fab type="primary">
@@ -20,18 +20,20 @@ Fab 用于在页面边缘提供一组悬浮操作，支持停靠位置、展开�
     icon="heart-fill"
     type="primary"
     round
-    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    custom-style="width:32px;height:32px;padding:0;align-self:center;margin:6px;"
     @click="handleLike"
   />
   <wd-button
     icon="star"
     type="success"
     round
-    custom-style="width:32px;height:32px;padding:0;margin:6px;"
+    custom-style="width:32px;height:32px;padding:0;align-self:center;margin:6px;"
     @click="handleCollect"
   />
 </wd-fab>
 ```
+
+也可按展开方向调整单轴间距（如水平展开使用 `margin:0 6px;`、垂直展开使用 `margin:6px 0;`）；尺寸、圆度与间距均按调用方显式样式生效，未改变 `wd-fab`、`wd-button` 现有 API、独立纯图标 `round` 按钮尺寸、`block` 或自定义非按钮插槽布局。以上为按源码与官方示例提供的显式样式用法，不代表跨端自动修复或真机已复验。
 
 ## 组件变体
 
