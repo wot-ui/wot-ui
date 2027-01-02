@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount, type ComponentMountingOptions } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { compile } from 'sass'
+import { compileStyle } from 'vue/compiler-sfc'
 import WdBacktop from '../uni_modules/wot-ui-x/components/wd-backtop/wd-backtop.vue'
 import WdIcon from '../uni_modules/wot-ui-x/components/wd-icon/wd-icon.vue'
 
@@ -72,6 +73,8 @@ describe('Backtop 基础契约', () => {
     expect(style.opacity).toBe('0')
     expect(style.display).toBe('none')
     expect(style.animationName).toBe('none')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-in')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-out')
 
     const icon = wrapper.findComponent(WdIcon)
     expect(icon.props('name')).toBe('to-top')
@@ -92,12 +95,17 @@ describe('Backtop 基础契约', () => {
     await settle()
     expect(styleOf(wrapper).display).toBe('flex')
     expect(styleOf(wrapper).opacity).toBe('1')
-    expect(styleOf(wrapper).animationName).toBe('wd-backtop-fade-in')
+    expect(styleOf(wrapper).animationName).toBe('')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-in')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-out')
 
     await wrapper.setProps({ scrollTop: -20 })
     await settle()
     expect(styleOf(wrapper).display).toBe('flex')
-    expect(styleOf(wrapper).animationName).toBe('wd-backtop-fade-out')
+    expect(styleOf(wrapper).opacity).toBe('0')
+    expect(styleOf(wrapper).animationName).toBe('')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-out')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-in')
   })
 
   it('运行时修改 top 重新判断阈值，显式 0 不被默认值吞掉', async () => {
@@ -107,7 +115,9 @@ describe('Backtop 基础契约', () => {
 
     await wrapper.setProps({ top: 600 })
     await settle()
-    expect(styleOf(wrapper).animationName).toBe('wd-backtop-fade-out')
+    expect(styleOf(wrapper).opacity).toBe('0')
+    expect(styleOf(wrapper).animationName).toBe('')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-out')
   })
 
   it('scoped slot 优先于默认图标和文案，且默认内容完整', async () => {
@@ -193,18 +203,20 @@ describe('Backtop 点击与过渡', () => {
   })
 
   it('fade 使用 300ms 关键帧，不依赖 transition', async () => {
-    const css = compile(resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-backtop/index.scss')).css
-    const fadeIn = css.match(/@keyframes wd-backtop-fade-in \{([\s\S]*?)\n\}/)?.[1]
-    const fadeOut = css.match(/@keyframes wd-backtop-fade-out \{([\s\S]*?)\n\}/)?.[1]
-    expect(fadeIn).toContain('opacity: 0;')
-    expect(fadeIn).toContain('opacity: 1;')
-    expect(fadeOut).toContain('opacity: 1;')
-    expect(fadeOut).toContain('opacity: 0;')
+    const filename = resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-backtop/index.scss')
+    const scoped = compileStyle({ source: compile(filename).css, filename, id: 'data-v-backtop', scoped: true })
+    expect(scoped.errors).toEqual([])
+    const normalized = scoped.code.replace(/\s+/g, ' ')
+    expect(normalized).toContain('@keyframes wd-backtop-fade-in-backtop { from { opacity: 0; } to { opacity: 1; } }')
+    expect(normalized).toContain('@keyframes wd-backtop-fade-out-backtop { from { opacity: 1; } to { opacity: 0; } }')
+    expect(normalized).toContain('.wd-backtop--fade-in[data-v-backtop] { animation-name: wd-backtop-fade-in-backtop;')
+    expect(normalized).toContain('.wd-backtop--fade-out[data-v-backtop] { animation-name: wd-backtop-fade-out-backtop;')
 
     const wrapper = mountBacktop({ scrollTop: 301 })
     await settle()
     expect(styleOf(wrapper).animationDuration).toBe('300ms')
-    expect(styleOf(wrapper).animationName).toBe('wd-backtop-fade-in')
+    expect(styleOf(wrapper).animationName).toBe('')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-in')
     expect(styleOf(wrapper).transition).toBe('')
   })
 
@@ -213,35 +225,54 @@ describe('Backtop 点击与过渡', () => {
     const wrapper = mountBacktop({ scrollTop: 0 })
     await settle()
     expect(styleOf(wrapper).display).toBe('none')
+    expect(styleOf(wrapper).opacity).toBe('0')
+    expect(styleOf(wrapper).animationName).toBe('none')
 
     await wrapper.setProps({ scrollTop: 301 })
     await settle()
     expect(styleOf(wrapper).display).toBe('flex')
     expect(styleOf(wrapper).opacity).toBe('1')
-    expect(styleOf(wrapper).animationName).toBe('wd-backtop-fade-in')
+    expect(styleOf(wrapper).animationName).toBe('')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-in')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-out')
 
     await wrapper.setProps({ scrollTop: 0 })
     await settle()
     expect(styleOf(wrapper).display).toBe('flex')
-    expect(styleOf(wrapper).animationName).toBe('wd-backtop-fade-out')
+    expect(styleOf(wrapper).opacity).toBe('0')
+    expect(styleOf(wrapper).animationName).toBe('')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-out')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-in')
 
     await vi.advanceTimersByTimeAsync(150)
     await wrapper.setProps({ scrollTop: 301 })
     await settle()
-    expect(styleOf(wrapper).animationName).toBe('wd-backtop-fade-in')
+    expect(styleOf(wrapper).opacity).toBe('1')
+    expect(styleOf(wrapper).animationName).toBe('')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-in')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-out')
 
     await vi.advanceTimersByTimeAsync(300)
     await settle()
     expect(styleOf(wrapper).display).toBe('flex')
+    expect(styleOf(wrapper).opacity).toBe('1')
+    await wrapper.trigger('click')
+    expect(pageScrollTo).toHaveBeenCalledTimes(1)
 
     await wrapper.setProps({ scrollTop: 0 })
     await settle()
     await vi.advanceTimersByTimeAsync(299)
     await settle()
     expect(styleOf(wrapper).display).toBe('flex')
+    expect(styleOf(wrapper).opacity).toBe('0')
+    expect(wrapper.classes()).toContain('wd-backtop--fade-out')
     await vi.advanceTimersByTimeAsync(1)
     await settle()
     expect(styleOf(wrapper).display).toBe('none')
+    expect(styleOf(wrapper).opacity).toBe('0')
+    expect(styleOf(wrapper).animationName).toBe('none')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-in')
+    expect(wrapper.classes()).not.toContain('wd-backtop--fade-out')
   })
 
   it('过渡中卸载清理计时器，不留下迟到的状态更新', async () => {

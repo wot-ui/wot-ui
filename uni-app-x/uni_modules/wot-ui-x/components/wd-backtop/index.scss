@@ -33,6 +33,13 @@
   @include m(square) {
     @include theme-use('radius');
   }
+  // 样式隔离会重命名关键帧，动画名也需要在同一份样式中编译。
+  @include m(fade-in) {
+    animation-name: wd-backtop-fade-in;
+  }
+  @include m(fade-out) {
+    animation-name: wd-backtop-fade-out;
+  }
   @include e(content) {
     display: flex;
     flex-direction: column;

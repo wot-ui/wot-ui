@@ -1,7 +1,10 @@
+import { resolve } from 'node:path'
 import { expectThemeBackground } from './theme-pilot/platform'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import { compile } from 'sass'
+import { compileStyle } from 'vue/compiler-sfc'
 import WdOverlay from '../uni_modules/wot-ui-x/components/wd-overlay/wd-overlay.vue'
 import WdConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
 import { providePageScrollLock, provideScrollLockScope, type PageScrollLock } from '../uni_modules/wot-ui-x/composables/use-page-scroll-lock'
@@ -51,8 +54,11 @@ describe('Overlay 原型行为契约', () => {
     const root = wrapper.get<HTMLElement>('.wd-overlay')
     expect(root.element.style.opacity).toBe('1')
     expect(root.element.style.animationName).toBe('none')
+    expect(root.classes()).not.toContain('wd-overlay--enter')
+    expect(root.classes()).not.toContain('wd-overlay--leave')
     await finish()
     await wrapper.setProps({ show: false })
+    expect(wrapper.get<HTMLElement>('.wd-overlay').classes()).not.toContain('wd-overlay--leave')
     await finish()
     expect(wrapper.find('.wd-overlay').exists()).toBe(false)
     await wrapper.setProps({ show: true })
@@ -65,6 +71,65 @@ describe('Overlay 原型行为契约', () => {
     wrapper.unmount()
     expect(pendingFrames.size).toBe(0)
     expect(vi.getTimerCount()).toBe(0)
+  })
+  it.runIf(!app)('样式隔离后进离场修饰类匹配对应关键帧，快速反转保留拦截并取消旧离场', async () => {
+    const filename = resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-overlay/index.scss')
+    const scoped = compileStyle({ source: compile(filename).css, filename, id: 'data-v-overlay', scoped: true })
+    expect(scoped.errors).toEqual([])
+    const css = scoped.code.replace(/\s+/g, ' ')
+    expect(css).toContain('.wd-overlay--enter[data-v-overlay] { animation-name: wd-overlay-enter-overlay;')
+    expect(css).toContain('.wd-overlay--leave[data-v-overlay] { animation-name: wd-overlay-leave-overlay;')
+    expect(css).toContain('@keyframes wd-overlay-enter-overlay')
+    expect(css).toContain('@keyframes wd-overlay-leave-overlay')
+
+    const wrapper = mount(WdOverlay, { props: { show: true, lockScroll: false, duration: { enter: 120, leave: 240 } } })
+    await nextTick()
+    const entered = wrapper.get<HTMLElement>('.wd-overlay')
+    expect(entered.classes()).toContain('wd-overlay--enter')
+    expect(entered.classes()).not.toContain('wd-overlay--leave')
+    expect(entered.element.style.animationName).toBe('')
+    expect(entered.element.style.animationDuration).toBe('120ms')
+    expect(entered.element.style.opacity).toBe('1')
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('click')).toHaveLength(1)
+
+    await finish(120)
+    expect(wrapper.emitted('after-enter')).toHaveLength(1)
+
+    await wrapper.setProps({ show: false })
+    const leaving = wrapper.get<HTMLElement>('.wd-overlay')
+    expect(leaving.classes()).toContain('wd-overlay--leave')
+    expect(leaving.classes()).not.toContain('wd-overlay--enter')
+    expect(leaving.element.style.animationName).toBe('')
+    expect(leaving.element.style.animationDuration).toBe('240ms')
+    expect(leaving.element.style.opacity).toBe('0')
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('click')).toHaveLength(1)
+
+    await finish(100)
+    await wrapper.setProps({ show: true })
+    await nextTick()
+    const reversed = wrapper.get<HTMLElement>('.wd-overlay')
+    expect(reversed.classes()).toContain('wd-overlay--enter')
+    expect(reversed.classes()).not.toContain('wd-overlay--leave')
+    expect(reversed.element.style.animationName).toBe('')
+    expect(reversed.element.style.animationDuration).toBe('120ms')
+    expect(reversed.element.style.opacity).toBe('1')
+
+    await finish(240)
+    expect(wrapper.find('.wd-overlay').exists()).toBe(true)
+    expect(wrapper.emitted('after-leave')).toBeUndefined()
+    expect(wrapper.emitted('after-enter')).toHaveLength(2)
+    await wrapper.trigger('click')
+    expect(wrapper.emitted('click')).toHaveLength(2)
+
+    await wrapper.setProps({ show: false })
+    await finish(239)
+    expect(wrapper.find('.wd-overlay').exists()).toBe(true)
+    expect(wrapper.get<HTMLElement>('.wd-overlay').classes()).toContain('wd-overlay--leave')
+    await finish(1)
+    expect(wrapper.find('.wd-overlay').exists()).toBe(false)
+    expect(wrapper.emitted('after-leave')).toHaveLength(1)
   })
   it('原生外移保留子实例时，失效范围释放锁；嵌套恢复不误解锁其它弹层', async () => {
     let page!: PageScrollLock
