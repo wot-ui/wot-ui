@@ -607,3 +607,130 @@ describe('插槽与图标能力', () => {
     expect(builtinPrefix.findComponent(WdIcon).exists()).toBe(true)
   })
 })
+
+describe('动态几何与延迟测量交叠', () => {
+  it('拖动期间 customStyle 连续变化时，旧 selector 结果在 nextTick 窗口内到达不会清零当前位移', async () => {
+    const wrapper = await mountVerify({ customStyle: 'width:300px;' })
+    await touchStart(wrapper, 0)
+    await touchMove(wrapper, 200)
+    expect(track(wrapper).style.width).toBe('240px')
+
+    // 切换为延迟测量：第一次 customStyle 变化发出 selector #1（尚未回调）
+    measureMode = 'pending'
+    await wrapper.setProps({ customStyle: 'width:40px;' })
+    await flush()
+    expect(pendingExecs).toHaveLength(1)
+
+    // 第二次 customStyle 变化触发 watch #2，但尚未等到 nextTick 发起 selector #2
+    await wrapper.setProps({ customStyle: 'width:240px;' })
+    // 在 nextTick 窗口前，旧 selector #1 迟到返回 40x40
+    const staleCallback = pendingExecs.shift()
+    staleCallback?.([{ left: 0, top: 0, width: 40, height: 40 }])
+    await flush()
+
+    // 新 selector #2 返回 240x40 (maxPosition=200)
+    expect(pendingExecs).toHaveLength(1)
+    await resolveFirstPending({ left: 0, top: 0, width: 240, height: 40 })
+
+    expect(track(wrapper).style.width).toBe('240px')
+    await touchEnd(wrapper, 0, 200)
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    expect(wrapper.emitted('fail')).toBeUndefined()
+  })
+
+  it('拖动期间 customStyle 缩小宽度或增大高度会 clamp 位移并按最新几何判定', async () => {
+    const wrapper = await mountVerify({ customStyle: 'width:300px;height:40px;' })
+    await touchStart(wrapper, 0)
+    await touchMove(wrapper, 200)
+    expect(track(wrapper).style.width).toBe('240px')
+
+    // 缩小宽度：300x40 -> 200x40 (max=160)，位移从 200 clamp 到 160
+    currentRect = { left: 0, top: 0, width: 200, height: 40 }
+    await wrapper.setProps({ customStyle: 'width:200px;height:40px;' })
+    await flush()
+    expect(track(wrapper).style.width).toBe('200px')
+    await touchEnd(wrapper, 0, 200)
+    expect(wrapper.emitted('success')).toHaveLength(1)
+
+    // 增大高度：300x40 -> 300x60 (max=240)，位移从 255 clamp 到 240
+    currentRect = { left: 0, top: 0, width: 300, height: 40 }
+    wrapper.vm.reset()
+    await wrapper.vm.init()
+    await flush()
+    await touchStart(wrapper, 0)
+    await touchMove(wrapper, 255)
+    expect(track(wrapper).style.width).toBe('295px')
+    currentRect = { left: 0, top: 0, width: 300, height: 60 }
+    await wrapper.setProps({ customStyle: 'width:300px;height:60px;' })
+    await flush()
+    expect(track(wrapper).style.width).toBe('300px')
+    await touchEnd(wrapper, 0, 255)
+    expect(wrapper.emitted('success')).toHaveLength(2)
+  })
+
+  it('拖动期间缩小行程至 0 后再恢复不保留幽灵位移，且 40x40 恢复后起手自动补测', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const wrapper = await mountVerify({ activeBackgroundColor: '#123456' })
+    await touchStart(wrapper, 0)
+    await touchMove(wrapper, 200)
+    expect(track(wrapper).style.width).toBe('240px')
+
+    // 缩至 40x40 (max=0)
+    currentRect = { left: 0, top: 0, width: 40, height: 40 }
+    await wrapper.vm.init()
+    await flush()
+    expect(track(wrapper).style.width).toBe('40px')
+
+    // 恢复至 240x40 (max=200)，无额外拖动直接抬手应 fail
+    currentRect = { left: 0, top: 0, width: 240, height: 40 }
+    await wrapper.vm.init()
+    await flush()
+    expect(track(wrapper).style.width).toBe('40px')
+    await touchEnd(wrapper, 0, 200)
+    expect(wrapper.emitted('fail')).toHaveLength(1)
+    expect(wrapper.emitted('success')).toBeUndefined()
+
+    // 再次停在 40x40（geometry 非 null 但不可用），底层尺寸恢复后起手应自动补测
+    currentRect = { left: 0, top: 0, width: 40, height: 40 }
+    await wrapper.vm.init()
+    await flush()
+    currentRect = { left: 0, top: 0, width: 300, height: 40 }
+    await touchStart(wrapper, 0)
+    await flush()
+    await touchEnd(wrapper, 0, 0)
+    expect(wrapper.emitted('fail')).toHaveLength(2)
+
+    await dragTo(wrapper, 260)
+    expect(wrapper.emitted('success')).toHaveLength(1)
+  })
+
+  it('回弹期间动态改变几何，且 onHide 会取消待 nextTick 执行的 watch 重测', async () => {
+    vi.useFakeTimers()
+    const wrapper = await mountVerify({ customStyle: 'width:300px;' })
+
+    await dragTo(wrapper, 100)
+    expect(wrapper.emitted('fail')).toHaveLength(1)
+    expect(track(wrapper).style.transition).toBe('all 0.3s ease')
+
+    currentRect = { left: 0, top: 0, width: 200, height: 40 }
+    await wrapper.setProps({ customStyle: 'width:200px;' })
+    await flush()
+
+    await vi.advanceTimersByTimeAsync(100)
+    await touchStart(wrapper, 0)
+    expect(track(wrapper).style.transition).toBe('none')
+    await touchMove(wrapper, 160)
+    await touchEnd(wrapper, 0, 160)
+    expect(wrapper.emitted('success')).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(track(wrapper).style.transition).toBe('none')
+
+    // 验证 onHide 取消 pending watch 重测：在 nextTick 前触发 onHide 不应发出新的 selector query
+    measureMode = 'pending'
+    pendingExecs.length = 0
+    wrapper.setProps({ customStyle: 'width:260px;' })
+    pageHooks.hide[0]()
+    await flush()
+    expect(pendingExecs).toHaveLength(0)
+  })
+})

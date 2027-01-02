@@ -389,10 +389,16 @@ onMounted(() => {
   void init()
 })
 
+let isHidden = false
+let styleMeasureToken = 0
+
 watch(
   () => [themeTokens.value['slide-verify-height'], themeTokens.value['slide-verify-width'], props.customStyle],
   async () => {
+    const token = ++styleMeasureToken
+    measurement.cancel()
     await nextTick()
+    if (isHidden || token !== styleMeasureToken) return
     void init()
   }
 )
@@ -469,7 +475,7 @@ function handleTouchStart(event: unknown) {
   stopSlideVerifyTouch(touchEvent)
   // 挂载时布局尚未完成会导致首次测量为 0；手势开始时补一次测量，本次仍按无效尺寸失败，
   // 恢复后的下一次拖动即可正常验证，不需要调用方手动 init。
-  if (geometry.value === null) void init()
+  if (!isSlideVerifyGeometryUsable(geometry.value)) void init()
   // 回弹动画期间再次拖动：以当前状态为起点，取消上一轮过渡计时。
   clearResetTimer()
   isResetting.value = false
@@ -494,7 +500,7 @@ function handleTouchEnd(event: unknown) {
   const touchEvent = event as SlideVerifyTouchEvent | null | undefined
   // 多指场景：抬起的是另一根手指时不结束当前拖动；发起手指抬起才收口。
   if (!isSlideVerifyTouchReleased(touchEvent, activeIdentifier.value)) return
-  finishDrag(false)
+  finishDrag(isDisabled.value)
 }
 
 function handleTouchCancel() {
@@ -525,6 +531,8 @@ const reset = (): void => {
 }
 
 onHide(() => {
+  isHidden = true
+  styleMeasureToken += 1
   // 隐藏时取消在途测量与拖动，避免迟到回调在隐藏期间提交；保留已成功状态与位置。
   measurement.cancel()
   if (isDragging.value) {
@@ -538,6 +546,7 @@ onHide(() => {
 })
 
 onShow(() => {
+  isHidden = false
   // 页面恢复后重新实测，覆盖隐藏期间可能的 0 尺寸/布局变化。
   void init()
 })

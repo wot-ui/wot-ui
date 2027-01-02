@@ -1,5 +1,6 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, expect, test, vi } from 'vitest'
+import * as utils from '@/uni_modules/wot-ui/common/util'
 import WdSlideVerify from '@/uni_modules/wot-ui/components/wd-slide-verify/wd-slide-verify.vue'
 import WdIcon from '@/uni_modules/wot-ui/components/wd-icon/wd-icon.vue'
 
@@ -208,5 +209,165 @@ describe('wd-slide-verify', () => {
     await wrapper.vm.reset()
 
     expect(wrapper.classes()).not.toContain('is-success')
+  })
+})
+
+function point(clientX: number) {
+  return { touches: [{ clientX, clientY: 0 }] }
+}
+
+describe('动态几何与并发测量', () => {
+  function createDeferred<T>() {
+    let resolve!: (value: T) => void
+    let reject!: (reason?: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res
+      reject = rej
+    })
+    return { promise, resolve, reject }
+  }
+
+  test('拖动期间动态缩小/扩大几何与已通过后更新几何', async () => {
+    let rect = { width: 300, height: 40 }
+    const measure = vi.spyOn(utils, 'getRect').mockImplementation(async () => rect)
+    const wrapper = mount(WdSlideVerify, {})
+    try {
+      await flushPromises()
+      const slider = wrapper.get('.wd-slide-verify__button')
+      const track = () => wrapper.get('.wd-slide-verify__track').element as HTMLElement
+
+      // 缩小：300x40 (max=260) 拖到 200 后缩小到 200x40 (max=160)，位移应 clamp 到 160 并直接通过
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(200))
+      expect(track().style.width).toBe('240px')
+      rect = { width: 200, height: 40 }
+      await wrapper.vm.init()
+      await wrapper.vm.$nextTick()
+      expect(track().style.width).toBe('200px')
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('success')).toHaveLength(1)
+      expect(wrapper.emitted('fail')).toBeUndefined()
+
+      // 已通过后尺寸变化：track 应同步到最新终点 300px -> 200px
+      rect = { width: 300, height: 40 }
+      await wrapper.vm.init()
+      await wrapper.vm.$nextTick()
+      expect(track().style.width).toBe('300px')
+      rect = { width: 200, height: 40 }
+      await wrapper.vm.init()
+      await wrapper.vm.$nextTick()
+      expect(track().style.width).toBe('200px')
+
+      // 重置后在 200x40 拖到 160，再扩大到 300x40 (max=260)，抬手应按最新 260 判 fail
+      wrapper.vm.reset()
+      await wrapper.vm.$nextTick()
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(160))
+      rect = { width: 300, height: 40 }
+      await wrapper.vm.init()
+      await wrapper.vm.$nextTick()
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('fail')).toHaveLength(1)
+      expect(wrapper.emitted('success')).toHaveLength(1)
+    } finally {
+      measure.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
+  test('拖动期间缩小行程至 0 后再恢复不会保留幽灵位移', async () => {
+    let rect = { width: 300, height: 40 }
+    const measure = vi.spyOn(utils, 'getRect').mockImplementation(async () => rect)
+    const wrapper = mount(WdSlideVerify, { props: { activeBackgroundColor: '#123456' } })
+    try {
+      await flushPromises()
+      const slider = wrapper.get('.wd-slide-verify__button')
+      const track = () => wrapper.get('.wd-slide-verify__track').element as HTMLElement
+
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(200))
+      expect(track().style.width).toBe('240px')
+
+      rect = { width: 40, height: 40 }
+      await wrapper.vm.init()
+      await wrapper.vm.$nextTick()
+      expect(track().style.width).toBe('40px')
+      expect(track().style.background).toBe('transparent')
+
+      rect = { width: 240, height: 40 }
+      await wrapper.vm.init()
+      await wrapper.vm.$nextTick()
+      expect(track().style.width).toBe('40px')
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('fail')).toHaveLength(1)
+      expect(wrapper.emitted('success')).toBeUndefined()
+
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(200))
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('success')).toHaveLength(1)
+    } finally {
+      measure.mockRestore()
+      wrapper.unmount()
+    }
+  })
+
+  test('回弹期间并发与延迟 init 交叠时只提交最新测量结果', async () => {
+    vi.useFakeTimers()
+    const pending: Array<ReturnType<typeof createDeferred<{ width: number; height: number }>>> = []
+    let useDeferred = false
+    const measure = vi.spyOn(utils, 'getRect').mockImplementation(() => {
+      if (!useDeferred) return Promise.resolve({ width: 300, height: 40 })
+      const d = createDeferred<{ width: number; height: number }>()
+      pending.push(d)
+      return d.promise
+    })
+    const wrapper = mount(WdSlideVerify)
+    try {
+      await flushPromises()
+      const slider = wrapper.get('.wd-slide-verify__button')
+      const track = () => wrapper.get('.wd-slide-verify__track').element as HTMLElement
+
+      // 先触发失败进入 300ms 回弹过渡
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(100))
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('fail')).toHaveLength(1)
+      expect(track().style.transition).toBe('all 0.3s ease')
+
+      // 回弹期间发起并发 init #1 和 #2；先完成 #2(200x40)，再迟到返回 #1(300x40)
+      useDeferred = true
+      const init1 = wrapper.vm.init()
+      const init2 = wrapper.vm.init()
+      pending[1].resolve({ width: 200, height: 40 })
+      await init2
+      pending[0].resolve({ width: 300, height: 40 })
+      await init1
+      await flushPromises()
+
+      // 在 150ms 处打断回弹并拖动 160px（对应 200x40 的终点）
+      await vi.advanceTimersByTimeAsync(150)
+      await slider.trigger('touchstart', point(0))
+      await slider.trigger('touchmove', point(160))
+      await slider.trigger('touchend')
+      expect(wrapper.emitted('success')).toHaveLength(1)
+
+      // 迟到的旧 init reject 也不得把当前尺寸清零
+      const lateReject = wrapper.vm.init()
+      const latestOk = wrapper.vm.init()
+      pending[3].resolve({ width: 200, height: 40 })
+      await latestOk
+      pending[2].reject(new Error('stale error'))
+      await lateReject
+      await flushPromises()
+      expect(track().style.width).toBe('200px')
+
+      await vi.advanceTimersByTimeAsync(500)
+      expect(track().style.transition).toBe('none')
+    } finally {
+      measure.mockRestore()
+      vi.useRealTimers()
+      wrapper.unmount()
+    }
   })
 })

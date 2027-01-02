@@ -110,15 +110,18 @@ const trackStyle = computed(() => {
 
 const containerWidth = ref<number>(0)
 const containerHeight = ref<number>(0)
+let initGeneration = 0
+let isUnmounted = false
 
 const init = async () => {
+  const token = ++initGeneration
   try {
     const rect = await getRect(`#${slideVerifyId.value}`, false, proxy)
-    containerWidth.value = rect.width || 0
-    containerHeight.value = rect.height || 0
+    if (isUnmounted || token !== initGeneration) return
+    applyGeometry(Number(rect?.width), Number(rect?.height))
   } catch (e) {
-    containerWidth.value = 0
-    containerHeight.value = 0
+    if (isUnmounted || token !== initGeneration) return
+    applyGeometry(0, 0)
   }
 }
 
@@ -151,6 +154,16 @@ const isDragging = ref<boolean>(false)
 const isResetting = ref(false)
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max))
+const applyGeometry = (width: number, height: number) => {
+  if (Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0) {
+    containerWidth.value = width
+    containerHeight.value = height
+  } else {
+    containerWidth.value = 0
+    containerHeight.value = 0
+  }
+  currentPosition.value = isPass.value ? maxPosition.value : clamp(currentPosition.value, 0, maxPosition.value)
+}
 const updatePosition = (position: number) => {
   // 限制位置在允许范围内
   currentPosition.value = clamp(position, 0, maxPosition.value)
@@ -196,6 +209,8 @@ const onTouchEnd = (): void => {
 }
 
 onBeforeUnmount(() => {
+  isUnmounted = true
+  initGeneration += 1
   if (timer.value !== null) {
     clearTimeout(timer.value)
     timer.value = null
