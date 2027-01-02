@@ -57,6 +57,11 @@ const interval = ref<any>(null) // 定时器
 const pixelRatio = ref<number>(1) // 像素比
 const canvasId = ref<string>(`wd-circle${uuid()}`) // canvasId
 let ctx: UniApp.CanvasContext | null = null
+// #ifdef MP-WEIXIN
+let canvasNode: { width: number; height: number } | null = null
+let canvasPixelSize = -1
+let canvasPixelRatio = 0
+// #endif
 
 const rootStyle = computed(() => {
   const style: CSSProperties = {
@@ -157,10 +162,12 @@ function getContext() {
       .node((res) => {
         if (res && res.node) {
           const canvas = res.node
+          if (canvasNode !== canvas) {
+            canvasNode = canvas
+            canvasPixelSize = -1
+            canvasPixelRatio = 0
+          }
           ctx = canvas2dAdapter(canvas.getContext('2d') as CanvasRenderingContext2D)
-          canvas.width = props.size * pixelRatio.value
-          canvas.height = props.size * pixelRatio.value
-          ctx.scale(pixelRatio.value, pixelRatio.value)
           resolve(ctx)
         }
       })
@@ -244,11 +251,31 @@ function renderDot(context: UniApp.CanvasContext) {
   context.fill()
 }
 
+// #ifdef MP-WEIXIN
+/** 每次绘制前同步位图；仅尺寸或 DPR 变化时重置变换，避免重复缩放。 */
+function syncWechatCanvasSize(context: UniApp.CanvasContext) {
+  if (!canvasNode) return
+  const ratio = getSystemInfo().pixelRatio
+  const dpr = typeof ratio === 'number' && Number.isFinite(ratio) && ratio > 0 ? ratio : 1
+  const size = Math.round(props.size * dpr)
+  if (canvasNode.width === size && canvasNode.height === size && canvasPixelSize === size && canvasPixelRatio === dpr) return
+  canvasNode.width = size
+  canvasNode.height = size
+  // 重设位图宽高会重置坐标系，因此只需重新应用单次 DPR 缩放。
+  context.scale(dpr, dpr)
+  canvasPixelSize = size
+  canvasPixelRatio = dpr
+}
+// #endif
+
 /**
  * 画圆
  */
 function drawCircle(currentValue: number) {
   getContext().then((context) => {
+    // #ifdef MP-WEIXIN
+    syncWechatCanvasSize(context)
+    // #endif
     context.clearRect(0, 0, canvasSize.value, canvasSize.value)
     renderLayerCircle(context)
 
