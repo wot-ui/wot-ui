@@ -104,3 +104,19 @@
     }
   }
 }
+
+/* #ifdef WEB */
+// Web 端直接触发槽为 block 按钮时恢复撑满 popover 宽度，不影响 #content 插槽与非 block 触发器。
+.wd-popover__anchor:has(> .wd-popover__target > .wd-button--block) {
+  align-self: stretch;
+  width: 100%;
+}
+/* #endif */
+
+/* #ifdef WEB || MP-WEIXIN */
+// 浮层宽度脱离窄锚点包含块限制，避免未设宽度的自定义插槽内容过度折行，同时以视口宽度约束长文本换行。
+.wd-popover__pos {
+  width: max-content;
+  max-width: 100vw;
+}
+/* #endif */

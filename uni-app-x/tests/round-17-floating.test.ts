@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { nextTick, h } from 'vue'
+import fs from 'node:fs'
 import path from 'node:path'
 import sass from 'sass'
 import ConfigProvider from '../uni_modules/wot-ui-x/components/wd-config-provider/wd-config-provider.vue'
@@ -303,8 +304,9 @@ describe('Popover 锚点收紧与竞态取消回归 (#369)', () => {
     await settle()
     expect(onParentClick).toHaveBeenCalledTimes(1)
   })
-  it('SCSS 契约：根节点左收紧、anchor 独立定位且保留默认 z-index: 500', () => {
+  it('SCSS 契约：根节点左收紧、anchor 独立定位、兼容 block 与无显式宽度插槽且保留默认 z-index: 500', () => {
     const scssPath = path.resolve(__dirname, '../uni_modules/wot-ui-x/components/wd-popover/index.scss')
+    const raw = fs.readFileSync(scssPath, 'utf8')
     const css = sass.compile(scssPath).css
     expect(css).toMatch(/\.wd-popover\s*\{[^}]*align-items:\s*flex-start/)
     expect(css).toMatch(/\.wd-popover__anchor\s*\{[^}]*position:\s*relative/)
@@ -312,6 +314,17 @@ describe('Popover 锚点收紧与竞态取消回归 (#369)', () => {
     expect(css).toMatch(/\.wd-popover__anchor\s*\{[^}]*flex-direction:\s*column/)
     expect(css).toMatch(/\.wd-popover__anchor\s*\{[^}]*overflow:\s*visible/)
     expect(css).toMatch(/\.wd-popover__pos\s*\{[^}]*z-index:\s*500/)
+    expect(css).toMatch(/\.wd-popover__anchor:has\(>\s*\.wd-popover__target\s*>\s*\.wd-button--block\)\s*\{[^}]*align-self:\s*stretch/)
+    expect(css).toMatch(/\.wd-popover__anchor:has\(>\s*\.wd-popover__target\s*>\s*\.wd-button--block\)\s*\{[^}]*width:\s*100%/)
+    expect(css).toMatch(/\.wd-popover__pos\s*\{[^}]*width:\s*max-content/)
+    expect(css).toMatch(/\.wd-popover__pos\s*\{[^}]*max-width:\s*100vw/)
+    // 确认仅在对应平台条件编译块内输出，避免 App Vapor 编译不支持的选择器或宽度关键字。
+    expect(raw).toMatch(
+      /\/\*\s*#ifdef WEB\s*\*\/[\s\S]*?\.wd-popover__anchor:has\(>\s*\.wd-popover__target\s*>\s*\.wd-button--block\)[\s\S]*?\/\*\s*#endif\s*\*\//
+    )
+    expect(raw).toMatch(
+      /\/\*\s*#ifdef WEB \|\| MP-WEIXIN\s*\*\/[\s\S]*?\.wd-popover__pos[\s\S]*?width:\s*max-content[\s\S]*?max-width:\s*100vw[\s\S]*?\/\*\s*#endif\s*\*\//
+    )
   })
   it('不同触发器宽度与四向/边角定位均按真实触发器尺寸计算并支持重测', async () => {
     targetWidth = 64
